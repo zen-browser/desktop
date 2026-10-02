@@ -13,6 +13,8 @@ ChromeUtils.defineESModuleGetters(lazy, {
   ZenUrlbarProviderSidebar: "resource:///modules/ZenUBSidebarProvider.sys.mjs",
   ZenUrlbarProviderSiteSearch:
     "resource:///modules/ZenUBSiteSearchProvider.sys.mjs",
+  ZenUrlbarProviderRecentHistory:
+    "resource:///modules/ZenUBRecentHistoryProvider.sys.mjs",
 });
 
 export function registerZenUrlbarProviders() {

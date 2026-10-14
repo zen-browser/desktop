@@ -33,9 +33,9 @@ index e1dd88342ed104792adf44c8a6ab03cf881178e1..eece106ebf5fad2804fd557e9b103862
 +    });
 +  }
 +
-   onQueryCancelled() {
-     this.#queryWasCancelled = true;
-     this.#cancelRemoveStaleRowsTimer();
+   /**
+    * Called when a query is canceled. `onQueryFinished` still follows.
+    */
 @@ -946,6 +964,11 @@ export class UrlbarView {
      // results, remove stale rows. Otherwise remove all rows.
      if (this.#queryUpdatedResults) {

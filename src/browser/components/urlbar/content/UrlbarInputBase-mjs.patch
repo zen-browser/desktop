@@ -168,16 +168,6 @@ index bbb4d8828eee996a73cdc1e97d60666a609035c4..d9b5f55591f0a77a480779e63d2c8cb0
    }
  
    /**
-@@ -1366,6 +1444,9 @@ ${
-       where,
-       query: searchString,
-     });
-+    if (where != "current" && this.sapName != "searchbar") {
-+      this.handleRevert();
-+    }
-     this.parentController.openSERP(
-       engine.id,
-       searchString,
 @@ -1404,6 +1482,9 @@ ${
        (result.heuristic ||
          !this.valueIsTyped ||

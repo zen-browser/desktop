@@ -959,14 +959,18 @@ index 6787ab6028bebbf2df58f41134e91ecc600d2852..50161afac00793894e902cb8e689a4e2
      // Do not allow transfering a private tab to a non-private window
      // and vice versa.
      if (
-@@ -7409,6 +7686,7 @@ export class Tabbrowser {
+@@ -7409,9 +7686,10 @@ export class Tabbrowser {
      // fire the beforeunload event in the process.  Close the other
      // window if this was its last tab.
      if (
 +      zenCloseOther &&
        !remoteBrowser.#beginRemoveTab(aOtherTab, {
          adoptedByTab: aOurTab,
-         closeWindowWithLastTab: true,
+-        closeWindowWithLastTab: true,
++        closeWindowWithLastTab: aOtherTab.documentGlobal.gZenWorkspaces.shouldCloseWindow(),
+       })
+     ) {
+       return false;
 @@ -7420,7 +7698,7 @@ export class Tabbrowser {
      // If this is the last tab of the window, hide the window
      // immediately without animation before the docshell swap, to avoid

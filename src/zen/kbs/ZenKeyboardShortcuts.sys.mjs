@@ -108,6 +108,9 @@ const CONFLICT_DEFAULT_BY_ID = new Map(
 /**
  * Zen's own shortcuts, grouped the way about:keyboard shows them.
  */
+// The shortcuts mods add through the mod API, named by the mods.
+const MODS_CATEGORY_L10N_ID = "zenCKSOption-group-zen-mods";
+
 const ZEN_KEY_CATEGORIES = [
   {
     l10nId: "zenCKSOption-group-zen-workspace",
@@ -420,6 +423,7 @@ class nsZenKeyboardShortcuts {
         l10nIds.add(l10nId);
       }
     }
+    l10nIds.add(MODS_CATEGORY_L10N_ID);
     const ids = [...l10nIds];
     const values = await lazy.l10n.formatValues(ids.map(id => ({ id })));
     const text = Object.fromEntries(ids.map((id, i) => [id, values[i] ?? id]));
@@ -444,6 +448,22 @@ class nsZenKeyboardShortcuts {
         delete keys[label];
       }
     }
+
+    const modEntries = {};
+    for (const keyEl of document.querySelectorAll(
+      "key[data-zen-mod-shortcut]"
+    )) {
+      const data = actor.getKeyData(keyEl.id);
+      if (data) {
+        data.title = keyEl.getAttribute("data-zen-mod-shortcut");
+        modEntries[keyEl.id] = data;
+      }
+    }
+    // After Zen's own categories, before Firefox's.
+    if (Object.keys(modEntries).length) {
+      zenKeys[text[MODS_CATEGORY_L10N_ID]] = modEntries;
+    }
+
     return { ...zenKeys, ...keys };
   }
 

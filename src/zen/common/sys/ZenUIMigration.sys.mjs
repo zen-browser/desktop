@@ -15,7 +15,7 @@ ChromeUtils.defineESModuleGetters(lazy, {
 
 class nsZenUIMigration {
   PREF_NAME = "zen.ui.migration.version";
-  MIGRATION_VERSION = 10;
+  MIGRATION_VERSION = 11;
   RENAMED_PREFS = {
     "zen.tabs.select-recently-used-on-close": "browser.tabs.selectMRUOnClose",
   };
@@ -252,6 +252,11 @@ class nsZenUIMigration {
     }
     Services.prefs.setStringPref("zen.glance.activation-modifiers", modifiers);
     Services.prefs.clearUserPref(oldMethod);
+  }
+
+  _migrateV11() {
+    // Zen Mods no longer tell windows about changes through this pref.
+    Services.prefs.clearUserPref("zen.mods.updated-value-observer");
   }
 }
 

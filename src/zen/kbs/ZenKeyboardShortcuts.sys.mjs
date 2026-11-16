@@ -105,12 +105,12 @@ const CONFLICT_DEFAULT_BY_ID = new Map(
   }).flatMap(([value, ids]) => ids.map(id => [id, value]))
 );
 
-/**
- * Zen's own shortcuts, grouped the way about:keyboard shows them.
- */
 // The shortcuts mods add through the mod API, named by the mods.
 const MODS_CATEGORY_L10N_ID = "zenCKSOption-group-zen-mods";
 
+/**
+ * Zen's own shortcuts, grouped the way about:keyboard shows them.
+ */
 const ZEN_KEY_CATEGORIES = [
   {
     l10nId: "zenCKSOption-group-zen-workspace",

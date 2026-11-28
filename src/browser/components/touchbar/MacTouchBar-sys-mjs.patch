@@ -1,0 +1,59 @@
+diff --git a/browser/components/touchbar/MacTouchBar.sys.mjs b/browser/components/touchbar/MacTouchBar.sys.mjs
+index 898e37191b058d89435ed3aba2bc5a0e5e14fadf..3600e7de70d26b95f8808f465cebea7614a9ccf8 100644
+--- a/browser/components/touchbar/MacTouchBar.sys.mjs
++++ b/browser/components/touchbar/MacTouchBar.sys.mjs
+@@ -61,6 +61,11 @@ function hexToInt(hexString) {
+   return isNaN(val) ? null : val;
+ }
+ 
++const kL10nResources = [
++  "browser/touchbar/touchbar.ftl",
++  "browser/zen-general.ftl",
++];
++
+ const kInputTypes = {
+   BUTTON: "button",
+   LABEL: "label",
+@@ -137,6 +142,24 @@ var gBuiltInInputs = {
+       win.SidebarController.toggle();
+     },
+   },
++  CompactMode: {
++    title: "zen-touchbar-compact-mode",
++    image: "chrome://browser/skin/zen-icons/sidebar.svg",
++    type: kInputTypes.BUTTON,
++    callback: () => execCommand("cmd_zenCompactModeToggle"),
++  },
++  DevTools: {
++    title: "zen-touchbar-devtools",
++    image: "chrome://browser/skin/zen-icons/developer.svg",
++    type: kInputTypes.BUTTON,
++    callback: () => execCommand("key_toggleToolbox"),
++  },
++  ResponsiveDesignMode: {
++    title: "zen-touchbar-responsive-design-mode",
++    image: "chrome://browser/skin/zen-icons/responsive-design-mode.svg",
++    type: kInputTypes.BUTTON,
++    callback: () => execCommand("key_responsiveDesignMode"),
++  },
+   AddBookmark: {
+     title: "add-bookmark",
+     image: "chrome://browser/skin/bookmark-hollow.svg",
+@@ -524,7 +547,7 @@ export class TouchBarHelper {
+         // This event can fire before this._l10n updates to switch languages,
+         // so all the new translations are in the old language. To avoid this,
+         // we need to reinitialize this._l10n.
+-        this._l10n = new Localization(["browser/touchbar/touchbar.ftl"]);
++        this._l10n = new Localization(kL10nResources);
+         helperProto._l10n = this._l10n;
+ 
+         this._updateTouchBarInputs(...Object.keys(gBuiltInInputs));
+@@ -538,7 +561,7 @@ export class TouchBarHelper {
+ 
+ const helperProto = TouchBarHelper.prototype;
+ helperProto.QueryInterface = ChromeUtils.generateQI(["nsITouchBarHelper"]);
+-helperProto._l10n = new Localization(["browser/touchbar/touchbar.ftl"]);
++helperProto._l10n = new Localization(kL10nResources);
+ 
+ /**
+  * A representation of a Touch Bar input.

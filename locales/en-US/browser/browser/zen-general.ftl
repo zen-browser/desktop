@@ -190,3 +190,8 @@ zen-little-window-intro-description = Click “Open in” to move this page to a
 zen-little-window-download-source =
     .value = From { $host }
 
+## Touch Bar
+
+zen-touchbar-compact-mode = Toggle Compact Mode
+zen-touchbar-devtools = Web Developer Tools
+zen-touchbar-responsive-design-mode = Responsive Design Mode

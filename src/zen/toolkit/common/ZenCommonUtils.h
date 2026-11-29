@@ -62,6 +62,7 @@ class ZenCommonUtils final : public nsIZenCommonUtils {
   static void KeepWindowsBehindPreviousApplicationInternal();
   static bool IsActiveSpaceFullScreenInternal();
 #endif
+  static bool GetPointerPositionInternal(int32_t* aX, int32_t* aY);
 };
 
 }  // namespace zen

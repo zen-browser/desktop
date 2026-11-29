@@ -721,13 +721,10 @@ class nsZenUIManager {
   // Rotates the "create new" plus icon while its popup is open.
   #initCreateNewPopup() {
     const popup = document.getElementById("zenCreateNewPopup");
+    const button = document.getElementById("zen-create-new-button");
     const spring = { type: "spring", stiffness: 460, damping: 15, mass: 0.5 };
-    const getButton = () => document.getElementById("zen-create-new-button");
     const animateIcon = degrees => {
-      const image = getButton()?.querySelector("image");
-      if (!image) {
-        return;
-      }
+      const image = button.querySelector("image");
       const animation = this.motion.animate(image, { rotate: degrees }, spring);
       if (gReduceMotion) {
         animation.complete();
@@ -735,18 +732,14 @@ class nsZenUIManager {
     };
     popup.addEventListener("popupshowing", event => {
       if (event.target === popup) {
-        getButton()?.setAttribute("open", "true");
+        button.setAttribute("open", "true");
         animateIcon(45);
       }
     });
     popup.addEventListener("popuphiding", event => {
       if (event.target === popup) {
+        button.removeAttribute("open");
         animateIcon(0);
-      }
-    });
-    popup.addEventListener("popuphidden", event => {
-      if (event.target === popup) {
-        getButton()?.removeAttribute("open");
       }
     });
   }

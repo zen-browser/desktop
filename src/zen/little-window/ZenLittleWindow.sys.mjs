@@ -8,6 +8,7 @@ const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
   BrowserWindowTracker: "resource:///modules/BrowserWindowTracker.sys.mjs",
+  PictureInPicture: "resource://gre/modules/PictureInPicture.sys.mjs",
   ZenSessionStore: "resource:///modules/zen/ZenSessionManager.sys.mjs",
   ZenWindowSync: "resource:///modules/zen/ZenWindowSync.sys.mjs",
 });
@@ -190,38 +191,35 @@ class nsZenLittleWindowService {
     if (!Services.zen.getPointerPosition(x, y)) {
       return null;
     }
-    const screenManager = Cc["@mozilla.org/gfx/screenmanager;1"].getService(
-      Ci.nsIScreenManager
-    );
     const cssToDesktopScale = ({
       defaultCSSScaleFactor,
       contentsScaleFactor,
     }) => defaultCSSScaleFactor / contentsScaleFactor;
 
-    const screen = screenManager.screenForRect(x.value, y.value, 1, 1);
-    const availLeft = {};
-    const availTop = {};
-    const availWidth = {};
-    const availHeight = {};
-    screen.GetAvailRectDisplayPix(availLeft, availTop, availWidth, availHeight);
+    const screen = lazy.PictureInPicture.getWorkingScreen(x.value, y.value);
+    const [availLeft, availTop, availWidth, availHeight] =
+      lazy.PictureInPicture.getAvailScreenSize(screen);
     const desktopWidth = width * cssToDesktopScale(screen);
     const desktopHeight = height * cssToDesktopScale(screen);
     const left = clamp(
       x.value - desktopWidth / 2,
-      availLeft.value,
-      availLeft.value + availWidth.value - desktopWidth
+      availLeft,
+      availLeft + availWidth - desktopWidth
     );
     const top = clamp(
       y.value - desktopHeight / 2,
-      availTop.value,
-      availTop.value + availHeight.value - desktopHeight
+      availTop,
+      availTop + availHeight - desktopHeight
     );
 
     // The window watcher reads left and top in the CSS pixels of the opener,
     // or of the primary screen without one.
     const featuresScale = openerWindow
       ? openerWindow.devicePixelRatio / openerWindow.desktopToDeviceScale
-      : cssToDesktopScale(screenManager.primaryScreen);
+      : cssToDesktopScale(
+          Cc["@mozilla.org/gfx/screenmanager;1"].getService(Ci.nsIScreenManager)
+            .primaryScreen
+        );
     return {
       left: Math.round(left / featuresScale),
       top: Math.round(top / featuresScale),

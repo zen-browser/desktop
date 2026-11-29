@@ -314,8 +314,8 @@
     opacity: var(--zen-opacity-50);
   }
 
-  &[downloading] .zen-little-window-download-source,
-  &:not([downloading]) .zen-little-window-download-status {
+  &:is([downloading], [failed]) .zen-little-window-download-source,
+  &:not([downloading], [failed]) .zen-little-window-download-status {
     display: none;
   }
 }

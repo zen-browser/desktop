@@ -8,6 +8,9 @@ const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
   DownloadUtils: "resource://gre/modules/DownloadUtils.sys.mjs",
+  blockedText: "moz-src:///zen/library/ZenLibraryUtils.sys.mjs",
+  downloadString: "moz-src:///zen/library/ZenLibraryUtils.sys.mjs",
+  isBlocked: "moz-src:///zen/library/ZenLibraryUtils.sys.mjs",
   ShortcutUtils: "resource://gre/modules/ShortcutUtils.sys.mjs",
   ZenLittleWindow:
     "resource:///modules/zen/littlewindow/ZenLittleWindow.sys.mjs",
@@ -214,6 +217,14 @@ class nsZenLittleWindow extends nsZenDOMOperatedFeature {
     const isDownloading = !download.stopped;
     card.toggleAttribute("done", download.succeeded);
     card.toggleAttribute("downloading", isDownloading);
+    const statusLabel = card.querySelector(
+      ".zen-little-window-download-status"
+    );
+    const hasFailed = download.stopped && !download.succeeded;
+    card.toggleAttribute("failed", hasFailed);
+    if (hasFailed) {
+      statusLabel.value = this.#failureText(download);
+    }
     if (!isDownloading) {
       return;
     }
@@ -228,7 +239,19 @@ class nsZenLittleWindow extends nsZenDOMOperatedFeature {
       card._secondsLeft
     );
     card._secondsLeft = secondsLeft;
-    card.querySelector(".zen-little-window-download-status").value = statusText;
+    statusLabel.value = statusText;
+  }
+
+  #failureText(download) {
+    if (lazy.isBlocked(download)) {
+      return lazy.blockedText(download);
+    }
+    if (download.error?.becauseBlockedByParentalControls) {
+      return lazy.downloadString("downloads-state-blocked-parental-controls");
+    }
+    return lazy.downloadString(
+      download.canceled ? "downloads-state-canceled" : "downloads-state-failed"
+    );
   }
 
   async #nameWindow() {

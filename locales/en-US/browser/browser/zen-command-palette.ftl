@@ -4,15 +4,19 @@
 
 zen-action-toggle-compact-mode = Toggle Compact Mode
 zen-action-open-theme-picker = Open Theme Picker
+zen-action-open-library = Open Library
 zen-action-new-split-view = New Split View
 zen-action-unsplit-view = Expand current view
 zen-action-new-space = New Space
 zen-action-new-folder = New Folder
+zen-action-collapse-all-folders = Collapse All Folders
+zen-action-expand-all-folders = Expand All Folders
 zen-action-copy-current-url = Copy Current URL
 zen-action-settings = Settings
 zen-action-open-private-window = Open Private Window
 zen-action-open-new-window = Open New Window
 zen-action-new-blank-window = New Blank Window
+zen-action-new-little-window = New Little Window
 zen-action-pin-tab = Pin Tab
 zen-action-unpin-tab = Unpin Tab
 zen-action-open-space-routing = Open Space Routing
@@ -39,3 +43,4 @@ zen-action-switch-to-dark-mode = Switch to Dark Mode
 zen-action-print = Print
 zen-action-focus-on = Focus on
 zen-action-extension = Extension
+zen-action-open = Open

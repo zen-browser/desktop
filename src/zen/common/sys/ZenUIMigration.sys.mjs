@@ -7,13 +7,15 @@ import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
+  CustomizableUI:
+    "moz-src:///browser/components/customizableui/CustomizableUI.sys.mjs",
   SessionStore:
     "moz-src:///browser/components/sessionstore/SessionStore.sys.mjs",
 });
 
 class nsZenUIMigration {
   PREF_NAME = "zen.ui.migration.version";
-  MIGRATION_VERSION = 8;
+  MIGRATION_VERSION = 9;
 
   init(isNewProfile) {
     if (!isNewProfile) {
@@ -23,6 +25,7 @@ class nsZenUIMigration {
         console.error("ZenUIMigration: Error during migration", e);
       }
     }
+    this.#migrateLibraryButton();
     this.clearVariables();
     if (this.shouldRestart) {
       Services.startup.quit(
@@ -49,6 +52,42 @@ class nsZenUIMigration {
 
   clearVariables() {
     this._migrationVersion = this.MIGRATION_VERSION;
+  }
+
+  #migrateLibraryButton() {
+    const donePref = "zen.library.migrated-downloads-button";
+    if (
+      !Services.prefs.getBoolPref("zen.library.enabled", false) ||
+      Services.prefs.getBoolPref(donePref, false)
+    ) {
+      return;
+    }
+    // A toolbar's saved placements are only there once a window has it.
+    const footButtons = "zen-sidebar-foot-buttons";
+    const listener = {
+      onAreaNodeRegistered: area => {
+        if (area !== footButtons) {
+          return;
+        }
+        lazy.CustomizableUI.removeListener(listener);
+        Services.prefs.setBoolPref(donePref, true);
+        if (lazy.CustomizableUI.getPlacementOfWidget("zen-library-button")) {
+          return;
+        }
+        const downloads =
+          lazy.CustomizableUI.getPlacementOfWidget("downloads-button");
+        const standsIn = downloads?.area === footButtons;
+        lazy.CustomizableUI.addWidgetToArea(
+          "zen-library-button",
+          footButtons,
+          standsIn ? downloads.position : 0
+        );
+        if (standsIn) {
+          lazy.CustomizableUI.removeWidgetFromArea("downloads-button");
+        }
+      },
+    };
+    lazy.CustomizableUI.addListener(listener);
   }
 
   _migrateV1() {
@@ -176,6 +215,22 @@ class nsZenUIMigration {
       Services.prefs.clearUserPref("gfx.blacklist.video-overlay.failureid");
       this.shouldRestart = true;
     }
+  }
+
+  _migrateV9() {
+    const kept = {
+      "zen.glance.activation-method": "alt",
+    };
+    for (const [pref, value] of Object.entries(kept)) {
+      if (!Services.prefs.prefHasUserValue(pref)) {
+        Services.prefs.setStringPref(pref, value);
+      }
+    }
+    if (!Services.prefs.getBoolPref("zen.glance.enabled", true)) {
+      Services.prefs.setStringPref("zen.glance.activation-method", "none");
+    }
+    Services.prefs.clearUserPref("zen.glance.enabled");
+    Services.prefs.clearUserPref("zen.little-window.enabled");
   }
 }
 

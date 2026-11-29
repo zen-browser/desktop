@@ -107,6 +107,12 @@
         "zen.tabs.dnd-switch-space-delay",
         1000
       );
+      XPCOMUtils.defineLazyPreferenceGetter(
+        this,
+        "_prefsShowNewTabButtonTop",
+        "zen.view.show-newtab-button-top",
+        true
+      );
 
       ChromeUtils.defineESModuleGetters(
         this,
@@ -137,6 +143,7 @@
     }
 
     startTabDrag(event, tab, ...args) {
+      const options = args[0] ?? {};
       this.ZenDragAndDropService.onDragStart(1);
       this.#isOutOfWindow = false;
       gZenCompactModeManager._isTabBeingDragged = true;
@@ -145,13 +152,19 @@
       if (isTabGroupLabel(tab)) {
         tab = tab.group;
       }
-      const draggingTabs = tab.multiselected ? gBrowser.selectedTabs : [tab];
+      const shown = options.dragImageSource ?? tab;
+      let draggingTabs;
+      if (options.dragImageSource) {
+        draggingTabs = [shown];
+      } else {
+        draggingTabs = tab.multiselected ? gBrowser.selectedTabs : [tab];
+      }
       const { offsetX, offsetY } = this.#getDragImageOffset(
         event,
-        tab,
+        shown,
         draggingTabs
       );
-      const dragImage = this.#createDragImageForTabs(draggingTabs);
+      const dragImage = this._createDragImageForTabs(draggingTabs);
       this.originalDragImageArgs = [dragImage, offsetX, offsetY];
       this.#dragImageEssential = tab.hasAttribute("zen-essential");
       dt.setDragImage(...this.originalDragImageArgs);
@@ -159,11 +172,13 @@
         tab.style.visibility = "hidden";
       }
       this._dropLandingArmed =
-        !args[0]?.fromTabList && this.getDropEffectForTabDrag(event) == "move";
+        options.armLanding ??
+        (!args[0]?.fromTabList &&
+          this.getDropEffectForTabDrag(event) == "move");
       this.ZenDragAndDropService.armDropLanding(this._dropLandingArmed);
     }
 
-    #createDragImageForTabs(movingTabs) {
+    _createDragImageForTabs(movingTabs) {
       const periphery = gZenWorkspaces.activeWorkspaceElement.querySelector(
         "#tabbrowser-arrowscrollbox-periphery"
       );
@@ -217,7 +232,7 @@
         // image which we can't control, so force some extra contrast for
         // the tab to be more visible. This is a hacky workaround.
         tabClone.style.colorScheme = "light";
-        tabClone.style.setProperty("--tab-selected-textcolor", "black");
+        tabClone.style.setProperty("--tab-text-color-selected", "black");
       }
       if (i > 0) {
         tabClone.style.transform = `translate(${i * 4}px, -${i * (tabRect.height - 4)}px)`;
@@ -639,7 +654,7 @@
         dropBefore = true;
       }
       this._setDragOverGroupColor(colorCode);
-      this._tabbrowserTabs.toggleAttribute("movingtab-addToGroup", colorCode);
+      this._tabbrowserTabs.toggleAttribute("movingtab-addToGroup", !!colorCode);
       this._tabbrowserTabs.toggleAttribute("movingtab-ungroup", !colorCode);
 
       if (
@@ -660,13 +675,30 @@
     }
 
     get #dragShiftableItems() {
+      // This getter is called from the dragover hot path (once per dragover
+      // event), so doing a querySelector + building a new array each time is
+      // wasteful. Cache the result, keyed on the values it was derived from so
+      // that it is invalidated when the active workspace changes mid-drag
+      // (e.g. when dragging a tab over the workspace switcher) or when the
+      // pref is toggled.
+      const workspace = gZenWorkspaces.activeWorkspace;
+      const showNewTabButtonTop = this._prefsShowNewTabButtonTop;
+      const cache = this._dragShiftableItemsCache;
+      if (
+        cache?.workspace === workspace &&
+        cache.showNewTabButtonTop === showNewTabButtonTop
+      ) {
+        return cache.items;
+      }
       const separator = gZenWorkspaces.pinnedTabsContainer.querySelector(
         ".pinned-tabs-container-separator"
       );
       // Make sure to always return the separator at the start of the array
-      return Services.prefs.getBoolPref("zen.view.show-newtab-button-top")
+      const items = showNewTabButtonTop
         ? [separator, gZenWorkspaces.activeWorkspaceElement.newTabButton]
         : [separator];
+      this._dragShiftableItemsCache = { workspace, showNewTabButtonTop, items };
+      return items;
     }
 
     handle_dragover(event) {
@@ -675,7 +707,7 @@
         return;
       }
       this.#handle_sidebarDragOver(event);
-      this.#handle_tabDragOverToSplit(event);
+      this._handle_tabDragOverToSplit(event);
     }
 
     #shouldSwitchSpace(event) {
@@ -686,9 +718,6 @@
       const padding = Services.prefs.getIntPref(
         "zen.workspaces.dnd-switch-padding"
       );
-      // If we are hovering over the edges of the gNavToolbox or the splitter, we
-      // can change the workspace after a short delay.
-      const splitter = document.getElementById("zen-sidebar-splitter");
       let rect = window.windowUtils.getBoundsWithoutFlushing(gNavToolbox);
       // If we are hovering over the essentials container, we can't change the workspace
       const essentialsContainer = event.target.closest(
@@ -696,13 +725,6 @@
       );
       if (essentialsContainer) {
         return { isNearLeftEdge: false, isNearRightEdge: false };
-      }
-      if (!(
-        gZenCompactModeManager.preference &&
-        gZenCompactModeManager.canHideSidebar
-      )) {
-        rect.width +=
-          window.windowUtils.getBoundsWithoutFlushing(splitter).width;
       }
       const { clientX } = event;
       const isNearLeftEdge =
@@ -721,30 +743,56 @@
 
     #onSpaceChanged(spaceChanged, dt) {
       if (AppConstants.platform !== "macosx") {
-        // See the hack in #createDragImageForTabs for more details which
+        // See the hack in _createDragImageForTabs for more details which
         // explains why we need to do this on non-macOS platforms.
         return;
       }
-      let tabs = this.originalDragImageArgs[0].children;
+      this._recolorDragImage(spaceChanged);
+      this._refreshDragImage(dt);
+    }
+
+    /**
+     * Recolours the current drag image's tab clones for a workspace's theme,
+     * so the image reads as the space it is over.
+     *
+     * @param {object} workspace
+     */
+    _recolorDragImage(workspace) {
+      const wrapper = this.originalDragImageArgs?.[0];
+      if (!wrapper || !workspace) {
+        return;
+      }
       const { isDarkMode, isExplicitMode } =
-        gZenThemePicker.getGradientForWorkspace(spaceChanged, {
+        gZenThemePicker.getGradientForWorkspace(workspace, {
           getGradient: false,
         });
-      for (let tab of tabs) {
+      for (const tab of wrapper.querySelectorAll("tab")) {
         if (isExplicitMode) {
           tab.style.colorScheme = isDarkMode ? "dark" : "light";
           tab.style.setProperty(
-            "--tab-selected-textcolor",
+            "--tab-text-color-selected",
             isDarkMode ? "white" : "black"
           );
         } else {
           tab.style.colorScheme = "";
-          tab.style.removeProperty("--tab-selected-textcolor");
+          tab.style.removeProperty("--tab-text-color-selected");
         }
       }
+    }
+
+    /**
+     * Re-hands the drag image to the drag session once its new styles have
+     * been laid out.
+     *
+     * @param {DataTransfer} dt
+     */
+    _refreshDragImage(dt) {
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {
-          dt.updateDragImage(...this.originalDragImageArgs);
+          // The drag may have ended over the two frames, clearing the image.
+          if (this.originalDragImageArgs.length) {
+            dt.updateDragImage(...this.originalDragImageArgs);
+          }
         });
       });
     }
@@ -802,12 +850,78 @@
       });
     }
 
-    #handle_tabDragOverToSplit(event) {
+    /**
+     * The element a drop on `element` acts on.
+     *
+     * @param {Element} element
+     * @returns {Element}
+     */
+    _targetForDrop(element) {
+      return element;
+    }
+
+    /**
+     * Whether a drop lands before (vs after) an element, from how far down its
+     * box the pointer sits and the move-over threshold pref.
+     *
+     * @param {DragEvent} event
+     * @param {DOMRect} rect - The element's bounds
+     * @returns {boolean}
+     */
+    _dropsBefore(event, rect) {
+      const threshold =
+        Services.prefs.getIntPref(
+          "browser.tabs.dragDrop.moveOverThresholdPercent"
+        ) / 100;
+      return (event.clientY - rect.top) / rect.height <= threshold;
+    }
+
+    /**
+     * Lays the shared drop indicator across an element, horizontally.
+     *
+     * @param {object} options
+     * @param {Element} [options.parent] - Reparent the indicator here first
+     * @param {number} options.left - Inset from the left, in px
+     * @param {number} options.width - Indicator width, in px
+     * @param {number} options.top - Top offset, in px
+     * @returns {Element} The indicator
+     */
+    _placeDropIndicator({ parent = null, left, width, top }) {
+      const indicator = gZenPinnedTabManager.dragIndicator;
+      if (parent && indicator.parentNode !== parent) {
+        parent.appendChild(indicator);
+      }
+      indicator.setAttribute("orientation", "horizontal");
+      const style = indicator.style;
+      const vars = {
+        "--indicator-left": `${left}px`,
+        "--indicator-width": `${width}px`,
+        "--indicator-top": `${Math.round(top)}px`,
+      };
+      for (const [name, value] of Object.entries(vars)) {
+        if (style.getPropertyValue(name) !== value) {
+          style.setProperty(name, value);
+        }
+      }
+      return indicator;
+    }
+
+    get _splitDropReady() {
+      return !!this.#dragOverSplit.canDrop;
+    }
+
+    _handle_tabDragOverToSplit(event) {
       if (!this._dndSplitEnabled) {
         return;
       }
 
       const dt = event.dataTransfer;
+      // A dragover can carry something other than a tab, or nothing at all,
+      // and mozGetDataAt throws IndexSizeError for those rather than returning
+      // null. This is the same guard handle_spaceIconDragOver uses.
+      if (!dt.mozItemCount || dt.mozTypesAt(0)[0] !== TAB_DROP_TYPE) {
+        return;
+      }
       const draggedTab = dt.mozGetDataAt(TAB_DROP_TYPE, 0);
       if (!isTab(draggedTab)) {
         return;
@@ -831,7 +945,7 @@
       }
 
       if (
-        movingTabsSet.has(dropElement) ||
+        movingTabsSet.has(this._targetForDrop(dropElement)) ||
         !isTab(draggedTab) ||
         draggedTab?.group?.hasAttribute("split-view-group") ||
         draggedTab.hasAttribute("zen-live-folder-item-id") ||
@@ -1049,13 +1163,13 @@
       const placesBefore = new Map(
         this.#draggedElements(event).map(element => [
           element,
-          this.#placeOf(element),
+          this._placeOf(element),
         ])
       );
       super.handle_drop(event);
       this.#maybeClearVerticalPinnedGridDragOver();
       this.#handle_dropSwitchSpace(event);
-      this.#handle_dropCreateSplit(event);
+      this._handle_dropCreateSplit(event);
       this._clearDragOverSplit();
       if (!toSplit) {
         this.#landDragImage(event, placesBefore);
@@ -1075,7 +1189,7 @@
       return (this._dragImageTabs ?? [draggedTab]).map(elementToMove);
     }
 
-    #placeOf(element) {
+    _placeOf(element) {
       return `${element.screenX},${element.screenY}`;
     }
 
@@ -1094,8 +1208,20 @@
       if (gReduceMotion) {
         return;
       }
+      this._landDragImageOnElements(this.#draggedElements(event), placesBefore);
+    }
+
+    /**
+     * Marks where the drag image lands, one item per element in order, and
+     * keeps those elements out of sight until the drag ends.
+     *
+     * @param {Element[]} elements - Where the dropped items land
+     * @param {Map<Element, string>} [placesBefore] - Where each element was
+     *   before the drop; one still there stays in sight under the image
+     */
+    _landDragImageOnElements(elements, placesBefore = null) {
       const landing = [];
-      for (const element of this.#draggedElements(event)) {
+      for (const element of elements) {
         const { width, height } = element.getBoundingClientRect();
         this.ZenDragAndDropService.addDropLandingRect(
           Math.round(element.screenX),
@@ -1103,12 +1229,27 @@
           Math.round(width),
           Math.round(height)
         );
-        if (placesBefore.get(element) !== this.#placeOf(element)) {
+        if (placesBefore?.get(element) !== this._placeOf(element)) {
           element.style.visibility = "hidden";
           landing.push(element);
         }
       }
       this._landingElements = landing;
+      // handle_dragend shows these again, but dragend is not guaranteed to
+      // arrive (see gh-8643 in handle_drop), and a synthesized drop has no
+      // drag session to end at all. Whatever happens, a dropped tab must not
+      // stay invisible; any real landing animation is long over by then.
+      if (landing.length) {
+        setTimeout(() => {
+          if (this._landingElements !== landing) {
+            return;
+          }
+          for (const element of landing) {
+            element.style.visibility = "";
+          }
+          delete this._landingElements;
+        }, 1000);
+      }
     }
 
     #handle_dropSwitchSpace(event) {
@@ -1137,9 +1278,16 @@
       gZenWorkspaces.updateTabsContainers();
     }
 
-    #handle_dropCreateSplit(event) {
+    /**
+     * @param {DragEvent} event
+     * @param {object} [options]
+     * @param {boolean} [options.activate] - Whether to select the created split
+     * @returns {boolean} Whether the drop split the dragged tab with the tab
+     *   it was held over
+     */
+    _handle_dropCreateSplit(event, { activate = true } = {}) {
       if (!this.#dragOverSplit.canDrop) {
-        return;
+        return false;
       }
 
       const dragData = this.#dragOverSplit.data;
@@ -1147,11 +1295,11 @@
       const draggedTab = dt.mozGetDataAt(TAB_DROP_TYPE, 0);
 
       if (!dragData || !draggedTab) {
-        return;
+        return false;
       }
 
       this._dontAnimateTabMove = true;
-      const droppedOnTab = dragData.dropElement;
+      const droppedOnTab = this._targetForDrop(dragData.dropElement);
       const dropSide = dragData.dropSide;
 
       // Clear any visuals and timer
@@ -1161,8 +1309,10 @@
       gZenViewSplitter.splitTabs(
         isLeft ? [draggedTab, droppedOnTab] : [droppedOnTab, draggedTab],
         "vsep",
-        isLeft ? 0 : 1
+        isLeft ? 0 : 1,
+        { activate }
       );
+      return true;
     }
 
     // eslint-disable-next-line complexity
@@ -1184,8 +1334,17 @@
         draggedTab = draggedTab.group;
       }
       for (let item of this._tabbrowserTabs.ariaFocusableItems) {
-        item = elementToMove(item);
-        item.style.transform = "";
+        // An item mid-move may have no element to move yet, and this runs
+        // for background windows too, where window sync is repositioning
+        // tabs that are not where the indexes say. See gh-16174.
+        try {
+          item = elementToMove(item);
+        } catch (e) {
+          continue;
+        }
+        if (item) {
+          item.style.transform = "";
+        }
       }
       let animations = [];
       try {
@@ -1258,6 +1417,11 @@
         );
         for (let i = startIndex; i <= endIndex; i++) {
           let item = items[i];
+          if (!item) {
+            // The indexes come from before the move, so they can fall
+            // outside the items of a window that has already changed.
+            continue;
+          }
           if (
             !movingTabs.includes(item) &&
             !(isTabGroupLabel(item) && i == startIndex)
@@ -1283,7 +1447,10 @@
         }
         // Animate tabs in between moving out of the way
         for (let item of tabsInBetween) {
-          animateElement(elementToMove(item), translateY);
+          const element = elementToMove(item);
+          if (element) {
+            animateElement(element, translateY);
+          }
         }
         let draggedTabTranslateY =
           focusableDraggedTab.elementIndex > focusableDropElement.elementIndex
@@ -1377,7 +1544,11 @@
       this.#dragOverBackground = document.createElement("div");
       this.#dragOverBackground.id = "zen-dragover-background";
       this.#dragOverBackground.style.height = `${rect.height - margin * 2}px`;
-      this.#dragOverBackground.style.top = `${rect.top + margin}px`;
+      const toolboxTop =
+        window.windowUtils.getBoundsWithoutFlushing(gNavToolbox).top +
+        gNavToolbox.clientTop -
+        gNavToolbox.scrollTop;
+      this.#dragOverBackground.style.top = `${rect.top - toolboxTop + margin}px`;
       gNavToolbox.appendChild(this.#dragOverBackground);
       this.#lastDropTarget = element;
       return true;
@@ -1462,7 +1633,7 @@
             (hoveringPeriphery ||
               (showIndicatorUnderNewTabButton &&
                 !(pinnedTabsCount - gBrowser._numZenEssentials))) &&
-            Services.prefs.getBoolPref("zen.view.show-newtab-button-top");
+            this._prefsShowNewTabButtonTop;
           dropElement =
             (useLastPinned
               ? this._tabbrowserTabs.ariaFocusableItems.at(pinnedTabsCount)
@@ -1525,7 +1696,7 @@
       ) {
         this.clearDragOverVisuals();
         dropElement = null;
-        return [dropElement, dropBefore];
+        return [dropBefore, dropElement];
       }
       if (
         isTabGroupLabel(draggedTab) &&
@@ -1537,7 +1708,7 @@
       ) {
         dropElement = null;
         this.clearDragOverVisuals();
-        return [dropElement, dropBefore];
+        return [dropBefore, dropElement];
       }
       if (
         isTab(dropElement) ||
@@ -1550,33 +1721,18 @@
             this.#dragShiftableItems.at(-1)
           );
         }
-        const indicator = gZenPinnedTabManager.dragIndicator;
-        let top = 0;
-        threshold =
-          Services.prefs.getIntPref(
-            "browser.tabs.dragDrop.moveOverThresholdPercent"
-          ) / 100;
-        if (overlapPercent > threshold || showIndicatorUnderNewTabButton) {
-          top = Math.round(rect.top + rect.height) + "px";
-          dropBefore = false;
-        } else {
-          top = Math.round(rect.top) + "px";
-          dropBefore = true;
-        }
-        if (indicator.style.top !== top) {
+        dropBefore =
+          !showIndicatorUnderNewTabButton && this._dropsBefore(event, rect);
+        const top = Math.round(dropBefore ? rect.top : rect.top + rect.height);
+        const indicatorStyle = gZenPinnedTabManager.dragIndicator.style;
+        if (indicatorStyle.getPropertyValue("--indicator-top") !== `${top}px`) {
           shouldPlayHapticFeedback = true;
         }
-        indicator.setAttribute("orientation", "horizontal");
-        indicator.style.setProperty(
-          "--indicator-left",
-          rect.left + separation / 2 + "px"
-        );
-        indicator.style.setProperty(
-          "--indicator-width",
-          rect.width - separation + "px"
-        );
-        indicator.style.top = top;
-        indicator.style.removeProperty("left");
+        this._placeDropIndicator({
+          left: rect.left + separation / 2,
+          width: rect.width - separation,
+          top,
+        });
         this.#removeDragOverBackground();
         if (!isTab(dropElement) && dropElement?.parentElement?.isZenFolder) {
           dropElement = dropElement.parentElement;
@@ -1627,6 +1783,36 @@
       };
     }
 
+    /**
+     * The essentials are a grid whose column count follows the sidebar's
+     * width and the number of tabs in it, so measuring it once at the start
+     * of a drag leaves every shift after a reflow answering for a layout
+     * that is no longer there.
+     *
+     * Counted off offsetTop rather than off the tabs' boxes, because by
+     * this point the tabs carry the transforms the drag has given them and
+     * their boxes say where they have been moved to, not where the grid
+     * put them.
+     *
+     * @param {Element?} container - The grid the tabs are laid out in
+     * @returns {number?} How many tabs a row holds, or null when there are
+     *   none to count
+     */
+    #countEssentialColumns(container) {
+      const first = container?.firstElementChild;
+      if (!first) {
+        return null;
+      }
+      let columns = 0;
+      for (const child of container.children) {
+        if (child.offsetTop !== first.offsetTop) {
+          break;
+        }
+        columns++;
+      }
+      return columns || null;
+    }
+
     // eslint-disable-next-line complexity
     #animateVerticalPinnedGridDragOver(event) {
       let draggedTab = event.dataTransfer.mozGetDataAt(TAB_DROP_TYPE, 0);
@@ -1651,13 +1837,15 @@
           numEssentials
         );
         this._fakeEssentialTab = document.createXULElement("vbox");
+        this._fakeEssentialTab.style.height =
+          "calc(var(--tab-min-height) + var(--tab-margin-block) * 2)";
         this._fakeEssentialTab.elementIndex = numEssentials;
+        this._fakeEssentialTab.setAttribute("zen-drag-placeholder", "true");
         delete dragData.animDropElementIndex;
         if (!draggedTab.hasAttribute("zen-essential")) {
           event.target
             .closest(".zen-essentials-container")
             .appendChild(this._fakeEssentialTab);
-          gZenWorkspaces.updateTabsContainers();
           pinnedTabs.push(this._fakeEssentialTab);
           this._fakeEssentialTab.getBoundingClientRect(); // Initialize layout
         }
@@ -1691,6 +1879,10 @@
       let elementMoving = usingFakeElement
         ? this._fakeEssentialTab
         : draggedTab;
+      this.#maxTabsPerRow =
+        this.#countEssentialColumns(
+          elementMoving.closest(".zen-essentials-container")
+        ) ?? this.#maxTabsPerRow;
       if (usingFakeElement) {
         movingTabs = [this._fakeEssentialTab];
       }

@@ -55,11 +55,14 @@ export const RECORD_KINDS = Object.freeze({
 
 export const LAYOUT_RECORD_ID = "layout";
 
-// Firefox ships four built-in containers with fixed userContextIds. They
-// exist on every device, so they map to well-known guids instead of the
-// per-profile generated ones.
 const BUILTIN_CONTAINER_MAX = 4;
 const BUILTIN_GUID_PREFIX = "builtin-";
+const BUILTIN_CONTAINERS = Object.freeze({
+  1: { l10nId: "user-context-personal2", icon: "fingerprint", color: "blue" },
+  2: { l10nId: "user-context-work2", icon: "briefcase", color: "orange" },
+  3: { l10nId: "user-context-banking2", icon: "dollar", color: "green" },
+  4: { l10nId: "user-context-shopping2", icon: "cart", color: "pink" },
+});
 
 const STORE_FILE_NAME = "zen-spaces-sync.json";
 const STORE_VERSION = 1;
@@ -145,6 +148,36 @@ export function recordDigest(kind, data) {
 class nsZenSpacesSyncModel {
   #file = null;
   #cache = null;
+  /**
+   * Ids applied from an incoming batch, keyed to the projection generation
+   * (sidebar lastCollected) that was current when they were applied. The
+   * projection only refreshes on the delayed session collection that runs
+   * after the sync, so within the same sync the just-applied ids are in the
+   * uploaded snapshot (noteApplied) but not yet in the projection. Without
+   * this, the outgoing diff would read that gap as local deletions and
+   * upload tombstones for records it just downloaded, wiping them on every
+   * other device (gh-15426).
+   */
+  #appliedStamp = new Map();
+  #appliedStampGen = 0;
+
+  /** The projection generation the current sidebar data belongs to. */
+  #currentStamp() {
+    return lazy.ZenSessionStore.getSidebarData()?.lastCollected || 0;
+  }
+
+  /**
+   * The current projection generation, dropping held ids once a newer
+   * collection has caught up (they can no longer be in the skew window).
+   */
+  #appliedStampNow() {
+    const stamp = this.#currentStamp();
+    if (stamp !== this.#appliedStampGen) {
+      this.#appliedStamp.clear();
+      this.#appliedStampGen = stamp;
+    }
+    return stamp;
+  }
 
   #data() {
     if (!this.#file) {
@@ -159,6 +192,7 @@ class nsZenSpacesSyncModel {
           data.version = STORE_VERSION;
           data.uploaded ||= {};
           data.containers ||= {};
+          data.synthesizedContainers ||= {};
           // The container map used to be keyed by guid. It is keyed by
           // userContextId now so that registering a guid replaces any
           // previous one for the same container. Flip old stores over
@@ -197,12 +231,12 @@ class nsZenSpacesSyncModel {
       }
       return null;
     }
-    if (id <= BUILTIN_CONTAINER_MAX) {
-      return `${BUILTIN_GUID_PREFIX}${id}`;
-    }
     const existing = data.containers[id];
     if (existing) {
       return existing;
+    }
+    if (id <= BUILTIN_CONTAINER_MAX) {
+      return `${BUILTIN_GUID_PREFIX}${id}`;
     }
     if (!create) {
       return null;
@@ -211,6 +245,16 @@ class nsZenSpacesSyncModel {
     data.containers[id] = guid;
     this.#file.saveSoon();
     return guid;
+  }
+
+  #builtinIdForGuid(guid) {
+    if (typeof guid !== "string" || !guid.startsWith(BUILTIN_GUID_PREFIX)) {
+      return null;
+    }
+    const id = Number(guid.slice(BUILTIN_GUID_PREFIX.length));
+    return Number.isSafeInteger(id) && id > 0 && id <= BUILTIN_CONTAINER_MAX
+      ? id
+      : null;
   }
 
   contextIdForGuid(guid) {
@@ -229,16 +273,50 @@ class nsZenSpacesSyncModel {
         return null;
       }
     }
-    if (guid.startsWith(BUILTIN_GUID_PREFIX)) {
-      const id = Number(guid.slice(BUILTIN_GUID_PREFIX.length));
-      return Number.isSafeInteger(id) &&
-        id > 0 &&
-        id <= BUILTIN_CONTAINER_MAX &&
-        lazy.ContextualIdentityService.getPublicIdentityFromId(id)
-        ? id
-        : null;
+    const builtinId = this.#builtinIdForGuid(guid);
+    if (
+      builtinId !== null &&
+      !(builtinId in data.containers) &&
+      lazy.ContextualIdentityService.getPublicIdentityFromId(builtinId)
+    ) {
+      return builtinId;
     }
     return null;
+  }
+
+  /**
+   * Resolves a container guid to its local userContextId, creating the matching
+   * built-in container (`builtin-1`..`builtin-4`) on demand when this profile
+   * doesn't have Firefox's default containers.
+   *
+   * @param {string} guid
+   * @returns {?number}
+   */
+  ensureBuiltinContainer(guid) {
+    const existing = this.contextIdForGuid(guid);
+    if (existing !== null) {
+      return existing;
+    }
+    const builtinId = this.#builtinIdForGuid(guid);
+    if (builtinId === null) {
+      return null;
+    }
+    const preset = BUILTIN_CONTAINERS[builtinId];
+    const name = lazy.ContextualIdentityService.formatContextLabel(
+      preset.l10nId
+    );
+    const identity = lazy.ContextualIdentityService.create(
+      name,
+      preset.icon,
+      preset.color
+    );
+    this.registerContainerGuid(guid, identity.userContextId);
+    this.#data().synthesizedContainers[guid] = name;
+    this.#file.saveSoon();
+    syncLog(
+      `created missing built-in container ${guid} -> ${identity.userContextId}`
+    );
+    return identity.userContextId;
   }
 
   /**
@@ -254,12 +332,20 @@ class nsZenSpacesSyncModel {
 
   forgetContainerGuid(guid) {
     const data = this.#data();
+    let changed = false;
+    if (guid in data.synthesizedContainers) {
+      delete data.synthesizedContainers[guid];
+      changed = true;
+    }
     for (const [id, mapped] of Object.entries(data.containers)) {
       if (mapped === guid) {
         delete data.containers[id];
-        this.#file.saveSoon();
-        return;
+        changed = true;
+        break;
       }
+    }
+    if (changed) {
+      this.#file.saveSoon();
     }
   }
 
@@ -560,6 +646,7 @@ class nsZenSpacesSyncModel {
   }
 
   #projectContainers(map) {
+    const synthesized = this.#data().synthesizedContainers;
     for (const identity of lazy.ContextualIdentityService.getPublicIdentities()) {
       if (!identity.name) {
         continue;
@@ -568,6 +655,9 @@ class nsZenSpacesSyncModel {
         create: true,
       });
       if (!guid) {
+        continue;
+      }
+      if (synthesized[guid] === identity.name) {
         continue;
       }
       map.set(guid, {
@@ -743,15 +833,20 @@ class nsZenSpacesSyncModel {
     const uploaded = this.#data().uploaded;
     const current = this.#digestAll();
     const pending = this.#pendingIds();
+    const stamp = this.#appliedStampNow();
     const now = Date.now() / 1000;
     const changes = {};
     for (const [id, digest] of current) {
-      if (uploaded[id] !== digest) {
+      if (uploaded[id] !== digest && this.#appliedStamp.get(id) !== stamp) {
         changes[id] = now;
       }
     }
     for (const id of Object.keys(uploaded)) {
-      if (!current.has(id) && !pending.has(id)) {
+      if (
+        !current.has(id) &&
+        !pending.has(id) &&
+        this.#appliedStamp.get(id) !== stamp
+      ) {
         changes[id] = now;
       }
     }
@@ -774,13 +869,18 @@ class nsZenSpacesSyncModel {
     const uploaded = this.#data().uploaded;
     const current = this.#digestAll();
     const pending = this.#pendingIds();
+    const stamp = this.#appliedStampNow();
     for (const [id, digest] of current) {
-      if (uploaded[id] !== digest) {
+      if (uploaded[id] !== digest && this.#appliedStamp.get(id) !== stamp) {
         return true;
       }
     }
     for (const id of Object.keys(uploaded)) {
-      if (!current.has(id) && !pending.has(id)) {
+      if (
+        !current.has(id) &&
+        !pending.has(id) &&
+        this.#appliedStamp.get(id) !== stamp
+      ) {
         return true;
       }
     }
@@ -823,11 +923,13 @@ class nsZenSpacesSyncModel {
    */
   noteApplied(id, cleartext) {
     const data = this.#data();
+    const stamp = this.#appliedStampNow();
     if (!cleartext) {
       delete data.uploaded[id];
     } else {
       data.uploaded[id] = recordDigest(cleartext.kind, cleartext.data);
     }
+    this.#appliedStamp.set(id, stamp);
     syncLog(
       `acknowledged incoming ${cleartext ? cleartext.kind : "tombstone"} ${id}`
     );

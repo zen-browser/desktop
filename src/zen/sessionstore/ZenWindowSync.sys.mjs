@@ -10,6 +10,7 @@ const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
   BrowserWindowTracker: "resource:///modules/BrowserWindowTracker.sys.mjs",
+  isLibraryCopy: "moz-src:///zen/library/ZenLibraryUtils.sys.mjs",
   TabStateFlusher:
     "moz-src:///browser/components/sessionstore/TabStateFlusher.sys.mjs",
   // eslint-disable-next-line mozilla/valid-lazy
@@ -19,6 +20,8 @@ ChromeUtils.defineESModuleGetters(lazy, {
   setTimeout: "resource://gre/modules/Timer.sys.mjs",
   PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
   RunState: "moz-src:///browser/components/sessionstore/RunState.sys.mjs",
+  SessionStore:
+    "moz-src:///browser/components/sessionstore/SessionStore.sys.mjs",
 });
 
 XPCOMUtils.defineLazyPreferenceGetter(
@@ -99,11 +102,10 @@ class nsZenWindowSync {
   };
 
   /**
-   * Promise|null that resolves when the current docshell swap operation is finished.
-   * Used to avoid multiple simultaneous swap operations that could interfere with each other.
-   * For example, when focusing a window AND selecting a tab at the same time.
+   * Tail of the docshell swap queue. Swaps run one at a time, in the order they
+   * were requested.
    */
-  #docShellSwitchPromise = null;
+  #swapQueue = Promise.resolve();
 
   /**
    * Map of sync handlers for different event types.
@@ -118,11 +120,11 @@ class nsZenWindowSync {
   #lastFocusedWindow = null;
 
   /**
-   * Last selected tab.
-   * Used to determine if we should run another sync operation
-   * when switching browser views.
+   * Tabs whose docshell swap is currently in flight.
+   * Used to make sure we don't schedule a swap for the tabs
+   * that are already being swapped.
    */
-  #lastSelectedTab = null;
+  #inflightSwapTabs = new Set();
 
   /**
    * A list containing all swaped tabs with their respective browser permanent
@@ -147,7 +149,7 @@ class nsZenWindowSync {
     *[Symbol.iterator]() {
       for (let window of lazy.BrowserWindowTracker.orderedWindows) {
         if (
-          window.__SSi &&
+          lazy.SessionStore.getWindowId(window) &&
           !window.closed &&
           !window.gZenWorkspaces?.privateWindowOrDisabled
         ) {
@@ -252,6 +254,15 @@ class nsZenWindowSync {
       for (let eventName of UNSYNCED_WINDOW_EVENTS) {
         aWindow.addEventListener(eventName, this, true);
       }
+      aWindow.addEventListener(
+        "unload",
+        () => {
+          for (let eventName of UNSYNCED_WINDOW_EVENTS) {
+            aWindow.removeEventListener(eventName, this, true);
+          }
+        },
+        { once: true }
+      );
       return;
     }
     aWindow.gZenWindowSync = this;
@@ -383,6 +394,13 @@ class nsZenWindowSync {
 
   handleEvent(aEvent) {
     const window = aEvent.currentTarget.documentGlobal ?? aEvent.currentTarget;
+    // The library builds copies of tabs and folders that fire these same
+    // events while being built, and this listens in the capture phase, ahead
+    // of anything the library could do to hold them back. Nothing a copy
+    // says is worth syncing.
+    if (lazy.isLibraryCopy(aEvent.target)) {
+      return;
+    }
     if (
       !window.gZenStartup.isReady ||
       !window.gZenWorkspaces?.shouldHaveWorkspaces ||
@@ -651,6 +669,23 @@ class nsZenWindowSync {
     { isEssential, isPinned }
   ) {
     const { gBrowser, gZenWorkspaces } = aWindow;
+
+    const selected = gBrowser.selectedTab;
+    const movedSelection = gBrowser.isTabGroup(aTargetItem)
+      ? aTargetItem.tabs.includes(selected)
+      : aTargetItem === selected;
+    if (
+      movedSelection &&
+      !isEssential &&
+      aTargetItem.getAttribute("zen-workspace-id") !==
+        gZenWorkspaces.activeWorkspace
+    ) {
+      const emptyTab = gZenWorkspaces._emptyTab;
+      if (emptyTab?.isConnected && !emptyTab.closing) {
+        gBrowser.selectedTab = emptyTab;
+      }
+    }
+
     let originalSibling = aOriginalItem.previousElementSibling;
     if (originalSibling?.classList.contains("space-fake-collapsible-start")) {
       // Skip space fake elements.
@@ -703,12 +738,16 @@ class nsZenWindowSync {
       }
       const relativeTab = this.getItemFromWindow(aWindow, originalSibling.id);
       if (relativeTab) {
-        gBrowser.tabContainer.tabDragAndDrop.handle_drop_transition(
-          relativeTab,
-          aTargetItem,
-          [aTargetItem],
-          false
-        );
+        try {
+          gBrowser.tabContainer.tabDragAndDrop.handle_drop_transition(
+            relativeTab,
+            aTargetItem,
+            [aTargetItem],
+            false
+          );
+        } catch (e) {
+          console.error("ZenWindowSync: failed to animate a synced move", e);
+        }
         relativeTab.after(aTargetItem);
       }
     });
@@ -733,31 +772,61 @@ class nsZenWindowSync {
   }
 
   /**
+   * Queues a docshell swap. Only one docshell swap can run at a time.
+   *
+   * @param {Function} aCallback - The function performing the swap.
+   * @returns {Promise} Resolves with the callback's result once it has run.
+   */
+  #enqueueSwap(aCallback) {
+    const swap = this.#swapQueue.then(aCallback);
+    // Keep the queue running if a swap throws.
+    this.#swapQueue = swap.catch(console.error);
+    return swap;
+  }
+
+  /**
+   * Runs aCallback with aOurTab inside #inflightSwapTabs
+   *
+   * @param {object} aOurTab - The tab whose swap is in flight.
+   * @param {Function} aCallback
+   */
+  async #withTabSwapInFlight(aOurTab, aCallback) {
+    this.#inflightSwapTabs.add(aOurTab.id);
+    try {
+      return await aCallback();
+    } finally {
+      this.#inflightSwapTabs.delete(aOurTab.id);
+    }
+  }
+
+  /**
    * Swaps the browser docshells between two tabs.
    *
    * @param {object} aOurTab - The tab in the current window.
    * @param {object} aOtherTab - The tab in the other window.
    */
   async #swapBrowserDocShellsAsync(aOurTab, aOtherTab) {
-    if (!this.#canSwapBrowsers(aOurTab, aOtherTab)) {
-      this.log(
-        `Cannot swap browsers between tabs ${aOurTab.id} and ${aOtherTab.id} due to process mismatch`
-      );
-      return;
-    }
-    if (aOtherTab.closing) {
-      this.log(`Cannot swap browsers, other tab ${aOtherTab.id} is closing`);
-      return;
-    }
-    await this.#styleSwapedBrowsers(aOurTab, aOtherTab, () => {
-      try {
-        this.#swapBrowserDocShellsInner(aOurTab, aOtherTab);
-      } catch (e) {
-        console.error(
-          `Error swapping browsers for tabs ${aOurTab.id} and ${aOtherTab.id}:`,
-          e
+    return this.#withTabSwapInFlight(aOurTab, async () => {
+      if (!this.#canSwapBrowsers(aOurTab, aOtherTab)) {
+        this.log(
+          `Cannot swap browsers between tabs ${aOurTab.id} and ${aOtherTab.id} due to process mismatch`
         );
+        return;
       }
+      if (aOtherTab.closing) {
+        this.log(`Cannot swap browsers, other tab ${aOtherTab.id} is closing`);
+        return;
+      }
+      await this.#styleSwapedBrowsers(aOurTab, aOtherTab, () => {
+        try {
+          this.#swapBrowserDocShellsInner(aOurTab, aOtherTab);
+        } catch (e) {
+          console.error(
+            `Error swapping browsers for tabs ${aOurTab.id} and ${aOtherTab.id}:`,
+            e
+          );
+        }
+      });
     });
   }
 
@@ -769,13 +838,17 @@ class nsZenWindowSync {
    * @param {boolean} onClose - Indicates if the swap is done during a tab close operation.
    */
   #withRestoreTabProgressListener(aTab, callback, onClose = false) {
-    const otherTabBrowser = aTab.documentGlobal.gBrowser;
+    const otherTabBrowser = aTab.documentGlobal?.gBrowser;
     const otherBrowser = aTab.linkedBrowser;
 
     // We aren't closing the other tab so, we also need to swap its tablisteners.
-    let filter = otherTabBrowser._getTabProgressFilter(aTab);
-    let tabListener = otherTabBrowser._getTabProgressListener(aTab);
+    // All best effort: a window partway through closing stops answering for
+    // its own tabbrowser, and the swap matters more than the listeners do.
+    let filter;
+    let tabListener;
     try {
+      filter = otherTabBrowser.zenGetTabProgressFilter(aTab);
+      tabListener = otherTabBrowser.zenGetTabProgressListener(aTab);
       otherBrowser.webProgress.removeProgressListener(filter);
       filter.removeProgressListener(tabListener);
     } catch {
@@ -796,7 +869,7 @@ class nsZenWindowSync {
         true,
         false
       );
-      otherTabBrowser._setTabProgressListener(aTab, tabListener);
+      otherTabBrowser.zenSetTabProgressListener(aTab, tabListener);
 
       const notifyAll = Ci.nsIWebProgress.NOTIFY_ALL;
       filter.addProgressListener(tabListener, notifyAll);
@@ -882,14 +955,13 @@ class nsZenWindowSync {
           );
         }
 
-        // Swap permanent keys
+        // Swap permanent keys. A tab reads its own back off the browser, so
+        // the browsers are the only place one lives.
         if (!onClose) {
           const ourPermanentKey = aOurTab.linkedBrowser.permanentKey;
-          const otherPermanentKey = aOtherTab.linkedBrowser.permanentKey;
-          aOurTab.linkedBrowser.permanentKey = otherPermanentKey;
+          aOurTab.linkedBrowser.permanentKey =
+            aOtherTab.linkedBrowser.permanentKey;
           aOtherTab.linkedBrowser.permanentKey = ourPermanentKey;
-          aOurTab.permanentKey = otherPermanentKey;
-          aOtherTab.permanentKey = ourPermanentKey;
         }
 
         // Since we are moving progress listeners around, there's a chance that we
@@ -958,31 +1030,7 @@ class nsZenWindowSync {
     // eslint-disable-next-line no-async-promise-executor
     return new Promise(async resolve => {
       if (callback) {
-        const browserBlob =
-          await aOtherTab.documentGlobal.PageThumbs.captureToBlob(
-            aOtherTab.linkedBrowser,
-            {
-              fullScale: true,
-              fullViewport: true,
-              backgroundColor: "transparent",
-            }
-          );
-
-        let mySrc = await new Promise(r => {
-          const reader = new FileReader();
-          if (!browserBlob) {
-            r("");
-            return;
-          }
-          reader.readAsDataURL(browserBlob);
-          reader.onloadend = function () {
-            // result includes identifier 'data:image/png;base64,' plus the base64 data
-            r(reader.result);
-          };
-          reader.onerror = function () {
-            r("");
-          };
-        });
+        const mySrc = await this.#captureBrowserToURL(aOtherTab);
 
         await this.#createPseudoImageForBrowser(otherBrowser, mySrc);
         callback();
@@ -1002,32 +1050,55 @@ class nsZenWindowSync {
   }
 
   /**
+   * Captures a tab's viewport as an object URL to stand in for its web
+   * contents while they live in another window.
+   *
+   * @param {object} aTab - The tab whose contents to capture.
+   * @returns {Promise<string>} The object URL, or "" if nothing was captured.
+   */
+  async #captureBrowserToURL(aTab) {
+    const win = aTab.documentGlobal;
+    const bitmap = await aTab.linkedBrowser.drawSnapshot(
+      0,
+      0,
+      0,
+      0,
+      win.devicePixelRatio || 1,
+      "transparent",
+      /* fullViewport */ true
+    );
+    if (!bitmap) {
+      return "";
+    }
+    const canvas = new win.OffscreenCanvas(bitmap.width, bitmap.height);
+    canvas.getContext("2d").drawImage(bitmap, 0, 0);
+    const blob = await canvas.convertToBlob({ type: "image/png" });
+    bitmap.close();
+    return win.URL.createObjectURL(blob);
+  }
+
+  /**
    * Create and insert a new pseudo image for a browser element.
    *
    * @param {object} aBrowser - The browser element to create the pseudo image for.
    * @param {string} aSrc - The source URL of the image.
    */
-  #createPseudoImageForBrowser(aBrowser, aSrc) {
+  async #createPseudoImageForBrowser(aBrowser, aSrc) {
+    if (!aSrc) {
+      return;
+    }
     const doc = aBrowser.ownerDocument;
-    const win = aBrowser.documentGlobal;
     const img = doc.createElement("img");
     img.className = "zen-pseudo-browser-image";
     img.src = aSrc;
-    let promise = new Promise(resolve => {
-      if (img.complete) {
-        resolve();
-        return;
-      }
-      let finish = () => {
-        win.requestAnimationFrame(() => {
-          resolve();
-        });
-      };
-      img.onload = finish;
-      img.onerror = finish;
-    });
-    aBrowser.after(img);
-    return promise;
+    await img.decode().catch(console.error);
+    if (aBrowser.isConnected) {
+      aBrowser.after(img);
+    }
+    // The image keeps its own copy of the data once loaded. Without this the
+    // URL would also keep the blob alive until the window closes, even after
+    // the image is gone (e.g. when its tab is closed).
+    doc.defaultView?.URL.revokeObjectURL(aSrc);
   }
 
   /**
@@ -1122,6 +1193,10 @@ class nsZenWindowSync {
    * @param {object} aPreviousTab - The previously selected tab.
    */
   async #onTabSwitchOrWindowFocus(aWindow, aPreviousTab = null) {
+    if (Services.focus.activeWindow !== aWindow) {
+      return;
+    }
+
     let activeBrowsers = aWindow.gBrowser.selectedBrowsers;
     let activeTabs = activeBrowsers
       .map(browser => aWindow.gBrowser.getTabForBrowser(browser))
@@ -1394,6 +1469,9 @@ class nsZenWindowSync {
       if (!tab.hasAttribute("pending")) {
         newTab.removeAttribute("pending");
       }
+      if (tab.hasAttribute("zenDefaultUserContextId")) {
+        newTab.setAttribute("zenDefaultUserContextId", true);
+      }
       this.#syncItemWithOriginal(
         tab,
         newTab,
@@ -1530,64 +1608,33 @@ class nsZenWindowSync {
     ) {
       return;
     }
-    if (this.#docShellSwitchPromise) {
-      return;
-    }
-    const onTabSelect = event => {
-      if (event.detail?.previousTab === event.target) {
-        return;
-      }
-      this.#lastSelectedTab = null;
-      this.on_TabSelect(event, { ignorePromise: true });
-    };
     this.#lastFocusedWindow = new WeakRef(window);
-    this.#lastSelectedTab = new WeakRef(window.gBrowser.selectedTab);
-    window.addEventListener("TabSelect", onTabSelect, { once: true });
-    // eslint-disable-next-line no-async-promise-executor
-    this.#docShellSwitchPromise = new Promise(async resolve => {
-      await this.#onTabSwitchOrWindowFocus(window);
-      window.removeEventListener("TabSelect", onTabSelect);
-      resolve();
-      this.#docShellSwitchPromise = null;
-    });
+    this.#enqueueSwap(() => this.#onTabSwitchOrWindowFocus(window));
   }
 
-  on_TabSelect(aEvent, { ignorePromise = false } = {}) {
+  on_TabSelect(aEvent) {
     const tab = aEvent.target;
-    if (this.#lastSelectedTab?.deref() === tab) {
+    if (this.#inflightSwapTabs.has(tab.id)) {
       return;
     }
-    this.#lastSelectedTab = new WeakRef(tab);
     const previousTab = aEvent.detail.previousTab;
-    let promise = this.#docShellSwitchPromise;
-    if (promise && !ignorePromise) {
-      return;
-    }
-    // eslint-disable-next-line no-async-promise-executor
-    this.#docShellSwitchPromise = new Promise(async resolve => {
-      await promise;
-      await this.#onTabSwitchOrWindowFocus(tab.documentGlobal, previousTab);
-      resolve();
-      this.#docShellSwitchPromise = null;
-    });
+    this.#enqueueSwap(() =>
+      this.#onTabSwitchOrWindowFocus(tab.documentGlobal, previousTab)
+    );
   }
 
   on_SSWindowClosing(aEvent) {
     const window = aEvent.target.documentGlobal ?? aEvent.target;
     window._zenClosingWindow = true;
     for (let eventName of EVENTS) {
-      window.removeEventListener(eventName, this);
+      window.removeEventListener(eventName, this, true);
     }
     delete window.gZenWindowSync;
-    const { promise, resolve } = Promise.withResolvers();
-    this.#docShellSwitchPromise = promise;
     try {
       this.#moveAllActiveTabsToOtherWindowsForClose(window);
     } catch (e) {
       console.error(`Error moving active tabs to other windows on close:`, e);
     }
-    resolve();
-    this.#docShellSwitchPromise = null;
   }
 
   on_WindowCloseAndBrowserFlushed(aBrowsers) {
@@ -1657,7 +1704,11 @@ class nsZenWindowSync {
       }
 
       const newGroup = isFolder
-        ? win.gZenFolders.createFolder([], {})
+        ? win.gZenFolders.createFolder([], {
+            label: tabGroup.label,
+            workspaceId: tabGroup.getAttribute("zen-workspace-id"),
+            isLiveFolder: tabGroup.isLiveFolder,
+          })
         : win.gBrowser.addTabGroup([]);
       newGroup.id = tabGroup.id;
       newGroup.alreadySynced = true;
@@ -1749,7 +1800,9 @@ class nsZenWindowSync {
 
     return new Promise(resolve => {
       lazy.setTimeout(() => {
-        this.#onTabSwitchOrWindowFocus(window, null).finally(resolve);
+        this.#enqueueSwap(() =>
+          this.#onTabSwitchOrWindowFocus(window, null)
+        ).finally(resolve);
       }, 0);
     });
   }

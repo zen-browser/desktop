@@ -77,7 +77,7 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
   __hasSetMenuListener = false;
   overlay = null;
   _splitNodeToSplitters = new Map();
-  _tabToSplitNode = new Map();
+  _tabToSplitNode = new WeakMap();
   dropZone;
   _edgeHoverSize;
   minResizeWidth;
@@ -138,6 +138,9 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
   }
 
   insertIntoContextMenu() {
+    if (!this.canSplit) {
+      return;
+    }
     const sibling = document.getElementById("context-sep-open");
     const menuitem = document.createXULElement("menuitem");
     menuitem.setAttribute("id", "context-zenSplitLink");
@@ -324,7 +327,7 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
   // eslint-disable-next-line complexity
   onBrowserDragOverToSplit(event) {
     gBrowser.tabContainer.tabDragAndDrop.clearSpaceSwitchTimer();
-    if (this.fakeBrowser) {
+    if (this.fakeBrowser || !this.canSplit) {
       return;
     }
     var dt = event.dataTransfer;
@@ -1238,21 +1241,48 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
   }
 
   /**
+   * Windows that do not show their tabs, like popups and little windows,
+   * cannot split them.
+   *
+   * @returns {boolean}
+   */
+  get canSplit() {
+    return !gZenVerticalTabsManager.hidesTabsToolbar;
+  }
+
+  /**
    * Splits a link in a new tab.
    */
   splitLinkInNewTab() {
-    const url =
-      window.gContextMenu.linkURL ||
-      window.gContextMenu.mediaURL ||
-      window.gContextMenu.contentData.docLocation ||
-      window.gContextMenu.target.ownerDocument.location.href;
-    const currentTab = gZenGlanceManager.getTabOrGlanceParent(
-      window.gBrowser.selectedTab
-    );
+    this.splitLink({
+      url:
+        window.gContextMenu.linkURL ||
+        window.gContextMenu.mediaURL ||
+        window.gContextMenu.contentData.docLocation ||
+        window.gContextMenu.target.ownerDocument.location.href,
+      triggeringPrincipal: window.gContextMenu.principal,
+    });
+  }
+
+  /**
+   * Opens a link in a new tab split next to the tab it came from.
+   *
+   * @param {object} options
+   * @param {string} options.url The link to open.
+   * @param {nsIPrincipal} options.triggeringPrincipal The principal of the
+   *   page the link is in.
+   * @param {MozTabbrowserTab} [options.tab] The tab the link is in, the
+   *   selected one by default.
+   */
+  splitLink({ url, triggeringPrincipal, tab = window.gBrowser.selectedTab }) {
+    if (!this.canSplit) {
+      return;
+    }
+    const currentTab = gZenGlanceManager.getTabOrGlanceParent(tab);
     const newTab = this.openAndSwitchToTab(url, {
       skipRoute: true,
       inBackground: false,
-      triggeringPrincipal: window.gContextMenu.principal,
+      triggeringPrincipal,
     });
     if (!newTab) {
       return;
@@ -1318,7 +1348,7 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
    * @returns {boolean} True if the tabs can be split, false otherwise.
    */
   contextCanSplitTabs() {
-    if (window.gBrowser.selectedTabs.length > this.MAX_TABS) {
+    if (!this.canSplit || window.gBrowser.selectedTabs.length > this.MAX_TABS) {
       return false;
     }
     for (const tab of window.gBrowser.selectedTabs) {
@@ -1425,9 +1455,18 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
    *                                use -1 to avoid selecting any tab.
    * @param {object} options - Additional options.
    * @param {string|null} options.groupFetchId - An optional group fetch ID.
+   * @param {boolean} options.activate - Whether to select the split after creating it.
    * @returns {object|undefined} The split view data or undefined if the split was not performed.
    */
-  splitTabs(tabs, gridType, initialIndex = 0, { groupFetchId = null } = {}) {
+  splitTabs(
+    tabs,
+    gridType,
+    initialIndex = 0,
+    { groupFetchId = null, activate = true } = {}
+  ) {
+    if (!this.canSplit) {
+      return;
+    }
     const tabIndexToUse = Math.max(0, initialIndex);
     return this.#withoutSplitViewTransition(() => {
       // TODO: Add support for splitting essential tabs
@@ -1443,6 +1482,7 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
 
       const existingSplitTab = tabs.find(tab => tab.splitView);
       let shouldActivateSplit =
+        activate &&
         (initialIndex >= 0 || tabs.includes(window.gBrowser.selectedTab)) &&
         !this._sessionRestoring;
 
@@ -1451,7 +1491,7 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
           group.tabs.includes(existingSplitTab)
         );
         const group = this._data[groupIndex];
-        if (group.tabs.length >= this.MAX_TABS) {
+        if (new Set(group.tabs.concat(tabs)).size > this.MAX_TABS) {
           gZenUIManager.showToast("zen-split-view-limit-toast");
           return;
         }
@@ -2044,6 +2084,7 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
     const parentWindow = window.parent;
     const targetWindow = parentWindow || window;
     const tab = targetWindow.gBrowser.addTab(url, {
+      skipAnimation: true,
       ...options,
       triggeringPrincipal,
     });
@@ -2524,6 +2565,9 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
   }
 
   canOpenLinkInSplitView() {
+    if (!this.canSplit) {
+      return false;
+    }
     const currentView = this.currentView;
     if (currentView < 0) {
       return true;
@@ -2535,18 +2579,35 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
     return true;
   }
 
+  /** Recomputes styles, without the layout a rect read would also cost. */
+  #flushStyle() {
+    return window.getComputedStyle(this.tabBrowserPanel).transitionProperty;
+  }
+
   #withoutSplitViewTransition(callback) {
     this.tabBrowserPanel.classList.add("zen-split-view-no-transition");
     try {
       return callback();
     } finally {
-      requestAnimationFrame(() => {
-        this.tabBrowserPanel.classList.remove("zen-split-view-no-transition");
-      }, 0);
+      this.#flushStyle();
+      this.tabBrowserPanel.classList.remove("zen-split-view-no-transition");
     }
   }
 
+  /**
+   * Clears the flag a frame late, so a tab opened just before the urlbar
+   * closed is still covered when the strip checks whether to animate it.
+   */
+  #clearWaitingForSplitTab() {
+    window.requestAnimationFrame(() => {
+      this.waitingForSplitTab = false;
+    });
+  }
+
   createEmptySplit(side = "right") {
+    if (!this.canSplit) {
+      return;
+    }
     const selectedTab = gBrowser.selectedTab;
     const emptyTab = gZenWorkspaces._emptyTab;
     const gridType = side === "top" || side === "bottom" ? "hsep" : "vsep";
@@ -2565,6 +2626,7 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
         const closeToken = {};
         const controller = new AbortController();
         const cleanup = (onSwitch = false, groupIndex = null) => {
+          this.#clearWaitingForSplitTab();
           if (groupIndex === null) {
             groupIndex = this._data.findIndex(group =>
               group.tabs.includes(emptyTab)
@@ -2584,6 +2646,7 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
               return;
             }
             controller.abort();
+            this.#clearWaitingForSplitTab();
             const { onElementPicked, onSwitch } = event.detail;
             const groupIndex = this._data.findIndex(group =>
               group.tabs.includes(emptyTab)
@@ -2617,6 +2680,7 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
           },
           { signal: controller.signal }
         );
+        this.waitingForSplitTab = true;
         if (
           !gZenUIManager.handleNewTab(false, false, "tab", true, closeToken)
         ) {

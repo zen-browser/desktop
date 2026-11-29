@@ -112,3 +112,18 @@
 
 - name: browser.shell.customIcon.enabled
   value: false # For now?
+
+- name: browser.nova.enabled
+  value: false
+  locked: true
+
+- name: pdfjs.enableNova
+  value: false
+  locked: true
+
+- name: browser.sessionstore.interval
+  # Interval in milliseconds (1 minute, firefox defaults to 15000, but we write twice for our stores)
+  value: 60000
+
+- name: browser.mini-window.enabled
+  value: false

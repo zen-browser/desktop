@@ -8,6 +8,12 @@ ChromeUtils.defineLazyGetter(lazy, "l10n", () => {
   return new Localization(["browser/zen-workspaces.ftl"], true);
 });
 
+ChromeUtils.defineESModuleGetters(
+  lazy,
+  { ZenLibrary: "moz-src:///zen/library/ZenLibrary.mjs" },
+  { global: "current" }
+);
+
 class nsZenWorkspaceCreation extends MozXULElement {
   #wasInCollapsedMode = false;
   #urlbarDimmed = false;
@@ -142,13 +148,20 @@ class nsZenWorkspaceCreation extends MozXULElement {
     });
   }
 
+  #hasConnected = false;
+  #isConfirmed = false;
+
+  connectedMoveCallback() {}
+
   connectedCallback() {
-    if (this.delayConnectedCallback()) {
+    if (this.delayConnectedCallback() || this.#hasConnected) {
       // If we are not ready yet, or if we have already connected, we
       // don't need to do anything.
       return;
     }
+    this.#hasConnected = true;
 
+    lazy.ZenLibrary.close();
     this.appendChild(this.constructor.fragment);
     this.initializeAttributeInheritance();
 
@@ -259,8 +272,6 @@ class nsZenWorkspaceCreation extends MozXULElement {
 
     document.getElementById("zen-sidebar-splitter").style.pointerEvents =
       "none";
-
-    gZenCompactModeManager.getAndApplySidebarWidth({});
     this.#dimUrlbar();
     this.resolveInitialized();
   }
@@ -272,10 +283,15 @@ class nsZenWorkspaceCreation extends MozXULElement {
   }
 
   async onCreateButtonCommand() {
+    if (this.#isConfirmed) {
+      return;
+    }
+    this.#isConfirmed = true;
+
     const workspace = gZenWorkspaces.getActiveWorkspace();
     workspace.name = this.inputName.value.trim();
     workspace.icon = this.inputIcon.image || this.inputIcon.label || undefined;
-    workspace.containerTabId = this.currentProfile;
+    workspace.containerTabId = this.currentProfile ?? 0;
     await gZenWorkspaces.saveWorkspace(workspace);
 
     await this.#cleanup();
@@ -360,6 +376,9 @@ class nsZenWorkspaceCreation extends MozXULElement {
   }
 
   async handleZenWorkspacesChange() {
+    if (this.#isConfirmed) {
+      return;
+    }
     // The space we were living in has already slid away, no need to animate
     // ourselves out of it.
     await this.#cleanup({ animateOut: false });

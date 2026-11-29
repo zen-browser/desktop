@@ -3,23 +3,7 @@
 
 "use strict";
 
-function displayAt(x, y) {
-  const left = {};
-  const top = {};
-  const width = {};
-  const height = {};
-  Cc["@mozilla.org/gfx/screenmanager;1"]
-    .getService(Ci.nsIScreenManager)
-    .screenForRect(x, y, 1, 1)
-    .GetAvailRectDisplayPix(left, top, width, height);
-  return {
-    left: left.value,
-    top: top.value,
-    width: width.value,
-    height: height.value,
-  };
-}
-
+// In CSS pixels, like the rest of the test.
 function movePointerTo(x, y) {
   return EventUtils.promiseNativeMouseEvent({
     type: "mousemove",
@@ -32,10 +16,10 @@ function movePointerTo(x, y) {
 // A point away from the middle of this window's display, where a window of
 // the given size still fits around it.
 function offCenterPoint(width, height) {
-  const display = displayAt(window.screenX, window.screenY);
+  const { availLeft, availTop, availWidth, availHeight } = window.screen;
   return {
-    x: Math.round(display.left + width / 2 + (display.width - width) / 4),
-    y: Math.round(display.top + height / 2 + (display.height - height) / 4),
+    x: Math.round(availLeft + width / 2 + (availWidth - width) / 4),
+    y: Math.round(availTop + height / 2 + (availHeight - height) / 4),
   };
 }
 
@@ -57,7 +41,10 @@ add_setup(async function () {
   const y = {};
   // eslint-disable-next-line mozilla/valid-services
   Services.zen.getPointerPosition(x, y);
-  registerCleanupFunction(() => movePointerTo(x.value, y.value));
+  const scale = window.devicePixelRatio / window.desktopToDeviceScale;
+  registerCleanupFunction(() =>
+    movePointerTo(x.value / scale, y.value / scale)
+  );
 });
 
 add_task(async function test_little_window_opens_centered_on_pointer() {
@@ -70,17 +57,14 @@ add_task(async function test_little_window_opens_centered_on_pointer() {
 });
 
 add_task(async function test_little_window_stays_on_display_of_pointer() {
-  const display = displayAt(window.screenX, window.screenY);
-  await movePointerTo(
-    display.left + display.width - 1,
-    display.top + display.height - 1
-  );
+  const { availLeft, availTop, availWidth, availHeight } = window.screen;
+  await movePointerTo(availLeft + availWidth - 1, availTop + availHeight - 1);
   const win = await openLittleWindowWithPage();
   ok(
-    win.screenX >= display.left &&
-      win.screenY >= display.top &&
-      win.screenX + win.outerWidth <= display.left + display.width &&
-      win.screenY + win.outerHeight <= display.top + display.height,
+    win.screenX >= availLeft &&
+      win.screenY >= availTop &&
+      win.screenX + win.outerWidth <= availLeft + availWidth &&
+      win.screenY + win.outerHeight <= availTop + availHeight,
     "A little window opened from a corner stays on the display"
   );
   await BrowserTestUtils.closeWindow(win);

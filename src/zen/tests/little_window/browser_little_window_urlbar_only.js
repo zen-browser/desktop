@@ -8,8 +8,9 @@ const { UrlbarTestUtils } = ChromeUtils.importESModule(
 );
 
 add_setup(async function () {
-  // On macOS, little windows open around the mouse pointer.
-  if (AppConstants.platform == "macosx") {
+  // Little windows open around the mouse pointer, where it is known.
+  // eslint-disable-next-line mozilla/valid-services
+  if (Services.zen.getPointerPosition({}, {})) {
     const { availLeft, availTop, availWidth, availHeight } = window.screen;
     await EventUtils.promiseNativeMouseEvent({
       type: "mousemove",

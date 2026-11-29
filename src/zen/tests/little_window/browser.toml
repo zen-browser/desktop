@@ -20,6 +20,7 @@ support-files = [
 ["browser_little_window_position.js"]
 run-if = [
   "os == 'mac'",
+  "os == 'win'",
 ]
 
 ["browser_little_window_session.js"]

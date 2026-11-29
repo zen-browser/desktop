@@ -153,15 +153,17 @@ class nsZenLittleWindowService {
         x: availLeft + availWidth / 2,
         y: availTop + availHeight / 2,
       };
+      // The position is in desktop pixels, the size in CSS pixels.
+      const scale = screen.cssToDesktopScale ?? 1;
       const left = clamp(
-        Math.round(x - width / 2),
+        Math.round(x - (width * scale) / 2),
         availLeft,
-        availLeft + availWidth - width
+        availLeft + availWidth - width * scale
       );
       const top = clamp(
-        Math.round(y - height / 2),
+        Math.round(y - (height * scale) / 2),
         availTop,
-        availTop + availHeight - height
+        availTop + availHeight - height * scale
       );
       features = `width=${width},height=${height},left=${left},top=${top}`;
     }
@@ -199,26 +201,28 @@ class nsZenLittleWindowService {
 
   /**
    * The area available to windows on the display at a point, like
-   * Window.screen.
+   * Window.screen but in desktop pixels.
    *
    * @param {{x: number, y: number}} point In desktop pixels.
    * @returns {{availLeft: number, availTop: number, availWidth: number,
-   *   availHeight: number}}
+   *   availHeight: number, cssToDesktopScale: number}}
    */
   #screenAt({ x, y }) {
+    const screen = Cc["@mozilla.org/gfx/screenmanager;1"]
+      .getService(Ci.nsIScreenManager)
+      .screenForRect(x, y, 1, 1);
     const availLeft = {};
     const availTop = {};
     const availWidth = {};
     const availHeight = {};
-    Cc["@mozilla.org/gfx/screenmanager;1"]
-      .getService(Ci.nsIScreenManager)
-      .screenForRect(x, y, 1, 1)
-      .GetAvailRectDisplayPix(availLeft, availTop, availWidth, availHeight);
+    screen.GetAvailRectDisplayPix(availLeft, availTop, availWidth, availHeight);
     return {
       availLeft: availLeft.value,
       availTop: availTop.value,
       availWidth: availWidth.value,
       availHeight: availHeight.value,
+      cssToDesktopScale:
+        screen.defaultCSSScaleFactor / screen.contentsScaleFactor,
     };
   }
 

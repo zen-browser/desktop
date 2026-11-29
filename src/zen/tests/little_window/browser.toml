@@ -21,6 +21,7 @@ support-files = [
 run-if = [
   "os == 'mac'",
   "os == 'win'",
+  "os == 'linux' && display == 'x11'",
 ]
 
 ["browser_little_window_session.js"]

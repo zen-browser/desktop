@@ -51,8 +51,8 @@ interface nsIZenCommonUtils : nsISupports {
    */
   boolean isActiveSpaceFullScreen();
   /*
-   * @brief Where the mouse pointer is, in desktop pixels. Only on macOS and
-   * Windows, returns false elsewhere.
+   * @brief Where the mouse pointer is, in desktop pixels. Returns false
+   * where it is not known, like on Wayland.
    */
   boolean getPointerPosition(out long x, out long y);
 };

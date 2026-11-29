@@ -62,7 +62,7 @@ class ZenCommonUtils final : public nsIZenCommonUtils {
   static void KeepWindowsBehindPreviousApplicationInternal();
   static bool IsActiveSpaceFullScreenInternal();
 #endif
-#if defined(XP_MACOSX) || defined(XP_WIN)
+#if defined(XP_MACOSX) || defined(XP_WIN) || defined(MOZ_WIDGET_GTK)
   static bool GetPointerPositionInternal(int32_t* aX, int32_t* aY);
 #else
   static bool GetPointerPositionInternal(int32_t*, int32_t*) { return false; }

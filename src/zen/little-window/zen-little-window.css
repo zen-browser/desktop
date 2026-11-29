@@ -20,8 +20,12 @@
     display: contents;
   }
 
-  &:not([zen-window-buttons-reversed]) #back-button {
+  #back-button {
     order: -1;
+  }
+
+  &:not([zen-window-buttons-reversed]) #zen-little-window-open-in-space {
+    order: -2;
   }
 
   &:not([zen-little-window-urlbar-only]) #urlbar:not([breakout-extend]) #zen-little-window-urlbar-close {

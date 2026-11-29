@@ -56,14 +56,13 @@ class ZenCommonUtils final : public nsIZenCommonUtils {
   static void ReturnToPreviousApplicationInternal() {}
   static void KeepWindowsBehindPreviousApplicationInternal() {}
   static bool IsActiveSpaceFullScreenInternal() { return false; }
-  static bool GetPointerPositionInternal(int32_t*, int32_t*) { return false; }
 #else
   static auto PlayHapticFeedbackInternal() -> nsresult;
   static void ReturnToPreviousApplicationInternal();
   static void KeepWindowsBehindPreviousApplicationInternal();
   static bool IsActiveSpaceFullScreenInternal();
-  static bool GetPointerPositionInternal(int32_t* aX, int32_t* aY);
 #endif
+  static bool GetPointerPositionInternal(int32_t* aX, int32_t* aY);
 };
 
 }  // namespace zen

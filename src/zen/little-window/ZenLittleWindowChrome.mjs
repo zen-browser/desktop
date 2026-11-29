@@ -37,8 +37,6 @@ const UNSUPPORTED_COMMANDS = [
   "cmd_zenToggleTabsOnRight",
 ];
 
-const clamp = (value, min, max) => Math.max(min, Math.min(value, max));
-
 class nsZenLittleWindow extends nsZenDOMOperatedFeature {
   #userContextId = 0;
   #openLabel = null;
@@ -482,16 +480,10 @@ class nsZenLittleWindow extends nsZenDOMOperatedFeature {
     }
     const height = this.#fitToUrlbar() ?? window.outerHeight;
     this.#shownHeight = height;
-    // Keep it centered where it was opened, at its initial size.
-    const opened = lazy.ZenLittleWindow.urlbarOnlySize.height;
-    const { availTop, availHeight } = window.screen;
+    const { availLeft, availTop, availWidth, availHeight } = window.screen;
     window.moveTo(
-      window.screenX,
-      clamp(
-        window.screenY - Math.round((height - opened) / 2),
-        availTop,
-        availTop + availHeight - height
-      )
+      Math.round(availLeft + (availWidth - window.outerWidth) / 2),
+      Math.round(availTop + (availHeight - height) / 2)
     );
     this.#isWaitingToShow = false;
     this.#baseWindow.visibility = true;
@@ -579,6 +571,7 @@ class nsZenLittleWindow extends nsZenDOMOperatedFeature {
     this.#limitsApplied().then(() => {
       const { width, height } = lazy.ZenLittleWindow.windowSize;
       const { availLeft, availTop, availWidth, availHeight } = window.screen;
+      const clamp = (value, min, max) => Math.max(min, Math.min(value, max));
       const x = clamp(
         window.screenX - Math.round((width - window.outerWidth) / 2),
         availLeft,

@@ -48,13 +48,6 @@ class nsZenLittleWindowService {
   }
 
   /**
-   * The size a little window that is only a URL bar opens at.
-   */
-  get urlbarOnlySize() {
-    return { width: LITTLE_WINDOW_BAR_WIDTH, height: LITTLE_WINDOW_BAR_HEIGHT };
-  }
-
-  /**
    * @param {{width: number, height: number}} aSize
    *   The size to open little windows at from now on.
    */
@@ -143,26 +136,15 @@ class nsZenLittleWindowService {
     args.appendElement(
       triggeringPrincipal ?? Services.scriptSecurityManager.getSystemPrincipal()
     );
-    const { width, height } = url ? this.windowSize : this.urlbarOnlySize;
+    const { width, height } = url
+      ? this.windowSize
+      : { width: LITTLE_WINDOW_BAR_WIDTH, height: LITTLE_WINDOW_BAR_HEIGHT };
     let features = `width=${width},height=${height},centerscreen`;
-    const pointer = this.#pointerPosition();
-    const screen = pointer ? this.#screenAt(pointer) : openerWindow?.screen;
-    if (screen) {
-      const { availLeft, availTop, availWidth, availHeight } = screen;
-      const { x, y } = pointer ?? {
-        x: availLeft + availWidth / 2,
-        y: availTop + availHeight / 2,
-      };
-      const left = clamp(
-        Math.round(x - width / 2),
-        availLeft,
-        availLeft + availWidth - width
-      );
-      const top = clamp(
-        Math.round(y - height / 2),
-        availTop,
-        availTop + availHeight - height
-      );
+    const position =
+      (url && this.#positionAtPointer(width, height, openerWindow)) ||
+      this.#positionAtCenter(width, height, openerWindow?.screen);
+    if (position) {
+      const { left, top } = position;
       features = `width=${width},height=${height},left=${left},top=${top}`;
     }
     const win = lazy.BrowserWindowTracker.openWindow({
@@ -181,44 +163,68 @@ class nsZenLittleWindowService {
     return win;
   }
 
+  #positionAtCenter(width, height, screen) {
+    if (!screen) {
+      return null;
+    }
+    return {
+      left: Math.round(screen.availLeft + (screen.availWidth - width) / 2),
+      top: Math.round(screen.availTop + (screen.availHeight - height) / 2),
+    };
+  }
+
   /**
-   * Where the mouse pointer is, which is where the link or shortcut was used.
+   * Centered on the mouse pointer, which is where the link was used, and kept
+   * within the display under it.
    *
-   * @returns {{x: number, y: number}|null} In desktop pixels, or null when it
-   *   is not known.
+   * @param {number} width In CSS pixels.
+   * @param {number} height In CSS pixels.
+   * @param {Window} [openerWindow]
+   * @returns {{left: number, top: number}|null} For the features of the
+   *   window, or null when the pointer position is not known.
    */
-  #pointerPosition() {
+  #positionAtPointer(width, height, openerWindow) {
     const x = {};
     const y = {};
     // eslint-disable-next-line mozilla/valid-services
     if (!Services.zen.getPointerPosition(x, y)) {
       return null;
     }
-    return { x: x.value, y: y.value };
-  }
+    const screenManager = Cc["@mozilla.org/gfx/screenmanager;1"].getService(
+      Ci.nsIScreenManager
+    );
+    const cssToDesktopScale = ({
+      defaultCSSScaleFactor,
+      contentsScaleFactor,
+    }) => defaultCSSScaleFactor / contentsScaleFactor;
 
-  /**
-   * The area available to windows on the display at a point, like
-   * Window.screen.
-   *
-   * @param {{x: number, y: number}} point In desktop pixels.
-   * @returns {{availLeft: number, availTop: number, availWidth: number,
-   *   availHeight: number}}
-   */
-  #screenAt({ x, y }) {
+    const screen = screenManager.screenForRect(x.value, y.value, 1, 1);
     const availLeft = {};
     const availTop = {};
     const availWidth = {};
     const availHeight = {};
-    Cc["@mozilla.org/gfx/screenmanager;1"]
-      .getService(Ci.nsIScreenManager)
-      .screenForRect(x, y, 1, 1)
-      .GetAvailRectDisplayPix(availLeft, availTop, availWidth, availHeight);
+    screen.GetAvailRectDisplayPix(availLeft, availTop, availWidth, availHeight);
+    const desktopWidth = width * cssToDesktopScale(screen);
+    const desktopHeight = height * cssToDesktopScale(screen);
+    const left = clamp(
+      x.value - desktopWidth / 2,
+      availLeft.value,
+      availLeft.value + availWidth.value - desktopWidth
+    );
+    const top = clamp(
+      y.value - desktopHeight / 2,
+      availTop.value,
+      availTop.value + availHeight.value - desktopHeight
+    );
+
+    // The window watcher reads left and top in the CSS pixels of the opener,
+    // or of the primary screen without one.
+    const featuresScale = openerWindow
+      ? openerWindow.devicePixelRatio / openerWindow.desktopToDeviceScale
+      : cssToDesktopScale(screenManager.primaryScreen);
     return {
-      availLeft: availLeft.value,
-      availTop: availTop.value,
-      availWidth: availWidth.value,
-      availHeight: availHeight.value,
+      left: Math.round(left / featuresScale),
+      top: Math.round(top / featuresScale),
     };
   }
 

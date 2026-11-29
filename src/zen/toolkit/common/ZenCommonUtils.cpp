@@ -88,6 +88,14 @@ ZenCommonUtils::IsActiveSpaceFullScreen(bool* aResult) {
 }
 
 NS_IMETHODIMP
+ZenCommonUtils::GetPointerPosition(int32_t* aX, int32_t* aY, bool* aResult) {
+  *aX = 0;
+  *aY = 0;
+  *aResult = GetPointerPositionInternal(aX, aY);
+  return NS_OK;
+}
+
+NS_IMETHODIMP
 ZenCommonUtils::CanShare(bool* canShare) {
   auto aWindow = GetMostRecentWindow();
   if (!aWindow) {

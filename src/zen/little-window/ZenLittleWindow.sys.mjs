@@ -22,6 +22,8 @@ const LITTLE_WINDOW_MIN_WIDTH = 400;
 const LITTLE_WINDOW_MIN_HEIGHT = 300;
 const LITTLE_WINDOW_STORE_ID = "zen-little-window";
 
+const clamp = (value, min, max) => Math.max(min, Math.min(value, max));
+
 class nsZenLittleWindowService {
   /**
    * The size of a little window that is showing a page: the one the user
@@ -43,6 +45,13 @@ class nsZenLittleWindowService {
       width: stored("width", LITTLE_WINDOW_WIDTH, LITTLE_WINDOW_MIN_WIDTH),
       height: stored("height", LITTLE_WINDOW_HEIGHT, LITTLE_WINDOW_MIN_HEIGHT),
     };
+  }
+
+  /**
+   * The size a little window that is only a URL bar opens at.
+   */
+  get urlbarOnlySize() {
+    return { width: LITTLE_WINDOW_BAR_WIDTH, height: LITTLE_WINDOW_BAR_HEIGHT };
   }
 
   /**
@@ -134,17 +143,25 @@ class nsZenLittleWindowService {
     args.appendElement(
       triggeringPrincipal ?? Services.scriptSecurityManager.getSystemPrincipal()
     );
-    const { width, height } = url
-      ? this.windowSize
-      : { width: LITTLE_WINDOW_BAR_WIDTH, height: LITTLE_WINDOW_BAR_HEIGHT };
+    const { width, height } = url ? this.windowSize : this.urlbarOnlySize;
     let features = `width=${width},height=${height},centerscreen`;
-    const screen = openerWindow?.screen;
+    const pointer = this.#pointerPosition();
+    const screen = pointer ? this.#screenAt(pointer) : openerWindow?.screen;
     if (screen) {
-      const left = Math.round(
-        screen.availLeft + (screen.availWidth - width) / 2
+      const { availLeft, availTop, availWidth, availHeight } = screen;
+      const { x, y } = pointer ?? {
+        x: availLeft + availWidth / 2,
+        y: availTop + availHeight / 2,
+      };
+      const left = clamp(
+        Math.round(x - width / 2),
+        availLeft,
+        availLeft + availWidth - width
       );
-      const top = Math.round(
-        screen.availTop + (screen.availHeight - height) / 2
+      const top = clamp(
+        Math.round(y - height / 2),
+        availTop,
+        availTop + availHeight - height
       );
       features = `width=${width},height=${height},left=${left},top=${top}`;
     }
@@ -162,6 +179,47 @@ class nsZenLittleWindowService {
       Services.zen.keepWindowsBehindPreviousApplication();
     }
     return win;
+  }
+
+  /**
+   * Where the mouse pointer is, which is where the link or shortcut was used.
+   *
+   * @returns {{x: number, y: number}|null} In desktop pixels, or null when it
+   *   is not known.
+   */
+  #pointerPosition() {
+    const x = {};
+    const y = {};
+    // eslint-disable-next-line mozilla/valid-services
+    if (!Services.zen.getPointerPosition(x, y)) {
+      return null;
+    }
+    return { x: x.value, y: y.value };
+  }
+
+  /**
+   * The area available to windows on the display at a point, like
+   * Window.screen.
+   *
+   * @param {{x: number, y: number}} point In desktop pixels.
+   * @returns {{availLeft: number, availTop: number, availWidth: number,
+   *   availHeight: number}}
+   */
+  #screenAt({ x, y }) {
+    const availLeft = {};
+    const availTop = {};
+    const availWidth = {};
+    const availHeight = {};
+    Cc["@mozilla.org/gfx/screenmanager;1"]
+      .getService(Ci.nsIScreenManager)
+      .screenForRect(x, y, 1, 1)
+      .GetAvailRectDisplayPix(availLeft, availTop, availWidth, availHeight);
+    return {
+      availLeft: availLeft.value,
+      availTop: availTop.value,
+      availWidth: availWidth.value,
+      availHeight: availHeight.value,
+    };
   }
 
   /**

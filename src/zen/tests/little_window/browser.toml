@@ -17,6 +17,11 @@ support-files = [
 
 ["browser_little_window_open_in_space.js"]
 
+["browser_little_window_position.js"]
+run-if = [
+  "os == 'mac'",
+]
+
 ["browser_little_window_session.js"]
 
 ["browser_little_window_toolbar.js"]

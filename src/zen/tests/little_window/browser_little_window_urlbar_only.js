@@ -7,6 +7,19 @@ const { UrlbarTestUtils } = ChromeUtils.importESModule(
   "resource://testing-common/UrlbarTestUtils.sys.mjs"
 );
 
+add_setup(async function () {
+  // On macOS, little windows open around the mouse pointer.
+  if (AppConstants.platform == "macosx") {
+    const { availLeft, availTop, availWidth, availHeight } = window.screen;
+    await EventUtils.promiseNativeMouseEvent({
+      type: "mousemove",
+      target: document.documentElement,
+      screenX: availLeft + availWidth / 2,
+      screenY: availTop + availHeight / 2,
+    });
+  }
+});
+
 add_task(async function test_little_window_urlbar_only() {
   const win = await openLittleWindow();
   const root = win.document.documentElement;

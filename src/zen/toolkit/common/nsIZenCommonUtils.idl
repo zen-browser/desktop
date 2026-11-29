@@ -50,4 +50,9 @@ interface nsIZenCommonUtils : nsISupports {
    * on macOS.
    */
   boolean isActiveSpaceFullScreen();
+  /*
+   * @brief Where the mouse pointer is, in desktop pixels. Only on macOS,
+   * returns false elsewhere.
+   */
+  boolean getPointerPosition(out long x, out long y);
 };

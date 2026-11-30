@@ -124,9 +124,11 @@ jobs:
           fi
           echo "number=$NUMBER" >> $GITHUB_OUTPUT
 
-      - name: Import external patches
+      - name: Import external patches (Rust CLI)
         if: steps.git-check.outputs.files_changed == 'true'
-        run: python3 scripts/update_external_patches.py || true
+        run: |
+          cargo build --release --manifest-path scripts/rust/update-external-patches-cli/Cargo.toml
+          ./scripts/rust/update-external-patches-cli/target/release/update_external_patches || true
 
       - name: Check if patches got applied
         if: steps.git-check.outputs.files_changed == 'true'
@@ -136,9 +138,11 @@ jobs:
           echo "Checking if patches apply cleanly..."
           npm run import
 
-      - name: Import external tests
+      - name: Import external tests (Rust CLI)
         if: steps.git-check.outputs.files_changed == 'true'
-        run: python3 scripts/import_external_tests.py || true
+        run: |
+          cargo build --release --manifest-path scripts/rust/import-external-tests-cli/Cargo.toml
+          ./scripts/rust/import-external-tests-cli/target/release/import_external_tests || true
 
       - name: Create pull request
         uses: peter-evans/create-pull-request@v7

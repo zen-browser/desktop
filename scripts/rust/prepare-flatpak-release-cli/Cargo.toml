@@ -1,0 +1,21 @@
+[package]
+name = "prepare-flatpak-release"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+publish = false
+description = "Pure Rust CLI port of scripts/prepare-flatpak-release.py"
+
+[[bin]]
+name = "prepare_flatpak_release"
+path = "src/main.rs"
+
+[dependencies]
+clap = { version = "4", features = ["derive"] }
+sha2 = "0.10"
+
+[profile.release]
+lto = true
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }

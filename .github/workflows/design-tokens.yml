@@ -30,8 +30,10 @@ jobs:
         with:
           node-version-file: ".nvmrc"
 
-      - name: Check generated token files
-        run: node scripts/build_tokens.mjs --check
+      - name: Check generated token files (Rust CLI)
+        run: |
+          cargo build --release --manifest-path rust/app/Cargo.toml
+          ./rust/app/target/release/build_tokens --check
 
   pull:
     name: Pull tokens from Tokens Studio
@@ -60,8 +62,9 @@ jobs:
         env:
           STUDIO_SERVICE_TOKEN: ${{ secrets.STUDIO_SERVICE_TOKEN }}
         run: |
+          cargo build --release --manifest-path rust/app/Cargo.toml
           npx -y @tokens-studio/studio-cli@0.3 pull --ci
-          node scripts/build_tokens.mjs --from-studio | tee "$RUNNER_TEMP/tokens-pull.log"
+          ./rust/app/target/release/build_tokens --from-studio | tee "$RUNNER_TEMP/tokens-pull.log"
           {
             echo "log<<TOKENS_PULL_EOF"
             cat "$RUNNER_TEMP/tokens-pull.log"

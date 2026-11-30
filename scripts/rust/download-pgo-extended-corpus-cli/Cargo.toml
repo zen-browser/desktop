@@ -1,0 +1,24 @@
+[package]
+name = "download-pgo-extended-corpus"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+publish = false
+description = "Pure Rust CLI port of scripts/download_pgo_extended_corpus.py"
+
+[[bin]]
+name = "download_pgo_extended_corpus"
+path = "src/main.rs"
+
+[dependencies]
+flate2 = "1"
+serde_yaml_ng = "0.10"
+sha2 = "0.10"
+tar = "0.4"
+ureq = "2"
+
+[profile.release]
+lto = true
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }

@@ -1,0 +1,22 @@
+[package]
+name = "build_tokens"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+publish = false
+description = "Rust CLI for generating Zen design token stylesheets (`scripts/build_tokens.mjs` replacement)"
+
+[profile.release]
+lto = true
+codegen-units = 1
+
+[[bin]]
+name = "build_tokens"
+path = "src/main.rs"
+
+[dependencies]
+clap = "4"
+scripts-rs = { path = "../scripts-rs" }
+serde_json = "1"
+
+[workspace]

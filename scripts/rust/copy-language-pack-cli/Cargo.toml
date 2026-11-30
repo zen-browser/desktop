@@ -1,0 +1,17 @@
+[package]
+name = "copy-language-pack"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+publish = false
+description = "Pure Rust CLI port of scripts/copy_language_pack.py"
+
+[[bin]]
+name = "copy_language_pack"
+path = "src/main.rs"
+
+[profile.release]
+lto = true
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }

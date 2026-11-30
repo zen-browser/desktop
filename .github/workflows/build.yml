@@ -921,9 +921,10 @@ jobs:
           git config --global user.name "github-actions[bot]"
           git config --global user.email "github-actions[bot]@users.noreply.github.com"
 
-      - name: Prepare Flatpak manifest
+      - name: Prepare Flatpak manifest (Rust CLI)
         run: |
-          python3 ./zen-browser/scripts/prepare-flatpak-release.py \
+          cargo build --release --manifest-path ./zen-browser/scripts/rust/prepare-flatpak-release-cli/Cargo.toml
+          ./zen-browser/scripts/rust/prepare-flatpak-release-cli/target/release/prepare_flatpak_release \
             --flatpak-archive archive.tar \
             --version ${{ needs.build-data.outputs.version }} \
             --linux-archive zen.linux-x86_64.tar.xz \

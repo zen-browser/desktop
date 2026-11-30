@@ -1,0 +1,22 @@
+[package]
+name = "malware-snitch"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+publish = false
+description = "Pure Rust port of tools/virustotal-checker (C++ malware_snitch)"
+
+[[bin]]
+name = "malware_snitch"
+path = "src/main.rs"
+
+[dependencies]
+serde_json = "1"
+sha2 = "0.10"
+ureq = "2"
+
+[profile.release]
+lto = true
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }

@@ -1,0 +1,22 @@
+[package]
+name = "update_service_dumps"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+publish = false
+description = "Rust CLI for merging Zen Remote Settings service dumps (`scripts/update_service_dumps.py` replacement)"
+
+[profile.release]
+lto = true
+codegen-units = 1
+
+[[bin]]
+name = "update_service_dumps"
+path = "src/main.rs"
+
+[dependencies]
+clap = "4"
+serde_json = "1"
+update-service-dumps-rs = { path = "../update-service-dumps-rs" }
+
+[workspace]

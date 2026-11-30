@@ -32,8 +32,10 @@ jobs:
       - name: Install requirements
         run: pip3 install -r requirements.txt
 
-      - name: Import external patches
-        run: python3 scripts/update_external_patches.py
+      - name: Import external patches (Rust CLI)
+        run: |
+          cargo build --release --manifest-path scripts/rust/update-external-patches-cli/Cargo.toml
+          ./scripts/rust/update-external-patches-cli/target/release/update_external_patches
 
       - name: Check if any files changed
         id: git-check

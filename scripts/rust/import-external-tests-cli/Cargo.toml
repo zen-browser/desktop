@@ -1,0 +1,20 @@
+[package]
+name = "import-external-tests"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+publish = false
+description = "Pure Rust CLI port of scripts/import_external_tests.py"
+
+[[bin]]
+name = "import_external_tests"
+path = "src/main.rs"
+
+[dependencies]
+toml = { version = "1", features = ["preserve_order"] }
+
+[profile.release]
+lto = true
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }

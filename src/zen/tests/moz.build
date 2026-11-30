@@ -20,6 +20,7 @@ BROWSER_CHROME_MANIFESTS += [
     "performance/browser.toml",
     "pinned/browser.toml",
     "popover/browser.toml",
+    "search_sync/browser.toml",
     "security/browser.toml",
     "settings/browser.toml",
     "share/browser.toml",

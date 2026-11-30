@@ -15,6 +15,10 @@
 - name: services.sync.prefs.sync.zen.spaces-sync.normal-tabs
   value: true
 
+- name: services.sync.engine.searchengines
+  value: "@cond"
+  condition: "@IS_TWILIGHT@"
+
 # Tabs
 - name: services.sync.prefs.sync.zen.tabs.show-newtab-vertical
   value: true

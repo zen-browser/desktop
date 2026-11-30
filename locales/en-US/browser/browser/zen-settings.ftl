@@ -249,6 +249,7 @@ zen-settings-window-sync-now = Sync Now
 zen-settings-window-sync-engine-spaces = Spaces
 zen-settings-window-sync-spaces-unpinned = Include unpinned tabs
 zen-settings-window-sync-spaces-unpinned-description = Also sync the regular tabs of each space, not just your pinned tabs and folders.
+zen-settings-window-sync-engine-searchengines = Search engines
 zen-settings-window-sync-engine-bookmarks = Bookmarks
 zen-settings-window-sync-engine-history = History
 zen-settings-window-sync-engine-tabs = Open tabs

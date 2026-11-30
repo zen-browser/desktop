@@ -1,5 +1,5 @@
 diff --git a/browser/components/preferences/dialogs/syncChooseWhatToSync.xhtml b/browser/components/preferences/dialogs/syncChooseWhatToSync.xhtml
-index 8e4858743b401a8a6b942781532b2298a1195958..0ec82f310914e91c126931b591f96d3edcb4fd94 100644
+index 8e4858743b401a8a6b942781532b2298a1195958..2d960a2f5a8314cc4a0bf9dc979048e8d8447f03 100644
 --- a/browser/components/preferences/dialogs/syncChooseWhatToSync.xhtml
 +++ b/browser/components/preferences/dialogs/syncChooseWhatToSync.xhtml
 @@ -27,6 +27,10 @@
@@ -13,7 +13,7 @@ index 8e4858743b401a8a6b942781532b2298a1195958..0ec82f310914e91c126931b591f96d3e
        <html:link rel="localization" href="toolkit/global/mozSupportLink.ftl" />
      </linkset>
      <script src="chrome://global/content/preferencesBindings.js" />
-@@ -88,6 +92,12 @@
+@@ -88,6 +92,18 @@
            preference="services.sync.engine.prefs"
          />
        </html:div>
@@ -21,6 +21,12 @@ index 8e4858743b401a8a6b942781532b2298a1195958..0ec82f310914e91c126931b591f96d3e
 +        <checkbox
 +                data-l10n-id="sync-engine-workspaces"
 +                preference="services.sync.engine.spaces"
++        />
++      </html:div>
++      <html:div class="sync-engine-searchengines">
++        <checkbox
++                data-l10n-id="sync-engine-searchengines"
++                preference="services.sync.engine.searchengines"
 +        />
 +      </html:div>
      </html:div>

@@ -1,12 +1,13 @@
 diff --git a/browser/components/preferences/dialogs/syncChooseWhatToSync.js b/browser/components/preferences/dialogs/syncChooseWhatToSync.js
-index 68780e5ebd91eb8b0a6ca5841c95cd1245964441..c8a329201a20b29eeafc2407df67b76f67a9f5ed 100644
+index 68780e5ebd91eb8b0a6ca5841c95cd1245964441..08853417427c3132941ea0e1a092ac8c69be0d68 100644
 --- a/browser/components/preferences/dialogs/syncChooseWhatToSync.js
 +++ b/browser/components/preferences/dialogs/syncChooseWhatToSync.js
-@@ -21,6 +21,7 @@ Preferences.addAll([
+@@ -21,6 +21,8 @@ Preferences.addAll([
    { id: "services.sync.engine.passwords", type: "bool" },
    { id: "services.sync.engine.addresses", type: "bool" },
    { id: "services.sync.engine.creditcards", type: "bool" },
 +  { id: "services.sync.engine.spaces", type: "bool" },
++  { id: "services.sync.engine.searchengines", type: "bool" },
  ]);
  
  if (Services.prefs.getBoolPref("services.sync.perDeviceEngineChoices", false)) {

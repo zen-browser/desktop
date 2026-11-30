@@ -1,14 +1,18 @@
 diff --git a/browser/components/preferences/widgets/sync-engine-list/sync-engines-list.mjs b/browser/components/preferences/widgets/sync-engine-list/sync-engines-list.mjs
-index 9359a485ed6212c7df49a8d4b1e4a8febbc1c9b6..132fea440cfa535e78b35f706e7ef2d6881f9ba6 100644
+index 40649616b2ba61ba6f610e1e520531ac9d8c8f8e..9b967c67fbccb2e34ab717d59f16b5565194d4ca 100644
 --- a/browser/components/preferences/widgets/sync-engine-list/sync-engines-list.mjs
 +++ b/browser/components/preferences/widgets/sync-engine-list/sync-engines-list.mjs
-@@ -50,6 +50,10 @@ const engineTypeToMetadata = {
+@@ -50,6 +50,14 @@ const engineTypeToMetadata = {
      iconSrc: "chrome://global/skin/icons/settings.svg",
      l10nId: "sync-currently-syncing-settings",
    },
 +  workspaces: {
 +    iconSrc: "chrome://devtools/skin/images/tool-storage.svg",
 +    l10nId: "sync-currently-syncing-workspaces",
++  },
++  searchengines: {
++    iconSrc: "chrome://global/skin/icons/search-glass.svg",
++    l10nId: "sync-currently-syncing-searchengines",
 +  },
  };
  

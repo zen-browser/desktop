@@ -317,6 +317,11 @@ html|setting-group:is([data-subcategory="layout"], [groupid="support"], [groupid
   list-style-image: url("chrome://devtools/skin/images/tool-storage.svg");
 }
 
+.sync-engine-searchengines .checkbox-icon,
+.sync-engine-searchengines.sync-engine-image {
+  list-style-image: url("chrome://global/skin/icons/search-glass.svg");
+}
+
 @media -moz-pref("zen.theme.disable-lightweight") {
   html|div[data-l10n-id="preferences-web-appearance-footer"] {
     display: none;

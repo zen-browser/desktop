@@ -21,6 +21,12 @@ sync-engine-workspaces =
     .tooltiptext = Sync your workspaces across devices
     .accesskey = W
 
+sync-currently-syncing-searchengines = Search engines
+sync-engine-searchengines =
+    .label = Search engines
+    .tooltiptext = Sync the search engines you added across devices
+    .accesskey = g
+
 zen-glance-title = Glance
 zen-glance-header = General settings for glance
 zen-glance-description = Get a quick overview of your links without opening them in a new tab

@@ -176,7 +176,6 @@
   box-shadow: var(--zen-settings-sidebar-tint-shadow);
 
   @media (-moz-platform: macos) {
-    padding-top: var(--zen-space-50);
     appearance: auto;
     -moz-default-appearance: -moz-sidebar;
     background: none;
@@ -191,10 +190,16 @@
   }
 }
 
-#zen-settings-sidebar > .titlebar-buttonbox-container {
-  position: absolute;
-  top: var(--zen-space-18);
-  inset-inline-start: var(--zen-space-8);
+@media (-moz-platform: macos) or (-moz-gtk-csd-reversed-placement) {
+  #zen-settings-sidebar {
+    padding-top: var(--zen-space-50);
+  }
+
+  .titlebar-buttonbox-container {
+    position: fixed;
+    top: var(--zen-space-18);
+    inset-inline-start: var(--zen-space-8);
+  }
 }
 
 #zen-settings-filter-box {

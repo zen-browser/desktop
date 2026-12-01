@@ -248,9 +248,6 @@ body {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-}
-
-#zen-boost-name-text {
   text-align: center;
   margin: auto !important;
   height: min-content;

@@ -35,16 +35,10 @@ interface nsIZenCommonUtils : nsISupports {
    */
   void playHapticFeedback();
   /*
-   * @brief Bring the application whose windows are right behind this one's
-   * forward. Only on macOS.
+   * @brief Bring the application that was active before this one forward,
+   * when this one is active. Only on macOS.
    */
   void returnToPreviousApplication();
-  /*
-   * @brief A window is about to open for a link sent by another application.
-   * Keep the other windows of this application behind that one, although the
-   * link activated this application. Only on macOS.
-   */
-  void keepWindowsBehindPreviousApplication();
   /*
    * @brief Whether the Space on screen belongs to a fullscreen window. Only
    * on macOS.

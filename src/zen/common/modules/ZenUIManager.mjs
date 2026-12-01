@@ -472,6 +472,7 @@ class nsZenUIManager {
         continue;
       }
       document.removeEventListener("mousemove", this.#removeHasPopupAttribute);
+      window.removeEventListener("activate", this.#removeHasPopupAttribute);
       gZenCompactModeManager._setElementExpandAttribute(
         el,
         true,
@@ -488,18 +489,27 @@ class nsZenUIManager {
       return;
     }
     const element = this.#currentPopupTrackElement;
-    const collapse = () =>
+    const collapse = () => {
+      // Either trigger fires first; drop the other listener.
+      window.removeEventListener("activate", collapse);
+      document.removeEventListener("mousemove", collapse);
       gZenCompactModeManager._setElementExpandAttribute(
         element,
         false,
         "has-popup-menu"
       );
+    };
     if (document.getElementById("main-window").matches(":hover")) {
       collapse();
     } else {
       // Keep the element open until the mouse comes back into the window.
       this.#removeHasPopupAttribute = collapse;
       document.addEventListener("mousemove", collapse, { once: true });
+      // The popup can also hide while a modal dialog (e.g. the
+      // warn-on-close prompt) is open: the main window is not hovered
+      // and no mousemove reaches it until the user moves the mouse,
+      // so also collapse when the window regains focus. See #14922.
+      window.addEventListener("activate", collapse, { once: true });
     }
     this.#currentPopup = null;
     this.#currentPopupTrackElement = null;

@@ -104,19 +104,26 @@ body:
       label: What component is this issue related to?
       options:
         - Other
+        - Accessibility
         - Bookmarks
+        - Boosts
         - Compact Mode
         - Customizable UI / Toolbars
         - Extensions
         - Glance
         - Keyboard Shortcuts
+        - Library
+        - Little Zen
+        - Live Folders
         - Localization
         - Media Controler
         - Mods / Themes
         - Performance
         - Privacy
         - Security
+        - Session Restore
         - Settings
+        - Space Routing
         - Split View
         - Sync
         - Tab Folders

@@ -21,7 +21,7 @@ XPCOMUtils.defineLazyPreferenceGetter(
 const LINK_ACTIONS = [
   {
     message: "ZenContentHandler:OpenGlance",
-    modifiersPref: "zen.glance.activation-method",
+    modifiersPref: "zen.glance.activation-modifiers",
   },
   {
     message: "ZenContentHandler:OpenSplit",

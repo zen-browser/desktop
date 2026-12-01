@@ -95,6 +95,9 @@ class nsZenLittleWindowService {
    * @param {boolean} [options.fromAnotherApplication]
    *   Whether the page was sent here by another application, which the
    *   window then goes back to when it closes.
+   * @param {boolean} [options.atPointer]
+   *   Whether the window opens around the mouse pointer rather than in the
+   *   middle of the display. One that loads a page does unless told not to.
    * @returns {Window|null} The new window, which has not loaded yet, or null
    *   when little windows are disabled.
    */
@@ -104,6 +107,7 @@ class nsZenLittleWindowService {
     userContextId,
     triggeringPrincipal,
     fromAnotherApplication = false,
+    atPointer = !!url,
   } = {}) {
     if (typeof userContextId != "number") {
       userContextId = this.isLittleWindow(openerWindow)
@@ -146,7 +150,7 @@ class nsZenLittleWindowService {
       width,
       height,
       openerWindow,
-      !!url
+      atPointer
     );
     if (position) {
       const { left, top } = position;
@@ -270,14 +274,19 @@ class nsZenLittleWindowService {
       await workspaces.changeWorkspaceWithID(spaceId);
     }
 
+    const spaceContainerId =
+      workspaces.getWorkspaceFromId(spaceId)?.containerTabId;
     for (const tab of tabs) {
       if (!tab.isConnected || tab.closing) {
         continue;
       }
-      target.gBrowser.adoptTab(tab, {
+      const adopted = target.gBrowser.adoptTab(tab, {
         selectTab: tab === selectedTab || tabs.length == 1,
         spaceId,
       });
+      if (spaceContainerId && adopted?.userContextId == spaceContainerId) {
+        adopted.setAttribute("zenDefaultUserContextId", "true");
+      }
     }
     target.focus();
     aLittleWindow._zenReturnsToPreviousApplication = false;

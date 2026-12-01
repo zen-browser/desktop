@@ -142,9 +142,12 @@ class nsZenLittleWindowService {
       ? this.windowSize
       : { width: LITTLE_WINDOW_BAR_WIDTH, height: LITTLE_WINDOW_BAR_HEIGHT };
     let features = `width=${width},height=${height},centerscreen`;
-    const position =
-      (url && this.#positionAtPointer(width, height, openerWindow)) ||
-      this.#positionAtCenter(width, height, openerWindow?.screen);
+    const position = this.#positionOnPointerScreen(
+      width,
+      height,
+      openerWindow,
+      !!url
+    );
     if (position) {
       const { left, top } = position;
       features = `width=${width},height=${height},left=${left},top=${top}`;
@@ -158,34 +161,21 @@ class nsZenLittleWindowService {
     win._zenStartupUnsyncedUserContextId = userContextId;
     win._zenReturnsToPreviousApplication =
       fromAnotherApplication || !Services.focus.activeWindow;
-    if (fromAnotherApplication) {
-      // eslint-disable-next-line mozilla/valid-services
-      Services.zen.keepWindowsBehindPreviousApplication();
-    }
     return win;
   }
 
-  #positionAtCenter(width, height, screen) {
-    if (!screen) {
-      return null;
-    }
-    return {
-      left: Math.round(screen.availLeft + (screen.availWidth - width) / 2),
-      top: Math.round(screen.availTop + (screen.availHeight - height) / 2),
-    };
-  }
-
   /**
-   * Centered on the mouse pointer, which is where the link was used, and kept
-   * within the display under it.
+   * On the display under the mouse pointer, either centered on the pointer and
+   * kept within that display, or centered on the display.
    *
    * @param {number} width In CSS pixels.
    * @param {number} height In CSS pixels.
    * @param {Window} [openerWindow]
+   * @param {boolean} atPointer
    * @returns {{left: number, top: number}|null} For the features of the
    *   window, or null when the pointer position is not known.
    */
-  #positionAtPointer(width, height, openerWindow) {
+  #positionOnPointerScreen(width, height, openerWindow, atPointer) {
     const x = {};
     const y = {};
     // eslint-disable-next-line mozilla/valid-services
@@ -202,13 +192,15 @@ class nsZenLittleWindowService {
       lazy.PictureInPicture.getAvailScreenSize(screen);
     const desktopWidth = width * cssToDesktopScale(screen);
     const desktopHeight = height * cssToDesktopScale(screen);
+    const centerX = atPointer ? x.value : availLeft + availWidth / 2;
+    const centerY = atPointer ? y.value : availTop + availHeight / 2;
     const left = clamp(
-      x.value - desktopWidth / 2,
+      centerX - desktopWidth / 2,
       availLeft,
       availLeft + availWidth - desktopWidth
     );
     const top = clamp(
-      y.value - desktopHeight / 2,
+      centerY - desktopHeight / 2,
       availTop,
       availTop + availHeight - desktopHeight
     );

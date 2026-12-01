@@ -707,6 +707,7 @@ class ZenMigrationUtilsClass {
       lazyTabTitle: item.title || undefined,
       skipRoute: true,
     });
+    tab.setAttribute("zenDefaultUserContextId", "true");
     tab._zenPinnedInitialState = {
       entry: { url: item.url, title: item.title || "" },
     };

@@ -49,7 +49,8 @@
   &:not([zen-window-buttons-reversed]) #nav-bar {
     width: 100% !important;
     margin-left: 0 !important;
-    padding-inline: 0;
+    gap: var(--zen-space-2);
+    padding-inline: var(--zen-space-6) 0;
   }
 
   #urlbar-container {
@@ -453,5 +454,6 @@
   #urlbar > .urlbar-background {
     margin: 0 !important;
     border-radius: 0 !important;
+    backdrop-filter: none !important;
   }
 }

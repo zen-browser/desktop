@@ -18,6 +18,19 @@
 #zen-welcome {
   position: relative;
   isolation: isolate;
+  --zen-welcome-accent: var(--zen-accent-button-color);
+  --zen-welcome-sidebar-bg: light-dark(#ffffff, #1c1c1e);
+  --zen-welcome-content-bg: light-dark(#f6f6f8f5, #2b2b30ed);
+  --zen-welcome-surface-bg: light-dark(#ffffff, #1c1c1e);
+  --zen-welcome-tile-bg: light-dark(#ececee, #333338);
+  --zen-welcome-border: light-dark(
+    rgba(0, 0, 0, 0.14),
+    rgba(255, 255, 255, 0.16)
+  );
+  --zen-welcome-text-secondary: light-dark(
+    rgba(0, 0, 0, 0.6),
+    rgba(255, 255, 255, 0.6)
+  );
 }
 
 #zen-welcome-video {
@@ -33,22 +46,6 @@
 :root[zen-welcome-stage] {
   min-width: var(--zen-welcome-window-min-width);
   min-height: var(--zen-welcome-window-min-height);
-}
-
-#zen-welcome {
-  --zen-welcome-accent: var(--zen-accent-button-color);
-  --zen-welcome-sidebar-bg: light-dark(#ffffff, #1c1c1e);
-  --zen-welcome-content-bg: light-dark(#f6f6f8f5, #2b2b30ed);
-  --zen-welcome-surface-bg: light-dark(#ffffff, #1c1c1e);
-  --zen-welcome-tile-bg: light-dark(#ececee, #333338);
-  --zen-welcome-border: light-dark(
-    rgba(0, 0, 0, 0.14),
-    rgba(255, 255, 255, 0.16)
-  );
-  --zen-welcome-text-secondary: light-dark(
-    rgba(0, 0, 0, 0.6),
-    rgba(255, 255, 255, 0.6)
-  );
 }
 
 #zen-welcome-start {

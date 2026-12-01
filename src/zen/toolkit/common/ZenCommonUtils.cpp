@@ -76,12 +76,6 @@ ZenCommonUtils::ReturnToPreviousApplication() {
 }
 
 NS_IMETHODIMP
-ZenCommonUtils::KeepWindowsBehindPreviousApplication() {
-  KeepWindowsBehindPreviousApplicationInternal();
-  return NS_OK;
-}
-
-NS_IMETHODIMP
 ZenCommonUtils::IsActiveSpaceFullScreen(bool* aResult) {
   *aResult = IsActiveSpaceFullScreenInternal();
   return NS_OK;

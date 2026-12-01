@@ -810,7 +810,7 @@ class nsZenSpaceRoutingManager {
       routeReference = "(";
       for (let i = 0; i < selectedTabs.length; i++) {
         const domain = selectedTabs[i].linkedBrowser.currentURI.host;
-        routeReference += domain.replaceAll(".", "\.");
+        routeReference += domain.replaceAll(".", "\\.");
         if (i != selectedTabs.length - 1) {
           routeReference += "|";
         }

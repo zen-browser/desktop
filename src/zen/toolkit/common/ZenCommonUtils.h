@@ -11,7 +11,19 @@
 #include "nsGlobalWindowOuter.h"
 #include "nsIURI.h"
 
+class nsIWidget;
+
 namespace zen {
+
+#if defined(XP_MACOSX)
+/**
+ * @brief Scale a window in from nothing with a slight overshoot, once the show
+ *   already under way has ordered it in. Stands in for the macOS alert panel
+ *   animation.
+ * @param aWindow The widget whose native window to animate.
+ */
+void ScheduleWindowScaleIn(nsIWidget* aWindow);
+#endif
 
 /**
  * @brief Common utility functions for Zen.
@@ -54,12 +66,10 @@ class ZenCommonUtils final : public nsIZenCommonUtils {
   // Elsewhere, closing a window already hands focus to the one under it,
   // whichever application it belongs to.
   static void ReturnToPreviousApplicationInternal() {}
-  static void KeepWindowsBehindPreviousApplicationInternal() {}
   static bool IsActiveSpaceFullScreenInternal() { return false; }
 #else
   static auto PlayHapticFeedbackInternal() -> nsresult;
   static void ReturnToPreviousApplicationInternal();
-  static void KeepWindowsBehindPreviousApplicationInternal();
   static bool IsActiveSpaceFullScreenInternal();
 #endif
   static bool GetPointerPositionInternal(int32_t* aX, int32_t* aY);

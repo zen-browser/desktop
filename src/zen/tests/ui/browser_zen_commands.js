@@ -53,6 +53,16 @@ add_task(function test_space_switch_commands() {
   sandbox.restore();
 });
 
+add_task(function test_space_move_tab_commands() {
+  const moveTabTo = sandbox.stub(gZenWorkspaces, "shortcutMoveTabTo");
+  runCommand("cmd_zenWorkspaceMoveTab1");
+  runCommand("cmd_zenWorkspaceMoveTab10");
+  sinon.assert.calledTwice(moveTabTo);
+  Assert.deepEqual(moveTabTo.firstCall.args, [0], "Move tab 1 is index 0");
+  Assert.deepEqual(moveTabTo.secondCall.args, [9], "Move tab 10 is index 9");
+  sandbox.restore();
+});
+
 add_task(function test_expand_expands_a_glance() {
   const expand = sandbox.stub(gZenGlanceManager, "fullyOpenGlance");
   runCommand("cmd_zenExpand");

@@ -3361,19 +3361,26 @@ class nsZenWorkspaces {
     }
   }
 
+  async #moveTabsToWorkspaceAndSwitch(tabs, workspace) {
+    if (!tabs.length || !workspace) {
+      return;
+    }
+    const lastTab = gZenGlanceManager.getTabOrGlanceParent(
+      tabs[tabs.length - 1]
+    );
+    this.moveTabsToWorkspace(tabs, workspace.uuid);
+    // Make sure we select the last tab in the new workspace
+    this.lastSelectedWorkspaceTabs[workspace.uuid] = lastTab;
+    await this.changeWorkspace(workspace);
+  }
+
   async changeTabWorkspace(workspaceID) {
     const tabs = TabContextMenu.contextTab.multiselected
       ? gBrowser.selectedTabs
       : [TabContextMenu.contextTab];
     document.getElementById("tabContextMenu").hidePopup();
-    this.moveTabsToWorkspace(tabs, workspaceID);
-    // Make sure we select the last tab in the new workspace
-    this.lastSelectedWorkspaceTabs[workspaceID] =
-      gZenGlanceManager.getTabOrGlanceParent(tabs[tabs.length - 1]);
-    const workspaces = this.getWorkspaces();
-    await this.changeWorkspace(
-      workspaces.find(workspace => workspace.uuid === workspaceID)
-    );
+    const workspace = this.getWorkspaces().find(w => w.uuid === workspaceID);
+    await this.#moveTabsToWorkspaceAndSwitch(tabs, workspace);
   }
 
   // Tab browser utilities
@@ -3446,6 +3453,26 @@ class nsZenWorkspaces {
     }
     const workspaceToSwitch = workspaces[index];
     await this.changeWorkspace(workspaceToSwitch);
+  }
+
+  async shortcutMoveTabTo(index) {
+    const workspaces = this.getWorkspaces();
+    if (index >= workspaces.length || index < 0) {
+      return;
+    }
+    const tabs = [
+      ...new Set(
+        gBrowser.selectedTabs
+          .map(tab => gZenGlanceManager.getTabOrGlanceParent(tab))
+          .filter(
+            tab =>
+              tab &&
+              !tab.hasAttribute("zen-empty-tab") &&
+              !tab.hasAttribute("zen-essential")
+          )
+      ),
+    ];
+    await this.#moveTabsToWorkspaceAndSwitch(tabs, workspaces[index]);
   }
 
   isBookmarkInAnotherWorkspace(bookmark) {

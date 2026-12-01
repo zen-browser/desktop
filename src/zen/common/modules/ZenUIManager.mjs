@@ -722,10 +722,13 @@ class nsZenUIManager {
   #initCreateNewPopup() {
     const popup = document.getElementById("zenCreateNewPopup");
     const button = document.getElementById("zen-create-new-button");
-    const spring = { type: "spring", stiffness: 460, damping: 15, mass: 0.5 };
     const animateIcon = degrees => {
       const image = button.querySelector("image");
-      const animation = this.motion.animate(image, { rotate: degrees }, spring);
+      const animation = this.motion.animate(
+        image,
+        { rotate: degrees },
+        { type: "spring", stiffness: 460, damping: 15, mass: 0.5 }
+      );
       if (gReduceMotion) {
         animation.complete();
       }

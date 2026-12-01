@@ -410,6 +410,7 @@ class nsZenLittleWindow extends nsZenDOMOperatedFeature {
         return;
       }
       gBrowser.addTabsProgressListener(this.#urlbarOnlyProgressListener);
+      this.#keepResultsOpenWhileNavigating();
       gURLBar.controller.addListener(this);
       gURLBar.inputField.addEventListener("blur", this.#urlbarBlurListener);
     });
@@ -575,14 +576,53 @@ class nsZenLittleWindow extends nsZenDOMOperatedFeature {
     return height;
   }
 
+  #keepResultsOpenWhileNavigating() {
+    const { view } = gURLBar;
+    const closeView = view.close;
+    view.close = (...args) => {
+      if (!this.#urlbarOnly || !this.#isNavigating) {
+        closeView.apply(view, args);
+      }
+    };
+  }
+
+  #replaceWithRegularWindow(aURI) {
+    gBrowser.removeTabsProgressListener(this.#urlbarOnlyProgressListener);
+    this.#urlbarOnlyProgressListener = null;
+    gBrowser.selectedBrowser.stop();
+    const win = lazy.ZenLittleWindow.open({
+      openerWindow: window,
+      url: aURI.spec,
+      atPointer: false,
+    });
+    win._zenReturnsToPreviousApplication =
+      window._zenReturnsToPreviousApplication;
+    delete window._zenReturnsToPreviousApplication;
+    win.addEventListener(
+      "MozBeforeInitialXULLayout",
+      () => win.gZenStartup.promiseInitialized.then(() => window.close()),
+      { once: true }
+    );
+  }
+
   #maybeLeaveUrlbarOnly(aURI) {
     if (!this.#urlbarOnly || !aURI || window.isBlankPageURL(aURI.spec)) {
+      return;
+    }
+    if (
+      Services.prefs.getBoolPref(
+        "zen.little-window.urlbar-opens-new-window",
+        false
+      )
+    ) {
+      this.#replaceWithRegularWindow(aURI);
       return;
     }
     this.#urlbarOnly = false;
     this.#urlbarOnlyObserver.disconnect();
     this.#urlbarOnlyObserver = null;
     this.#stopWatchingUrlbar();
+    gURLBar.view.close();
     gBrowser.removeTabsProgressListener(this.#urlbarOnlyProgressListener);
     this.#urlbarOnlyProgressListener = null;
     const root = document.documentElement;
@@ -727,7 +767,7 @@ class nsZenLittleWindow extends nsZenDOMOperatedFeature {
    * ends stay readable. Segmented by grapheme so an emoji is never cut apart.
    *
    * @param {string} aName The space's full name.
-   * @returns {string} The name, at most 16 long.
+   * @returns {string} The name, at most 12 long.
    */
   #shortenSpaceName(aName) {
     let units;
@@ -736,10 +776,10 @@ class nsZenLittleWindow extends nsZenDOMOperatedFeature {
     } catch {
       units = Array.from(aName);
     }
-    if (units.length <= 16) {
+    if (units.length <= 12) {
       return aName;
     }
-    const kept = 16 - 1;
+    const kept = 12 - 1;
     const head = Math.ceil(kept / 2);
     return (
       units.slice(0, head).join("") +

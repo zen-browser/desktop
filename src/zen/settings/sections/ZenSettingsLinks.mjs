@@ -20,7 +20,7 @@ const kTriggers = [
   {
     id: "zen-settings-glance-trigger",
     l10nId: "zen-settings-window-glance-trigger",
-    pref: "zen.glance.activation-method",
+    pref: "zen.glance.activation-modifiers",
     fallback: "shift",
   },
 ];

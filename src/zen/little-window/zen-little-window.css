@@ -456,4 +456,11 @@
     border-radius: 0 !important;
     backdrop-filter: none !important;
   }
+
+  @media (-moz-gtk-csd-transparency-available) {
+    & :is(body, #zen-main-app-wrapper, #zen-browser-background, #urlbar > .urlbar-background) {
+      /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
+      border-radius: env(-moz-gtk-csd-titlebar-radius) !important;
+    }
+  }
 }

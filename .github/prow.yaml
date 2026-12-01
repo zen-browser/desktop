@@ -1,0 +1,26 @@
+labels:
+  needs:
+    - name: info
+      color: D876E3
+      description: Waiting on more information from the reporter
+    - name: repro
+      color: D876E3
+      description: Waiting on steps that reproduce it
+    - name: logs
+      color: D876E3
+      description: Waiting on a log, profile or crash report
+    - name: testing
+      color: D876E3
+      description: Waiting on someone to confirm the fix
+
+  labels:
+    - twilight
+    - wontfix
+    - stale
+    - Bug
+    - Feature
+    - Improvement
+    - Question
+
+authorization:
+  labels: collaborators

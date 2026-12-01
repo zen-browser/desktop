@@ -38,13 +38,22 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
           COMPONENT: ${{ fromJSON(steps.issue-parser.outputs.jsonString).component }}
+          FALLBACK: Other
           ISSUE: ${{ github.event.issue.number }}
           ISSUE_URL: ${{ github.event.issue.html_url }}
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           DISCORD_PING_IDS: ${{ secrets.DISCORD_PING_IDS }}
         run: |
           set -euo pipefail
-          if ! gh issue edit "$ISSUE" --repo "$REPO" --milestone "$COMPONENT"; then
-            python3 scripts/discord_notify.py --username "Issue Triage" \
-              "Could not put $ISSUE_URL in the \"$COMPONENT\" milestone. It probably does not exist yet."
+
+          wanted="${COMPONENT:-}"
+          if [ -n "$wanted" ] && gh issue edit "$ISSUE" --repo "$REPO" --milestone "$wanted"; then
+            exit 0
           fi
+
+          if [ -n "$wanted" ]; then
+            python3 scripts/discord_notify.py --username "Issue Triage" \
+              "$ISSUE_URL asked for the \"$wanted\" milestone, which does not exist, so it went to \"$FALLBACK\"."
+          fi
+
+          gh issue edit "$ISSUE" --repo "$REPO" --milestone "$FALLBACK"

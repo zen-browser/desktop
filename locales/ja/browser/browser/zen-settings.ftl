@@ -3,68 +3,68 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 zen-settings-window-title = 
-    .title = Settings
-zen-settings-window-restart-note = Takes effect after restarting { -brand-short-name }
+    .title = 設定
+zen-settings-window-restart-note = { -brand-short-name } の再起動後に反映されます
 
 ## Sidebar
 
-zen-settings-window-pane-general = General
-zen-settings-window-pane-appearance = Appearance
-zen-settings-window-pane-tabs = Tabs
-zen-settings-window-pane-containers = Containers
-zen-settings-window-pane-links = Links
-zen-settings-window-pane-search = Search
-zen-settings-window-pane-language = Language
-zen-settings-window-pane-shortcuts = Shortcuts
-zen-settings-window-pane-advanced = Advanced
+zen-settings-window-pane-general = 一般
+zen-settings-window-pane-appearance = 外観
+zen-settings-window-pane-tabs = タブ
+zen-settings-window-pane-containers = コンテナー
+zen-settings-window-pane-links = リンク
+zen-settings-window-pane-search = 検索
+zen-settings-window-pane-language = 言語
+zen-settings-window-pane-shortcuts = ショートカットキー
+zen-settings-window-pane-advanced = 詳細設定
 zen-settings-window-filter = 
-    .placeholder = Search
-zen-settings-window-filter-results = Search Results
-zen-settings-window-filter-no-results = No settings match your search.
-zen-settings-window-filter-more = Search in More Settings
-zen-settings-window-link-privacy = Privacy & Security
-zen-settings-window-link-passwords = Passwords & Autofill
-zen-settings-window-link-permissions = Permissions
-zen-settings-window-link-accessibility = Accessibility
-zen-settings-window-link-mods = Mods
-zen-settings-window-link-more = More Settings
-zen-settings-window-link-donate = Donate
-zen-settings-window-link-about = About { -brand-short-name }
+    .placeholder = 検索
+zen-settings-window-filter-results = 検索結果
+zen-settings-window-filter-no-results = 検索条件に一致する設定はありません。
+zen-settings-window-filter-more = その他の設定で検索する
+zen-settings-window-link-privacy = プライバシーとセキュリティ
+zen-settings-window-link-passwords = パスワードと自動入力
+zen-settings-window-link-permissions = 権限
+zen-settings-window-link-accessibility = アクセシビリティ
+zen-settings-window-link-mods = Zen Mods
+zen-settings-window-link-more = その他の設定
+zen-settings-window-link-donate = 寄付
+zen-settings-window-link-about = { -brand-short-name } について
 
 ## General
 
 zen-settings-window-default-browser = { -brand-short-name } works best as your default browser
-zen-settings-window-default-browser-button = Set { -brand-short-name } as Default
-zen-settings-window-startup-header = Startup
-zen-settings-window-launch-on-login = Open { -brand-short-name } automatically when your computer starts up
-zen-settings-window-restore-session = Open previous windows and tabs
-zen-settings-window-continue-where-left-off = Continue where you left off
-zen-settings-window-check-default-browser = Always check if { -brand-short-name } is your default browser
-zen-settings-window-downloads-header = Downloads
-zen-settings-window-download-location = Download location
+zen-settings-window-default-browser-button = { -brand-short-name } を既定のブラウザーに設定する
+zen-settings-window-startup-header = 起動
+zen-settings-window-launch-on-login = コンピュータ起動時に自動で { -brand-short-name } を開く
+zen-settings-window-restore-session = アプリの起動時に前回のウィンドウとタブを開く
+zen-settings-window-continue-where-left-off = 中断したところから再開する
+zen-settings-window-check-default-browser = { -brand-short-name } が既定のブラウザーかどうかを常に確認する
+zen-settings-window-downloads-header = ダウンロード
+zen-settings-window-download-location = ダウンロードする場所
 zen-settings-window-download-location-other = 
-    .label = Other…
+    .label = 追加…
 zen-settings-window-download-location-ask = 
-    .label = Ask every time
-zen-settings-window-download-location-picker = Choose Download Folder
-zen-settings-window-updates-header = Updates
-zen-settings-window-update-version = Version { $version }
-zen-settings-window-update-check = Check for Updates…
-zen-settings-window-update-history = Update history
-zen-settings-window-update-history-button = Show…
+    .label = 毎回尋ねる
+zen-settings-window-download-location-picker = ダウンロードフォルダを選択
+zen-settings-window-updates-header = アップデート
+zen-settings-window-update-version = バージョン { $version }
+zen-settings-window-update-check = アップデートを確認…
+zen-settings-window-update-history = 更新履歴
+zen-settings-window-update-history-button = 表示…
 
 ## Appearance
 
-zen-settings-window-layout-header = Layout
-zen-settings-window-layout = Toolbar layout
-zen-settings-window-layout-single = Single toolbar
-zen-settings-window-layout-multiple = Multiple toolbars
-zen-settings-window-layout-collapsed = Collapsed sidebar
-zen-settings-window-tabs-right = Show tabs on the right
-zen-settings-window-newtab-button = Show the new tab button in the tab list
-zen-settings-window-newtab-button-top = Keep the new tab button above the tabs
-zen-settings-window-backdrop-header = Window
-zen-settings-window-backdrop = Window backdrop
+zen-settings-window-layout-header = レイアウト
+zen-settings-window-layout = ツールバーのレイアウト
+zen-settings-window-layout-single = サイドバーのみ
+zen-settings-window-layout-multiple = サイドバーと上部ツールバー
+zen-settings-window-layout-collapsed = 折りたたまれたサイドバー
+zen-settings-window-tabs-right = タブバーを右側に表示する
+zen-settings-window-newtab-button = 「新しいタブ」ボタンを表示する
+zen-settings-window-newtab-button-top = 「新しいタブ」ボタンを一番上に表示
+zen-settings-window-backdrop-header = ウィンドウ
+zen-settings-window-backdrop = ウィンドウの背景
 zen-settings-window-backdrop-description = The material Windows draws behind { -brand-short-name }’s windows
 zen-settings-window-backdrop-mica = 
     .label = Mica

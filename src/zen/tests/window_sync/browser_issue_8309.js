@@ -3,9 +3,6 @@
 
 "use strict";
 
-// https://github.com/zen-browser/desktop/issues/8309
-// Moving an Essential to a new window must not remove it from Essentials.
-
 const TEST_URL = "https://example.com/";
 
 function findPageTab(aWindow, aUrl) {
@@ -26,10 +23,6 @@ function isLiveEssential(aTab) {
 }
 
 add_task(async function test_moveEssentialToNewWindowKeepsEssential() {
-  await SpecialPowers.pushPrefEnv({
-    set: [["zen.tabs.dnd-open-blank-window", true]],
-  });
-
   await withNewSyncedWindow(async syncedWin => {
     const essential = gBrowser.addTrustedTab(TEST_URL, { inBackground: true });
     await BrowserTestUtils.browserLoaded(essential.linkedBrowser);
@@ -45,7 +38,6 @@ add_task(async function test_moveEssentialToNewWindowKeepsEssential() {
       "The Essential is mirrored into the other synced window"
     );
 
-    // Same call the "Move to New Window" context menu item makes.
     const newWindowPromise = BrowserTestUtils.waitForNewWindow();
     gBrowser.replaceTabsWithWindow(essential);
     const newWin = await newWindowPromise;
@@ -54,7 +46,6 @@ add_task(async function test_moveEssentialToNewWindowKeepsEssential() {
       () => findPageTab(newWin, TEST_URL),
       "The new window shows the Essential's page"
     );
-    // Let any sync work that the move kicked off finish.
     await new Promise(resolve => window.requestIdleCallback(resolve));
     await new Promise(resolve => syncedWin.requestIdleCallback(resolve));
 

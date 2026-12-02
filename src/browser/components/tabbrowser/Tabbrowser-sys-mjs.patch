@@ -1032,8 +1032,7 @@ index 1350f780c63ca7955242d192f9ca2ed734932836..87daf861165fe7895aad74cad7f23d97
    }
  
    /**
-@@ -7994,6 +8277,12 @@ export class Tabbrowser {
-       return null;
+@@ -7991,5 +8274,11 @@ export class Tabbrowser {
      }
  
 +    elements = elements.map(element =>
@@ -1042,9 +1041,9 @@ index 1350f780c63ca7955242d192f9ca2ed734932836..87daf861165fe7895aad74cad7f23d97
 +        : element
 +    );
 +
-     this.recordTabMetrics(
-       this.TabMetrics.METRIC_ACTION.DETACH,
-       options.metricsContext,
+     if (this.tabs.length == elements.length) {
+       return null;
+     }
 @@ -8098,7 +8387,7 @@ export class Tabbrowser {
     * @returns {element is MozTabbrowserTabGroup}
     */

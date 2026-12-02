@@ -100,6 +100,7 @@ class nsZenLittleWindow extends nsZenDOMOperatedFeature {
     this.#openInSpaceInsteadOfFullscreen();
     this.#buildContainerPill();
     this.#buildUrlbarCloseButton();
+    this.#centerAddressBetweenButtons();
     if (this.#urlbarOnly) {
       this.#initUrlbarOnly();
     }
@@ -123,6 +124,20 @@ class nsZenLittleWindow extends nsZenDOMOperatedFeature {
         this.#maybeShowIntro();
       }
     });
+  }
+
+  #centerAddressBetweenButtons() {
+    const inputBox = gURLBar.inputField.parentElement;
+    const container = inputBox.parentElement;
+    new ResizeObserver(() => {
+      const box = inputBox.getBoundingClientRect();
+      const bar = container.getBoundingClientRect();
+      const widestSide = Math.max(box.left - bar.left, bar.right - box.right);
+      container.style.setProperty(
+        "--zen-little-window-address-inset",
+        `${Math.ceil(widestSide)}px`
+      );
+    }).observe(inputBox);
   }
 
   async #watchDownloads() {

@@ -389,10 +389,12 @@ class nsZenGlanceManager extends nsZenDOMOperatedFeature {
       newTab.setAttribute("zenDefaultUserContextId", true);
     }
 
-    currentTab.querySelector(".tab-content").appendChild(newTab);
     newTab.setAttribute("zen-glance-tab", true);
+    currentTab.querySelector(".tab-content").appendChild(newTab);
     newTab.setAttribute("glance-id", glanceId);
     currentTab.setAttribute("glance-id", glanceId);
+
+    gZenWorkspaces.updateTabsContainers({ target: currentTab });
   }
 
   /**

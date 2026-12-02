@@ -12,7 +12,7 @@
 
 #include <cmath>
 
-static const CFTimeInterval kScaleInDuration = 0.42;
+static const CFTimeInterval kScaleInDuration = 0.5;
 static const CGFloat kScaleInEaseX1 = 0.25;
 static const CGFloat kScaleInEaseY1 = 0.1;
 static const CGFloat kScaleInEaseX2 = 0.25;

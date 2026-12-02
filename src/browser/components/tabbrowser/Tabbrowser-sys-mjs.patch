@@ -1,5 +1,5 @@
 diff --git a/browser/components/tabbrowser/Tabbrowser.sys.mjs b/browser/components/tabbrowser/Tabbrowser.sys.mjs
-index 1350f780c63ca7955242d192f9ca2ed734932836..0502912bdb58e53bd8be7bd024ad0f45f208ba41 100644
+index 1350f780c63ca7955242d192f9ca2ed734932836..87daf861165fe7895aad74cad7f23d9712bbe45f 100644
 --- a/browser/components/tabbrowser/Tabbrowser.sys.mjs
 +++ b/browser/components/tabbrowser/Tabbrowser.sys.mjs
 @@ -547,6 +547,7 @@ export class Tabbrowser {
@@ -1032,7 +1032,19 @@ index 1350f780c63ca7955242d192f9ca2ed734932836..0502912bdb58e53bd8be7bd024ad0f45
    }
  
    /**
-@@ -8098,7 +8381,7 @@ export class Tabbrowser {
+@@ -7991,5 +8274,11 @@ export class Tabbrowser {
+     }
+ 
++    elements = elements.map(element =>
++      this.isTab(element) && element.hasAttribute("zen-essential")
++        ? this.duplicateTab(element, true)
++        : element
++    );
++
+     if (this.tabs.length == elements.length) {
+       return null;
+     }
+@@ -8098,7 +8387,7 @@ export class Tabbrowser {
     * @returns {element is MozTabbrowserTabGroup}
     */
    static isTabGroup(element) {
@@ -1041,7 +1053,7 @@ index 1350f780c63ca7955242d192f9ca2ed734932836..0502912bdb58e53bd8be7bd024ad0f45
    }
  
    /**
-@@ -8121,6 +8404,22 @@ export class Tabbrowser {
+@@ -8121,6 +8410,22 @@ export class Tabbrowser {
      return !!(element?.tagName == "tab-split-view-wrapper");
    }
  
@@ -1064,7 +1076,7 @@ index 1350f780c63ca7955242d192f9ca2ed734932836..0502912bdb58e53bd8be7bd024ad0f45
    #updateTabsAfterInsert() {
      for (let i = 0; i < this.tabs.length; i++) {
        this.tabs[i]._index = i;
-@@ -8172,8 +8471,8 @@ export class Tabbrowser {
+@@ -8172,8 +8477,8 @@ export class Tabbrowser {
      }
  
      // Don't allow mixing pinned and unpinned tabs.
@@ -1075,7 +1087,7 @@ index 1350f780c63ca7955242d192f9ca2ed734932836..0502912bdb58e53bd8be7bd024ad0f45
      } else {
        tabIndex = Math.max(tabIndex, this.pinnedTabCount);
      }
-@@ -8219,8 +8518,8 @@ export class Tabbrowser {
+@@ -8219,8 +8524,8 @@ export class Tabbrowser {
      this.#handleTabMove(
        element,
        () => {
@@ -1086,7 +1098,7 @@ index 1350f780c63ca7955242d192f9ca2ed734932836..0502912bdb58e53bd8be7bd024ad0f45
            neighbor = neighbor.group;
          }
          if (neighbor?.splitview) {
-@@ -8231,6 +8530,12 @@ export class Tabbrowser {
+@@ -8231,6 +8536,12 @@ export class Tabbrowser {
              return;
            }
          }
@@ -1099,7 +1111,7 @@ index 1350f780c63ca7955242d192f9ca2ed734932836..0502912bdb58e53bd8be7bd024ad0f45
  
          if (movingForwards && neighbor) {
            neighbor.after(element);
-@@ -8307,23 +8612,31 @@ export class Tabbrowser {
+@@ -8307,23 +8618,31 @@ export class Tabbrowser {
    ) {
      if (Tabbrowser.isTabGroupLabel(targetElement)) {
        targetElement = targetElement.group;
@@ -1137,7 +1149,7 @@ index 1350f780c63ca7955242d192f9ca2ed734932836..0502912bdb58e53bd8be7bd024ad0f45
      } else if (!element.pinned && targetElement && targetElement.pinned) {
        // If the caller asks to move an unpinned element next to a pinned
        // tab, move the unpinned element to be the first unpinned element
-@@ -8336,12 +8649,35 @@ export class Tabbrowser {
+@@ -8336,12 +8655,35 @@ export class Tabbrowser {
        //    move the tab group right before the first unpinned tab.
        // 4. Moving a tab group and the first unpinned tab is grouped:
        //    move the tab group right before the first unpinned tab's tab group.
@@ -1174,7 +1186,7 @@ index 1350f780c63ca7955242d192f9ca2ed734932836..0502912bdb58e53bd8be7bd024ad0f45
  
      // We want to include the splitview wrapper if it's the targetElement, but
      // not in the case where we want to reverse tabs within the same splitview.
-@@ -8350,6 +8686,7 @@ export class Tabbrowser {
+@@ -8350,6 +8692,7 @@ export class Tabbrowser {
      }
  
      let getContainer = () =>
@@ -1182,7 +1194,7 @@ index 1350f780c63ca7955242d192f9ca2ed734932836..0502912bdb58e53bd8be7bd024ad0f45
        element.pinned
          ? this.tabContainer.pinnedTabsContainer
          : this.tabContainer;
-@@ -8358,11 +8695,15 @@ export class Tabbrowser {
+@@ -8358,11 +8701,15 @@ export class Tabbrowser {
        element,
        () => {
          if (moveBefore) {
@@ -1199,7 +1211,7 @@ index 1350f780c63ca7955242d192f9ca2ed734932836..0502912bdb58e53bd8be7bd024ad0f45
          }
        },
        { metricsContext }
-@@ -8438,11 +8779,15 @@ export class Tabbrowser {
+@@ -8438,11 +8785,15 @@ export class Tabbrowser {
     *   The context for the operation for telemetry purposes.
     */
    moveTabToExistingGroup(aTab, aGroup, { metricsContext } = {}) {
@@ -1218,7 +1230,7 @@ index 1350f780c63ca7955242d192f9ca2ed734932836..0502912bdb58e53bd8be7bd024ad0f45
      }
      if (aTab.group && aTab.group.id === aGroup.id) {
        return;
-@@ -8521,6 +8866,7 @@ export class Tabbrowser {
+@@ -8521,6 +8872,7 @@ export class Tabbrowser {
  
      let state = {
        tabIndex: tab.index,
@@ -1226,7 +1238,7 @@ index 1350f780c63ca7955242d192f9ca2ed734932836..0502912bdb58e53bd8be7bd024ad0f45
      };
      if (tab.visible) {
        state.elementIndex = tab.elementIndex;
-@@ -8558,7 +8904,7 @@ export class Tabbrowser {
+@@ -8558,7 +8910,7 @@ export class Tabbrowser {
      let changedSplitView =
        previousTabState.splitViewId != currentTabState.splitViewId;
  
@@ -1235,7 +1247,7 @@ index 1350f780c63ca7955242d192f9ca2ed734932836..0502912bdb58e53bd8be7bd024ad0f45
        tab.dispatchEvent(
          new this.documentGlobal.CustomEvent("TabMove", {
            bubbles: true,
-@@ -8625,6 +8971,10 @@ export class Tabbrowser {
+@@ -8625,6 +8977,10 @@ export class Tabbrowser {
  
      moveActionCallback();
  
@@ -1246,7 +1258,7 @@ index 1350f780c63ca7955242d192f9ca2ed734932836..0502912bdb58e53bd8be7bd024ad0f45
      // Clear tabs cache after moving nodes because the order of tabs may have
      // changed.
      this.tabContainer._invalidateCachedTabs();
-@@ -8684,7 +9034,25 @@ export class Tabbrowser {
+@@ -8684,7 +9040,25 @@ export class Tabbrowser {
     * @returns {object}
     *    The new tab in the current window, null if the tab couldn't be adopted.
     */
@@ -1273,7 +1285,7 @@ index 1350f780c63ca7955242d192f9ca2ed734932836..0502912bdb58e53bd8be7bd024ad0f45
      // Swap the dropped tab with a new one we create and then close
      // it in the other window (making it seem to have moved between
      // windows). We also ensure that the tab we create to swap into has
-@@ -8727,6 +9095,8 @@ export class Tabbrowser {
+@@ -8727,6 +9101,8 @@ export class Tabbrowser {
      }
      params.skipLoad = true;
      let newTab = this.addWebTab("about:blank", params);
@@ -1282,7 +1294,7 @@ index 1350f780c63ca7955242d192f9ca2ed734932836..0502912bdb58e53bd8be7bd024ad0f45
  
      aTab.container.tabDragAndDrop.finishAnimateTabMove();
  
-@@ -8736,6 +9106,10 @@ export class Tabbrowser {
+@@ -8736,6 +9112,10 @@ export class Tabbrowser {
        return null;
      }
  
@@ -1293,7 +1305,7 @@ index 1350f780c63ca7955242d192f9ca2ed734932836..0502912bdb58e53bd8be7bd024ad0f45
      if (selectTab) {
        this.selectedTab = newTab;
      }
-@@ -9548,7 +9922,7 @@ export class Tabbrowser {
+@@ -9548,7 +9928,7 @@ export class Tabbrowser {
        // preventDefault(). It will still raise the window if appropriate.
        return;
      }
@@ -1302,7 +1314,7 @@ index 1350f780c63ca7955242d192f9ca2ed734932836..0502912bdb58e53bd8be7bd024ad0f45
      this.documentGlobal.focus();
      aEvent.preventDefault();
    }
-@@ -9565,7 +9939,6 @@ export class Tabbrowser {
+@@ -9565,7 +9945,6 @@ export class Tabbrowser {
  
    on_TabGroupCollapse(aEvent) {
      aEvent.target.tabs.forEach(tab => {
@@ -1310,7 +1322,7 @@ index 1350f780c63ca7955242d192f9ca2ed734932836..0502912bdb58e53bd8be7bd024ad0f45
      });
    }
  
-@@ -9918,7 +10291,9 @@ export class Tabbrowser {
+@@ -9918,7 +10297,9 @@ export class Tabbrowser {
  
        let filter = Tabbrowser.#tabFilters.get(tab);
        if (filter) {
@@ -1320,7 +1332,7 @@ index 1350f780c63ca7955242d192f9ca2ed734932836..0502912bdb58e53bd8be7bd024ad0f45
  
          let listener = Tabbrowser.#tabListeners.get(tab);
          if (listener) {
-@@ -10723,6 +11098,7 @@ class TabProgressListener {
+@@ -10723,6 +11104,7 @@ class TabProgressListener {
            aWebProgress.isTopLevel
          ) {
            this._tab.setAttribute("busy", "true");
@@ -1328,7 +1340,7 @@ index 1350f780c63ca7955242d192f9ca2ed734932836..0502912bdb58e53bd8be7bd024ad0f45
            this.#tabbrowser._tabAttrModified(this._tab, ["busy"]);
            if (this._tab.selected) {
              TabProgressListener.#tabsNotSelectedSinceLoad.delete(this._tab);
-@@ -10806,6 +11182,7 @@ class TabProgressListener {
+@@ -10806,6 +11188,7 @@ class TabProgressListener {
        // known defaults. Note we use the original URL since about:newtab
        // redirects to a prerendered page.
        const shouldRemoveFavicon =
@@ -1336,7 +1348,7 @@ index 1350f780c63ca7955242d192f9ca2ed734932836..0502912bdb58e53bd8be7bd024ad0f45
          !this._browser.mIconURL &&
          !ignoreBlank &&
          !(originalLocation.spec in FAVICON_DEFAULTS);
-@@ -10983,13 +11360,6 @@ class TabProgressListener {
+@@ -10983,13 +11366,6 @@ class TabProgressListener {
            this._browser.originalURI = aRequest.originalURI;
          }
  

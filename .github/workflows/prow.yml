@@ -12,6 +12,8 @@ permissions:
   contents: read
   issues: write
   pull-requests: write
+  statuses: write
+  actions: write
 
 jobs:
   commands:
@@ -21,7 +23,7 @@ jobs:
     steps:
       - uses: cncf/prow-github-actions@v3.5.0
         with:
-          prow-commands: /needs /label /milestone /close /reopen /lock /retitle
+          prow-commands: /assign /unassign /cc /uncc /approve /lgtm /hold /close /reopen /lock /retitle /milestone /remove /area /kind /priority /label /needs /lifecycle /stage /status /help /good-first-issue /retest /test /ok-to-test /label-sync /meow
           github-token: "${{ secrets.GITHUB_TOKEN }}"
 
   label-sync:

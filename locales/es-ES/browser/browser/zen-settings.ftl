@@ -3,85 +3,85 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 zen-settings-window-title = 
-    .title = Settings
-zen-settings-window-restart-note = Takes effect after restarting { -brand-short-name }
+    .title = Ajustes
+zen-settings-window-restart-note = Se aplica tras reiniciar { -brand-short-name }
 
 ## Sidebar
 
 zen-settings-window-pane-general = General
-zen-settings-window-pane-appearance = Appearance
-zen-settings-window-pane-tabs = Tabs
-zen-settings-window-pane-containers = Containers
-zen-settings-window-pane-links = Links
-zen-settings-window-pane-search = Search
-zen-settings-window-pane-language = Language
-zen-settings-window-pane-shortcuts = Shortcuts
-zen-settings-window-pane-advanced = Advanced
+zen-settings-window-pane-appearance = Apariencia
+zen-settings-window-pane-tabs = Pestañas
+zen-settings-window-pane-containers = Contenedores
+zen-settings-window-pane-links = Enlaces
+zen-settings-window-pane-search = Buscar
+zen-settings-window-pane-language = Idioma
+zen-settings-window-pane-shortcuts = Atajos
+zen-settings-window-pane-advanced = Avanzado
 zen-settings-window-filter = 
-    .placeholder = Search
-zen-settings-window-filter-results = Search Results
-zen-settings-window-filter-no-results = No settings match your search.
+    .placeholder = Buscar
+zen-settings-window-filter-results = Resultados de búsqueda
+zen-settings-window-filter-no-results = Ningún ajuste coincide con su búsqueda.
 zen-settings-window-filter-more = Search in More Settings
-zen-settings-window-link-privacy = Privacy & Security
-zen-settings-window-link-passwords = Passwords & Autofill
-zen-settings-window-link-permissions = Permissions
-zen-settings-window-link-accessibility = Accessibility
+zen-settings-window-link-privacy = Privacidad y seguridad
+zen-settings-window-link-passwords = Contraseñas y autocompletado
+zen-settings-window-link-permissions = Permisos
+zen-settings-window-link-accessibility = Accesibilidad
 zen-settings-window-link-mods = Mods
-zen-settings-window-link-more = More Settings
-zen-settings-window-link-donate = Donate
-zen-settings-window-link-about = About { -brand-short-name }
+zen-settings-window-link-more = Más ajustes
+zen-settings-window-link-donate = Donar
+zen-settings-window-link-about = Acerca de { -brand-short-name }
 
 ## General
 
-zen-settings-window-default-browser = { -brand-short-name } works best as your default browser
-zen-settings-window-default-browser-button = Set { -brand-short-name } as Default
-zen-settings-window-startup-header = Startup
-zen-settings-window-launch-on-login = Open { -brand-short-name } automatically when your computer starts up
-zen-settings-window-restore-session = Open previous windows and tabs
-zen-settings-window-continue-where-left-off = Continue where you left off
-zen-settings-window-check-default-browser = Always check if { -brand-short-name } is your default browser
-zen-settings-window-downloads-header = Downloads
-zen-settings-window-download-location = Download location
+zen-settings-window-default-browser = { -brand-short-name } funciona mejor como su navegador predeterminado
+zen-settings-window-default-browser-button = Establecer { -brand-short-name } como predeterminado
+zen-settings-window-startup-header = Inicio
+zen-settings-window-launch-on-login = Abrir { -brand-short-name } automáticamente al iniciar el equipo
+zen-settings-window-restore-session = Abrir ventanas y pestañas anteriores
+zen-settings-window-continue-where-left-off = Continuar donde lo dejó
+zen-settings-window-check-default-browser = Comprobar siempre si { -brand-short-name } es su navegador predeterminado
+zen-settings-window-downloads-header = Descargas
+zen-settings-window-download-location = Ubicación de descargas
 zen-settings-window-download-location-other = 
-    .label = Other…
+    .label = Otra…
 zen-settings-window-download-location-ask = 
-    .label = Ask every time
-zen-settings-window-download-location-picker = Choose Download Folder
-zen-settings-window-updates-header = Updates
-zen-settings-window-update-version = Version { $version }
-zen-settings-window-update-check = Check for Updates…
-zen-settings-window-update-history = Update history
-zen-settings-window-update-history-button = Show…
+    .label = Preguntar siempre
+zen-settings-window-download-location-picker = Elegir carpeta de descargas
+zen-settings-window-updates-header = Actualizaciones
+zen-settings-window-update-version = Versión { $version }
+zen-settings-window-update-check = Buscar actualizaciones…
+zen-settings-window-update-history = Historial de actualizaciones
+zen-settings-window-update-history-button = Mostrar…
 
 ## Appearance
 
-zen-settings-window-layout-header = Layout
-zen-settings-window-layout = Toolbar layout
-zen-settings-window-layout-single = Single toolbar
-zen-settings-window-layout-multiple = Multiple toolbars
-zen-settings-window-layout-collapsed = Collapsed sidebar
-zen-settings-window-tabs-right = Show tabs on the right
-zen-settings-window-newtab-button = Show the new tab button in the tab list
-zen-settings-window-newtab-button-top = Keep the new tab button above the tabs
-zen-settings-window-backdrop-header = Window
-zen-settings-window-backdrop = Window backdrop
+zen-settings-window-layout-header = Disposición
+zen-settings-window-layout = Disposición de la barra de herramientas
+zen-settings-window-layout-single = Barra de herramientas única
+zen-settings-window-layout-multiple = Varias barras de herramientas
+zen-settings-window-layout-collapsed = Barra lateral contraída
+zen-settings-window-tabs-right = Mostrar pestañas a la derecha
+zen-settings-window-newtab-button = Mostrar el botón de nueva pestaña en la lista de pestañas
+zen-settings-window-newtab-button-top = Mantener el botón de nueva pestaña por encima de las pestañas
+zen-settings-window-backdrop-header = Ventana
+zen-settings-window-backdrop = Fondo de ventana
 zen-settings-window-backdrop-description = The material Windows draws behind { -brand-short-name }’s windows
 zen-settings-window-backdrop-mica = 
     .label = Mica
 zen-settings-window-backdrop-mica-alt = 
-    .label = Mica Alt
+    .label = Mica alt
 zen-settings-window-backdrop-acrylic = 
-    .label = Acrylic
+    .label = Acrílico
 
 ## Tabs
 
-zen-settings-window-tabs-header = Behavior
+zen-settings-window-tabs-header = Comportamiento
 zen-settings-window-tabs-links-in-tabs = Open links in tabs instead of new windows
 zen-settings-window-tabs-switch-to-new = When opening links or media in a new tab, switch to it immediately
 zen-settings-window-tabs-app-links-next-to-active = Open links from apps next to your active tab
 zen-settings-window-tabs-recently-used-on-close = Go to the most recently used tab when closing a tab
 zen-settings-window-tabs-close-on-back = Close a tab when going back with no history
-zen-settings-window-tabs-warn-on-close = Ask before closing multiple tabs
+zen-settings-window-tabs-warn-on-close = Preguntar antes de cerrar múltiples pestañas
 zen-settings-window-tabs-warn-on-quit =
     { PLATFORM() ->
         [macos] Warn before quitting with ⌘Q
@@ -92,10 +92,10 @@ zen-settings-window-ctrl-tab-header = Ctrl+Tab
 zen-settings-window-tabs-ctrl-tab-recent = Cycle through tabs in recently used order
 zen-settings-window-tabs-ctrl-tab-ignore-pending = Skip tabs that aren’t loaded
 zen-settings-window-tabs-ctrl-tab-ignore-essentials = Skip Essentials
-zen-settings-window-pinned-header = Pinned Tabs
+zen-settings-window-pinned-header = Pestañas fijadas
 zen-settings-window-pinned-restore = Restore pinned tabs to their pinned page on startup
 zen-settings-window-pinned-separate-essentials = Keep separate Essentials for each container
-zen-settings-window-spaces-header = Spaces
+zen-settings-window-spaces-header = Espacios
 zen-settings-window-spaces-sync-pinned-only = Only sync pinned tabs between windows
 zen-settings-window-spaces-force-container = Switch to the space where a container is set as default when opening container tabs
 zen-settings-window-spaces-hide-default-container = Hide the container indicator for a space’s default container
@@ -103,12 +103,12 @@ zen-settings-window-spaces-hide-default-container = Hide the container indicator
 ## Containers
 
 zen-settings-window-containers-description = Containers keep cookies and logins separate. Drag to reorder them.
-zen-settings-window-containers-add = Add Container…
+zen-settings-window-containers-add = Añadir contenedor…
 zen-settings-window-containers-edit = 
-    .title = Edit
+    .title = Editar
 zen-settings-window-containers-remove = 
-    .title = Remove
-zen-settings-window-containers-remove-title = Remove this container?
+    .title = Eliminar
+zen-settings-window-containers-remove-title = ¿Eliminar este contenedor?
 # Variables:
 #   $count (Number): number of tabs that will be closed
 zen-settings-window-containers-remove-body =
@@ -116,8 +116,8 @@ zen-settings-window-containers-remove-body =
         [one] Removing this container closes { $count } container tab.
        *[other] Removing this container closes { $count } container tabs.
     }
-zen-settings-window-containers-remove-confirm = Remove
-zen-settings-window-containers-remove-cancel = Cancel
+zen-settings-window-containers-remove-confirm = Eliminar
+zen-settings-window-containers-remove-cancel = Cancelar
 
 ## Links
 
@@ -138,48 +138,48 @@ zen-settings-window-space-routing-button = Space Routing…
 
 ## Search
 
-zen-settings-window-search-engine = Default search engine
-zen-settings-window-search-suggestions = Show search suggestions
-zen-settings-window-search-suggestions-private = Show search suggestions in private windows
-zen-settings-window-search-engines-header = Search Engines
-zen-settings-window-search-engines-description = Type an engine’s keyword in the address bar to search with it. Turn an engine off to hide it from search.
+zen-settings-window-search-engine = Motor de búsqueda predeterminado
+zen-settings-window-search-suggestions = Mostrar sugerencias de búsqueda
+zen-settings-window-search-suggestions-private = Mostrar sugerencias de búsqueda en ventanas privadas
+zen-settings-window-search-engines-header = Motores de búsqueda
+zen-settings-window-search-engines-description = Escriba la palabra clave de un motor en la barra de direcciones para buscar con él. Desactive un motor para ocultarlo de la búsqueda.
 zen-settings-window-search-keyword = 
-    .placeholder = Keyword
-    .aria-label = Keyword
+    .placeholder = Palabra clave
+    .aria-label = Palabra clave
 zen-settings-window-search-engine-remove = 
-    .title = Remove
-zen-settings-window-search-add = Add Search Engine…
-zen-settings-window-search-restore = Restore Defaults
+    .title = Eliminar
+zen-settings-window-search-add = Añadir motor de búsqueda…
+zen-settings-window-search-restore = Restablecer valores predeterminados
 
 ## Language
 
-zen-settings-window-language = { -brand-short-name } language
-zen-settings-window-language-note = Changing it could make it easier for websites to track you.
+zen-settings-window-language = Idioma de { -brand-short-name }
+zen-settings-window-language-note = Cambiarlo podría facilitar que los sitios web le rastreen.
 zen-settings-window-language-more = 
-    .label = More Languages…
-zen-settings-window-website-languages = Preferred languages for websites
-zen-settings-window-website-languages-button = Choose…
-zen-settings-window-translations-header = Translations
-zen-settings-window-translations-enabled = Translate web pages
-zen-settings-window-translations-offer = Offer to translate pages in other languages
-zen-settings-window-translations-languages = Languages to always or never translate
-zen-settings-window-translations-button = Translation Settings…
-zen-settings-window-spelling-header = Spell check
-zen-settings-window-spellcheck = Check your spelling as you type
-zen-settings-window-dictionaries = Dictionaries
-zen-settings-window-dictionaries-download = Download Dictionaries…
+    .label = Más idiomas…
+zen-settings-window-website-languages = Idiomas preferidos para sitios web
+zen-settings-window-website-languages-button = Elegir…
+zen-settings-window-translations-header = Traducciones
+zen-settings-window-translations-enabled = Traducir páginas web
+zen-settings-window-translations-offer = Ofrecer traducir páginas en otros idiomas
+zen-settings-window-translations-languages = Idiomas que siempre o nunca traducir
+zen-settings-window-translations-button = Ajustes de traducción…
+zen-settings-window-spelling-header = Corrector ortográfico
+zen-settings-window-spellcheck = Revisar la ortografía según escribe
+zen-settings-window-dictionaries = Diccionarios
+zen-settings-window-dictionaries-download = Descargar diccionarios…
 
 ## Shortcuts
 
 zen-settings-window-shortcuts-search = 
     .placeholder = Type a feature name or shortcut
-zen-settings-window-shortcuts-header = Keyboard Shortcuts
+zen-settings-window-shortcuts-header = Atajos de teclado
 zen-settings-window-shortcuts-description = Select a shortcut, then click its keys to record new ones. Press Delete to remove it or Escape to cancel.
-zen-settings-window-shortcuts-customized = Your Shortcuts
+zen-settings-window-shortcuts-customized = Sus atajos
 zen-settings-window-shortcuts-conflict = 
     .aria-label = When a website uses the same shortcut
 zen-settings-window-shortcuts-conflict-both = 
-    .label = Use Both
+    .label = Usar ambos
 zen-settings-window-shortcuts-conflict-zen = 
     .label = Prefer { -brand-short-name }
 zen-settings-window-shortcuts-conflict-website = 
@@ -190,11 +190,11 @@ zen-settings-window-shortcuts-conflict-website-description = When a website uses
 zen-settings-window-shortcuts-conflict-reserved-description = { -brand-short-name } always runs this shortcut, so websites can’t take it over.
 zen-settings-window-shortcuts-reset-one = Reset Shortcut to Default
 zen-settings-window-shortcuts-more = •••
-    .title = More
+    .title = Más
 zen-settings-window-shortcuts-menu-remove = 
-    .label = Remove Shortcut
+    .label = Eliminar atajo
 zen-settings-window-shortcuts-menu-reset-all = 
-    .label = Reset All Shortcuts
+    .label = Restablecer todos los atajos
 zen-settings-window-shortcuts-menu-extensions = 
     .label = Extension Shortcuts…
 zen-settings-window-shortcuts-unassigned = ---
@@ -206,56 +206,56 @@ zen-settings-window-shortcuts-no-results = No shortcuts match your search.
 
 zen-settings-window-sync-signed-out = Take { -brand-short-name } with you
 zen-settings-window-sync-signed-out-description = Sign in to sync your spaces, bookmarks, passwords and more across devices.
-zen-settings-window-sync-sign-in = Sign In…
-zen-settings-window-sync-account-header = Account
+zen-settings-window-sync-sign-in = Iniciar sesión…
+zen-settings-window-sync-account-header = Cuenta
 zen-settings-window-sync-manage-account = Manage Account
 zen-settings-window-sync-not-verified = This account needs to be verified
 zen-settings-window-sync-login-failed = Sign in again to keep syncing
 zen-settings-window-sync-sign-in-again = Sign In Again…
-zen-settings-window-sync-header = Sync
-zen-settings-window-sync-settings = Sync Settings…
-zen-settings-window-dialog-done = Done
+zen-settings-window-sync-header = Sincronización
+zen-settings-window-sync-settings = Ajustes de sincronización…
+zen-settings-window-dialog-done = Hecho
 zen-settings-window-dialog-close = 
-    .title = Close
-    .aria-label = Close
-zen-settings-window-sync-off = Sync is turned off
-zen-settings-window-sync-turn-on = Turn On Sync…
-zen-settings-window-sync-status = Status
-zen-settings-window-sync-status-syncing = Syncing…
+    .title = Cerrar
+    .aria-label = Cerrar
+zen-settings-window-sync-off = La sincronización está desactivada
+zen-settings-window-sync-turn-on = Activar sincronización…
+zen-settings-window-sync-status = Estado
+zen-settings-window-sync-status-syncing = Sincronizando…
 zen-settings-window-sync-status-never = Not synced yet
 zen-settings-window-sync-status-just-now = Updated just now
 # Variables:
 #   $date (Date): when the last sync finished
 zen-settings-window-sync-status-date = Updated { DATETIME($date, dateStyle: "medium", timeStyle: "short") }
-zen-settings-window-sync-now = Sync Now
-zen-settings-window-sync-engine-spaces = Spaces
-zen-settings-window-sync-spaces-unpinned = Include unpinned tabs
+zen-settings-window-sync-now = Sincronizar ahora
+zen-settings-window-sync-engine-spaces = Espacios
+zen-settings-window-sync-spaces-unpinned = Incluir pestañas no fijadas
 zen-settings-window-sync-spaces-unpinned-description = Also sync the regular tabs of each space, not just your pinned tabs and folders.
-zen-settings-window-sync-engine-bookmarks = Bookmarks
-zen-settings-window-sync-engine-history = History
+zen-settings-window-sync-engine-bookmarks = Marcadores
+zen-settings-window-sync-engine-history = Historial
 zen-settings-window-sync-engine-tabs = Open tabs
-zen-settings-window-sync-engine-passwords = Passwords
-zen-settings-window-sync-engine-addons = Add-ons
-zen-settings-window-sync-engine-prefs = Settings
-zen-settings-window-sync-note = Synced data is end-to-end encrypted.
-zen-settings-window-sync-connect-device = Connect Another Device…
-zen-settings-window-sync-sign-out = Sign Out…
-zen-settings-window-sync-more = More Sync Settings…
+zen-settings-window-sync-engine-passwords = Contraseñas
+zen-settings-window-sync-engine-addons = Complementos
+zen-settings-window-sync-engine-prefs = Ajustes
+zen-settings-window-sync-note = Los datos sincronizados están cifrados de extremo a extremo.
+zen-settings-window-sync-connect-device = Conectar otro dispositivo…
+zen-settings-window-sync-sign-out = Cerrar sesión…
+zen-settings-window-sync-more = Más ajustes de sincronización…
 
 ## Advanced
 
 zen-settings-window-browsing-header = Browsing
-zen-settings-window-smooth-scroll = Use smooth scrolling
-zen-settings-window-autoscroll = Use autoscrolling
-zen-settings-window-caret-browsing = Always use the cursor keys to navigate within pages
-zen-settings-window-find-as-you-type = Search for text when you start typing
-zen-settings-window-media-header = Media
-zen-settings-window-drm = Play DRM-controlled content
+zen-settings-window-smooth-scroll = Usar desplazamiento suave
+zen-settings-window-autoscroll = Usar desplazamiento automático
+zen-settings-window-caret-browsing = Usar siempre las teclas de cursor para navegar por las páginas
+zen-settings-window-find-as-you-type = Buscar texto al empezar a escribir
+zen-settings-window-media-header = Multimedia
+zen-settings-window-drm = Reproducir contenido controlado por DRM
 zen-settings-window-pip-toggle = Show picture-in-picture video controls
 zen-settings-window-pip-auto = Enable picture-in-picture when you leave a video tab
-zen-settings-window-window-header = Window
+zen-settings-window-window-header = Ventana
 zen-settings-window-haptic-feedback = Haptic feedback when reordering tabs
 zen-settings-window-drag-from-content = Drag the window from the top of the page
 zen-settings-window-compact-flash-popup = Briefly show the toolbar when switching tabs in compact mode
-zen-settings-window-performance-header = Performance
-zen-settings-window-more-settings = More Settings…
+zen-settings-window-performance-header = Rendimiento
+zen-settings-window-more-settings = Más ajustes…

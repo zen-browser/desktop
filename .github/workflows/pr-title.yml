@@ -115,7 +115,7 @@ jobs:
           {
             echo "Thanks for the pull request, and sorry for the automated close: $reason."
             echo
-            echo "Zen's pull requests are titled \`gh-<number>: short description\`, where the number is the issue or discussion the change addresses, so the work stays traceable to a report. See [CONTRIBUTING.md](https://github.com/$REPO/blob/dev/.github/CONTRIBUTING.md#pull-requests)."
+            echo "Zen's pull requests are titled \`gh-<number>: short description\`, where the number is the issue or discussion the change addresses, so the work stays traceable to a report. See [CONTRIBUTING.md](https://github.com/$REPO/blob/dev/CONTRIBUTING.md#pull-requests)."
             echo
             echo "If an issue or discussion already exists, rename this pull request and reopen it. If not, please open one first: bugs in [Issues](https://github.com/$REPO/issues/new/choose), ideas in [Discussions](https://github.com/$REPO/discussions). A maintainer can add the \`skip-title-check\` label if the change genuinely has no report behind it."
           } > "$comment"

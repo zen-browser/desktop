@@ -6,10 +6,9 @@
 
 # Contributing to Zen
 
-Thanks for wanting to help. This page covers how work gets filed and reviewed
-here. For the branch layout and how to build Zen locally, read
-[docs/contribute.md](../docs/contribute.md) first, and please read the
-[Code of Conduct](../CODE_OF_CONDUCT.md).
+Thanks for wanting to help. This page covers how work gets filed, built and
+reviewed here. Please read our [Code of Conduct](./CODE_OF_CONDUCT.md) before
+contributing.
 
 ## Reporting something
 
@@ -21,6 +20,29 @@ here. For the branch layout and how to build Zen locally, read
   [Discussions](https://github.com/zen-browser/desktop/discussions), not Issues.
 
 Either one can be the thing a pull request references.
+
+## Local development setup
+
+Before you set up your local development environment, **read our [Building Guidelines](https://docs.zen-browser.app/guides/building)**. Skipping them can lead to avoidable build errors.
+
+## Branch structure
+
+The repository is structured as follows:
+
+```
+dev (main branch)
+ | |
+ | \--->-- stable (release branch)
+ |   ^
+ ^   |
+ |   \-<- Hotfix (hotfixes directly from stable)
+ |
+ \-<- (features branches)
+```
+
+The `dev` branch is the main branch of the repository, and it is the default branch for the repository. The `twilight` branch is the feature branch, and it is branched off from the `dev` branch. The `stable` branch is the release branch, and it is branched off from the `dev` branch.
+
+The `stable` branch may have hotfixes directly from the `stable` branch, and the `twilight` branch may have feature branches branched off from the `twilight` branch. This is done so that we can apply hotfixes like security patches directly to the `stable` branch without having to merge the changes from the `twilight` branch.
 
 ## Pull requests
 
@@ -61,7 +83,7 @@ and standing behind every line of it.
 ### Before you open it
 
 - Branch from `dev`, and target `dev` unless you are fixing something on
-  `stable`. See [docs/contribute.md](../docs/contribute.md).
+  `stable`. See [Branch structure](#branch-structure).
 - Keep a pull request to one issue. Several unrelated changes are harder to
   review and impossible to revert cleanly.
 - Say how you tested it. If the change touches chrome JS or CSS, a mochitest

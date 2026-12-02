@@ -21,7 +21,7 @@ zen-about-version-button =
 zen-about-copied = Kopierat
 # Variables:
 #   $firefoxVersion (String): engine version this build is based on, e.g. 159.0
-zen-about-firefox-version = Baserat på { -zen-engine-name } { $firefoxVersion}
+zen-about-firefox-version = Baserat på { -zen-engine-name } { $firefoxVersion }
 
 ## Update status
 
@@ -35,7 +35,7 @@ zen-about-update-available = { -brand-short-name } { $version } är tillgänglig
 zen-about-update-download = Ladda ner och installera
 # Variables:
 #   $transfer (String): download progress, e.g. 12.3 of 90.1 MB
-zen-about-update-downloading = Laddar ner uppdatering — { $transfer}
+zen-about-update-downloading = Laddar ner uppdatering — { $transfer }
 zen-about-update-applying = Tillämpar uppdatering…
 zen-about-update-ready = Uppdateringen är redo att installera
 zen-about-update-restart = Starta om för att uppdatera

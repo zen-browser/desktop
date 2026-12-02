@@ -44,3 +44,4 @@ zen-action-print = Tipărește
 zen-action-focus-on = Focalizare pe
 zen-action-extension = Extensie
 zen-action-open = Deschide
+zen-action-reset-zoom = Reset Zoom Level

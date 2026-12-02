@@ -44,3 +44,4 @@ zen-action-print = Argraffu
 zen-action-focus-on = Canolbwyntio ar
 zen-action-extension = Estyniad
 zen-action-open = Agor
+zen-action-reset-zoom = Reset Zoom Level

@@ -3,69 +3,69 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 zen-settings-window-title = 
-    .title = Settings
-zen-settings-window-restart-note = Takes effect after restarting { -brand-short-name }
+    .title = 設定
+zen-settings-window-restart-note = 設定將於重開{ -brand-short-name }後生效
 
 ## Sidebar
 
-zen-settings-window-pane-general = General
-zen-settings-window-pane-appearance = Appearance
-zen-settings-window-pane-tabs = Tabs
-zen-settings-window-pane-containers = Containers
-zen-settings-window-pane-links = Links
-zen-settings-window-pane-search = Search
-zen-settings-window-pane-language = Language
-zen-settings-window-pane-shortcuts = Shortcuts
-zen-settings-window-pane-advanced = Advanced
+zen-settings-window-pane-general = 一般設定
+zen-settings-window-pane-appearance = 外觀
+zen-settings-window-pane-tabs = 分頁
+zen-settings-window-pane-containers = 分頁容器
+zen-settings-window-pane-links = 鏈結
+zen-settings-window-pane-search = 搜尋
+zen-settings-window-pane-language = 語言
+zen-settings-window-pane-shortcuts = 快捷鍵
+zen-settings-window-pane-advanced = 進階設定
 zen-settings-window-filter = 
-    .placeholder = Search
-zen-settings-window-filter-results = Search Results
-zen-settings-window-filter-no-results = No settings match your search.
-zen-settings-window-filter-more = Search in More Settings
-zen-settings-window-link-privacy = Privacy & Security
-zen-settings-window-link-passwords = Passwords & Autofill
-zen-settings-window-link-permissions = Permissions
-zen-settings-window-link-accessibility = Accessibility
-zen-settings-window-link-mods = Mods
-zen-settings-window-link-more = More Settings
-zen-settings-window-link-donate = Donate
-zen-settings-window-link-about = About { -brand-short-name }
+    .placeholder = 搜尋
+zen-settings-window-filter-results = 搜尋結果
+zen-settings-window-filter-no-results = 找不到您搜尋的選項
+zen-settings-window-filter-more = 在更多設定中搜尋
+zen-settings-window-link-privacy = 隱私權與安全性
+zen-settings-window-link-passwords = 密碼與自動填寫
+zen-settings-window-link-permissions = 權限
+zen-settings-window-link-accessibility = 輔助功能
+zen-settings-window-link-mods = Mod
+zen-settings-window-link-more = 更多設定
+zen-settings-window-link-donate = 捐款
+zen-settings-window-link-about = 關於 { -brand-short-name }
 
 ## General
 
-zen-settings-window-default-browser = { -brand-short-name } works best as your default browser
-zen-settings-window-default-browser-button = Set { -brand-short-name } as Default
-zen-settings-window-startup-header = Startup
-zen-settings-window-launch-on-login = Open { -brand-short-name } automatically when your computer starts up
-zen-settings-window-restore-session = Open previous windows and tabs
-zen-settings-window-continue-where-left-off = Continue where you left off
-zen-settings-window-check-default-browser = Always check if { -brand-short-name } is your default browser
-zen-settings-window-downloads-header = Downloads
-zen-settings-window-download-location = Download location
+zen-settings-window-default-browser = { -brand-short-name } 作為預設瀏覽器可獲得最佳發揮
+zen-settings-window-default-browser-button = 將{ -brand-short-name } 設成預設
+zen-settings-window-startup-header = 啟動
+zen-settings-window-launch-on-login = 系統啟動時自動開啟 { -brand-short-name }
+zen-settings-window-restore-session = 開啟先前的視窗與分頁
+zen-settings-window-continue-where-left-off = 從上次關閉程式前最後待著的分頁接續作業
+zen-settings-window-check-default-browser = 總是檢查 { -brand-short-name } 是否為您的預設瀏覽器
+zen-settings-window-downloads-header = 下載
+zen-settings-window-download-location = 儲存檔案到
 zen-settings-window-download-location-other = 
-    .label = Other…
+    .label = 其它…
 zen-settings-window-download-location-ask = 
-    .label = Ask every time
-zen-settings-window-download-location-picker = Choose Download Folder
-zen-settings-window-updates-header = Updates
-zen-settings-window-update-version = Version { $version }
-zen-settings-window-update-check = Check for Updates…
-zen-settings-window-update-history = Update history
-zen-settings-window-update-history-button = Show…
+    .label = 總是詢問
+zen-settings-window-download-location-picker = 選擇下載資料夾
+zen-settings-window-updates-header = 更新
+zen-settings-window-update-version = 版本 { $version }
+zen-settings-window-update-check = 檢查更新…
+zen-settings-window-update-history = 更新歷史
+zen-settings-window-update-history-button = 顯示…
 
 ## Appearance
 
-zen-settings-window-layout-header = Layout
-zen-settings-window-layout = Toolbar layout
-zen-settings-window-layout-single = Single toolbar
-zen-settings-window-layout-multiple = Multiple toolbars
-zen-settings-window-layout-collapsed = Collapsed sidebar
-zen-settings-window-tabs-right = Show tabs on the right
-zen-settings-window-newtab-button = Show the new tab button in the tab list
-zen-settings-window-newtab-button-top = Keep the new tab button above the tabs
-zen-settings-window-backdrop-header = Window
-zen-settings-window-backdrop = Window backdrop
-zen-settings-window-backdrop-description = The material Windows draws behind { -brand-short-name }’s windows
+zen-settings-window-layout-header = 版面配置
+zen-settings-window-layout = 工作列版面
+zen-settings-window-layout-single = 單一工作列
+zen-settings-window-layout-multiple = 多重工作列
+zen-settings-window-layout-collapsed = 壓縮側邊欄
+zen-settings-window-tabs-right = 右側分頁列
+zen-settings-window-newtab-button = 在分頁列中顯示新增分頁按鈕
+zen-settings-window-newtab-button-top = 將新增分頁按鈕置於一般分頁頂端
+zen-settings-window-backdrop-header = 程式視窗
+zen-settings-window-backdrop = 視窗背景
+zen-settings-window-backdrop-description = 用於{ -brand-short-name }視窗後層的視覺效果
 zen-settings-window-backdrop-mica = 
     .label = Mica
 zen-settings-window-backdrop-mica-alt = 
@@ -75,187 +75,187 @@ zen-settings-window-backdrop-acrylic =
 
 ## Tabs
 
-zen-settings-window-tabs-header = Behavior
-zen-settings-window-tabs-links-in-tabs = Open links in tabs instead of new windows
-zen-settings-window-tabs-switch-to-new = When opening links or media in a new tab, switch to it immediately
-zen-settings-window-tabs-app-links-next-to-active = Open links from apps next to your active tab
-zen-settings-window-tabs-recently-used-on-close = Go to the most recently used tab when closing a tab
-zen-settings-window-tabs-close-on-back = Close a tab when going back with no history
-zen-settings-window-tabs-warn-on-close = Ask before closing multiple tabs
+zen-settings-window-tabs-header = 分頁行為
+zen-settings-window-tabs-links-in-tabs = 以分頁開啟鏈結，而不使用新視窗
+zen-settings-window-tabs-switch-to-new = 用新分頁開啟鏈結或媒體內容後，自動切換至該分頁
+zen-settings-window-tabs-app-links-next-to-active = 將應用程式開啟的分頁，開啟於目前瀏覽分頁旁
+zen-settings-window-tabs-recently-used-on-close = 關閉分頁後，切換至前一個造訪過的分頁
+zen-settings-window-tabs-close-on-back = 若沒有上一頁紀錄，以快捷鍵回到上一頁時轉為關閉當前分頁
+zen-settings-window-tabs-warn-on-close = 關閉多個分頁前先問我
 zen-settings-window-tabs-warn-on-quit =
     { PLATFORM() ->
-        [macos] Warn before quitting with ⌘Q
-        [windows] Warn before quitting with Ctrl+Shift+Q
-       *[other] Warn before quitting with Ctrl+Q
+        [macos] 以 ⌘Q 關閉程式前先警示我
+        [windows] 以 Ctrl+Shift+Q 關閉程式前先警示我
+       *[other] 以 Ctrl+Q 關閉程式前先警示我
     }
 zen-settings-window-ctrl-tab-header = Ctrl+Tab
-zen-settings-window-tabs-ctrl-tab-recent = Cycle through tabs in recently used order
-zen-settings-window-tabs-ctrl-tab-ignore-pending = Skip tabs that aren’t loaded
-zen-settings-window-tabs-ctrl-tab-ignore-essentials = Skip Essentials
-zen-settings-window-pinned-header = Pinned Tabs
-zen-settings-window-pinned-restore = Restore pinned tabs to their pinned page on startup
-zen-settings-window-pinned-separate-essentials = Keep separate Essentials for each container
-zen-settings-window-spaces-header = Spaces
-zen-settings-window-spaces-sync-pinned-only = Only sync pinned tabs between windows
-zen-settings-window-spaces-force-container = Switch to the space where a container is set as default when opening container tabs
-zen-settings-window-spaces-hide-default-container = Hide the container indicator for a space’s default container
+zen-settings-window-tabs-ctrl-tab-recent = 依最後造訪過的順序切換分頁
+zen-settings-window-tabs-ctrl-tab-ignore-pending = 忽略未載入的分頁
+zen-settings-window-tabs-ctrl-tab-ignore-essentials = 忽略Essential分頁
+zen-settings-window-pinned-header = 釘選分頁
+zen-settings-window-pinned-restore = 程式開啟時將釘選分頁還原至原釘選網址
+zen-settings-window-pinned-separate-essentials = 容器
+zen-settings-window-spaces-header = 工作區
+zen-settings-window-spaces-sync-pinned-only = 只對釘選分頁進行視窗間同步
+zen-settings-window-spaces-force-container = 將新容器分頁開啟於已把該容器設為預設的工作區，並切換過去
+zen-settings-window-spaces-hide-default-container = 若該容器已成為工作區預設，不顯示容器分頁的指標
 
 ## Containers
 
-zen-settings-window-containers-description = Containers keep cookies and logins separate. Drag to reorder them.
-zen-settings-window-containers-add = Add Container…
+zen-settings-window-containers-description = 容器可分隔cookies及登入狀態。您可以拖曳它們來重排順序
+zen-settings-window-containers-add = 新增容器…
 zen-settings-window-containers-edit = 
-    .title = Edit
+    .title = 設定
 zen-settings-window-containers-remove = 
-    .title = Remove
-zen-settings-window-containers-remove-title = Remove this container?
+    .title = 移除
+zen-settings-window-containers-remove-title = 確定要移除此容器？
 # Variables:
 #   $count (Number): number of tabs that will be closed
 zen-settings-window-containers-remove-body =
     { $count ->
-        [one] Removing this container closes { $count } container tab.
-       *[other] Removing this container closes { $count } container tabs.
+        [one] 移除此容器將關閉 { $count } 個容器分頁
+       *[other] 移除此容器將關閉 { $count } 個容器分頁
     }
-zen-settings-window-containers-remove-confirm = Remove
-zen-settings-window-containers-remove-cancel = Cancel
+zen-settings-window-containers-remove-confirm = 移除
+zen-settings-window-containers-remove-cancel = 取消
 
 ## Links
 
 zen-settings-window-little-header = Little { -brand-short-name }
-zen-settings-window-little-description = Little { -brand-short-name } is a smaller, simpler { -brand-short-name } window, perfect for links from other apps or temporary links you don’t want in the main { -brand-short-name } window.
-zen-settings-window-little-global-shortcut = Open Little { -brand-short-name } with its shortcut from any app
+zen-settings-window-little-description = Little { -brand-short-name } 是一個小型並簡化的 { -brand-short-name } 視窗，最適合顯示其它app傳來的鍵結或是您不想開啟在主視窗中的臨時頁面
+zen-settings-window-little-global-shortcut = 以快捷鍵在任何app中開啟Little { -brand-short-name }
 # Variables:
 #   $shortcut (String): the keyboard shortcut, e.g. ⌥⌘N
-zen-settings-window-little-global-shortcut-key = Open Little { -brand-short-name } when I press { $shortcut } in any app
-zen-settings-window-little-external-links = Links from other apps open in Little { -brand-short-name }
+zen-settings-window-little-global-shortcut-key = 當我在任何app中使用 { $shortcut } 時，開啟Little { -brand-short-name }
+zen-settings-window-little-external-links = 用Little { -brand-short-name }開啟其它app傳來的鍵結
 zen-settings-window-glance-header = Glance
-zen-settings-window-glance-description = Glance opens a link in a preview on top of the current tab. It’s perfect for quick lookups.
-zen-settings-window-glance-trigger = Open Glance when clicking on links with { $shortcut } held
-zen-settings-window-glance-external-links = Open Glance when clicking on links to other sites
-zen-settings-window-glance-external-links-note = This only affects Essentials and pinned tabs
-zen-settings-window-space-routing = Choose where links open inside { -brand-short-name }.
-zen-settings-window-space-routing-button = Space Routing…
+zen-settings-window-glance-description = Glancei功能可讓您在當前頁面先行預覽鏈結，最適合用來快速確認頁面內容。
+zen-settings-window-glance-trigger = 按住{ $shortcut } 時點擊鏈結以使用Glance功能
+zen-settings-window-glance-external-links = 以Glance開啟連向其它網站的鏈結
+zen-settings-window-glance-external-links-note = 此機制只在Essential分頁及釘選分頁上生效
+zen-settings-window-space-routing = 選擇將鏈結開啟在 { -brand-short-name } 的哪個位置
+zen-settings-window-space-routing-button = 網址導向…
 
 ## Search
 
-zen-settings-window-search-engine = Default search engine
-zen-settings-window-search-suggestions = Show search suggestions
-zen-settings-window-search-suggestions-private = Show search suggestions in private windows
-zen-settings-window-search-engines-header = Search Engines
-zen-settings-window-search-engines-description = Type an engine’s keyword in the address bar to search with it. Turn an engine off to hide it from search.
+zen-settings-window-search-engine = 預設搜尋引擎
+zen-settings-window-search-suggestions = 顯示搜尋建議
+zen-settings-window-search-suggestions-private = 在隱私瀏覽視窗中顯示搜尋建議
+zen-settings-window-search-engines-header = 搜尋引擎
+zen-settings-window-search-engines-description = 在網址欄中輸入搜尋引擎的關鍵字可直接使用該引擎來搜尋。也可以關掉搜尋引擎而不使用。
 zen-settings-window-search-keyword = 
-    .placeholder = Keyword
-    .aria-label = Keyword
+    .placeholder = 關鍵字
+    .aria-label = 關鍵字
 zen-settings-window-search-engine-remove = 
-    .title = Remove
-zen-settings-window-search-add = Add Search Engine…
-zen-settings-window-search-restore = Restore Defaults
+    .title = 移除
+zen-settings-window-search-add = 新增搜尋引擎
+zen-settings-window-search-restore = 復原預設
 
 ## Language
 
-zen-settings-window-language = { -brand-short-name } language
-zen-settings-window-language-note = Changing it could make it easier for websites to track you.
+zen-settings-window-language = { -brand-short-name } 瀏覽器語言
+zen-settings-window-language-note = 這項改變可能會讓網站更容易追蹤你。
 zen-settings-window-language-more = 
-    .label = More Languages…
-zen-settings-window-website-languages = Preferred languages for websites
-zen-settings-window-website-languages-button = Choose…
-zen-settings-window-translations-header = Translations
-zen-settings-window-translations-enabled = Translate web pages
-zen-settings-window-translations-offer = Offer to translate pages in other languages
-zen-settings-window-translations-languages = Languages to always or never translate
-zen-settings-window-translations-button = Translation Settings…
-zen-settings-window-spelling-header = Spell check
-zen-settings-window-spellcheck = Check your spelling as you type
-zen-settings-window-dictionaries = Dictionaries
-zen-settings-window-dictionaries-download = Download Dictionaries…
+    .label = 更多語言…
+zen-settings-window-website-languages = 偏好的網站語言
+zen-settings-window-website-languages-button = 選擇…
+zen-settings-window-translations-header = 翻譯
+zen-settings-window-translations-enabled = 翻譯網頁
+zen-settings-window-translations-offer = 提供將網頁翻譯為其它語言
+zen-settings-window-translations-languages = 永不翻譯的語言
+zen-settings-window-translations-button = 翻譯設定
+zen-settings-window-spelling-header = 拼字檢查
+zen-settings-window-spellcheck = 打字時即時檢查拼字
+zen-settings-window-dictionaries = 字典
+zen-settings-window-dictionaries-download = 下載字典套件
 
 ## Shortcuts
 
 zen-settings-window-shortcuts-search = 
-    .placeholder = Type a feature name or shortcut
-zen-settings-window-shortcuts-header = Keyboard Shortcuts
-zen-settings-window-shortcuts-description = Select a shortcut, then click its keys to record new ones. Press Delete to remove it or Escape to cancel.
-zen-settings-window-shortcuts-customized = Your Shortcuts
+    .placeholder = 輸入功能名稱或快捷鍵以搜尋
+zen-settings-window-shortcuts-header = 鍵盤快捷鍵
+zen-settings-window-shortcuts-description = 找一個功能並點擊快捷鍵欄位來錄製新快捷鍵。您可按下刪除鈕來移除它，或是使用Esc鍵來取消更動。
+zen-settings-window-shortcuts-customized = 您的快捷鍵
 zen-settings-window-shortcuts-conflict = 
-    .aria-label = When a website uses the same shortcut
+    .aria-label = 當網站也使用該快捷鍵時
 zen-settings-window-shortcuts-conflict-both = 
-    .label = Use Both
+    .label = 同時作用
 zen-settings-window-shortcuts-conflict-zen = 
-    .label = Prefer { -brand-short-name }
+    .label = { -brand-short-name } 優先
 zen-settings-window-shortcuts-conflict-website = 
-    .label = Prefer Website
-zen-settings-window-shortcuts-conflict-both-description = Press a shortcut once to use the website’s shortcut. Press it twice to use { -brand-short-name }’s shortcut.
-zen-settings-window-shortcuts-conflict-zen-description = When a website uses the same shortcut, { -brand-short-name }’s shortcut always runs.
-zen-settings-window-shortcuts-conflict-website-description = When a website uses the same shortcut, the website’s shortcut always runs.
-zen-settings-window-shortcuts-conflict-reserved-description = { -brand-short-name } always runs this shortcut, so websites can’t take it over.
-zen-settings-window-shortcuts-reset-one = Reset Shortcut to Default
+    .label = 網站優先
+zen-settings-window-shortcuts-conflict-both-description = 使用快捷鍵一次可套用網站本身的功能，使用第二次時則套用 { -brand-short-name }的功能
+zen-settings-window-shortcuts-conflict-zen-description = 當網站也使用該快捷鍵時，總是套用{ -brand-short-name }的功能
+zen-settings-window-shortcuts-conflict-website-description = 當網站也使用該快捷鍵時，總是套用網站本身的功能
+zen-settings-window-shortcuts-conflict-reserved-description = 該快捷鍵永遠保留給{ -brand-short-name }，網站無法使用
+zen-settings-window-shortcuts-reset-one = 重置快捷鍵為預設值
 zen-settings-window-shortcuts-more = •••
-    .title = More
+    .title = 更多
 zen-settings-window-shortcuts-menu-remove = 
-    .label = Remove Shortcut
+    .label = 移除快捷鍵
 zen-settings-window-shortcuts-menu-reset-all = 
-    .label = Reset All Shortcuts
+    .label = 重置所有快捷鍵
 zen-settings-window-shortcuts-menu-extensions = 
-    .label = Extension Shortcuts…
+    .label = 擴充功能快捷鍵
 zen-settings-window-shortcuts-unassigned = ---
-zen-settings-window-shortcuts-recording = Press keys…
-zen-settings-window-shortcuts-no-window = Open a { -brand-short-name } window to see and change its shortcuts.
-zen-settings-window-shortcuts-no-results = No shortcuts match your search.
+zen-settings-window-shortcuts-recording = 按下按鍵…
+zen-settings-window-shortcuts-no-window = 開啟 { -brand-short-name } 視窗來確認並改變其快捷鍵
+zen-settings-window-shortcuts-no-results = 找不到符合您搜尋的快捷鍵
 
 ## Sync
 
-zen-settings-window-sync-signed-out = Take { -brand-short-name } with you
-zen-settings-window-sync-signed-out-description = Sign in to sync your spaces, bookmarks, passwords and more across devices.
-zen-settings-window-sync-sign-in = Sign In…
-zen-settings-window-sync-account-header = Account
-zen-settings-window-sync-manage-account = Manage Account
-zen-settings-window-sync-not-verified = This account needs to be verified
-zen-settings-window-sync-login-failed = Sign in again to keep syncing
-zen-settings-window-sync-sign-in-again = Sign In Again…
-zen-settings-window-sync-header = Sync
-zen-settings-window-sync-settings = Sync Settings…
-zen-settings-window-dialog-done = Done
+zen-settings-window-sync-signed-out = 讓 { -brand-short-name } 與您伴隨
+zen-settings-window-sync-signed-out-description = 請登入，好讓您的工作區、書籤、密碼以及其它在各裝置間保持同步
+zen-settings-window-sync-sign-in = 登入
+zen-settings-window-sync-account-header = 帳號
+zen-settings-window-sync-manage-account = 管理帳號
+zen-settings-window-sync-not-verified = 此帳號需要驗證
+zen-settings-window-sync-login-failed = 再次登入以保持同步狀態
+zen-settings-window-sync-sign-in-again = 再次登入
+zen-settings-window-sync-header = 同步
+zen-settings-window-sync-settings = 同步設定
+zen-settings-window-dialog-done = 完成
 zen-settings-window-dialog-close = 
-    .title = Close
-    .aria-label = Close
-zen-settings-window-sync-off = Sync is turned off
-zen-settings-window-sync-turn-on = Turn On Sync…
-zen-settings-window-sync-status = Status
-zen-settings-window-sync-status-syncing = Syncing…
-zen-settings-window-sync-status-never = Not synced yet
-zen-settings-window-sync-status-just-now = Updated just now
+    .title = 關閉
+    .aria-label = 關閉
+zen-settings-window-sync-off = 已關閉同步
+zen-settings-window-sync-turn-on = 開啟同步
+zen-settings-window-sync-status = 同步狀態
+zen-settings-window-sync-status-syncing = 同步中…
+zen-settings-window-sync-status-never = 尚未完成同步
+zen-settings-window-sync-status-just-now = 不久前已更新
 # Variables:
 #   $date (Date): when the last sync finished
-zen-settings-window-sync-status-date = Updated { DATETIME($date, dateStyle: "medium", timeStyle: "short") }
-zen-settings-window-sync-now = Sync Now
-zen-settings-window-sync-engine-spaces = Spaces
-zen-settings-window-sync-spaces-unpinned = Include unpinned tabs
-zen-settings-window-sync-spaces-unpinned-description = Also sync the regular tabs of each space, not just your pinned tabs and folders.
-zen-settings-window-sync-engine-bookmarks = Bookmarks
-zen-settings-window-sync-engine-history = History
-zen-settings-window-sync-engine-tabs = Open tabs
-zen-settings-window-sync-engine-passwords = Passwords
-zen-settings-window-sync-engine-addons = Add-ons
-zen-settings-window-sync-engine-prefs = Settings
-zen-settings-window-sync-note = Synced data is end-to-end encrypted.
-zen-settings-window-sync-connect-device = Connect Another Device…
-zen-settings-window-sync-sign-out = Sign Out…
-zen-settings-window-sync-more = More Sync Settings…
+zen-settings-window-sync-status-date = 更新完成 { DATETIME($date, dateStyle: "medium", timeStyle: "short") }
+zen-settings-window-sync-now = 開始同步
+zen-settings-window-sync-engine-spaces = 工作區
+zen-settings-window-sync-spaces-unpinned = 包括非釘選分頁
+zen-settings-window-sync-spaces-unpinned-description = 除了釘選分頁及分頁夾外，也將各工作區的一般分頁進行同步
+zen-settings-window-sync-engine-bookmarks = 書籤
+zen-settings-window-sync-engine-history = 歷史
+zen-settings-window-sync-engine-tabs = 開啟的分頁
+zen-settings-window-sync-engine-passwords = 密碼
+zen-settings-window-sync-engine-addons = 擴充套件
+zen-settings-window-sync-engine-prefs = 設定
+zen-settings-window-sync-note = 同步資料將以端到端加密方式傳送
+zen-settings-window-sync-connect-device = 連結另一裝置
+zen-settings-window-sync-sign-out = 登出
+zen-settings-window-sync-more = 更多同步設定
 
 ## Advanced
 
-zen-settings-window-browsing-header = Browsing
-zen-settings-window-smooth-scroll = Use smooth scrolling
-zen-settings-window-autoscroll = Use autoscrolling
-zen-settings-window-caret-browsing = Always use the cursor keys to navigate within pages
-zen-settings-window-find-as-you-type = Search for text when you start typing
-zen-settings-window-media-header = Media
-zen-settings-window-drm = Play DRM-controlled content
-zen-settings-window-pip-toggle = Show picture-in-picture video controls
-zen-settings-window-pip-auto = Enable picture-in-picture when you leave a video tab
-zen-settings-window-window-header = Window
-zen-settings-window-haptic-feedback = Haptic feedback when reordering tabs
-zen-settings-window-drag-from-content = Drag the window from the top of the page
-zen-settings-window-compact-flash-popup = Briefly show the toolbar when switching tabs in compact mode
-zen-settings-window-performance-header = Performance
-zen-settings-window-more-settings = More Settings…
+zen-settings-window-browsing-header = 瀏覽
+zen-settings-window-smooth-scroll = 用平滑捲動
+zen-settings-window-autoscroll = 使用自動捲動
+zen-settings-window-caret-browsing = 總是使用鍵盤方向鍵瀏覽網頁（鍵盤瀏覽）
+zen-settings-window-find-as-you-type = 打字時直接搜尋頁面文字（隨打即找）
+zen-settings-window-media-header = 媒體
+zen-settings-window-drm = 播放 DRM 內容
+zen-settings-window-pip-toggle = 使用子母畫面
+zen-settings-window-pip-auto = 切換分頁時，於子母畫面中繼續播放影片
+zen-settings-window-window-header = 視窗
+zen-settings-window-haptic-feedback = 重排分頁時給予觸覺回饋
+zen-settings-window-drag-from-content = 按住網頁上端來拖曳視窗
+zen-settings-window-compact-flash-popup = 在緊湊模式下切換分頁時，短暫顯示工具列
+zen-settings-window-performance-header = 效能
+zen-settings-window-more-settings = 更多設定

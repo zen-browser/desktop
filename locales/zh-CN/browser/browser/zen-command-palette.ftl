@@ -44,3 +44,4 @@ zen-action-print = 打印
 zen-action-focus-on = 切换到
 zen-action-extension = 扩展
 zen-action-open = 打开
+zen-action-reset-zoom = Reset Zoom Level

@@ -45,13 +45,13 @@ pictureinpicture-minimize-btn =
 zen-panel-ui-gradient-generator-custom-color = Cor Personalizada
 zen-copy-urls-confirmation =
     { $count ->
-        [1] Copied current URL!
-       *[other] Copied { $count } URLs!
+        [1] URL atual copiada!
+       *[other] { $count } URLs copiadas!
     }
 zen-copy-urls-as-markdown-confirmation =
     { $count ->
-        [1] Copied current URL as Markdown!
-       *[other] Copied { $count } URLs as Markdown!
+        [1] URL atual copiada como Markdown!
+       *[other] { $count } URLs copiadas como Markdown!
     }
 zen-general-cancel-label = 
     .label = Cancelar
@@ -67,8 +67,8 @@ zen-background-tab-opened-toast = Nova aba em segundo plano aberta!
 zen-zoom-changed-toast = { NUMBER($percentage, style: "percent") }
 zen-workspace-renamed-toast = A área de trabalho foi renomeada com sucesso!
 zen-split-view-limit-toast = Não é possível adicionar mais painéis à visualização dividida!
-zen-shortcut-blocked-toast = <span>{ $shortcut }</span> again to { $action }
-zen-shortcut-blocked-toast-default-action = use it in { -brand-short-name }
+zen-shortcut-blocked-toast = <span>{ $shortcut }</span> novamente para { $action }
+zen-shortcut-blocked-toast-default-action = usar em { -brand-short-name }
 zen-sidebar-drag-collapsed-toast = Barra lateral oculta! Use <span>{ $shortcut }</span> para trazer a barra lateral de volta.
 zen-toggle-compact-mode-button = 
     .label = Modo Compacto
@@ -156,8 +156,8 @@ zen-little-window-open-in-space = Abrir em <b data-l10n-name="space">{ $space }<
 zen-little-window-open-in-new-window = Abrir em { -brand-short-name }
 zen-little-window-choose-space = 
     .tooltiptext = Escolha um Espaço
-zen-little-window-title = Little Zen
+zen-little-window-title = Mini Zen
 zen-little-window-intro-title = Aberto em <i data-l10n-name="name">Mini Zen</i>
 zen-little-window-intro-description = Clique em "Abrir em" para mover esta página para uma janela completa, ou { $shortcut } para fechar
 zen-little-window-download-source = 
-    .value = From { $host }
+    .value = De { $host }

@@ -44,3 +44,4 @@ zen-action-print = Spausdinti
 zen-action-focus-on = Židinti ant
 zen-action-extension = Plėtinys
 zen-action-open = Open
+zen-action-reset-zoom = Reset Zoom Level

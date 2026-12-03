@@ -36,7 +36,6 @@ tab-context-zen-edit-title =
 tab-context-zen-edit-icon = 
     .label = Αλλαγή Εικονιδίου...
 zen-themes-corrupted = Το αρχείο { -brand-short-name } mods είναι κατεστραμμένο. Έχει γίνει επαναφορά στο προεπιλεγμένο θέμα.
-zen-shortcuts-corrupted = Το αρχείο συντομεύσεων σας { -brand-short-name } είναι κατεστραμμένο. Έχει γίνει επαναφορά στις προεπιλεγμένες συντομεύσεις.
 # note: Do not translate the "<br/>" tags in the following string
 zen-new-urlbar-notification =
     Η νέα γραμμή URL έχει ενεργοποιηθεί, αφαιρώντας την ανάγκη για σελίδες νέας καρτέλας.<br/><br/>
@@ -46,8 +45,16 @@ pictureinpicture-minimize-btn =
     .aria-label = Ελαχιστοποίηση
     .tooltip = Ελαχιστοποίηση
 zen-panel-ui-gradient-generator-custom-color = Προσαρμοσμένο Χρώμα
-zen-copy-current-url-confirmation = Αντιγράφηκε το τρέχον URL!
-zen-copy-current-url-as-markdown-confirmation = Η τωρινή διεύθυνσή αντιγράφηκε ως Markdown!
+zen-copy-urls-confirmation =
+    { $count ->
+        [1] Copied current URL!
+       *[other] Copied { $count } URLs!
+    }
+zen-copy-urls-as-markdown-confirmation =
+    { $count ->
+        [1] Copied current URL as Markdown!
+       *[other] Copied { $count } URLs as Markdown!
+    }
 zen-general-cancel-label = 
     .label = Ακύρωση
 zen-general-confirm = 
@@ -59,8 +66,12 @@ zen-pinned-tab-edit-url-title = Edit Pinned URL
 zen-pinned-tab-edit-url-label = Enter the URL this pinned tab should point to:
 zen-tabs-renamed = Η καρτέλα μετονομάστηκε επιτυχώς!
 zen-background-tab-opened-toast = Άνοιξε νέα καρτέλα στο παρασκήνιο!
+zen-zoom-changed-toast = { NUMBER($percentage, style: "percent") }
 zen-workspace-renamed-toast = Ο χώρος εργασίας μετονομάστηκε επιτυχώς!
 zen-split-view-limit-toast = Can't add more panels to the split view!
+zen-shortcut-blocked-toast = <span>{ $shortcut }</span> again to { $action }
+zen-shortcut-blocked-toast-default-action = use it in { -brand-short-name }
+zen-sidebar-drag-collapsed-toast = Sidebar hidden! Use <span>{ $shortcut }</span> to bring the sidebar back.
 zen-toggle-compact-mode-button = 
     .label = Συμπαγής Λειτουργία
     .tooltiptext = Εναλλαγή Συμπαγούς Λειτουργίας
@@ -89,7 +100,6 @@ zen-site-data-setting-allow = Επιτρέπεται
 zen-site-data-setting-block = Αποκλείστηκε
 zen-site-data-protections-enabled = Ενεργό
 zen-site-data-protections-disabled = Ανενεργό
-zen-site-data-setting-cross-site = Cookies Mεταξύ Iστότοπων
 zen-site-data-security-info-extension = 
     .label = Επέκταση
 zen-site-data-security-info-secure = 
@@ -104,6 +114,8 @@ zen-site-data-site-settings =
     .label = Όλες Οι Ρυθμίσεις Ιστοσελίδας
 zen-site-data-header-share = 
     .tooltiptext = Κοινοποίηση Αυτή Της Σελίδας
+zen-site-data-header-boost = 
+    .tooltiptext = Create a Boost
 zen-site-data-header-reader-mode = 
     .tooltiptext = Είσοδος Σε Λειτουργία Ανάγνωσης
 zen-site-data-header-screenshot = 
@@ -140,3 +152,14 @@ zen-window-sync-migration-dialog-learn-more = Περισσότερα
 zen-window-sync-migration-dialog-accept = Κατάλαβα
 zen-appmenu-new-blank-window = 
     .label = Νέο κενό παράθυρο
+zen-appmenu-new-little-window = 
+    .label = New Little Window
+zen-little-window-open-in-space = Open in <b data-l10n-name="space">{ $space }</b>
+zen-little-window-open-in-new-window = Open in { -brand-short-name }
+zen-little-window-choose-space = 
+    .tooltiptext = Choose a Space
+zen-little-window-title = Little Zen
+zen-little-window-intro-title = Opened in <i data-l10n-name="name">Little Zen</i>
+zen-little-window-intro-description = Click “Open in” to move this page to a full window, or { $shortcut } to close
+zen-little-window-download-source = 
+    .value = From { $host }

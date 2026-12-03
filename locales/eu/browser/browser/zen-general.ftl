@@ -36,7 +36,6 @@ tab-context-zen-edit-title =
 tab-context-zen-edit-icon = 
     .label = Ikonoa aldatu...
 zen-themes-corrupted = Zure { -brand-short-name }eko mod-artxiboa kaltetuta dago. Lehenetsitako gaia berrezarri da.
-zen-shortcuts-corrupted = Zure { -brand-short-name }eko lasterbide-artxiboa kaltetuta dago. Lehenetsitako lasterbideak berrezarri dira.
 # note: Do not translate the "<br/>" tags in the following string
 zen-new-urlbar-notification =
     URL-barra berria gaitu da. Jada ez dira beharrezkoa fitxa berriak.<br/><br/>
@@ -46,8 +45,16 @@ pictureinpicture-minimize-btn =
     .aria-label = Ikonotu
     .tooltip = Ikonotu
 zen-panel-ui-gradient-generator-custom-color = Neurrirako kolorea
-zen-copy-current-url-confirmation = Oraingo esteka kopiatu da!
-zen-copy-current-url-as-markdown-confirmation = Oraingo esteka kopiatu da Markdown gisa!
+zen-copy-urls-confirmation =
+    { $count ->
+        [1] Copied current URL!
+       *[other] Copied { $count } URLs!
+    }
+zen-copy-urls-as-markdown-confirmation =
+    { $count ->
+        [1] Copied current URL as Markdown!
+       *[other] Copied { $count } URLs as Markdown!
+    }
 zen-general-cancel-label = 
     .label = Ezeztatu
 zen-general-confirm = 
@@ -59,8 +66,12 @@ zen-pinned-tab-edit-url-title = Edit Pinned URL
 zen-pinned-tab-edit-url-label = Enter the URL this pinned tab should point to:
 zen-tabs-renamed = Fitxaren izena ongi aldatu da!
 zen-background-tab-opened-toast = Fitxa berri bat zabaldu da bigarren planoan!
+zen-zoom-changed-toast = { NUMBER($percentage, style: "percent") }
 zen-workspace-renamed-toast = Lan-eremuaren izena ongi aldatu da!
 zen-split-view-limit-toast = Can't add more panels to the split view!
+zen-shortcut-blocked-toast = <span>{ $shortcut }</span> again to { $action }
+zen-shortcut-blocked-toast-default-action = use it in { -brand-short-name }
+zen-sidebar-drag-collapsed-toast = Sidebar hidden! Use <span>{ $shortcut }</span> to bring the sidebar back.
 zen-toggle-compact-mode-button = 
     .label = Modu Trinkoa
     .tooltiptext = Modu Trinkoa Aktibatu/Desaktibatu
@@ -89,7 +100,6 @@ zen-site-data-setting-allow = Baimenduta
 zen-site-data-setting-block = Blokeatuta
 zen-site-data-protections-enabled = Gaituta
 zen-site-data-protections-disabled = Ezgaituta
-zen-site-data-setting-cross-site = Bitartekoen cookieak
 zen-site-data-security-info-extension = 
     .label = Gehigarria
 zen-site-data-security-info-secure = 
@@ -104,6 +114,8 @@ zen-site-data-site-settings =
     .label = Webgunearen Ezarpen Guztiak
 zen-site-data-header-share = 
     .tooltiptext = Orri Hau Partekatu
+zen-site-data-header-boost = 
+    .tooltiptext = Create a Boost
 zen-site-data-header-reader-mode = 
     .tooltiptext = Irakurle-moduan Sartu
 zen-site-data-header-screenshot = 
@@ -140,3 +152,14 @@ zen-window-sync-migration-dialog-learn-more = Learn More
 zen-window-sync-migration-dialog-accept = Got It
 zen-appmenu-new-blank-window = 
     .label = New blank window
+zen-appmenu-new-little-window = 
+    .label = New Little Window
+zen-little-window-open-in-space = Open in <b data-l10n-name="space">{ $space }</b>
+zen-little-window-open-in-new-window = Open in { -brand-short-name }
+zen-little-window-choose-space = 
+    .tooltiptext = Choose a Space
+zen-little-window-title = Little Zen
+zen-little-window-intro-title = Opened in <i data-l10n-name="name">Little Zen</i>
+zen-little-window-intro-description = Click “Open in” to move this page to a full window, or { $shortcut } to close
+zen-little-window-download-source = 
+    .value = From { $host }

@@ -19,7 +19,9 @@ ChromeUtils.defineESModuleGetters(lazy, {
   blockedText: "moz-src:///zen/library/ZenLibraryUtils.sys.mjs",
   canRetry: "moz-src:///zen/library/ZenLibraryUtils.sys.mjs",
   confirmUnblock: "moz-src:///zen/library/ZenLibraryUtils.sys.mjs",
+  downloadString: "moz-src:///zen/library/ZenLibraryUtils.sys.mjs",
   isBlocked: "moz-src:///zen/library/ZenLibraryUtils.sys.mjs",
+  joinDownloadStatus: "moz-src:///zen/library/ZenLibraryUtils.sys.mjs",
   retryDownload: "moz-src:///zen/library/ZenLibraryUtils.sys.mjs",
   transferText: "moz-src:///zen/library/ZenLibraryUtils.sys.mjs",
   BrowserUtils: "resource://gre/modules/BrowserUtils.sys.mjs",
@@ -216,8 +218,21 @@ export class ZenLibraryDownloadsSection extends ZenLibrarySearchSection {
     return new lazy.FileUtils.File(download.target.path);
   }
 
+  /**
+   * @param {string} url - A download's source URL
+   * @returns {string} Its source, safe to show as the origin
+   */
   #formatUrl(url) {
-    return url.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
+    const parsed = URL.parse(url);
+    const uri = parsed && Services.io.newURI(parsed.href);
+    if (!uri) {
+      return "";
+    }
+    const host = lazy.BrowserUtils.formatURIForDisplay(uri);
+    if (uri.scheme !== "http" && uri.scheme !== "https") {
+      return host;
+    }
+    return (host + uri.pathQueryRef).replace(/\/$/, "");
   }
 
   #matchesQuery(download) {
@@ -299,9 +314,7 @@ export class ZenLibraryDownloadsSection extends ZenLibrarySearchSection {
   }
 
   #joinStatus(...parts) {
-    return parts
-      .filter(Boolean)
-      .reduce((a, b) => lazy.DownloadsCommon.strings.statusSeparator(a, b));
+    return lazy.joinDownloadStatus(...parts);
   }
 
   /**
@@ -348,29 +361,33 @@ export class ZenLibraryDownloadsSection extends ZenLibrarySearchSection {
   }
 
   #statusText(download) {
-    const strings = lazy.DownloadsCommon.strings;
     if (!download.stopped) {
       return lazy.transferText(download, { speed: true });
     }
     if (download.deleted) {
-      return strings.fileDeleted;
+      return lazy.downloadString("downloads-file-deleted");
     }
     if (download.succeeded) {
       if (!download.target.exists) {
-        return strings.fileMovedOrMissing;
+        return lazy.downloadString("downloads-file-moved-or-missing");
       }
       return this.#finishedStatus(download);
     }
     if (download.canceled && download.hasPartialData) {
-      return this.#joinStatus(strings.statePaused, lazy.transferText(download));
+      return this.#joinStatus(
+        lazy.downloadString("downloads-state-paused"),
+        lazy.transferText(download)
+      );
     }
     if (download.error?.becauseBlockedByParentalControls) {
-      return strings.stateBlockedParentalControls;
+      return lazy.downloadString("downloads-state-blocked-parental-controls");
     }
     if (download.error?.becauseBlockedByReputationCheck) {
       return lazy.blockedText(download);
     }
-    return download.canceled ? strings.stateCanceled : strings.stateFailed;
+    return lazy.downloadString(
+      download.canceled ? "downloads-state-canceled" : "downloads-state-failed"
+    );
   }
 
   // Actions
@@ -460,8 +477,33 @@ export class ZenLibraryDownloadsSection extends ZenLibrarySearchSection {
     ).catch(console.error);
   }
 
+  /**
+   * Whether an action belongs in the menu at all, as against being offered
+   * and refused.
+   *
+   * @param {string} action - What the menu item does
+   * @param {object} download - The download it would do it to
+   * @returns {boolean} Whether to show it
+   */
+  #isActionShown(action, download) {
+    switch (action) {
+      case "pause":
+        return !download.stopped;
+      case "resume":
+        return download.canceled && download.hasPartialData;
+      case "unblock":
+        return lazy.isBlocked(download);
+      default:
+        return true;
+    }
+  }
+
   #isActionEnabled(action, download) {
     switch (action) {
+      case "pause":
+        return download.hasPartialData && !download.error;
+      case "resume":
+        return !download.error;
       case "open":
       case "copy":
       case "show":
@@ -495,6 +537,12 @@ export class ZenLibraryDownloadsSection extends ZenLibrarySearchSection {
       case "show":
         this.#showInFolder(download);
         break;
+      case "pause":
+        download.cancel().catch(console.error);
+        break;
+      case "resume":
+        download.start().catch(console.error);
+        break;
       case "unblock":
         lazy.confirmUnblock(download, window, this.#openDownload.bind(this));
         break;
@@ -527,6 +575,8 @@ export class ZenLibraryDownloadsSection extends ZenLibrarySearchSection {
   #buildMenu() {
     const menu = window.MozXULElement.parseXULToFragment(`
       <menupopup class="zen-library-downloads-menu">
+        <menuitem data-action="pause" data-l10n-id="downloads-cmd-pause"/>
+        <menuitem data-action="resume" data-l10n-id="downloads-cmd-resume"/>
         <menuitem data-action="open" data-l10n-id="library-downloads-menu-open"/>
         <menuitem data-action="show" data-l10n-id="downloads-cmd-show-menuitem-2"/>
         <menuseparator/>
@@ -564,13 +614,8 @@ export class ZenLibraryDownloadsSection extends ZenLibrarySearchSection {
           name: fileName,
         });
       }
-      const enabled = this.#isActionEnabled(action, download);
-      // Allowing a download only means anything to one that was stopped, so
-      // it is kept out of the way of every other.
-      if (action === "unblock") {
-        item.hidden = !enabled;
-      }
-      item.disabled = !enabled;
+      item.hidden = !this.#isActionShown(action, download);
+      item.disabled = !this.#isActionEnabled(action, download);
     }
     this.#menu.hidden = false;
     this.#menuRow?.removeAttribute("menu-open");

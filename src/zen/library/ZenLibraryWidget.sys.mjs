@@ -8,12 +8,16 @@ ChromeUtils.defineESModuleGetters(lazy, {
   blockedText: "moz-src:///zen/library/ZenLibraryUtils.sys.mjs",
   canRetry: "moz-src:///zen/library/ZenLibraryUtils.sys.mjs",
   confirmUnblock: "moz-src:///zen/library/ZenLibraryUtils.sys.mjs",
+  downloadString: "moz-src:///zen/library/ZenLibraryUtils.sys.mjs",
   isBlocked: "moz-src:///zen/library/ZenLibraryUtils.sys.mjs",
+  joinDownloadStatus: "moz-src:///zen/library/ZenLibraryUtils.sys.mjs",
   retryDownload: "moz-src:///zen/library/ZenLibraryUtils.sys.mjs",
   transferText: "moz-src:///zen/library/ZenLibraryUtils.sys.mjs",
   DownloadsCommon:
     "moz-src:///browser/components/downloads/DownloadsCommon.sys.mjs",
   BrowserUtils: "resource://gre/modules/BrowserUtils.sys.mjs",
+  BrowserWindowTracker: "resource:///modules/BrowserWindowTracker.sys.mjs",
+  PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
   DownloadUtils: "resource://gre/modules/DownloadUtils.sys.mjs",
   DownloadsViewUI:
     "moz-src:///browser/components/downloads/DownloadsViewUI.sys.mjs",
@@ -35,6 +39,20 @@ const BADGE_MARKUP = `
     </svg>
   </span>
 `;
+
+const littleWindowDownloads = new WeakSet();
+
+function isFromLittleWindow(download) {
+  if (littleWindowDownloads.has(download)) {
+    return true;
+  }
+  const context = BrowsingContext.get(download.source?.browsingContextId ?? 0);
+  if (!context?.topChromeWindow?.gZenLittleWindow) {
+    return false;
+  }
+  littleWindowDownloads.add(download);
+  return true;
+}
 
 class ZenLibraryDownloadStack {
   #button;
@@ -76,6 +94,23 @@ class ZenLibraryDownloadStack {
     // This session's downloads, the way the downloads panel takes them.
     this.#data = lazy.DownloadsCommon.getData(this.#window);
     this.#data.addView(this);
+  }
+
+  get #isPrivate() {
+    return lazy.PrivateBrowsingUtils.isWindowPrivate(this.#window);
+  }
+
+  #markDownloadsSeen() {
+    for (const win of lazy.BrowserWindowTracker.orderedWindows) {
+      if (lazy.PrivateBrowsingUtils.isWindowPrivate(win) !== this.#isPrivate) {
+        continue;
+      }
+      const stack = stacks.get(win.document);
+      if (stack) {
+        stack.#recentNewDownload = false;
+        stack.#updateBadgeShowing();
+      }
+    }
   }
 
   destroy() {
@@ -137,6 +172,7 @@ class ZenLibraryDownloadStack {
       return;
     }
     this.#aimBadge();
+    this.#markDownloadsSeen();
     this.#downloadsListWrapper.removeAttribute("zen-library-stack-closing");
     for (const host of [this.#footButtons, this.#downloadsListWrapper]) {
       host.setAttribute("zen-library-stack-open", "true");
@@ -147,8 +183,7 @@ class ZenLibraryDownloadStack {
     if (!this.#footButtons.hasAttribute("zen-library-stack-open")) {
       return;
     }
-    this.#recentNewDownload = false;
-    this.#updateBadgeShowing();
+    this.#markDownloadsSeen();
     for (const host of [this.#footButtons, this.#downloadsListWrapper]) {
       host.removeAttribute("zen-library-stack-open");
     }
@@ -167,12 +202,16 @@ class ZenLibraryDownloadStack {
   }
 
   /**
-   * Points the button's badge at the newest entry's badge, where it flies
+   * Points the button's badge at its matching entry's badge, where it flies
    * to as the list opens, from wherever it is right now.
    */
   #aimBadge() {
-    const entry = this.#entries.at(-1);
-    if (entry.hidden) {
+    const entry = this.#entries.find(
+      candidate => candidate.download === this.#badgeDownload
+    );
+    if (!entry || entry.hidden) {
+      this.#badge.style.removeProperty("--zen-library-badge-to-x");
+      this.#badge.style.removeProperty("--zen-library-badge-to-y");
       return;
     }
     const target = entry.querySelector(".zen-library-download-badge");
@@ -354,10 +393,12 @@ class ZenLibraryDownloadStack {
   #updateList() {
     const shown = this.#downloads.slice(-ENTRIES);
     const unused = ENTRIES - shown.length;
+    const badgeDownload = this.#badgeDownload;
     this.#entries.forEach((entry, i) => {
       const download = shown[i - unused];
       entry.hidden = !download;
       entry.download = download ?? null;
+      entry.toggleAttribute("badge-target", entry.download === badgeDownload);
       if (!download) {
         return;
       }
@@ -424,10 +465,17 @@ class ZenLibraryDownloadStack {
     } 100`;
   }
 
+  get #badgeDownload() {
+    return (
+      this.#downloads.findLast(download => this.#isPending(download)) ??
+      this.#downloads.at(-1)
+    );
+  }
+
   #updateBadgeShowing() {
     this.#footButtons.toggleAttribute(
       "zen-library-badge",
-      this.#isPending(this.#downloads.at(-1)) || this.#recentNewDownload
+      this.#isPending(this.#badgeDownload) || this.#recentNewDownload
     );
   }
 
@@ -444,6 +492,9 @@ class ZenLibraryDownloadStack {
   }
 
   onDownloadAdded(download, { insertBefore } = {}) {
+    if (isFromLittleWindow(download)) {
+      return;
+    }
     const index = insertBefore ? this.#downloads.indexOf(insertBefore) : -1;
     if (index === -1) {
       this.#downloads.push(download);
@@ -475,15 +526,15 @@ class ZenLibraryDownloadStack {
     if (this.#inBatch) {
       return;
     }
-    const newest = this.#downloads.at(-1);
+    const download = this.#badgeDownload;
     this.#updateList();
-    this.#updateBadge(this.#badge, newest);
+    this.#updateBadge(this.#badge, download);
     this.#updateBadgeShowing();
     this.#applyDownloadState();
   }
 
   /**
-   * Keeps the newest download's state on the library while it is open, for
+   * Keeps the badge download's state on the library while it is open, for
    * its downloads tab to show.
    *
    * @param {Element} library
@@ -503,14 +554,14 @@ class ZenLibraryDownloadStack {
     if (!this.#library) {
       return;
     }
-    const newest = this.#downloads.at(-1);
+    const download = this.#badgeDownload;
     this.#library.toggleAttribute(
       "zen-library-downloading",
-      this.#isPending(newest)
+      this.#isPending(download)
     );
     this.#library.style.setProperty(
       "--zen-library-download-progress",
-      `${newest?.hasProgress ? Math.round(newest.progress) : 0}%`
+      `${download?.hasProgress ? Math.round(download.progress) : 0}%`
     );
   }
 
@@ -542,9 +593,7 @@ class ZenLibraryDownloadStack {
   }
 
   #joinStatus(...parts) {
-    return parts
-      .filter(Boolean)
-      .reduce((a, b) => lazy.DownloadsCommon.strings.statusSeparator(a, b));
+    return lazy.joinDownloadStatus(...parts);
   }
 
   #iconUrl(download) {
@@ -557,16 +606,15 @@ class ZenLibraryDownloadStack {
   }
 
   #statusText(download) {
-    const strings = lazy.DownloadsCommon.strings;
     if (!download.stopped) {
       return lazy.transferText(download, { speed: true });
     }
     if (download.deleted) {
-      return strings.fileDeleted;
+      return lazy.downloadString("downloads-file-deleted");
     }
     if (download.succeeded) {
       if (!download.target.exists) {
-        return strings.fileMovedOrMissing;
+        return lazy.downloadString("downloads-file-moved-or-missing");
       }
       const parsed = URL.parse(download.source.url);
       const uri = parsed && Services.io.newURI(parsed.href);
@@ -583,15 +631,20 @@ class ZenLibraryDownloadStack {
       );
     }
     if (download.canceled && download.hasPartialData) {
-      return this.#joinStatus(strings.statePaused, lazy.transferText(download));
+      return this.#joinStatus(
+        lazy.downloadString("downloads-state-paused"),
+        lazy.transferText(download)
+      );
     }
     if (download.error?.becauseBlockedByParentalControls) {
-      return strings.stateBlockedParentalControls;
+      return lazy.downloadString("downloads-state-blocked-parental-controls");
     }
     if (download.error?.becauseBlockedByReputationCheck) {
       return lazy.blockedText(download);
     }
-    return download.canceled ? strings.stateCanceled : strings.stateFailed;
+    return lazy.downloadString(
+      download.canceled ? "downloads-state-canceled" : "downloads-state-failed"
+    );
   }
 
   #contextMenuItems(download) {

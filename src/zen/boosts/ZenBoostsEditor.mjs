@@ -21,6 +21,14 @@ export class nsZenBoostEditor {
     "zen-theme-change",
   ];
 
+  #codeEditorWidth = 450;
+  #boostEditorWidth = 185;
+  #pickerObserverAdded = false;
+  #onMouseDown = null;
+  #onMouseMove = null;
+  #onMouseUp = null;
+  #onThemePickerClick = null;
+
   /**
    * Creates a new boost editor instance for the specified domain.
    *
@@ -33,10 +41,6 @@ export class nsZenBoostEditor {
     this.doc = doc;
     this.editorWindow = editorWindow;
     this.openerWindow = openerWindow;
-
-    this._codeEditorWidth = 450;
-    this._boostEditorWidth = 185;
-    this._pickerCallback = null;
 
     this.isMouseDown = false;
     this.wasDragging = false;
@@ -69,12 +73,21 @@ export class nsZenBoostEditor {
    * @returns {ZenBoostsParent} Boost JSActor parent
    */
   get zenBoostsParent() {
-    const linkedBrowser =
-      this.editorWindow.browser ??
-      this.openerWindow.gBrowser.selectedTab.linkedBrowser;
     const actor =
-      linkedBrowser.browsingContext.currentWindowGlobal.getActor("ZenBoosts");
+      this.linkedBrowser.browsingContext.currentWindowGlobal.getActor(
+        "ZenBoosts"
+      );
     return actor;
+  }
+
+  /**
+   * @returns {MozBrowser} The browser showing the boosted page
+   */
+  get linkedBrowser() {
+    return (
+      this.editorWindow.browser ??
+      this.openerWindow.gBrowser.selectedTab.linkedBrowser
+    );
   }
 
   /**
@@ -117,7 +130,6 @@ export class nsZenBoostEditor {
       .addEventListener("click", this.onCodeButtonPressed.bind(this));
     const shareButton = this.doc.getElementById("zen-boost-share");
     shareButton.addEventListener("click", this.onShareBoostPressed.bind(this));
-    shareButton.hidden = !gZenBoostsManager.canShareFrom(this.openerWindow);
     this.doc
       .getElementById("zen-boost-back")
       .addEventListener("click", this.onCodeBackButtonPressed.bind(this));
@@ -175,6 +187,7 @@ export class nsZenBoostEditor {
    */
   uninit() {
     this.uninitColorPicker();
+    this.#removePickerObserver();
 
     nsZenBoostEditor.OBSERVERS.forEach(observe => {
       Services.obs.removeObserver(this, observe);
@@ -262,12 +275,14 @@ export class nsZenBoostEditor {
       mode: Editor.modes.css,
       lineNumbers: true,
       theme: "mozilla",
-      readOnly: false,
+      readOnly: true,
       gutters: ["CodeMirror-linenumbers"],
     });
 
     await editor.appendTo(container);
+    await editor.setText(this.currentBoostData.customCSS || "");
     editor.refresh();
+    editor.setOption("readOnly", false);
     editor.on("change", this.onCodeEditorChange.bind(this));
 
     this.editorWindow._editor = editor;
@@ -405,6 +420,23 @@ export class nsZenBoostEditor {
     ];
   }
 
+  /**
+   * The font a grid slot renders in on this machine: its first installed
+   * candidate, or the slot's generic family.
+   *
+   * @param {string[]} slot - One entry of commonFonts
+   * @param {string[]} installed - The installed font names
+   * @returns {string}
+   */
+  resolveFontSlot(slot, installed) {
+    const genericLabels = nsZenBoostEditor.GENERIC_FONT_LABELS;
+    return (
+      slot.find(
+        candidate => candidate in genericLabels || installed.includes(candidate)
+      ) ?? slot.at(-1)
+    );
+  }
+
   static GENERIC_FONT_LABELS = {
     "system-ui": "System",
     "sans-serif": "Sans Serif",
@@ -428,11 +460,7 @@ export class nsZenBoostEditor {
     const genericLabels = nsZenBoostEditor.GENERIC_FONT_LABELS;
 
     for (let i = 0; i < Math.min(commonFonts.length, buttonCount); i++) {
-      // The first candidate that is installed, or the slot's generic family.
-      const font =
-        commonFonts[i].find(
-          candidate => candidate in genericLabels || fonts.includes(candidate)
-        ) ?? commonFonts[i].at(-1);
+      const font = this.resolveFontSlot(commonFonts[i], fonts);
 
       const fontButton = this.doc.createElement("button");
       fontButton.setAttribute("font-data", `${font}`);
@@ -489,7 +517,7 @@ export class nsZenBoostEditor {
    * Handles the code editor button press, resizing and offsetting the window and enabling the code view
    */
   onCodeButtonPressed() {
-    const offset = this._codeEditorWidth - this._boostEditorWidth;
+    const offset = this.#codeEditorWidth - this.#boostEditorWidth;
     const openRightAligned =
       this.openerWindow.screenX + this.openerWindow.outerWidth / 2 <
       this.editorWindow.screenX;
@@ -502,7 +530,7 @@ export class nsZenBoostEditor {
 
     this.editorWindow.requestAnimationFrame(() => {
       this.editorWindow.resizeTo(
-        this._codeEditorWidth,
+        this.#codeEditorWidth,
         this.editorWindow.outerHeight
       );
       if (openRightAligned) {
@@ -519,9 +547,6 @@ export class nsZenBoostEditor {
   }
 
   onShareBoostPressed() {
-    if (!gZenBoostsManager.canShareFrom(this.openerWindow)) {
-      return;
-    }
     if (!this.currentBoostData?.changeWasMade) {
       this.openerWindow.gZenUIManager.showToast(
         "zen-boost-share-nothing-toast"
@@ -543,7 +568,7 @@ export class nsZenBoostEditor {
    * Handles the back button in the code view, resizing and offsetting the window and changing back to boost view
    */
   onCodeBackButtonPressed() {
-    const offset = this._codeEditorWidth - this._boostEditorWidth;
+    const offset = this.#codeEditorWidth - this.#boostEditorWidth;
     const openRightAligned =
       this.openerWindow.screenX + this.openerWindow.outerWidth / 2 <
       this.editorWindow.screenX;
@@ -560,7 +585,7 @@ export class nsZenBoostEditor {
 
     this.editorWindow.promiseDocumentFlushed(() => {
       this.editorWindow.resizeTo(
-        this._boostEditorWidth,
+        this.#boostEditorWidth,
         this.editorWindow.outerHeight
       );
       if (openRightAligned) {
@@ -602,7 +627,7 @@ ${cssSelector} {
 
 }`);
 
-    Services.obs.removeObserver(this, "selector-picker-picked");
+    this.#removePickerObserver();
   }
 
   /**
@@ -638,15 +663,31 @@ ${cssSelector} {
     pickerButton.setAttribute("enabled", selectEnabled ? "true" : "false");
   }
 
+  #addPickerObserver() {
+    if (this.#pickerObserverAdded) {
+      return;
+    }
+    Services.obs.addObserver(this, "selector-picker-picked");
+    this.#pickerObserverAdded = true;
+  }
+
+  #removePickerObserver() {
+    if (!this.#pickerObserverAdded) {
+      return;
+    }
+    Services.obs.removeObserver(this, "selector-picker-picked");
+    this.#pickerObserverAdded = false;
+  }
+
   onUpdatePickerObserver(data) {
     if (!data) {
       return;
     }
 
     if (data == "onenable") {
-      Services.obs.addObserver(this, "selector-picker-picked");
+      this.#addPickerObserver();
     } else if (data == "ondisable") {
-      Services.obs.removeObserver(this, "selector-picker-picked");
+      this.#removePickerObserver();
     }
   }
 
@@ -671,14 +712,14 @@ ${cssSelector} {
     const themePicker = this.doc.querySelector(
       ".zen-boost-color-picker-gradient"
     );
-    this._onMouseMove = this.onMouseMove.bind(this);
-    this._onMouseUp = this.onMouseUp.bind(this);
-    this._onMouseDown = this.onMouseDown.bind(this);
-    this._onThemePickerClick = this.onThemePickerClick.bind(this);
-    this.doc.addEventListener("mousemove", this._onMouseMove);
-    this.doc.addEventListener("mouseup", this._onMouseUp);
-    themePicker.addEventListener("mousedown", this._onMouseDown);
-    themePicker.addEventListener("click", this._onThemePickerClick);
+    this.#onMouseMove = this.onMouseMove.bind(this);
+    this.#onMouseUp = this.onMouseUp.bind(this);
+    this.#onMouseDown = this.onMouseDown.bind(this);
+    this.#onThemePickerClick = this.onThemePickerClick.bind(this);
+    this.doc.addEventListener("mousemove", this.#onMouseMove);
+    this.doc.addEventListener("mouseup", this.#onMouseUp);
+    themePicker.addEventListener("mousedown", this.#onMouseDown);
+    themePicker.addEventListener("click", this.#onThemePickerClick);
   }
 
   /**
@@ -688,14 +729,14 @@ ${cssSelector} {
     const themePicker = this.doc.querySelector(
       ".zen-boost-color-picker-gradient"
     );
-    this.doc.removeEventListener("mousemove", this._onMouseMove);
-    this.doc.removeEventListener("mouseup", this._onMouseUp);
-    themePicker.removeEventListener("mousedown", this._onMouseDown);
-    themePicker.removeEventListener("click", this._onThemePickerClick);
-    this._onThemePickerClick = null;
-    this._onMouseMove = null;
-    this._onMouseUp = null;
-    this._onMouseDown = null;
+    this.doc.removeEventListener("mousemove", this.#onMouseMove);
+    this.doc.removeEventListener("mouseup", this.#onMouseUp);
+    themePicker.removeEventListener("mousedown", this.#onMouseDown);
+    themePicker.removeEventListener("click", this.#onThemePickerClick);
+    this.#onThemePickerClick = null;
+    this.#onMouseMove = null;
+    this.#onMouseUp = null;
+    this.#onMouseDown = null;
   }
 
   /**
@@ -788,7 +829,8 @@ ${cssSelector} {
       this.currentBoostData.sizeOverride = 0.9;
     } else if (this.currentBoostData.sizeOverride == 0.9) {
       this.currentBoostData.sizeOverride = 1;
-      this.zenBoostsParent.updateBoostSizeOverride(
+      gZenBoostsManager.updateBoostSizeOverride(
+        this.linkedBrowser,
         this.currentBoostData.sizeOverride,
         /* disable: */ true
       );
@@ -1634,12 +1676,13 @@ ${cssSelector} {
    * Shuffles the boost data and updates the presentation
    */
   shuffleBoost() {
-    const availFonts = this.fetchFontList();
+    // A random slot of the font grid, as it renders on this machine.
     const commonFonts = this.commonFonts;
-    let font = commonFonts[Math.floor(Math.random() * commonFonts.length)];
-    if (availFonts.includes(font)) {
-      this.currentBoostData.fontFamily = font;
-    }
+    const slot = commonFonts[Math.floor(Math.random() * commonFonts.length)];
+    this.currentBoostData.fontFamily = this.resolveFontSlot(
+      slot,
+      this.fetchFontList()
+    );
 
     this.currentBoostData.smartInvert = Math.random() > 0.5;
     this.currentBoostData.autoTheme = false;
@@ -1714,6 +1757,22 @@ ${cssSelector} {
   }
 
   updateAllVisuals() {
+    const defaults = gZenBoostsManager.getEmptyBoostEntry().boostData;
+    for (const [key, value] of Object.entries(defaults)) {
+      this.currentBoostData[key] ??= value;
+    }
+    for (const key of ["dotPos", "secondaryDotPos"]) {
+      this.currentBoostData[key] = {
+        ...defaults[key],
+        ...this.currentBoostData[key],
+      };
+    }
+
+    const css = this.currentBoostData.customCSS || "";
+    if (this.editorWindow._editor.getText() !== css) {
+      this.editorWindow._editor.setText(css);
+    }
+
     this.doc.getElementById("zen-boost-name-text").textContent =
       this.currentBoostData.boostName;
     const dot = this.doc.querySelector("#zen-boost-color-picker-dot-primary");
@@ -1753,8 +1812,6 @@ ${cssSelector} {
 
     dotSec.style.left = `${xPosSec}px`;
     dotSec.style.top = `${yPosSec}px`;
-
-    this.editorWindow._editor.setText(this.currentBoostData.customCSS || "");
 
     this.updateFontButtonVisuals();
     this.updateCaseButtonVisuals();

@@ -36,7 +36,6 @@ tab-context-zen-edit-title =
 tab-context-zen-edit-icon = 
     .label = Zmeniť Ikonu...
 zen-themes-corrupted = Váš súbor módov { -brand-short-name } je poškodený. Témy boli resetované na predvolené.
-zen-shortcuts-corrupted = Váš súbor skratiek { -brand-short-name } je poškodený. Skratky boli resetované na predvolené.
 # note: Do not translate the "<br/>" tags in the following string
 zen-new-urlbar-notification = Nový panel adries bol aktivovaný, takže stránky novej karty už nie sú potrebné.<br/><br/>Skúste otvoriť novú kartu a pozrite si nový panel adries v akcii!
 zen-disable = Zakázať
@@ -44,8 +43,16 @@ pictureinpicture-minimize-btn =
     .aria-label = Minimalizovať
     .tooltip = Minimalizovať
 zen-panel-ui-gradient-generator-custom-color = Vlastná Farba
-zen-copy-current-url-confirmation = Aktuálna URL skopírovaná!
-zen-copy-current-url-as-markdown-confirmation = Copied current URL as Markdown!
+zen-copy-urls-confirmation =
+    { $count ->
+        [1] Copied current URL!
+       *[other] Copied { $count } URLs!
+    }
+zen-copy-urls-as-markdown-confirmation =
+    { $count ->
+        [1] Copied current URL as Markdown!
+       *[other] Copied { $count } URLs as Markdown!
+    }
 zen-general-cancel-label = 
     .label = Zrušiť
 zen-general-confirm = 
@@ -57,8 +64,12 @@ zen-pinned-tab-edit-url-title = Edit Pinned URL
 zen-pinned-tab-edit-url-label = Enter the URL this pinned tab should point to:
 zen-tabs-renamed = Karta bola úspešne premenovaná!
 zen-background-tab-opened-toast = Nová karta otvorená na pozadí!
+zen-zoom-changed-toast = { NUMBER($percentage, style: "percent") }
 zen-workspace-renamed-toast = Pracovný priestor bol úspešne premenovaný!
 zen-split-view-limit-toast = Can't add more panels to the split view!
+zen-shortcut-blocked-toast = <span>{ $shortcut }</span> again to { $action }
+zen-shortcut-blocked-toast-default-action = use it in { -brand-short-name }
+zen-sidebar-drag-collapsed-toast = Sidebar hidden! Use <span>{ $shortcut }</span> to bring the sidebar back.
 zen-toggle-compact-mode-button = 
     .label = Kompaktný Režim
     .tooltiptext = Prepnúť Kompaktný Režim
@@ -87,7 +98,6 @@ zen-site-data-setting-allow = Povolené
 zen-site-data-setting-block = Zablokované
 zen-site-data-protections-enabled = Zapnuté
 zen-site-data-protections-disabled = Vypnuté
-zen-site-data-setting-cross-site = Cookie tretích strán
 zen-site-data-security-info-extension = 
     .label = Rozšírenie
 zen-site-data-security-info-secure = 
@@ -102,6 +112,8 @@ zen-site-data-site-settings =
     .label = Všetky Nastavenia Webov
 zen-site-data-header-share = 
     .tooltiptext = Zdieľať Túto Stránku
+zen-site-data-header-boost = 
+    .tooltiptext = Create a Boost
 zen-site-data-header-reader-mode = 
     .tooltiptext = Prejsť do Režimu Čítačky
 zen-site-data-header-screenshot = 
@@ -138,3 +150,14 @@ zen-window-sync-migration-dialog-learn-more = Dozvedieť sa Viac
 zen-window-sync-migration-dialog-accept = Rozumiem
 zen-appmenu-new-blank-window = 
     .label = New blank window
+zen-appmenu-new-little-window = 
+    .label = New Little Window
+zen-little-window-open-in-space = Open in <b data-l10n-name="space">{ $space }</b>
+zen-little-window-open-in-new-window = Open in { -brand-short-name }
+zen-little-window-choose-space = 
+    .tooltiptext = Choose a Space
+zen-little-window-title = Little Zen
+zen-little-window-intro-title = Opened in <i data-l10n-name="name">Little Zen</i>
+zen-little-window-intro-description = Click “Open in” to move this page to a full window, or { $shortcut } to close
+zen-little-window-download-source = 
+    .value = From { $host }

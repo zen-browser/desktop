@@ -36,7 +36,6 @@ tab-context-zen-edit-title =
 tab-context-zen-edit-icon = 
     .label = Đổi biểu tượng...
 zen-themes-corrupted = Thư mục chủ đề { -brand-short-name } của bạn đã bị hư, chúng đã được trả về thiết kế gốc.
-zen-shortcuts-corrupted = Tệp phím tắt { -brand-short-name } của bạn đã bị hư. Chúng đã được trẻ về phím tắt gốc.
 # note: Do not translate the "<br/>" tags in the following string
 zen-new-urlbar-notification = Thanh địa chỉ mới đã được bật, giúp bạn không cần đến trang Thẻ mới nữa.<br/><br/>Hãy thử mở một thẻ mới để xem thanh địa chỉ hoạt động thế nào nhé!
 zen-disable = Vô hiệu hóa
@@ -44,8 +43,16 @@ pictureinpicture-minimize-btn =
     .aria-label = Thu nhỏ
     .tooltip = Thu nhỏ
 zen-panel-ui-gradient-generator-custom-color = Tùy chỉnh màu sắc
-zen-copy-current-url-confirmation = Đã sao chép URL hiện tại!
-zen-copy-current-url-as-markdown-confirmation = Đã sao chép URL hiện tại dưới dạng Markdown!
+zen-copy-urls-confirmation =
+    { $count ->
+        [1] Copied current URL!
+       *[other] Copied { $count } URLs!
+    }
+zen-copy-urls-as-markdown-confirmation =
+    { $count ->
+        [1] Copied current URL as Markdown!
+       *[other] Copied { $count } URLs as Markdown!
+    }
 zen-general-cancel-label = 
     .label = Hủy
 zen-general-confirm = 
@@ -57,8 +64,12 @@ zen-pinned-tab-edit-url-title = Edit Pinned URL
 zen-pinned-tab-edit-url-label = Enter the URL this pinned tab should point to:
 zen-tabs-renamed = Thẻ đã được đổi tên!
 zen-background-tab-opened-toast = Một thẻ mới đã được mở dưới nền!
+zen-zoom-changed-toast = { NUMBER($percentage, style: "percent") }
 zen-workspace-renamed-toast = Không gian làm việc đã được đổi tên!
 zen-split-view-limit-toast = Không thể chia thêm màn hình!
+zen-shortcut-blocked-toast = <span>{ $shortcut }</span> again to { $action }
+zen-shortcut-blocked-toast-default-action = use it in { -brand-short-name }
+zen-sidebar-drag-collapsed-toast = Sidebar hidden! Use <span>{ $shortcut }</span> to bring the sidebar back.
 zen-toggle-compact-mode-button = 
     .label = Chế độ thu gọn
     .tooltiptext = Bật Chế độ thu gọn
@@ -87,7 +98,6 @@ zen-site-data-setting-allow = Đã cho phép
 zen-site-data-setting-block = Đã chặn
 zen-site-data-protections-enabled = Đã bật
 zen-site-data-protections-disabled = Đã tắt
-zen-site-data-setting-cross-site = Cookie liên trang web
 zen-site-data-security-info-extension = 
     .label = Tiện ích mở rộng (Extensions)
 zen-site-data-security-info-secure = 
@@ -102,6 +112,8 @@ zen-site-data-site-settings =
     .label = Cài đặt tổng quan của trang web
 zen-site-data-header-share = 
     .tooltiptext = Chia sẻ trang này
+zen-site-data-header-boost = 
+    .tooltiptext = Create a Boost
 zen-site-data-header-reader-mode = 
     .tooltiptext = Bật chế độ đọc
 zen-site-data-header-screenshot = 
@@ -138,3 +150,14 @@ zen-window-sync-migration-dialog-learn-more = Tìm hiểu thêm
 zen-window-sync-migration-dialog-accept = Đã hiểu
 zen-appmenu-new-blank-window = 
     .label = Cửa sổ trống mới
+zen-appmenu-new-little-window = 
+    .label = New Little Window
+zen-little-window-open-in-space = Open in <b data-l10n-name="space">{ $space }</b>
+zen-little-window-open-in-new-window = Open in { -brand-short-name }
+zen-little-window-choose-space = 
+    .tooltiptext = Choose a Space
+zen-little-window-title = Little Zen
+zen-little-window-intro-title = Opened in <i data-l10n-name="name">Little Zen</i>
+zen-little-window-intro-description = Click “Open in” to move this page to a full window, or { $shortcut } to close
+zen-little-window-download-source = 
+    .value = From { $host }

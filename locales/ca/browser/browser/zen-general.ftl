@@ -36,7 +36,6 @@ tab-context-zen-edit-title =
 tab-context-zen-edit-icon = 
     .label = Canvia la icona...
 zen-themes-corrupted = El vostre fitxer de modificacions { -brand-short-name } està malmès. S'ha restablert al tema per defecte.
-zen-shortcuts-corrupted = El vostre fitxer de dreceres { -brand-short-name } està malmès. S'ha restablert a les dreceres per defecte.
 # note: Do not translate the "<br/>" tags in the following string
 zen-new-urlbar-notification =
     La nova barra d'URL s'ha activat, eliminant la necessitat de noves pàgines de pestanya.<br/><br/>
@@ -46,8 +45,16 @@ pictureinpicture-minimize-btn =
     .aria-label = Minimitza
     .tooltip = Minimitza
 zen-panel-ui-gradient-generator-custom-color = Color personalitzat
-zen-copy-current-url-confirmation = L'URL actual s'ha copiat.
-zen-copy-current-url-as-markdown-confirmation = L'URL actual s'ha copiat com a Markdown!
+zen-copy-urls-confirmation =
+    { $count ->
+        [1] S'ha copiat l'URL actual!
+       *[other] S'han copiat { $count } URL!!
+    }
+zen-copy-urls-as-markdown-confirmation =
+    { $count ->
+        [1] S'ha copiat l'URL actual en format Markdown!
+       *[other] S'han copiat { $count } URL en format Markdown!
+    }
 zen-general-cancel-label = 
     .label = Cancel·la
 zen-general-confirm = 
@@ -59,8 +66,12 @@ zen-pinned-tab-edit-url-title = Edita l'URL fixada
 zen-pinned-tab-edit-url-label = Introduïu l'URL a la qual ha d'apuntar aquesta pestanya fixada:
 zen-tabs-renamed = S'ha canviat el nom de la pestanya correctament
 zen-background-tab-opened-toast = S'ha obert una nova pestanya de fons
+zen-zoom-changed-toast = { NUMBER($percentage, style: "percent") }
 zen-workspace-renamed-toast = S'ha canviat el nom de l'espai de treball correctament
 zen-split-view-limit-toast = No es poden afegir més panells a la vista dividida!
+zen-shortcut-blocked-toast = <span>{ $shortcut }</span> de nou a { $action }
+zen-shortcut-blocked-toast-default-action = utilitza-ho al { -brand-short-name }
+zen-sidebar-drag-collapsed-toast = Barra lateral oculta! Utilitzeu <span>{ $shortcut }</span> per tornar-la a mostrar.
 zen-toggle-compact-mode-button = 
     .label = Mode compacte
     .tooltiptext = Commuta el mode compacte
@@ -89,7 +100,6 @@ zen-site-data-setting-allow = Permès
 zen-site-data-setting-block = Bloquejat
 zen-site-data-protections-enabled = Habilitat
 zen-site-data-protections-disabled = Deshabilitat
-zen-site-data-setting-cross-site = Galetes entre llocs
 zen-site-data-security-info-extension = 
     .label = Extensió
 zen-site-data-security-info-secure = 
@@ -104,6 +114,8 @@ zen-site-data-site-settings =
     .label = Totes les configuracions del lloc
 zen-site-data-header-share = 
     .tooltiptext = Comparteix aquesta pàgina
+zen-site-data-header-boost = 
+    .tooltiptext = Creu una millora
 zen-site-data-header-reader-mode = 
     .tooltiptext = Accedeix al mode lectura
 zen-site-data-header-screenshot = 
@@ -140,3 +152,14 @@ zen-window-sync-migration-dialog-learn-more = Més informació
 zen-window-sync-migration-dialog-accept = D'acord
 zen-appmenu-new-blank-window = 
     .label = Nova finestra en blanc
+zen-appmenu-new-little-window = 
+    .label = Mini finestra nova
+zen-little-window-open-in-space = Obre al <b data-l10n-name="space">{ $space }</b>
+zen-little-window-open-in-new-window = Obre al { -brand-short-name }
+zen-little-window-choose-space = 
+    .tooltiptext = Trieu un espai
+zen-little-window-title = Mini Zen
+zen-little-window-intro-title = S'ha obert al <i data-l10n-name="name">Mini Zen</i>
+zen-little-window-intro-description = Feu clic a «Obre al» per moure aquesta pàgina a una finestra completa, o a { $shortcut } per tancar-la
+zen-little-window-download-source = 
+    .value = De { $host }

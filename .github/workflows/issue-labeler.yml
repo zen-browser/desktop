@@ -19,7 +19,7 @@ jobs:
       contents: read
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Parse issue form
         uses: stefanbuck/github-issue-parser@v3
@@ -27,8 +27,33 @@ jobs:
         with:
           template-path: .github/ISSUE_TEMPLATE/bug_report.yml
 
-      - name: Set labels based on animals field
+      - name: Set the platform label
         uses: redhat-plumbers-in-action/advanced-issue-labeler@v2
         with:
           issue-form: ${{ steps.issue-parser.outputs.jsonString }}
           token: ${{ secrets.DEPLOY_KEY }}
+
+      - name: Put the issue in its component milestone
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          COMPONENT: ${{ fromJSON(steps.issue-parser.outputs.jsonString).component }}
+          FALLBACK: Other
+          ISSUE: ${{ github.event.issue.number }}
+          ISSUE_URL: ${{ github.event.issue.html_url }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          DISCORD_PING_IDS: ${{ secrets.DISCORD_PING_IDS }}
+        run: |
+          set -euo pipefail
+
+          wanted="${COMPONENT:-}"
+          if [ -n "$wanted" ] && gh issue edit "$ISSUE" --repo "$REPO" --milestone "$wanted"; then
+            exit 0
+          fi
+
+          if [ -n "$wanted" ]; then
+            python3 scripts/discord_notify.py --username "Issue Triage" \
+              "$ISSUE_URL asked for the \"$wanted\" milestone, which does not exist, so it went to \"$FALLBACK\"."
+          fi
+
+          gh issue edit "$ISSUE" --repo "$REPO" --milestone "$FALLBACK"

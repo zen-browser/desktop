@@ -3,23 +3,20 @@
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 [
   {
-    "type": "phabricator",
-    "id": "D299584",
-    "name": "Native MacOS popovers fix"
-  },
-  {
-    "type": "phabricator",
-    "id": "D323933",
-    "name": "Issue 15123"
-  },
-  {
-    "type": "phabricator",
-    "id": "D327914",
-    "name": "Backdrop filter reads web content"
+    // From D299584.
+    "type": "local",
+    "path": "firefox/native_macos_popovers_fix.patch"
   },
   {
     "type": "local",
     "path": "firefox/no_liquid_glass_icon.patch"
+  },
+  {
+    // The BrowserUtils half of D336362, which adds getExposableURI. The rest of
+    // that revision needs D336260 and Firefox 161's tabgroup-menu.mjs. Drop
+    // this once the engine is on 161 or later.
+    "type": "local",
+    "path": "firefox/get_exposable_uri.patch"
   },
   {
     "type": "patch",
@@ -37,13 +34,10 @@
     "name": "Expose tiled attribute to all platforms"
   },
   {
-    "type": "phabricator",
-    "id": "D298708",
-    "name": "Issue 14990",
-    "replaces": {
-      "this._lastJsonLength = uncompressedBytes;": "this._lastJsonLength = uncompressedBytes.jsonLength;",
-      "          jsonLengthHint,": "          lengthHint: jsonLengthHint,"
-    }
+    // The IOUtils half of D298708 landed upstream in Firefox 160, so only the
+    // SessionWriter change is still ours.
+    "type": "local",
+    "path": "firefox/issue_14990.patch"
   },
   {
     "type": "phabricator",
@@ -58,5 +52,30 @@
     "type": "phabricator",
     "id": "D323514",
     "name": "Fix HEVC video stutters and dropped frames"
+  },
+  {
+    // D337289, rebased onto Firefox 160 and pointed at Zen's own profile
+    // migrator. Re-pull it from Phabricator by hand when the revision changes,
+    // and keep the ArcProfileMigrator moduleURI on
+    // resource:///modules/zen/ZenProfileMigrators.sys.mjs.
+    "type": "local",
+    "path": "firefox/arc_browser_migrator.patch"
+  },
+  {
+    "type": "phabricator",
+    "id": "D347127",
+    "name": "Floats over fullscreen",
+    "replaces": {
+      "@@ -472,10 +472,11 @@": "@@ -472,9 +472,10 @@",
+      "   void SetPreventAppSwitching(bool aShouldPreventAppSwitching) override;\n": "",
+      "@@ -7733,10 +7736,31 @@": "@@ -7733,9 +7736,30 @@",
+      " void nsCocoaWindow::SetPreventAppSwitching(bool aShouldPreventAppSwitching) {\n   mShouldPreventAppSwitching = aShouldPreventAppSwitching;\n": "   NS_OBJC_END_TRY_IGNORE_BLOCK;\n",
+      "@@ -1129,10 +1129,18 @@": "@@ -1129,7 +1129,15 @@",
+      "   virtual void SetPreventAppSwitching(bool aShouldPreventAppSwitching) {}\n": "   virtual void SetSupportsNativeFullscreen(bool aSupportsNativeFullscreen) {}\n",
+      "     eGenericWindowAnimation,\n     eDocumentWindowAnimation\n   };\n \n": "     eGenericWindowAnimation,\n",
+      "@@ -1448,10 +1448,17 @@": "@@ -1448,9 +1448,16 @@",
+      "   // \"macpreventappswitching\" attribute\n   windowElement->GetAttribute(u\"macpreventappswitching\"_ns, attr);\n   mWindow->SetPreventAppSwitching(attr.EqualsLiteral(\"true\"));\n   NS_ENSURE_TRUE_VOID(mWindow);\n": "     windowElement->GetAttribute(u\"macnativefullscreen\"_ns, value);\n     mWindow->SetSupportsNativeFullscreen(!value.EqualsLiteral(\"false\"));\n     NS_ENSURE_TRUE_VOID(mWindow);\n   }\n",
+      "     mWindow->SetWindowAnimationType(nsIWidget::eDocumentWindowAnimation);\n   }\n": "     mWindow->SetWindowAnimationType(nsIWidget::eDocumentWindowAnimation);\n"
+    }
   }
 ]

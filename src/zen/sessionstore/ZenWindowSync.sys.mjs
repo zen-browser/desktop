@@ -254,6 +254,15 @@ class nsZenWindowSync {
       for (let eventName of UNSYNCED_WINDOW_EVENTS) {
         aWindow.addEventListener(eventName, this, true);
       }
+      aWindow.addEventListener(
+        "unload",
+        () => {
+          for (let eventName of UNSYNCED_WINDOW_EVENTS) {
+            aWindow.removeEventListener(eventName, this, true);
+          }
+        },
+        { once: true }
+      );
       return;
     }
     aWindow.gZenWindowSync = this;
@@ -660,6 +669,23 @@ class nsZenWindowSync {
     { isEssential, isPinned }
   ) {
     const { gBrowser, gZenWorkspaces } = aWindow;
+
+    const selected = gBrowser.selectedTab;
+    const movedSelection = gBrowser.isTabGroup(aTargetItem)
+      ? aTargetItem.tabs.includes(selected)
+      : aTargetItem === selected;
+    if (
+      movedSelection &&
+      !isEssential &&
+      aTargetItem.getAttribute("zen-workspace-id") !==
+        gZenWorkspaces.activeWorkspace
+    ) {
+      const emptyTab = gZenWorkspaces._emptyTab;
+      if (emptyTab?.isConnected && !emptyTab.closing) {
+        gBrowser.selectedTab = emptyTab;
+      }
+    }
+
     let originalSibling = aOriginalItem.previousElementSibling;
     if (originalSibling?.classList.contains("space-fake-collapsible-start")) {
       // Skip space fake elements.
@@ -812,13 +838,17 @@ class nsZenWindowSync {
    * @param {boolean} onClose - Indicates if the swap is done during a tab close operation.
    */
   #withRestoreTabProgressListener(aTab, callback, onClose = false) {
-    const otherTabBrowser = aTab.documentGlobal.gBrowser;
+    const otherTabBrowser = aTab.documentGlobal?.gBrowser;
     const otherBrowser = aTab.linkedBrowser;
 
     // We aren't closing the other tab so, we also need to swap its tablisteners.
-    let filter = otherTabBrowser.zenGetTabProgressFilter(aTab);
-    let tabListener = otherTabBrowser.zenGetTabProgressListener(aTab);
+    // All best effort: a window partway through closing stops answering for
+    // its own tabbrowser, and the swap matters more than the listeners do.
+    let filter;
+    let tabListener;
     try {
+      filter = otherTabBrowser.zenGetTabProgressFilter(aTab);
+      tabListener = otherTabBrowser.zenGetTabProgressListener(aTab);
       otherBrowser.webProgress.removeProgressListener(filter);
       filter.removeProgressListener(tabListener);
     } catch {
@@ -925,14 +955,13 @@ class nsZenWindowSync {
           );
         }
 
-        // Swap permanent keys
+        // Swap permanent keys. A tab reads its own back off the browser, so
+        // the browsers are the only place one lives.
         if (!onClose) {
           const ourPermanentKey = aOurTab.linkedBrowser.permanentKey;
-          const otherPermanentKey = aOtherTab.linkedBrowser.permanentKey;
-          aOurTab.linkedBrowser.permanentKey = otherPermanentKey;
+          aOurTab.linkedBrowser.permanentKey =
+            aOtherTab.linkedBrowser.permanentKey;
           aOtherTab.linkedBrowser.permanentKey = ourPermanentKey;
-          aOurTab.permanentKey = otherPermanentKey;
-          aOtherTab.permanentKey = ourPermanentKey;
         }
 
         // Since we are moving progress listeners around, there's a chance that we
@@ -1055,6 +1084,9 @@ class nsZenWindowSync {
    * @param {string} aSrc - The source URL of the image.
    */
   async #createPseudoImageForBrowser(aBrowser, aSrc) {
+    if (!aSrc) {
+      return;
+    }
     const doc = aBrowser.ownerDocument;
     const img = doc.createElement("img");
     img.className = "zen-pseudo-browser-image";
@@ -1063,6 +1095,10 @@ class nsZenWindowSync {
     if (aBrowser.isConnected) {
       aBrowser.after(img);
     }
+    // The image keeps its own copy of the data once loaded. Without this the
+    // URL would also keep the blob alive until the window closes, even after
+    // the image is gone (e.g. when its tab is closed).
+    doc.defaultView?.URL.revokeObjectURL(aSrc);
   }
 
   /**
@@ -1075,12 +1111,7 @@ class nsZenWindowSync {
       ".zen-pseudo-browser-image"
     );
     if (elements) {
-      elements.forEach(element => {
-        if (element.src?.startsWith("blob:")) {
-          aBrowser.documentGlobal?.URL.revokeObjectURL(element.src);
-        }
-        element.remove();
-      });
+      elements.forEach(element => element.remove());
     }
   }
 
@@ -1596,7 +1627,7 @@ class nsZenWindowSync {
     const window = aEvent.target.documentGlobal ?? aEvent.target;
     window._zenClosingWindow = true;
     for (let eventName of EVENTS) {
-      window.removeEventListener(eventName, this);
+      window.removeEventListener(eventName, this, true);
     }
     delete window.gZenWindowSync;
     try {
@@ -1673,7 +1704,11 @@ class nsZenWindowSync {
       }
 
       const newGroup = isFolder
-        ? win.gZenFolders.createFolder([], {})
+        ? win.gZenFolders.createFolder([], {
+            label: tabGroup.label,
+            workspaceId: tabGroup.getAttribute("zen-workspace-id"),
+            isLiveFolder: tabGroup.isLiveFolder,
+          })
         : win.gBrowser.addTabGroup([]);
       newGroup.id = tabGroup.id;
       newGroup.alreadySynced = true;

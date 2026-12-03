@@ -10,8 +10,16 @@ const { ZenSessionStore } = ChromeUtils.importESModule(
 const SYNC_ID = "zen-test-tab-14004";
 const PAGE = "https://example.com/14004";
 
+let gSpaces;
+
+add_setup(async function () {
+  await gZenWorkspaces.promiseInitialized;
+  gSpaces = gZenWorkspaces.getWorkspacesForSessionStore();
+});
+
 function windowWith(extras, url) {
   return {
+    spaces: gSpaces,
     tabs: [
       {
         zenSyncId: SYNC_ID,
@@ -84,6 +92,7 @@ add_task(async function test_blankTabWithNoSyncIdIsNotCollected() {
     {
       windows: [
         {
+          spaces: gSpaces,
           tabs: [
             { index: 1, entries: [{ url: "about:blank" }] },
             { index: 1, entries: [] },

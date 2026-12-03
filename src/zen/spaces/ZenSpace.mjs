@@ -56,8 +56,11 @@ export class nsZenWorkspace extends MozXULElement {
   #tabVisibilityObserver = null;
   #scrollToTabListeners = null;
   #watchedTab = null;
+  #watchedTabWasVisible = false;
   #scrollToTabShown = false;
   #scrollToTabSeq = 0;
+  #scrollToTabButtonElement = null;
+  #appliedPalette = null;
 
   static get markup() {
     return `
@@ -66,7 +69,7 @@ export class nsZenWorkspace extends MozXULElement {
             <image class="zen-current-workspace-indicator-chevron" />
             <hbox class="zen-current-workspace-indicator-icon" />
           </stack>
-          <label class="zen-current-workspace-indicator-name" />
+          <label class="zen-current-workspace-indicator-name no-squircles" />
           <toolbarbutton class="toolbarbutton-1 chromeclass-toolbar-additional zen-workspaces-actions" context="zenWorkspaceMoreActions" />
         </vbox>
         <arrowscrollbox orient="vertical" class="workspace-arrowscrollbox">
@@ -419,7 +422,9 @@ export class nsZenWorkspace extends MozXULElement {
   }
 
   get #scrollToTabButton() {
-    return this.querySelector(".zen-workspace-scroll-to-tab");
+    return (this.#scrollToTabButtonElement ??= this.querySelector(
+      ".zen-workspace-scroll-to-tab"
+    ));
   }
 
   #setupScrollToSelectedTab() {
@@ -443,9 +448,16 @@ export class nsZenWorkspace extends MozXULElement {
     );
 
     const follow = () => this.#watchSelectedTab();
+    const followOwnOverflow = event => {
+      if (event.target === this.scrollbox) {
+        follow();
+      }
+    };
     gBrowser.tabContainer.addEventListener("TabSelect", follow, { signal });
-    this.scrollbox.addEventListener("overflow", follow, { signal });
-    this.scrollbox.addEventListener("underflow", follow, { signal });
+    this.scrollbox.addEventListener("overflow", followOwnOverflow, { signal });
+    this.scrollbox.addEventListener("underflow", followOwnOverflow, {
+      signal,
+    });
 
     follow();
   }
@@ -456,6 +468,7 @@ export class nsZenWorkspace extends MozXULElement {
     this.#tabVisibilityObserver?.disconnect();
     this.#tabVisibilityObserver = null;
     this.#watchedTab = null;
+    this.#watchedTabWasVisible = false;
   }
 
   /** Points the observer at whichever tab this space currently has selected. */
@@ -466,8 +479,11 @@ export class nsZenWorkspace extends MozXULElement {
     const selected = gBrowser.selectedTab;
     const tab = this.#canOfferScrollToTab(selected) ? selected : null;
 
-    if (this.#watchedTab && this.#watchedTab !== tab) {
-      this.#tabVisibilityObserver.unobserve(this.#watchedTab);
+    if (this.#watchedTab !== tab) {
+      if (this.#watchedTab) {
+        this.#tabVisibilityObserver.unobserve(this.#watchedTab);
+      }
+      this.#watchedTabWasVisible = false;
     }
     this.#watchedTab = tab;
 
@@ -479,22 +495,30 @@ export class nsZenWorkspace extends MozXULElement {
   }
 
   #canOfferScrollToTab(tab) {
+    // A glance tab is drawn inside the tab it was opened from, so that parent
+    // decides whether the strip can scroll to it at all.
+    const owner = gZenGlanceManager.getTabOrGlanceParent(tab);
     return (
       this._showScrollToSelectedTab &&
       this.active &&
-      !!tab &&
-      !tab.hidden &&
-      tab.getAttribute("zen-workspace-id") === this.id &&
-      this.scrollbox._canScrollToElement(tab)
+      !!owner &&
+      !owner.hidden &&
+      owner.getAttribute("zen-workspace-id") === this.id &&
+      this.scrollbox._canScrollToElement(owner)
     );
   }
 
   #onSelectedTabVisibility(entry) {
+    if (entry?.isIntersecting) {
+      this.#watchedTabWasVisible = true;
+    }
     if (
       !entry ||
       entry.isIntersecting ||
+      entry.target.hasAttribute("glance-closing") ||
       !this.overflows ||
-      !this.#canOfferScrollToTab(this.#watchedTab)
+      !this.#canOfferScrollToTab(this.#watchedTab) ||
+      !this.#watchedTabWasVisible
     ) {
       this.#hideScrollToTab();
       return;
@@ -561,10 +585,10 @@ export class nsZenWorkspace extends MozXULElement {
 
   /** Takes the pill back into the edge it came from. */
   #hideScrollToTab() {
-    const button = this.#scrollToTabButton;
     if (!this.#scrollToTabShown) {
       return;
     }
+    const button = this.#scrollToTabButton;
     this.#scrollToTabShown = false;
     const seq = ++this.#scrollToTabSeq;
 
@@ -669,21 +693,27 @@ export class nsZenWorkspace extends MozXULElement {
   }
 
   onGradientCacheChanged() {
-    const { isDarkMode, isExplicitMode, toolbarColor, primaryColor } =
-      gZenThemePicker.getGradientForWorkspace(
-        gZenWorkspaces.getWorkspaceFromId(this.workspaceUuid),
-        { getGradient: false }
-      );
-    if (isExplicitMode) {
-      this.style.colorScheme = isDarkMode ? "dark" : "light";
-    } else {
-      this.style.colorScheme = "";
+    const workspace = gZenWorkspaces.getWorkspaceFromId(this.workspaceUuid);
+    if (!workspace) {
+      return;
     }
-    this.style.setProperty(
-      "--toolbox-textcolor",
-      `rgb(${toolbarColor.join(",")})`
-    );
-    this.style.setProperty("--zen-primary-color", primaryColor);
+    const { isDarkMode, isExplicitMode, paletteStyles } =
+      gZenThemePicker.getGradientForWorkspace(workspace, {
+        getGradient: false,
+      });
+    let colorScheme = "";
+    if (isExplicitMode) {
+      colorScheme = isDarkMode ? "dark" : "light";
+    }
+    const applied = JSON.stringify([colorScheme, paletteStyles]);
+    if (this.#appliedPalette === applied) {
+      return;
+    }
+    this.#appliedPalette = applied;
+    this.style.colorScheme = colorScheme;
+    for (const [property, value] of Object.entries(paletteStyles)) {
+      this.style.setProperty(property, value);
+    }
   }
 
   checkPinsExistence() {
@@ -699,6 +729,7 @@ export class nsZenWorkspace extends MozXULElement {
   }
 
   clearThemeStyles() {
+    this.#appliedPalette = null;
     this.style.colorScheme = "";
     this.style.removeProperty("--toolbox-textcolor");
     this.style.removeProperty("--zen-primary-color");

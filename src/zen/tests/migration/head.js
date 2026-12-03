@@ -7,6 +7,20 @@ const { ZenMigrationUtils } = ChromeUtils.importESModule(
   "resource:///modules/zen/ZenMigrationUtils.sys.mjs"
 );
 
+const { MigratorBase } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/migration/MigratorBase.sys.mjs"
+);
+
+// These tests read browser data from temporary folders, which the OS does not
+// block, so reading them must not wait for the user to select a folder.
+{
+  const original = MigratorBase.needsFolderSelectionToReadData;
+  MigratorBase.needsFolderSelectionToReadData = () => false;
+  registerCleanupFunction(() => {
+    MigratorBase.needsFolderSelectionToReadData = original;
+  });
+}
+
 function buildArcSidebar() {
   const items = [];
   const push = item => items.push(item.id, { childrenIds: [], ...item });
@@ -72,6 +86,7 @@ function buildArcSidebar() {
     {
       id: "s1",
       title: "Work Space",
+      profile: { default: {} },
       customInfo: {
         iconType: { emoji_v2: "\u{1F9EA}" },
         windowTheme: {
@@ -112,6 +127,7 @@ function buildArcSidebar() {
     "s2",
     {
       id: "s2",
+      profile: { custom: { _0: { directoryBasename: "Profile 1" } } },
       customInfo: {},
       containerIDs: ["pinned", "pinned-2", "unpinned", "unpinned-2"],
     },

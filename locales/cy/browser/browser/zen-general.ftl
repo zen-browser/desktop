@@ -21,22 +21,21 @@ tab-context-zen-remove-essential =
 tab-context-zen-edit-pinned-page = 
     .label =
         { $isEssential ->
-            [true] Edit Essential URL
-           *[false] Edit Pinned URL
+            [true] Golygu URL Hanfodol
+           *[false] Golygu URL wedi'i Binio
         }
     .accesskey = P
 tab-context-zen-replace-pinned-url-with-current = 
-    .label = Replace with Current URL
+    .label = Amnewid gyda'r URL Cyfredol
     .accesskey = P
 tab-context-zen-edit-pinned-url = 
-    .label = Edit…
-    .accesskey = E
+    .label = Golygu…
+    .accesskey = G
 tab-context-zen-edit-title = 
-    .label = Newid Label...
+    .label = Newid Label…
 tab-context-zen-edit-icon = 
-    .label = Newid Eicon...
+    .label = Newid Eicon…
 zen-themes-corrupted = Mae eich ffeil addasiadau { -brand-short-name } wedi'i llygru. Maen nhw wedi cael eu hailosod i'r thema rhagosodedig.
-zen-shortcuts-corrupted = Mae eich ffeil llwybr-byr { -brand-short-name } wedi'i llygru. Maen nhw wedi cael eu hailosod i'r llwybr byr rhagosodedig.
 # note: Do not translate the "<br/>" tags in the following string
 zen-new-urlbar-notification =
     Mae'r bar URL newydd wedi'i alluogi, sydd yn dileu'r angen am dudalennau tab newydd.<br/><br/>
@@ -46,21 +45,33 @@ pictureinpicture-minimize-btn =
     .aria-label = Lleihau
     .tooltip = Lleihau
 zen-panel-ui-gradient-generator-custom-color = Lliw Cyfaddas
-zen-copy-current-url-confirmation = Wedi copïo'r URL cyfredol!
-zen-copy-current-url-as-markdown-confirmation = Wedi copïo'r URL cyfredol fel Markdown!
+zen-copy-urls-confirmation =
+    { $count ->
+        [1] Copïwyd yr URL cyfredol!
+       *[other] Copïwyd { $count } URL!
+    }
+zen-copy-urls-as-markdown-confirmation =
+    { $count ->
+        [1] Copïwyd yr URL cyfredol fel Markdown!
+       *[other] Copïwyd { $count } URL fel Markdown!
+    }
 zen-general-cancel-label = 
     .label = Na
 zen-general-confirm = 
     .label = Cadarnhau
 zen-pinned-tab-replaced = Mae URL y tab wedi'i binio wedi'i newid i'r URL gyfredol!
-zen-pinned-tab-url-edited = Pinned tab URL has been updated!
-zen-pinned-tab-url-invalid = That doesn't look like a valid URL.
-zen-pinned-tab-edit-url-title = Edit Pinned URL
-zen-pinned-tab-edit-url-label = Enter the URL this pinned tab should point to:
+zen-pinned-tab-url-edited = Mae URL tab wedi'i binio wedi'i ddiweddaru!
+zen-pinned-tab-url-invalid = Dyw hwn ddim yn edrych fel URL dilys.
+zen-pinned-tab-edit-url-title = Golygu URL wedi'u Pinio
+zen-pinned-tab-edit-url-label = Rhowch y URL dylai'r tab pinio hwn bwyntio at:
 zen-tabs-renamed = Mae'r tab wedi cael ei ailenwi'n llwyddiannus!
 zen-background-tab-opened-toast = Tab cefndir newydd wedi'i agor!
+zen-zoom-changed-toast = { NUMBER($percentage, style: "percent") }
 zen-workspace-renamed-toast = Mae'r Man Gwaith wedi cael ei ailenwi'n llwyddiannus!
 zen-split-view-limit-toast = Methu ychwanegu mwy o baneli at y golwg hollt!
+zen-shortcut-blocked-toast = <span>{ $shortcut }</span> again to { $action }
+zen-shortcut-blocked-toast-default-action = use it in { -brand-short-name }
+zen-sidebar-drag-collapsed-toast = Bar ochr wedi'i guddio! Defnyddiwch <span>{ $shortcut }</span> i ddychwelyd y bar.
 zen-toggle-compact-mode-button = 
     .label = Modd Cryno
     .tooltiptext = Togglo Modd Cryno
@@ -76,7 +87,7 @@ zen-icons-picker-emoji =
 zen-icons-picker-svg = 
     .label = Eiconau
 zen-emojis-picker-search = 
-    .placeholder = Search emojis
+    .placeholder = Chwilio emojis
 urlbar-search-mode-zen_actions = Gweithredoedd
 zen-site-data-settings = Gosodiadau
 zen-generic-manage = Rheoli
@@ -89,7 +100,6 @@ zen-site-data-setting-allow = Caniatawyd
 zen-site-data-setting-block = Rhwystrwyd
 zen-site-data-protections-enabled = Galluogwyd
 zen-site-data-protections-disabled = Analluogwyd
-zen-site-data-setting-cross-site = Cwci Traws-Gwefan
 zen-site-data-security-info-extension = 
     .label = Estyniad
 zen-site-data-security-info-secure = 
@@ -104,6 +114,8 @@ zen-site-data-site-settings =
     .label = Pob Gosodiad Gwefan
 zen-site-data-header-share = 
     .tooltiptext = Rhannu'r Dudalen Hon
+zen-site-data-header-boost = 
+    .tooltiptext = Creu Hwb
 zen-site-data-header-reader-mode = 
     .tooltiptext = Mynd i'r Modd Darllenydd
 zen-site-data-header-screenshot = 
@@ -128,9 +140,9 @@ zen-sidebar-notification-updated-heading = Diweddariad Wedi'i Gwblhau!
 zen-sidebar-notification-updated-label = Beth sy'n newydd yn { -brand-short-name }
 zen-sidebar-notification-updated-tooltip = 
     .title = Gweld Nodiadau Rhyddhau
-zen-sidebar-notification-donate-label = Support { -brand-short-name }
+zen-sidebar-notification-donate-label = Cymorth { -brand-short-name }
 zen-sidebar-notification-donate-tooltip = 
-    .title = Donate to the project
+    .title = Cyfrannu at y prosiect
 zen-sidebar-notification-restart-safe-mode-label = Rhywbeth wedi torri?
 zen-sidebar-notification-restart-safe-mode-tooltip = 
     .title = Ailgychwyn yn y Modd Diogel
@@ -140,3 +152,14 @@ zen-window-sync-migration-dialog-learn-more = Dysgu Rhagor
 zen-window-sync-migration-dialog-accept = Iawn
 zen-appmenu-new-blank-window = 
     .label = Ffenestr wag newydd
+zen-appmenu-new-little-window = 
+    .label = Ffenestr Fach Newydd
+zen-little-window-open-in-space = Agor yn <b data-l10n-name="space">{ $space}</b>
+zen-little-window-open-in-new-window = Agor yn { -brand-short-name }
+zen-little-window-choose-space = 
+    .tooltiptext = Dewis Gofod
+zen-little-window-title = Little Zen
+zen-little-window-intro-title = Wedi agor yn <i data-l10n-name="name">Little Zen</i>
+zen-little-window-intro-description = Cliciwch “Agor yn” i symud y dudalen hon i ffenestr lawn, neu { $shortcut } i gau
+zen-little-window-download-source = 
+    .value = O { $host }

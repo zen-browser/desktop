@@ -2400,7 +2400,10 @@ class nsZenWorkspaces {
       onInit = false,
     } = {}
   ) {
-    gZenUIManager.tabsWrapper.style.scrollbarWidth = "none";
+    const suppressScrollbar = !!this._swipeManager?.isGestureActive;
+    if (suppressScrollbar) {
+      gZenUIManager.tabsWrapper.style.scrollbarWidth = "none";
+    }
     const kGlobalAnimationDuration =
       Services.prefs.getIntPref("zen.workspaces.switch-animation-duration") /
       1000;
@@ -2586,7 +2589,9 @@ class nsZenWorkspaces {
       this.updateTabsContainers();
     }
     gBrowser.tabContainer._invalidateCachedTabs();
-    gZenUIManager.tabsWrapper.style.removeProperty("scrollbar-width");
+    if (suppressScrollbar && !this._swipeManager?.isGestureActive) {
+      gZenUIManager.tabsWrapper.style.removeProperty("scrollbar-width");
+    }
     this._animatingChange = false;
   }
 
@@ -2747,7 +2752,6 @@ class nsZenWorkspaces {
       gZenThemePicker.onWorkspaceChange(workspace);
     });
 
-    gZenUIManager.tabsWrapper.scrollbarWidth = "none";
     this.workspaceIcons.activeIndex = workspace.uuid;
     await this.#animateTabs(
       workspace,
@@ -2763,7 +2767,9 @@ class nsZenWorkspaces {
     if (!this._swipeManager?.isGestureActive) {
       this._organizeWorkspaceStripLocations(workspace, true);
     }
-    gZenUIManager.tabsWrapper.style.scrollbarWidth = "";
+    if (!this._swipeManager?.isGestureActive) {
+      gZenUIManager.tabsWrapper.style.scrollbarWidth = "";
+    }
 
     // Notify listeners
     if (this._changeListeners?.length) {

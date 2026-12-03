@@ -45,3 +45,7 @@ zen-action-focus-on = Focus on
 zen-action-extension = Extension
 zen-action-open = Open
 zen-action-reset-zoom = Reset Zoom Level
+zen-action-translate-page = Translate Page
+zen-action-unload-tab = Unload Current Tab
+zen-action-unload-other-tabs = Unload Other Tabs
+zen-action-unload-other-spaces = Unload Other Spaces

@@ -347,6 +347,46 @@ const globalActionsTemplate = [
       return isNotEmptyTab(window);
     },
   },
+  {
+    l10nId: "zen-action-translate-page",
+   	command: window => {
+	  const btn = window.document.getElementById("translations-button");
+	  if (btn) btn.click();
+	  else window.FullPageTranslationsPanel.open(new window.MouseEvent("click", {bubbles: true}));
+    },
+    icon: "chrome://browser/skin/zen-icons/translations.svg",
+    isAvailable: window => window.gTranslationsEnabled,
+  },
+  {
+     l10nId: "zen-action-unload-tab",
+     command: window => window.gBrowser.explicitUnloadTabs([window.gBrowser.selectedTab]),
+     icon: "chrome://browser/skin/zen-icons/unpin.svg",
+     isAvailable: window => {
+       const tab = window.gBrowser.selectedTab;
+       return !tab.hasAttribute("pending") && !tab.hasAttribute("zen-empty-tab");
+     },
+   },
+   {
+     l10nId: "zen-action-unload-other-tabs",
+     command: window => {
+       const tabs = window.gZenWorkspaces.allStoredTabs.filter(t =>
+         !t.selected && !t.pinned &&
+         !t.hasAttribute("zen-essential") &&
+         !t.hasAttribute("pending") &&
+         !t.hasAttribute("zen-empty-tab")
+       );
+       window.gBrowser.explicitUnloadTabs(tabs);
+     },
+     icon: "chrome://browser/skin/zen-icons/unpin.svg",
+     isAvailable: window => 
+       window.gZenWorkspaces.allStoredTabs.length > 1,
+   },
+   {
+     l10nId: "zen-action-unload-other-spaces",
+     command: "cmd_zenUnloadAllOtherWorkspace",
+     icon: "chrome://browser/skin/zen-icons/unpin.svg",
+     isAvailable: window => window.gZenWorkspaces._workspaceCache.length > 1,
+   },
 ];
 
 export function formatValueSync(l10nId) {

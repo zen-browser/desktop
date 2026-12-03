@@ -30,6 +30,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Typecheck
+        run: npm run typecheck
+
       - name: Restore Surfer engine cache
         id: surfer-engine-cache
         uses: actions/cache@v5

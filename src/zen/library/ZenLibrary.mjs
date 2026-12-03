@@ -180,7 +180,7 @@ export class ZenLibrary extends MozLitElement {
 
   static get isLibraryOpen() {
     const lib = this.getInstance();
-    return lib?.#isOpen;
+    return lib ? lib.#isOpen : undefined;
   }
 
   static get isLibrarySlightlyOpen() {
@@ -193,7 +193,8 @@ export class ZenLibrary extends MozLitElement {
   }
 
   static get libraryOnRight() {
-    return this.getInstance()?.#libraryOnRight;
+    const lib = this.getInstance();
+    return lib ? lib.#libraryOnRight : undefined;
   }
 
   connectedCallback() {

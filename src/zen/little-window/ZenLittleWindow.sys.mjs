@@ -130,6 +130,9 @@ class nsZenLittleWindowService {
     if (!url) {
       extraOptions.setPropertyAsBool(LITTLE_WINDOW_URLBAR_ONLY_ATTRIBUTE, true);
     }
+    if (fromAnotherApplication) {
+      extraOptions.setPropertyAsBool("fromExternal", true);
+    }
     const args = Cc["@mozilla.org/array;1"].createInstance(Ci.nsIMutableArray);
     args.appendElement(uriToLoad);
     args.appendElement(extraOptions);

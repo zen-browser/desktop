@@ -741,7 +741,7 @@ zen-library {
 }
 
 #navigator-toolbox:not([zen-sidebar-expanded="true"]) {
-  max-width: var(--zen-toolbox-max-width);
+  max-width: var(--zen-toolbox-max-width) !important;
   min-width: var(--zen-toolbox-max-width);
   padding-bottom: var(--zen-toolbox-padding);
 

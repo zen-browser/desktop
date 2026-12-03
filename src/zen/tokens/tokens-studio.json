@@ -423,6 +423,10 @@
         "value": "244px",
         "type": "sizing"
       },
+      "zen-urlbar-notification-height": {
+        "value": "56px",
+        "type": "sizing"
+      },
       "zen-welcome-window-min-width": {
         "value": "875px",
         "type": "sizing"

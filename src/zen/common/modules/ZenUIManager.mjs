@@ -639,6 +639,14 @@ class nsZenUIManager {
     this.#urlbar.enableCommandsMode(event);
   }
 
+  showUrlbarNotification(options) {
+    return this.#urlbar.showNotification(options);
+  }
+
+  removeUrlbarNotification() {
+    this.#urlbar.removeNotification();
+  }
+
   getOpenUILinkWhere(url, browser, openUILinkWhere) {
     return this.#urlbar.getOpenUILinkWhere(url, browser, openUILinkWhere);
   }

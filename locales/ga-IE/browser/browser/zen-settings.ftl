@@ -121,12 +121,12 @@ zen-settings-window-containers-remove-cancel = Cealaigh
 
 ## Links
 
-zen-settings-window-little-header = Little { -brand-short-name }
-zen-settings-window-little-description = Little { -brand-short-name } is a smaller, simpler { -brand-short-name } window, perfect for links from other apps or temporary links you don’t want in the main { -brand-short-name } window.
-zen-settings-window-little-global-shortcut = Open Little { -brand-short-name } with its shortcut from any app
+zen-settings-window-little-header = Beag { -brand-short-name }
+zen-settings-window-little-description = Is fuinneog bheag, níos lú agus níos simplí í { -brand-short-name } bheag, foirfe le haghaidh naisc ó aipeanna eile nó naisc shealadacha nach dteastaíonn uait a bheith sa phríomhfhuinneog { -brand-short-name }.
+zen-settings-window-little-global-shortcut = Oscail Beag { -brand-short-name } lena aicearra ó aon aip
 # Variables:
 #   $shortcut (String): the keyboard shortcut, e.g. ⌥⌘N
-zen-settings-window-little-global-shortcut-key = Open Little { -brand-short-name } when I press { $shortcut } in any app
+zen-settings-window-little-global-shortcut-key = Oscail Beag { -brand-short-name } nuair a bhrúim { $shortcut } in aon aip
 zen-settings-window-little-external-links = Osclaítear naisc ó aipeanna eile i Little { -brand-short-name }
 zen-settings-window-glance-header = Glance
 zen-settings-window-glance-description = Osclaíonn Glance nasc i réamhamharc os cionn an chluaisín reatha. Tá sé foirfe chun rudaí a sheiceáil go tapa.

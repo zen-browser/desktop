@@ -122,14 +122,14 @@ zen-settings-window-containers-remove-cancel = 取消
 ## Links
 
 zen-settings-window-little-header = Little { -brand-short-name }
-zen-settings-window-little-description = Little { -brand-short-name } 是一個小型並簡化的 { -brand-short-name } 視窗，最適合顯示其它app傳來的鍵結或是您不想開啟在主視窗中的臨時頁面
-zen-settings-window-little-global-shortcut = 以快捷鍵在任何app中開啟Little { -brand-short-name }
+zen-settings-window-little-description = Little { -brand-short-name } 是一個小型並簡化的 { -brand-short-name } 視窗，最適合顯示其它程式傳來的鍵結或是您不想開啟在主視窗內的臨時頁面
+zen-settings-window-little-global-shortcut = 以快捷鍵在任何程式中開啟Little { -brand-short-name }
 # Variables:
 #   $shortcut (String): the keyboard shortcut, e.g. ⌥⌘N
-zen-settings-window-little-global-shortcut-key = 當我在任何app中使用 { $shortcut } 時，開啟Little { -brand-short-name }
-zen-settings-window-little-external-links = 用Little { -brand-short-name }開啟其它app傳來的鍵結
+zen-settings-window-little-global-shortcut-key = 讓我在任何程式都可以使用 { $shortcut } 來開啟Little { -brand-short-name }
+zen-settings-window-little-external-links = 用Little { -brand-short-name }開啟其它程式傳來的鍵結
 zen-settings-window-glance-header = Glance
-zen-settings-window-glance-description = Glancei功能可讓您在當前頁面先行預覽鏈結，最適合用來快速確認頁面內容。
+zen-settings-window-glance-description = Glance功能可讓您在當前頁面先行預覽鏈結，最適合用來快速確認頁面內容
 zen-settings-window-glance-trigger = 按住{ $shortcut } 時點擊鏈結以使用Glance功能
 zen-settings-window-glance-external-links = 以Glance開啟連向其它網站的鏈結
 zen-settings-window-glance-external-links-note = 此機制只在Essential分頁及釘選分頁上生效

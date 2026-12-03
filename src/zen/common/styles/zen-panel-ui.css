@@ -4,6 +4,27 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 
+:is(panel, menupopup)[nonnative] {
+  --panel-motion-duration-enter: 100ms;
+  --panel-motion-duration-exit: 80ms;
+  --panel-motion-duration-fade: 80ms;
+  --panel-motion-scale: 0.6;
+
+  /* Toolkit leaves the window opacity alone from Big Sur on, to keep the
+     window's shadow (bug 1672091), so the fade is done on the content. */
+  @media (-moz-platform: macos) and (not (prefers-reduced-motion)) {
+    &:not([animate="false"])::part(content) {
+      opacity: 0;
+      transition: opacity var(--panel-motion-duration-fade)
+        var(--panel-motion-easing);
+    }
+
+    &:is([animate="false"], [animate="open"])::part(content) {
+      opacity: 1;
+    }
+  }
+}
+
 menupopup,
 panel[type="arrow"]:not(#feature-callout) {
   @media (-moz-windows-mica-popups) {
@@ -61,6 +82,10 @@ panel[type="arrow"]:not(#feature-callout) {
     &::part(content) {
       /* This shoudn't really be needed, but just in case */
       background-color: transparent !important;
+    }
+
+    &[nonnative]::part(content) {
+      background-color: var(--zen-panel-translucent-background) !important;
     }
   }
 }

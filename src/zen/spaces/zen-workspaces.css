@@ -406,6 +406,10 @@ zen-workspace {
     transition: padding-top 0.1s;
   }
 
+  &[swipe-gesture] {
+    will-change: transform;
+  }
+
   :root:not([zen-sidebar-expanded='true']) & {
     width: 100%;
   }

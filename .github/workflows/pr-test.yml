@@ -33,6 +33,9 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
+      - name: Check the macOS localizations are in step
+        run: npm run mac-localizations -- --check
+
       - name: Restore Surfer engine cache
         id: surfer-engine-cache
         uses: actions/cache@v5

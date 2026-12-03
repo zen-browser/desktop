@@ -544,8 +544,14 @@ class nsZenLittleWindow extends nsZenDOMOperatedFeature {
   #maybeShowShortcutNotice() {
     if (
       !window._zenReturnsToPreviousApplication ||
-      !Services.prefs.getBoolPref("zen.keyboard.global-shortcuts.enabled", false) ||
-      Services.prefs.getBoolPref("zen.little-window.global-shortcut-notice-dismissed", false)
+      !Services.prefs.getBoolPref(
+        "zen.keyboard.global-shortcuts.enabled",
+        false
+      ) ||
+      Services.prefs.getBoolPref(
+        "zen.little-window.global-shortcut-notice-dismissed",
+        false
+      )
     ) {
       return;
     }
@@ -554,7 +560,10 @@ class nsZenLittleWindow extends nsZenDOMOperatedFeature {
       "cmd_zenNewLittleWindow"
     );
     const dismiss = () =>
-      Services.prefs.setBoolPref("zen.little-window.global-shortcut-notice-dismissed", true);
+      Services.prefs.setBoolPref(
+        "zen.little-window.global-shortcut-notice-dismissed",
+        true
+      );
     gZenUIManager.showUrlbarNotification({
       title: {
         id: shortcut
@@ -567,7 +576,10 @@ class nsZenLittleWindow extends nsZenDOMOperatedFeature {
         {
           l10nId: "zen-little-window-shortcut-notice-turn-off",
           command: () => {
-            Services.prefs.setBoolPref("zen.keyboard.global-shortcuts.enabled", false);
+            Services.prefs.setBoolPref(
+              "zen.keyboard.global-shortcuts.enabled",
+              false
+            );
             dismiss();
           },
         },

@@ -1244,7 +1244,7 @@
         "type": "color"
       },
       "zen-panel-translucent-background": {
-        "value": "#fcfcfcd9",
+        "value": "#fcfcfca6",
         "type": "color"
       },
       "zen-toast-shortcut-background": {
@@ -1516,7 +1516,7 @@
         "type": "color"
       },
       "zen-panel-translucent-background": {
-        "value": "#101010d9",
+        "value": "#101010a6",
         "type": "color"
       },
       "zen-toast-shortcut-background": {

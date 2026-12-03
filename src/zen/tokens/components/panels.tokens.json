@@ -16,8 +16,8 @@
     },
     "--zen-panel-translucent-background": {
       "value": {
-        "light": "rgb(252 252 252 / 85%)",
-        "dark": "rgb(16 16 16 / 85%)"
+        "light": "rgb(252 252 252 / 65%)",
+        "dark": "rgb(16 16 16 / 65%)"
       }
     }
   },

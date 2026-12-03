@@ -187,6 +187,16 @@ zen-little-window-choose-space =
 zen-little-window-title = Little Zen
 zen-little-window-intro-title = Opened in <i data-l10n-name="name">Little Zen</i>
 zen-little-window-intro-description = Click “Open in” to move this page to a full window, or { $shortcut } to close
+zen-little-window-shortcut-notice-title =
+    .value = This shortcut opens Little { -brand-short-name } from any app.
+zen-little-window-shortcut-notice-title-key =
+    .value = { $shortcut } opens Little { -brand-short-name } from any app.
+zen-little-window-shortcut-notice-description =
+    .value = You can turn it off here, or later in Settings.
+zen-little-window-shortcut-notice-turn-off =
+    .label = Turn Off
+zen-little-window-shortcut-notice-dismiss =
+    .label = Dismiss
 zen-little-window-download-source =
     .value = From { $host }
 

@@ -422,6 +422,7 @@
   --zen-urlbar-single-toolbar-open-width: min(90%, 40rem);
   --zen-urlbar-floating-min-width: min(90%, 62rem);
   --zen-urlbar-results-max-height: 244px;
+  --zen-urlbar-notification-height: 56px;
 
   /** components/urlbar: text-color **/
   --zen-urlbar-view-url-color: light-dark(#4a4a4a, #aaaaaa);

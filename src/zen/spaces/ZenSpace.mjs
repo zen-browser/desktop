@@ -338,11 +338,16 @@ export class nsZenWorkspace extends MozXULElement {
   }
 
   set active(value) {
+    value = !!value;
+    if (this.active === value) {
+      return;
+    }
     if (value) {
       this.setAttribute("active", "true");
     } else {
       this.removeAttribute("active");
     }
+    this.inert = !value;
     this.#updateOverflow();
   }
 

@@ -305,6 +305,7 @@
 
   /** components/panels: background-color **/
   --zen-bookmark-panel-favicon-container-background: light-dark(#ffffff, var(--color-white-alpha-10));
+  --zen-panel-translucent-background: light-dark(rgb(252 252 252 / 65%), rgb(16 16 16 / 65%));
 
   /** components/panels: border-color **/
   --zen-dialog-border-color: light-dark(rgba(0, 0, 0, 0.08), rgba(255, 255, 255, 0.08));

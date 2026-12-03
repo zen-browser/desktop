@@ -1243,6 +1243,10 @@
         "value": "#ffffff",
         "type": "color"
       },
+      "zen-panel-translucent-background": {
+        "value": "#fcfcfca6",
+        "type": "color"
+      },
       "zen-toast-shortcut-background": {
         "value": "#ffffff66",
         "type": "color"
@@ -1509,6 +1513,10 @@
       },
       "zen-bookmark-panel-favicon-container-background": {
         "value": "#ffffff1a",
+        "type": "color"
+      },
+      "zen-panel-translucent-background": {
+        "value": "#101010a6",
         "type": "color"
       },
       "zen-toast-shortcut-background": {

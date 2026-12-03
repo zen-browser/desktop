@@ -57,13 +57,6 @@ def update_ts_types():
     for name in GENERATED:
         copied += copy(os.path.join("generated", name))
 
-    subs = os.path.join(ENGINE_PATH, "subs")
-    if os.path.isdir(subs):
-        target = os.path.join(SRC_PATH, "subs")
-        shutil.rmtree(target, ignore_errors=True)
-        shutil.copytree(subs, target)
-        copied += 1
-
     index = os.path.join(SRC_PATH, "index.d.ts")
     with open(index, encoding="utf-8") as handle:
         body = handle.read()

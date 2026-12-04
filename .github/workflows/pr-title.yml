@@ -1,0 +1,149 @@
+name: PR title
+
+on:
+  workflow_run:
+    workflows: ["PR title trigger"]
+    types: [completed]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Link the issue named in the title, or close the PR
+    runs-on: ubuntu-latest
+
+    permissions:
+      pull-requests: write
+      issues: write
+
+    steps:
+      - name: Check the title and link the issue
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          HEAD_OWNER: ${{ github.event.workflow_run.head_repository.owner.login }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          L10N_BRANCH: l10n_dev
+          L10N_MILESTONE: Localization
+        run: |
+          set -euo pipefail
+
+          prs=$(gh api -X GET "repos/$REPO/pulls" -f state=open \
+            -f head="$HEAD_OWNER:$HEAD_BRANCH" \
+            | jq -r --arg owner "$HEAD_OWNER" --arg branch "$HEAD_BRANCH" '
+              .[]
+              | select(.head.ref == $branch and .head.repo.owner.login == $owner)
+              | .number')
+          if [ -z "$prs" ]; then
+            echo "No open pull request from $HEAD_OWNER:$HEAD_BRANCH."
+            exit 0
+          fi
+
+          for PR in $prs; do
+          (
+          case "$PR" in
+            '' | *[!0-9]*) echo "Not a pull request number: $PR"; exit 1 ;;
+          esac
+          echo "::group::#$PR"
+
+          pr=$(gh api "repos/$REPO/pulls/$PR")
+          TITLE=$(jq -r '.title' <<< "$pr")
+          BODY=$(jq -r '.body // ""' <<< "$pr")
+          AUTHOR=$(jq -r '.user.login' <<< "$pr")
+          AUTHOR_TYPE=$(jq -r '.user.type' <<< "$pr")
+          HEAD_REF=$(jq -r '.head.ref' <<< "$pr")
+          LABELS=$(jq -c '[.labels[].name]' <<< "$pr")
+
+          if printf '%s' "$LABELS" | grep -q '"skip-title-check"'; then
+            echo "Labelled skip-title-check."
+            exit 0
+          fi
+
+          linked=$(gh api graphql -f owner="${REPO%/*}" -f name="${REPO#*/}" -F pr="$PR" -f query='
+            query ($owner: String!, $name: String!, $pr: Int!) {
+              repository(owner: $owner, name: $name) {
+                pullRequest(number: $pr) {
+                  closingIssuesReferences(first: 10) { nodes { number } }
+                }
+              }
+            }' --jq '[.data.repository.pullRequest.closingIssuesReferences.nodes[].number] | join(" ")')
+
+          issue=$(printf '%s' "$TITLE" | sed -nE 's/^[[:space:]]*gh-([0-9]+)[[:space:]]*:.*/\1/p')
+
+          if [ -z "$issue" ] && [ "$HEAD_REF" = "$L10N_BRANCH" ]; then
+            if [ -n "$linked" ]; then
+              echo "Translation sync, already tracked by: $linked"
+              exit 0
+            fi
+
+            tracker=$(gh issue create --repo "$REPO" \
+              --title "Sync translations from Crowdin" \
+              --body "Tracks the translation sync in #$PR. Crowdin opens its pull requests without an issue of their own, so this one is opened automatically to give the sync a component milestone." \
+              | tail -1 | sed -E 's#.*/##')
+
+            gh issue edit "$tracker" --repo "$REPO" --milestone "$L10N_MILESTONE" \
+              || echo "::warning::Could not put #$tracker in the \"$L10N_MILESTONE\" milestone."
+            gh issue edit "$tracker" --repo "$REPO" --add-assignee "$AUTHOR" \
+              || echo "::warning::Could not assign #$tracker to $AUTHOR."
+
+            printf '%s\n\nCloses #%s\n' "$BODY" "$tracker" \
+              | gh pr edit "$PR" --repo "$REPO" --title "gh-$tracker: $TITLE" --body-file -
+
+            echo "Opened #$tracker for the translation sync, assigned it to $AUTHOR, and retitled #$PR."
+            exit 0
+          fi
+
+          if [ "$AUTHOR_TYPE" = "Bot" ]; then
+            echo "Opened by a bot, so the title is not checked."
+            exit 0
+          fi
+
+          if [ -n "$issue" ]; then
+            kind=""
+            if gh issue view "$issue" --repo "$REPO" --json number >/dev/null 2>&1; then
+              kind=issue
+            elif gh api graphql -f owner="${REPO%/*}" -f name="${REPO#*/}" -F n="$issue" -f query='
+              query ($owner: String!, $name: String!, $n: Int!) {
+                repository(owner: $owner, name: $name) {
+                  discussion(number: $n) { number }
+                }
+              }' >/dev/null 2>&1; then
+              kind=discussion
+            fi
+
+            if [ "$kind" = issue ] && [ -z "$linked" ]; then
+              printf '%s\n\nCloses #%s\n' "$BODY" "$issue" \
+                | gh pr edit "$PR" --repo "$REPO" --body-file -
+              echo "Linked #$PR to issue #$issue."
+              exit 0
+            fi
+            if [ -n "$kind" ]; then
+              echo "The title names $kind #$issue, nothing to do."
+              exit 0
+            fi
+            reason="its title points at #$issue, which is not an issue or a discussion in this repository"
+          else
+            reason='its title does not begin with `gh-<number>:`'
+          fi
+
+          if [ -n "$linked" ]; then
+            echo "The title names nothing, but the PR already links: $linked"
+            exit 0
+          fi
+
+          comment=$(mktemp)
+          {
+            echo "Thanks for the pull request, and sorry for the automated close: $reason."
+            echo
+            echo "Zen's pull requests are titled \`gh-<number>: short description\`, where the number is the issue or discussion the change addresses, so the work stays traceable to a report. See [CONTRIBUTING.md](https://github.com/$REPO/blob/dev/CONTRIBUTING.md#pull-requests)."
+            echo
+            echo "If an issue or discussion already exists, rename this pull request and reopen it. If not, please open one first: bugs in [Issues](https://github.com/$REPO/issues/new/choose), ideas in [Discussions](https://github.com/$REPO/discussions). A maintainer can add the \`skip-title-check\` label if the change genuinely has no report behind it."
+          } > "$comment"
+
+          gh pr comment "$PR" --repo "$REPO" --body-file "$comment"
+          gh pr close "$PR" --repo "$REPO"
+          echo "Closed #$PR: $reason"
+          )
+          echo "::endgroup::"
+          done

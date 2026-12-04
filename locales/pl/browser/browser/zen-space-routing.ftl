@@ -3,7 +3,7 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 zen-space-routing-settings = 
-    .label = Ustawienia przekierowywania przestrzeni
+    .label = Ustawienia przekierowywania do przestrzeni
 zen-space-routing-tab-routed-toast = Nowa karta otwarta w { $targetWorkspace }
 tab-context-zen-add-domain-to-sr = 
     .label =

@@ -44,6 +44,12 @@ support-files = [
 
 ["browser_select_tab_switches_space.js"]
 
+["browser_space_lock.js"]
+run-if = [
+  "os == 'mac'",
+  "os == 'win'",
+]
+
 ["browser_theme_algorithm.js"]
 
 ["browser_unload_all_other_spaces.js"]

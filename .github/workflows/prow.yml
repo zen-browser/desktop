@@ -1,0 +1,37 @@
+name: Prow
+
+on:
+  issue_comment:
+    types: [created]
+  push:
+    branches: [dev]
+    paths: [.github/prow.yaml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+  statuses: write
+  actions: write
+
+jobs:
+  commands:
+    name: Run the slash command
+    if: github.event_name == 'issue_comment'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: cncf/prow-github-actions@v3.5.0
+        with:
+          prow-commands: /assign /unassign /cc /uncc /approve /lgtm /hold /close /reopen /lock /retitle /milestone /remove /area /kind /priority /label /needs /lifecycle /stage /status /help /good-first-issue /retest /test /ok-to-test /label-sync /meow
+          github-token: "${{ secrets.GITHUB_TOKEN }}"
+
+  label-sync:
+    name: Create the labels the config describes
+    if: github.event_name != 'issue_comment'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: cncf/prow-github-actions@v3.5.0
+        with:
+          jobs: label-sync
+          github-token: "${{ secrets.GITHUB_TOKEN }}"

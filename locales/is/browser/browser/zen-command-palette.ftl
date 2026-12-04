@@ -44,4 +44,4 @@ zen-action-print = Prenta
 zen-action-focus-on = Fókus á
 zen-action-extension = Forritsauki
 zen-action-open = Opna
-zen-action-reset-zoom = Reset Zoom Level
+zen-action-reset-zoom = Endurstilla aðdráttarstig

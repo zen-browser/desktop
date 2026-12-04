@@ -159,5 +159,15 @@ zen-little-window-choose-space =
 zen-little-window-title = Litli Zen
 zen-little-window-intro-title = Opnað í <i data-l10n-name="name">Litla Zen</i>
 zen-little-window-intro-description = Smelltu á “Opna í” til að flytja þessa síðu yfir í fullan glugga, eða á { $shortcut } til að loka
+zen-little-window-shortcut-notice-title = 
+    .value = This shortcut opens Little { -brand-short-name } from any app.
+zen-little-window-shortcut-notice-title-key = 
+    .value = { $shortcut } opens Little { -brand-short-name } from any app.
+zen-little-window-shortcut-notice-description = 
+    .value = Þú getur slökkt á þessu hér, eða síðar í stillingunum.
+zen-little-window-shortcut-notice-turn-off = 
+    .label = Slökkva
+zen-little-window-shortcut-notice-dismiss = 
+    .label = Hafna
 zen-little-window-download-source = 
     .value = Frá { $host }

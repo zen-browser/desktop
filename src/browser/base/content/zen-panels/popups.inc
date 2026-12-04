@@ -30,6 +30,14 @@
   <menuitem id="context_zenManageWorkspaces" data-l10n-id="zen-workspaces-panel-context-manage" command="cmd_zenManageWorkspaces"/>
   <menuitem id="context_zenUnloadWorkspace" data-l10n-id="zen-workspaces-panel-unload" command="cmd_zenUnloadWorkspace"/>
   <menuitem id="context_zenUnloadAllOtherWorkspace" data-l10n-id="zen-workspaces-panel-unload-others" command="cmd_zenUnloadAllOtherWorkspace"/>
+  <menu id="context_zenSpaceLock" data-l10n-id="zen-space-lock-menu">
+    <menupopup id="context_zenSpaceLockPopup">
+      <menuitem id="context_zenSpaceLockDescription" class="zen-space-lock-description" data-l10n-id="zen-space-lock-description" disabled="true"/>
+      <menuseparator/>
+      <menuitem id="context_zenToggleSpaceLock" type="checkbox" data-l10n-id="zen-space-lock-toggle" command="cmd_zenToggleSpaceLock"/>
+      <menuitem id="context_zenLockSpacesNow" data-l10n-id="zen-space-lock-now" command="cmd_zenLockSpacesNow"/>
+    </menupopup>
+  </menu>
   <menuseparator/>
   <menuitem data-l10n-id="zen-panel-ui-workspaces-create" command="cmd_zenOpenWorkspaceCreation"/>
   <menuitem id="context_zenShareWorkspace" data-l10n-id="zen-share-space" command="cmd_zenCtxShareWorkspace"/>

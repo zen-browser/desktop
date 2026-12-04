@@ -88,7 +88,7 @@ const CONFLICT_DEFAULT_BY_ID = new Map(
       "showAllHistoryKb",
       "key_gotoHistory",
       "key_toggleReaderMode",
-      "key_preferencesCmdMac",
+      "key_preferences",
       "key_hideOtherAppsCmdMac",
       "zen-workspace-forward",
       "zen-workspace-backward",

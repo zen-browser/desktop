@@ -44,4 +44,4 @@ zen-action-print = Yazdır
 zen-action-focus-on = Odaklan
 zen-action-extension = Uzantı
 zen-action-open = Aç
-zen-action-reset-zoom = Reset Zoom Level
+zen-action-reset-zoom = Yakınlaştırma düzeyini sıfırla

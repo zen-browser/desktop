@@ -161,5 +161,15 @@ zen-little-window-choose-space =
 zen-little-window-title = Küçük Zen
 zen-little-window-intro-title = <i data-l10n-name="name">Küçük Zen</i> içinde açıldı
 zen-little-window-intro-description = Bu sayfayı tam pencereye taşımak için “Şurada aç” düğmesine tıklayın veya kapatmak için { $shortcut } tuşlarına basın
+zen-little-window-shortcut-notice-title = 
+    .value = Bu kısayol, herhangi bir uygulamadan Küçük { -brand-short-name } penceresini açar.
+zen-little-window-shortcut-notice-title-key = 
+    .value = { $shortcut }, herhangi bir uygulamadan Küçük { -brand-short-name } penceresini açar.
+zen-little-window-shortcut-notice-description = 
+    .value = Buradan ya da daha sonra Ayarlar'dan kapatabilirsiniz.
+zen-little-window-shortcut-notice-turn-off = 
+    .label = Kapat
+zen-little-window-shortcut-notice-dismiss = 
+    .label = Bir daha gösterme
 zen-little-window-download-source = 
     .value = { $host } kaynağından

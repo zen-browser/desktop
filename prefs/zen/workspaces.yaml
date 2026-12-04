@@ -60,3 +60,12 @@
 
 - name: zen.pinned-tab-manager.close-shortcut-behavior
   value: reset-unload-switch
+
+- name: zen.spaces.lock.enabled
+  value: "@IS_TWILIGHT@"
+
+- name: zen.spaces.lock.idle-minutes
+  value: 5
+
+- name: zen.spaces.lock.settle-delay-ms
+  value: 800

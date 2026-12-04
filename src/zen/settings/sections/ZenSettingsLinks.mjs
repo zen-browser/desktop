@@ -20,14 +20,8 @@ const kTriggers = [
   {
     id: "zen-settings-glance-trigger",
     l10nId: "zen-settings-window-glance-trigger",
-    pref: "zen.glance.activation-method",
+    pref: "zen.glance.activation-modifiers",
     fallback: "shift",
-  },
-  {
-    id: "zen-settings-little-trigger",
-    l10nId: "zen-settings-window-little-trigger",
-    pref: "zen.little-window.link-activation-method",
-    fallback: "accel+alt",
   },
 ];
 const kIsMac = Services.appinfo.OS == "Darwin";

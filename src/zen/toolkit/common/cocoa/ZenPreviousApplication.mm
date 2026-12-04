@@ -9,10 +9,39 @@
 #import <AppKit/AppKit.h>
 #include <unistd.h>
 
+static NSRunningApplication* sPreviousApplication = nil;
+
+@interface ZenActivationObserver : NSObject
+@end
+
+@implementation ZenActivationObserver
++ (void)load {
+  [NSWorkspace.sharedWorkspace.notificationCenter
+      addObserverForName:NSWorkspaceDidDeactivateApplicationNotification
+                  object:nil
+                   queue:nil
+              usingBlock:^(NSNotification* aNotification) {
+                NSRunningApplication* application =
+                    aNotification.userInfo[NSWorkspaceApplicationKey];
+                if (application.processIdentifier != getpid()) {
+                  [sPreviousApplication release];
+                  sPreviousApplication = [application retain];
+                }
+              }];
+}
+@end
+
 namespace zen {
 
 void ZenCommonUtils::ReturnToPreviousApplicationInternal() {
   NS_OBJC_BEGIN_TRY_IGNORE_BLOCK;
+  if (!NSApp.isActive) {
+    return;
+  }
+  if (sPreviousApplication && !sPreviousApplication.terminated) {
+    [sPreviousApplication activateWithOptions:0];
+    return;
+  }
   CFArrayRef windows = CGWindowListCopyWindowInfo(
       kCGWindowListOptionOnScreenOnly | kCGWindowListExcludeDesktopElements,
       kCGNullWindowID);

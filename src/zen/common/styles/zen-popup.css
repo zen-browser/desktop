@@ -33,6 +33,8 @@
 
 menupopup,
 panel {
+  box-shadow: none;
+
   --panel-background-color: var(--arrowpanel-background);
   --menuitem-padding: 6px !important;
   --panel-box-shadow-margin: 8px;
@@ -101,6 +103,7 @@ panel {
   padding-inline: calc(var(--arrowpanel-menuitem-padding-inline) + var(--uc-arrowpanel-menuitem-margin-inline)) var(--uc-arrowpanel-menuitem-margin-inline);
   padding-block: var(--uc-panel-zoom-padding-block);
   margin: var(--panel-separator-margin-vertical) 0 calc(var(--panel-separator-margin-vertical) * -1);
+  border-top-width: var(--zen-panel-separator-width);
 }
 
 #appMenu-zoom-controls > .subviewbutton {
@@ -215,24 +218,16 @@ panel {
   margin-inline: 0;
 }
 
-menupopup,
-panel {
-  box-shadow: none;
-}
-
 .panel-subview-footer-button {
   padding-top: var(--zen-space-10);
   padding-bottom: var(--zen-space-10);
+  --arrowpanel-menuitem-padding-block: 20px;
+  --arrowpanel-menuitem-padding-inline: 15px;
 }
 
 #identity-popup-clear-sitedata-footer {
   margin: 0;
   padding: 0;
-}
-
-.panel-subview-footer-button {
-  --arrowpanel-menuitem-padding-block: 20px;
-  --arrowpanel-menuitem-padding-inline: 15px;
 }
 
 menuseparator {
@@ -242,10 +237,6 @@ menuseparator {
 toolbarseparator,
 menuseparator {
   border-width: var(--zen-panel-separator-width);
-}
-
-#appMenu-zoom-controls {
-  border-top-width: var(--zen-panel-separator-width);
 }
 
 #identity-popup-multiView toolbarseparator,

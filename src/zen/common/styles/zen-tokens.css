@@ -292,9 +292,6 @@
   --zen-little-window-open-shortcut-color: light-dark(#757576, #8b8c9a);
   --zen-little-window-open-space-color: light-dark(#924400, #ffead1);
 
-  /** components/little-window: space **/
-  --zen-little-window-address-inset: 20%;
-
   /** components/little-window: size **/
   --zen-little-window-intro-width: 300px;
   --zen-little-window-download-width: 260px;
@@ -308,6 +305,7 @@
 
   /** components/panels: background-color **/
   --zen-bookmark-panel-favicon-container-background: light-dark(#ffffff, var(--color-white-alpha-10));
+  --zen-panel-translucent-background: light-dark(rgb(252 252 252 / 65%), rgb(16 16 16 / 65%));
 
   /** components/panels: border-color **/
   --zen-dialog-border-color: light-dark(rgba(0, 0, 0, 0.08), rgba(255, 255, 255, 0.08));
@@ -424,6 +422,7 @@
   --zen-urlbar-single-toolbar-open-width: min(90%, 40rem);
   --zen-urlbar-floating-min-width: min(90%, 62rem);
   --zen-urlbar-results-max-height: 244px;
+  --zen-urlbar-notification-height: 56px;
 
   /** components/urlbar: text-color **/
   --zen-urlbar-view-url-color: light-dark(#4a4a4a, #aaaaaa);

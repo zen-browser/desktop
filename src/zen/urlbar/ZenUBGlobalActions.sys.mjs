@@ -264,6 +264,11 @@ const globalActionsTemplate = [
     icon: "chrome://browser/skin/zen-icons/back.svg",
   },
   {
+    l10nId: "zen-action-reset-zoom",
+    command: "cmd_fullZoomReset",
+    icon: "chrome://browser/skin/zen-icons/search-glass.svg",
+  },
+  {
     l10nId: "zen-action-capture-screenshot",
     command: "Browser:Screenshot",
     icon: "chrome://browser/skin/zen-icons/screenshot.svg",

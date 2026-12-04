@@ -64,6 +64,8 @@
     cmd_zenUnloadWorkspace: () => gZenWorkspaces.unloadWorkspace(),
     cmd_zenUnloadAllOtherWorkspace: () =>
       gZenWorkspaces.unloadAllOtherWorkspaces(),
+    cmd_zenToggleSpaceLock: () => gZenWorkspaces.toggleSpaceLock(),
+    cmd_zenLockSpacesNow: () => gZenWorkspaces.lockSpacesNow(),
     cmd_zenOpenSpaceRoutingSettings: () =>
       gZenSpaceRoutingManager.openSpaceRoutingSettings(window),
 

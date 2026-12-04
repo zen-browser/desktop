@@ -2360,7 +2360,7 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
     }
 
     if (browserContainer) {
-      this.animateBrowserDrop(browserContainer, () => {
+      this.animateBrowserDrop(browserContainer).then(() => {
         this._maybeRemoveFakeBrowser(false);
         this._finishAllAnimatingPromise = null;
       });
@@ -2368,22 +2368,20 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
     return true;
   }
 
-  animateBrowserDrop(browserContainer, callback = () => {}) {
-    gZenUIManager.motion
-      .animate(
-        browserContainer,
-        {
-          scale: [0.97, 1],
-          opacity: [0, 1],
-        },
-        {
-          type: "spring",
-          bounce: 0.4,
-          duration: 0.2,
-          delay: 0.1,
-        }
-      )
-      .then(callback);
+  animateBrowserDrop(browserContainer) {
+    return gZenUIManager.motion.animate(
+      browserContainer,
+      {
+        scale: [0.97, 1],
+        opacity: [0, 1],
+      },
+      {
+        type: "spring",
+        bounce: 0.4,
+        duration: 0.2,
+        delay: 0.1,
+      }
+    );
   }
 
   handleTabDrop(event, urls, replace) {

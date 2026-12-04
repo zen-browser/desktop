@@ -458,6 +458,8 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
       }
     }
     this.fakeBrowser = document.createXULElement("vbox");
+    this.fakeBrowser.addEventListener("dragover", this.onFakeBrowserDragOver);
+    this.fakeBrowser.addEventListener("drop", this.onFakeBrowserDrop);
     window.addEventListener("dragend", this.onBrowserDragEndToSplit, {
       once: true,
     });
@@ -536,6 +538,28 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
       });
     }
   }
+
+  // Accept the drop here rather than splitting from dragend: dragend
+  // coordinates are wrong under fractional scaling on Wayland (gh-16797), and
+  // Linux shows a no-drop cursor while dragover isn't cancelled.
+  onFakeBrowserDragOver = event => {
+    if (!this._canDrop) {
+      return;
+    }
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "move";
+  };
+
+  onFakeBrowserDrop = event => {
+    event.preventDefault();
+    event.stopPropagation();
+    const draggedTab = event.dataTransfer.mozGetDataAt(TAB_DROP_TYPE, 0);
+    if (this.moveTabToSplitView(event, draggedTab) && draggedTab._dragData) {
+      // dragend can still report dropEffect "none" if no dragover was
+      // accepted before the drop, which would detach the tab we just split.
+      draggedTab._dragData.zenSplitDropped = true;
+    }
+  };
 
   onBrowserDragEndToSplit(event, cancelled = false) {
     if (!this._canDrop) {
@@ -2189,10 +2213,14 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
    */
   // eslint-disable-next-line complexity
   moveTabToSplitView(event, draggedTab) {
+    if (draggedTab?._dragData?.zenSplitDropped) {
+      return true;
+    }
     const canDrop = this._canDrop;
     this._canDrop = false;
-    // Under fractional scaling on Wayland, dragend coordinates can land far
-    // outside the window while dragover ones stay correct (gh-16797).
+    // If the drop didn't land on the fake browser, this runs from dragend,
+    // whose coordinates are wrong under fractional scaling on Wayland, while
+    // dragover ones stay correct (gh-16797).
     const point = this._lastTabDragOverPoint ?? {
       x: event.clientX,
       y: event.clientY,

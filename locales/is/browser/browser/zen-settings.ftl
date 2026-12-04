@@ -3,39 +3,39 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 zen-settings-window-title = 
-    .title = Settings
+    .title = Stillingar
 zen-settings-window-restart-note = Takes effect after restarting { -brand-short-name }
 
 ## Sidebar
 
-zen-settings-window-pane-general = General
-zen-settings-window-pane-appearance = Appearance
-zen-settings-window-pane-tabs = Tabs
+zen-settings-window-pane-general = Almennt
+zen-settings-window-pane-appearance = Útlit
+zen-settings-window-pane-tabs = Flipar
 zen-settings-window-pane-containers = Containers
-zen-settings-window-pane-links = Links
-zen-settings-window-pane-search = Search
-zen-settings-window-pane-language = Language
-zen-settings-window-pane-shortcuts = Shortcuts
+zen-settings-window-pane-links = Tenglar
+zen-settings-window-pane-search = Leita
+zen-settings-window-pane-language = Tungumál
+zen-settings-window-pane-shortcuts = Flýtileiðir
 zen-settings-window-pane-advanced = Advanced
 zen-settings-window-filter = 
-    .placeholder = Search
-zen-settings-window-filter-results = Search Results
+    .placeholder = Leita
+zen-settings-window-filter-results = Leitarniðurstöður
 zen-settings-window-filter-no-results = No settings match your search.
 zen-settings-window-filter-more = Search in More Settings
 zen-settings-window-link-privacy = Privacy & Security
 zen-settings-window-link-passwords = Passwords & Autofill
-zen-settings-window-link-permissions = Permissions
-zen-settings-window-link-accessibility = Accessibility
+zen-settings-window-link-permissions = Heimildir
+zen-settings-window-link-accessibility = Auðveldað aðgengi
 zen-settings-window-link-mods = Mods
 zen-settings-window-link-more = More Settings
-zen-settings-window-link-donate = Donate
-zen-settings-window-link-about = About { -brand-short-name }
+zen-settings-window-link-donate = Styrkja
+zen-settings-window-link-about = Um { -brand-short-name }
 
 ## General
 
 zen-settings-window-default-browser = { -brand-short-name } works best as your default browser
 zen-settings-window-default-browser-button = Set { -brand-short-name } as Default
-zen-settings-window-startup-header = Startup
+zen-settings-window-startup-header = Ræsing
 zen-settings-window-launch-on-login = Open { -brand-short-name } automatically when your computer starts up
 zen-settings-window-restore-session = Open previous windows and tabs
 zen-settings-window-continue-where-left-off = Continue where you left off
@@ -48,14 +48,14 @@ zen-settings-window-download-location-ask =
     .label = Ask every time
 zen-settings-window-download-location-picker = Choose Download Folder
 zen-settings-window-updates-header = Updates
-zen-settings-window-update-version = Version { $version }
-zen-settings-window-update-check = Check for Updates…
+zen-settings-window-update-version = Útgáfa { $version }
+zen-settings-window-update-check = Athuga með uppfærslur…
 zen-settings-window-update-history = Update history
 zen-settings-window-update-history-button = Show…
 
 ## Appearance
 
-zen-settings-window-layout-header = Layout
+zen-settings-window-layout-header = Framsetning
 zen-settings-window-layout = Toolbar layout
 zen-settings-window-layout-single = Single toolbar
 zen-settings-window-layout-multiple = Multiple toolbars

@@ -1001,8 +1001,17 @@
 }
 
 #zen-settings-shortcuts-actions {
+  align-self: stretch;
   display: flex;
+  align-items: center;
   gap: var(--zen-space-6);
+  margin-inline-end: calc(-1 * var(--zen-space-18));
+}
+
+#zen-settings-shortcuts-reset {
+  flex: 0 1 auto;
+  min-width: 0;
+  padding-block: var(--zen-space-6);
 }
 
 #zen-settings-shortcuts-more {

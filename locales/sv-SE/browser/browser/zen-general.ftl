@@ -161,5 +161,15 @@ zen-little-window-choose-space =
 zen-little-window-title = Liten Zen
 zen-little-window-intro-title = Öppnat i <i data-l10n-name="name">Liten Zen</i>
 zen-little-window-intro-description = Klicka på "Öppna i" för att flytta denna sida till ett full stort fönster, eller { $shortcut } för att stänga
+zen-little-window-shortcut-notice-title = 
+    .value = Den här genvägen öppnar liten { -brand-short-name } från alla appar.
+zen-little-window-shortcut-notice-title-key = 
+    .value = { $shortcut } öppnar liten { -brand-short-name } från alla appar.
+zen-little-window-shortcut-notice-description = 
+    .value = Du kan stänga av det här, eller senare i inställningar.
+zen-little-window-shortcut-notice-turn-off = 
+    .label = Stäng av
+zen-little-window-shortcut-notice-dismiss = 
+    .label = Avvisa
 zen-little-window-download-source = 
     .value = Från { $host}

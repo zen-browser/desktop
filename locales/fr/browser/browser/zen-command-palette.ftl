@@ -44,4 +44,4 @@ zen-action-print = Imprimer
 zen-action-focus-on = Focus sur
 zen-action-extension = Extension
 zen-action-open = Ouvrir
-zen-action-reset-zoom = Reset Zoom Level
+zen-action-reset-zoom = Réinitialiser le niveau de zoom

@@ -161,5 +161,15 @@ zen-little-window-choose-space =
 zen-little-window-title = 작은 창
 zen-little-window-intro-title = <i data-l10n-name="name">작은 창</i>으로 열림
 zen-little-window-intro-description = “...에서 열기”를 클릭해 이 페이지를 큰 창으로 옮기거나, { $shortcut }으로 닫을 수 있습니다
+zen-little-window-shortcut-notice-title = 
+    .value = 이 단축키는 어떤 앱에서든 작은 { -brand-short-name }을 엽니다.
+zen-little-window-shortcut-notice-title-key = 
+    .value = { $shortcut } 단축키는 어떤 앱에서든 작은 { -brand-short-name }을 엽니다.
+zen-little-window-shortcut-notice-description = 
+    .value = 지금 끌 수도 있고, 나중에 설정에서 끌 수도 있습니다.
+zen-little-window-shortcut-notice-turn-off = 
+    .label = 끄기
+zen-little-window-shortcut-notice-dismiss = 
+    .label = 무시
 zen-little-window-download-source = 
     .value = { $host }에서 옴

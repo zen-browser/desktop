@@ -161,5 +161,15 @@ zen-little-window-choose-space =
 zen-little-window-title = Little Zen
 zen-little-window-intro-title = Ouvert dans <i data-l10n-name="name">Little Zen</i>
 zen-little-window-intro-description = Cliquez sur « Ouvrir dans » pour déplacer cette page vers une fenêtre complète, ou { $shortcut } pour fermer
+zen-little-window-shortcut-notice-title = 
+    .value = Ce raccourci ouvre Little { -brand-short-name } depuis n'importe quelle application.
+zen-little-window-shortcut-notice-title-key = 
+    .value = { $shortcut } ouvre Little { -brand-short-name } depuis n'importe quelle application.
+zen-little-window-shortcut-notice-description = 
+    .value = Vous pouvez le désactiver ici ou plus tard dans Paramètres.
+zen-little-window-shortcut-notice-turn-off = 
+    .label = Désactiver
+zen-little-window-shortcut-notice-dismiss = 
+    .label = Fermer
 zen-little-window-download-source = 
     .value = Depuis { $host }

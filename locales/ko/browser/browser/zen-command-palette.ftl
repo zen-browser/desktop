@@ -44,4 +44,4 @@ zen-action-print = 인쇄
 zen-action-focus-on = 집중
 zen-action-extension = 확장 프로그램
 zen-action-open = 열기
-zen-action-reset-zoom = Reset Zoom Level
+zen-action-reset-zoom = 확대 수준 초기화

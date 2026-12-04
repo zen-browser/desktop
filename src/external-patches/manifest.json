@@ -77,5 +77,14 @@
       "   // \"macpreventappswitching\" attribute\n   windowElement->GetAttribute(u\"macpreventappswitching\"_ns, attr);\n   mWindow->SetPreventAppSwitching(attr.EqualsLiteral(\"true\"));\n   NS_ENSURE_TRUE_VOID(mWindow);\n": "     windowElement->GetAttribute(u\"macnativefullscreen\"_ns, value);\n     mWindow->SetSupportsNativeFullscreen(!value.EqualsLiteral(\"false\"));\n     NS_ENSURE_TRUE_VOID(mWindow);\n   }\n",
       "     mWindow->SetWindowAnimationType(nsIWidget::eDocumentWindowAnimation);\n   }\n": "     mWindow->SetWindowAnimationType(nsIWidget::eDocumentWindowAnimation);\n"
     }
+  },
+  {
+    "type": "phabricator",
+    "id": "D348877",
+    "name": "Open settings shortcut",
+    "replaces": {
+      "       <toolbarbutton id=\"appMenu-report-broken-site-button\"\n": "       <toolbarbutton id=\"appMenu-more-button2\"\n",
+      "                      data-l10n-id=\"appmenuitem-report-broken-site\"\n": "                      data-l10n-id=\"appmenuitem-more-tools\"\n"
+    }
   }
 ]

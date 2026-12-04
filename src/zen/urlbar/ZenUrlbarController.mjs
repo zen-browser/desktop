@@ -72,7 +72,7 @@ export class nsZenUrlbarController {
    * @returns {Element} The notification.
    */
   showNotification({ title, description, buttons = [] }) {
-    this.removeNotification();
+    document.getElementById("zen-urlbar-notification")?.remove();
     const fragment = window.MozXULElement.parseXULToFragment(`
       <hbox id="zen-urlbar-notification" align="center">
         <image id="zen-urlbar-notification-icon" />
@@ -117,8 +117,22 @@ export class nsZenUrlbarController {
   }
 
   removeNotification() {
-    document.getElementById("zen-urlbar-notification")?.remove();
-    gURLBar.removeAttribute("zen-urlbar-notification");
+    const notification = document.getElementById("zen-urlbar-notification");
+    if (!notification) {
+      return;
+    }
+    const remove = () => {
+      notification.remove();
+      if (!document.getElementById("zen-urlbar-notification")) {
+        gURLBar.removeAttribute("zen-urlbar-notification");
+      }
+    };
+    if (!notification.hasAttribute("shown")) {
+      remove();
+      return;
+    }
+    notification.addEventListener("transitionend", remove, { once: true });
+    notification.removeAttribute("shown");
   }
 
   // Section: new tab replacement

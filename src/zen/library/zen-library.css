@@ -1279,6 +1279,11 @@ zen-library-history-section {
     border-radius: var(--zen-border-radius-14);
     box-shadow: var(--zen-library-space-shadow);
     transition: box-shadow 0.2s ease;
+
+    &::before,
+    &::after {
+      border-radius: inherit;
+    }
   }
 
   &[dragging] {
@@ -1375,6 +1380,12 @@ zen-library-history-section {
   display: flex;
   flex-direction: column;
   flex: 0 0 auto !important;
+
+  .zen-library-space[locked] & {
+    filter: blur(6px);
+    opacity: var(--zen-opacity-60);
+    pointer-events: none;
+  }
 
   &::after,
   & #tabbrowser-arrowscrollbox-periphery-copy {

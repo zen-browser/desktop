@@ -59,6 +59,82 @@ export class nsZenUrlbarController {
     return gNavToolbox.querySelectorAll("#tabs-newtab-button");
   }
 
+  // Section: notification
+
+  /**
+   * Shows a strip along the bottom of the URL bar, replacing the one that is
+   * there. Every button removes it after running its command.
+   *
+   * @param {object} options
+   * @param {{id: string, args?: object}} options.title
+   * @param {{id: string, args?: object}} [options.description]
+   * @param {{l10nId: string, command?: function(): void}[]} [options.buttons]
+   * @returns {Element} The notification.
+   */
+  showNotification({ title, description, buttons = [] }) {
+    document.getElementById("zen-urlbar-notification")?.remove();
+    const fragment = window.MozXULElement.parseXULToFragment(`
+      <hbox id="zen-urlbar-notification" align="center">
+        <image id="zen-urlbar-notification-icon" />
+        <vbox id="zen-urlbar-notification-text" flex="1">
+          <label id="zen-urlbar-notification-title" crop="end" />
+          <label id="zen-urlbar-notification-description" crop="end" />
+        </vbox>
+      </hbox>
+    `);
+    const notification = fragment.firstElementChild;
+    document.l10n.setAttributes(
+      fragment.querySelector("#zen-urlbar-notification-title"),
+      title.id,
+      title.args
+    );
+    const descriptionLabel = fragment.querySelector(
+      "#zen-urlbar-notification-description"
+    );
+    if (description) {
+      document.l10n.setAttributes(
+        descriptionLabel,
+        description.id,
+        description.args
+      );
+    } else {
+      descriptionLabel.remove();
+    }
+    for (const { l10nId, command } of buttons) {
+      const button = document.createXULElement("button");
+      document.l10n.setAttributes(button, l10nId);
+      button.addEventListener("command", () => {
+        command?.();
+        this.removeNotification();
+        gURLBar.focus();
+      });
+      notification.append(button);
+    }
+    gURLBar.setAttribute("zen-urlbar-notification", "true");
+    gURLBar.append(fragment);
+    requestAnimationFrame(() => notification.setAttribute("shown", "true"));
+    return notification;
+  }
+
+  removeNotification() {
+    const notification = document.getElementById("zen-urlbar-notification");
+    if (!notification) {
+      return;
+    }
+    const remove = () => {
+      notification.remove();
+      if (!document.getElementById("zen-urlbar-notification")) {
+        gURLBar.removeAttribute("zen-urlbar-notification");
+      }
+    };
+    if (!notification.hasAttribute("shown")) {
+      remove();
+      return;
+    }
+    notification.addEventListener("transitionend", remove, { once: true });
+    notification.removeAttribute("shown");
+  }
+
   // Section: new tab replacement
 
   /**
@@ -106,7 +182,6 @@ export class nsZenUrlbarController {
     const shouldOpenURLBar =
       overridePreferance ||
       (gZenVerticalTabsManager._canReplaceNewTab &&
-        !AboutNewTab.newTabURLOverridden &&
         !werePassedURL &&
         !searchClipboard &&
         where === "tab");

@@ -2360,7 +2360,7 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
     }
 
     if (browserContainer) {
-      this.animateBrowserDrop(browserContainer, () => {
+      this.animateBrowserDrop(browserContainer).then(() => {
         this._maybeRemoveFakeBrowser(false);
         this._finishAllAnimatingPromise = null;
       });
@@ -2368,22 +2368,20 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
     return true;
   }
 
-  animateBrowserDrop(browserContainer, callback = () => {}) {
-    gZenUIManager.motion
-      .animate(
-        browserContainer,
-        {
-          scale: [0.97, 1],
-          opacity: [0, 1],
-        },
-        {
-          type: "spring",
-          bounce: 0.4,
-          duration: 0.2,
-          delay: 0.1,
-        }
-      )
-      .then(callback);
+  animateBrowserDrop(browserContainer) {
+    return gZenUIManager.motion.animate(
+      browserContainer,
+      {
+        scale: [0.97, 1],
+        opacity: [0, 1],
+      },
+      {
+        type: "spring",
+        bounce: 0.4,
+        duration: 0.2,
+        delay: 0.1,
+      }
+    );
   }
 
   handleTabDrop(event, urls, replace) {
@@ -2579,14 +2577,18 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
     return true;
   }
 
+  /** Recomputes styles, without the layout a rect read would also cost. */
+  #flushStyle() {
+    return window.getComputedStyle(this.tabBrowserPanel).transitionProperty;
+  }
+
   #withoutSplitViewTransition(callback) {
     this.tabBrowserPanel.classList.add("zen-split-view-no-transition");
     try {
       return callback();
     } finally {
-      requestAnimationFrame(() => {
-        this.tabBrowserPanel.classList.remove("zen-split-view-no-transition");
-      }, 0);
+      this.#flushStyle();
+      this.tabBrowserPanel.classList.remove("zen-split-view-no-transition");
     }
   }
 

@@ -248,9 +248,6 @@ body {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-}
-
-#zen-boost-name-text {
   text-align: center;
   margin: auto !important;
   height: min-content;
@@ -791,7 +788,7 @@ body {
     left: calc(-1 * var(--zen-space-100));
     top: calc(-1 * var(--zen-space-100));
 
-    @media (-prefers-color-scheme: dark) {
+    @media (prefers-color-scheme: dark) {
       box-shadow: var(--zen-box-shadow-ring);
     }
     cursor: pointer;

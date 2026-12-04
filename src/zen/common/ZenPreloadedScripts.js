@@ -40,8 +40,17 @@
     root.setAttribute("zen-little-window", "true");
     if (extraOptions.hasKey("zen-little-window-urlbar-only")) {
       root.setAttribute("zen-little-window-urlbar-only", "true");
+    } else {
+      root.setAttribute("macanimationtype", "alert");
     }
     root.setAttribute("persist", "none");
+    if (
+      Services.prefs.getBoolPref("zen.little-window.float-over-fullscreen", false) &&
+      // eslint-disable-next-line mozilla/valid-services
+      Services.zen.isActiveSpaceFullScreen()
+    ) {
+      root.setAttribute("macfloatsoverfullscreen", "true");
+    }
     scripts.push(
       "resource:///modules/zen/littlewindow/ZenLittleWindowChrome.mjs"
     );

@@ -159,5 +159,15 @@ zen-little-window-choose-space =
 zen-little-window-title = Little Zen
 zen-little-window-intro-title = 開啟至 <i data-l10n-name="name">Little Zen</i>
 zen-little-window-intro-description = 點擊"開啟至"來將此頁面移到完整視窗，或使用 { $shortcut } 關閉它
+zen-little-window-shortcut-notice-title = 
+    .value = 這組快捷鍵讓您能在任何程式都能開啟Little { -brand-short-name }
+zen-little-window-shortcut-notice-title-key = 
+    .value = 在任何程式中皆可使用 { $shortcut } 來開啟 Little { -brand-short-name } 
+zen-little-window-shortcut-notice-description = 
+    .value = 您可以現在就關閉這項功能，或是稍後在設定裡關閉
+zen-little-window-shortcut-notice-turn-off = 
+    .label = 關閉
+zen-little-window-shortcut-notice-dismiss = 
+    .label = 稍後再說
 zen-little-window-download-source = 
     .value = 來自 { $host }

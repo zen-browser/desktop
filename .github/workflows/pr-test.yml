@@ -13,10 +13,11 @@ concurrency:
 
 jobs:
   pr-test:
+    if: github.head_ref != 'l10n_dev'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           submodules: recursive
 
@@ -24,9 +25,16 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version-file: ".nvmrc"
+          cache: npm
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Check the macOS localizations are in step
+        run: npm run mac-localizations -- --check
 
       - name: Restore Surfer engine cache
         id: surfer-engine-cache
@@ -34,6 +42,14 @@ jobs:
         with:
           path: .surfer/engine/
           key: surfer-engine-${{ hashFiles('surfer.json') }}
+
+      - name: Restore the mach bootstrap cache
+        uses: actions/cache@v5
+        with:
+          path: ~/.mozbuild
+          key: mozbuild-${{ runner.os }}-${{ hashFiles('surfer.json') }}
+          restore-keys: |
+            mozbuild-${{ runner.os }}-
 
       - name: Setup Git
         run: |

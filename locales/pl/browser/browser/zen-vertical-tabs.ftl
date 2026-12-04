@@ -23,6 +23,11 @@ zen-toolbar-context-move-to-folder =
 zen-toolbar-context-new-folder = 
     .label = Nowy folder
     .accesskey = N
+zen-tabs-newtab-paste-and-search = 
+    .label = Wklej i szukaj
+zen-scroll-to-selected-tab = 
+    .tooltiptext = Przewiń do wybranej karty
+    .aria-label = Przewiń do wybranej karty
 sidebar-zen-expand = 
     .label = Rozwiń panel boczny
 sidebar-zen-create-new = 
@@ -43,7 +48,7 @@ tabbrowser-reset-pin-button =
         }
 zen-tab-sublabel =
     { $tabSubtitle ->
-        [zen-default-pinned] Cofnij do przypiętego adresu URL
+        [zen-default-pinned] Wróć do przypiętego adresu URL
         [zen-default-pinned-cmd] Oddziel od przypiętej karty
        *[other] { $tabSubtitle }
     }

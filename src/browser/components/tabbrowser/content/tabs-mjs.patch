@@ -1,8 +1,8 @@
 diff --git a/browser/components/tabbrowser/content/tabs.mjs b/browser/components/tabbrowser/content/tabs.mjs
-index fe4d154c5072572f1bcfa161972e5d96cd897b3a..f0d90751b6d2b197dd5ecd4eed7ebce59a0a256b 100644
+index beb9947ea7d0b73d63813ee71c10e737a2d109d7..939a38e0ad08483edc95215eb22cc7daa7c42f92 100644
 --- a/browser/components/tabbrowser/content/tabs.mjs
 +++ b/browser/components/tabbrowser/content/tabs.mjs
-@@ -183,8 +183,12 @@ export class MozTabbrowserTabs extends MozElements.TabsBase {
+@@ -217,8 +217,12 @@ export class MozTabbrowserTabs extends MozElements.TabsBase {
      XPCOMUtils.defineLazyPreferenceGetter(
        this,
        "_sidebarPositionStart",
@@ -17,7 +17,7 @@ index fe4d154c5072572f1bcfa161972e5d96cd897b3a..f0d90751b6d2b197dd5ecd4eed7ebce5
      );
  
      if (gMultiProcessBrowser) {
-@@ -206,7 +210,7 @@ export class MozTabbrowserTabs extends MozElements.TabsBase {
+@@ -227,7 +231,7 @@ export class MozTabbrowserTabs extends MozElements.TabsBase {
  
      this.tooltip = "tabbrowser-tab-tooltip";
  
@@ -26,7 +26,7 @@ index fe4d154c5072572f1bcfa161972e5d96cd897b3a..f0d90751b6d2b197dd5ecd4eed7ebce5
      this.tabDragAndDrop.init();
    }
  
-@@ -429,7 +433,7 @@ export class MozTabbrowserTabs extends MozElements.TabsBase {
+@@ -454,7 +458,7 @@ export class MozTabbrowserTabs extends MozElements.TabsBase {
      // and we're not hitting the scroll buttons.
      if (
        event.button != 0 ||
@@ -35,7 +35,7 @@ index fe4d154c5072572f1bcfa161972e5d96cd897b3a..f0d90751b6d2b197dd5ecd4eed7ebce5
        event.composedTarget.localName == "toolbarbutton"
      ) {
        return;
-@@ -514,7 +518,6 @@ export class MozTabbrowserTabs extends MozElements.TabsBase {
+@@ -539,7 +543,6 @@ export class MozTabbrowserTabs extends MozElements.TabsBase {
            });
          }
        } else if (isTabGroupLabel(event.target)) {
@@ -43,7 +43,7 @@ index fe4d154c5072572f1bcfa161972e5d96cd897b3a..f0d90751b6d2b197dd5ecd4eed7ebce5
        } else if (
          event.originalTarget.closest("scrollbox") &&
          !Services.prefs.getBoolPref(
-@@ -550,6 +553,9 @@ export class MozTabbrowserTabs extends MozElements.TabsBase {
+@@ -575,6 +578,9 @@ export class MozTabbrowserTabs extends MozElements.TabsBase {
    }
  
    on_keydown(event) {
@@ -52,8 +52,8 @@ index fe4d154c5072572f1bcfa161972e5d96cd897b3a..f0d90751b6d2b197dd5ecd4eed7ebce5
 +      }
      let { altKey, shiftKey } = event;
      let [accel, nonAccel] =
-       AppConstants.platform == "macosx"
-@@ -830,7 +836,7 @@ export class MozTabbrowserTabs extends MozElements.TabsBase {
+       lazy.AppConstants.platform == "macosx"
+@@ -857,7 +863,7 @@ export class MozTabbrowserTabs extends MozElements.TabsBase {
    }
  
    get newTabButton() {
@@ -62,7 +62,7 @@ index fe4d154c5072572f1bcfa161972e5d96cd897b3a..f0d90751b6d2b197dd5ecd4eed7ebce5
    }
  
    get verticalMode() {
-@@ -846,6 +852,7 @@ export class MozTabbrowserTabs extends MozElements.TabsBase {
+@@ -873,6 +879,7 @@ export class MozTabbrowserTabs extends MozElements.TabsBase {
    }
  
    get overflowing() {
@@ -70,7 +70,7 @@ index fe4d154c5072572f1bcfa161972e5d96cd897b3a..f0d90751b6d2b197dd5ecd4eed7ebce5
      return this.hasAttribute("overflow");
    }
  
-@@ -859,31 +866,55 @@ export class MozTabbrowserTabs extends MozElements.TabsBase {
+@@ -886,29 +893,55 @@ export class MozTabbrowserTabs extends MozElements.TabsBase {
      if (pinnedChildren?.at(-1)?.id == "pinned-tabs-container-periphery") {
        pinnedChildren.pop();
      }
@@ -83,11 +83,9 @@ index fe4d154c5072572f1bcfa161972e5d96cd897b3a..f0d90751b6d2b197dd5ecd4eed7ebce5
      // Iterate backwards over the array to preserve indices while we modify
      // things in place
 -    for (let i = unpinnedChildren.length - 1; i >= 0; i--) {
--      if (
--        unpinnedChildren[i].tagName == "tab-group" ||
--        unpinnedChildren[i].tagName == "tab-split-view-wrapper"
--      ) {
--        unpinnedChildren.splice(i, 1, ...unpinnedChildren[i].tabs);
+-      let child = unpinnedChildren[i];
+-      if (isTabGroup(child) || isSplitViewWrapper(child)) {
+-        unpinnedChildren.splice(i, 1, ...child.tabs);
 +    const pinnedTabs = [...gZenWorkspaces.getCurrentEssentialsContainer().children, ...pinnedChildren];
 +    const expandTabs = (tabs) => {
 +      for (let i = tabs.length - 1; i >= 0; i--) {
@@ -139,14 +137,14 @@ index fe4d154c5072572f1bcfa161972e5d96cd897b3a..f0d90751b6d2b197dd5ecd4eed7ebce5
    }
  
    get allSplitViews() {
-@@ -972,29 +1003,28 @@ export class MozTabbrowserTabs extends MozElements.TabsBase {
+@@ -997,28 +1030,35 @@ export class MozTabbrowserTabs extends MozElements.TabsBase {
        return this.#focusableItems;
      }
  
 -    let unpinnedChildren = Array.from(this.arrowScrollbox.children);
 -    let pinnedChildren = Array.from(this.pinnedTabsContainer.children);
-+      let elementIndex = 0;
-+      let children = gZenWorkspaces.tabboxChildrenWithoutEmpty;
++    let elementIndex = 0;
++    let children = gZenWorkspaces.tabboxChildrenWithoutEmpty;
  
      let focusableItems = [];
 -    for (let child of pinnedChildren) {
@@ -155,31 +153,38 @@ index fe4d154c5072572f1bcfa161972e5d96cd897b3a..f0d90751b6d2b197dd5ecd4eed7ebce5
 -      }
 -    }
 -    for (let child of unpinnedChildren) {
-+      for (let child of [...gZenWorkspaces.getCurrentEssentialsContainer().children, ...(gZenWorkspaces.activeWorkspaceElement?.hasCollapsedPinnedTabs ? [] : this.pinnedTabsContainer.children), ...children]) {
++    for (let child of [
++      ...gZenWorkspaces.getCurrentEssentialsContainer().children,
++      ...(gZenWorkspaces.activeWorkspaceElement?.hasCollapsedPinnedTabs
++        ? []
++        : this.pinnedTabsContainer.children),
++      ...children,
++    ]) {
        if (isTab(child) && child.visible) {
          focusableItems.push(child);
        } else if (isTabGroup(child)) {
          focusableItems.push(child.labelElement);
 -
 -        let visibleTabsInGroup = child.tabs.filter(tab => tab.visible);
+-        focusableItems.push(...visibleTabsInGroup);
 +        if (!child.hasAttribute("split-view-group")) {
-+          let visibleTabsInGroup = child.childGroupsAndTabs.filter(tab => tab.visible);
-+          
-         focusableItems.push(...visibleTabsInGroup);
++          let visibleTabsInGroup = child.childGroupsAndTabs.filter(
++            tab => tab.visible
++          );
++          focusableItems.push(...visibleTabsInGroup);
 +        }
-       } else if (child.tagName == "tab-split-view-wrapper") {
+       } else if (isSplitViewWrapper(child)) {
          let visibleTabsInSplitView = child.tabs.filter(tab => tab.visible);
          focusableItems.push(...visibleTabsInSplitView);
        }
      }
--
-+      focusableItems.forEach(item => {
-+        item.elementIndex = elementIndex++;
-+      });
++    focusableItems.forEach(item => {
++      item.elementIndex = elementIndex++;
++    });
+ 
      this.#focusableItems = focusableItems;
  
-     return this.#focusableItems;
-@@ -1008,6 +1038,7 @@ export class MozTabbrowserTabs extends MozElements.TabsBase {
+@@ -1033,6 +1073,7 @@ export class MozTabbrowserTabs extends MozElements.TabsBase {
     * @returns {DragAndDropElement[]}
     */
    get dragAndDropElements() {
@@ -187,7 +192,7 @@ index fe4d154c5072572f1bcfa161972e5d96cd897b3a..f0d90751b6d2b197dd5ecd4eed7ebce5
      if (this.#dragAndDropElements) {
        return this.#dragAndDropElements;
      }
-@@ -1079,6 +1110,7 @@ export class MozTabbrowserTabs extends MozElements.TabsBase {
+@@ -1106,6 +1147,7 @@ export class MozTabbrowserTabs extends MozElements.TabsBase {
    _invalidateCachedTabs() {
      this.#allTabs = null;
      this._invalidateCachedVisibleTabs();
@@ -195,7 +200,7 @@ index fe4d154c5072572f1bcfa161972e5d96cd897b3a..f0d90751b6d2b197dd5ecd4eed7ebce5
    }
  
    _invalidateCachedVisibleTabs() {
-@@ -1098,7 +1130,8 @@ export class MozTabbrowserTabs extends MozElements.TabsBase {
+@@ -1125,7 +1167,8 @@ export class MozTabbrowserTabs extends MozElements.TabsBase {
  
    isContainerVerticalPinnedGrid(tab) {
      return (
@@ -205,16 +210,26 @@ index fe4d154c5072572f1bcfa161972e5d96cd897b3a..f0d90751b6d2b197dd5ecd4eed7ebce5
        this.verticalMode &&
        this.hasAttribute("expanded") &&
        !this.expandOnHover
-@@ -1220,7 +1253,7 @@ export class MozTabbrowserTabs extends MozElements.TabsBase {
+@@ -1258,7 +1301,7 @@ export class MozTabbrowserTabs extends MozElements.TabsBase {
  
      if (node == null) {
        // We have a container for non-tab elements at the end of the scrollbox.
 -      node = this.arrowScrollbox.lastChild;
-+        node = gZenWorkspaces.activeWorkspaceStrip.lastChild;
++      node = gZenWorkspaces.activeWorkspaceStrip.lastChild;
      }
  
-     node.before(tab);
-@@ -1264,7 +1297,7 @@ export class MozTabbrowserTabs extends MozElements.TabsBase {
+     /** @type {Element} */ (node).before(tab);
+@@ -1280,6 +1323,9 @@ export class MozTabbrowserTabs extends MozElements.TabsBase {
+   // potentially interrupt keyboard tab switching when sharing the
+   // window or screen.
+   _selectNewTab(aNewTab, aFallbackDir, aWrap) {
++    if (gZenWorkspaces.shouldBlockTabSelection(aNewTab)) {
++      return;
++    }
+     if (!gSharedTabWarning.willShowSharedTabWarning(aNewTab)) {
+       super._selectNewTab(aNewTab, aFallbackDir, aWrap);
+     }
+@@ -1303,7 +1349,7 @@ export class MozTabbrowserTabs extends MozElements.TabsBase {
          // There are separate "new tab" buttons for horizontal tabs toolbar, vertical tabs and
          // for when the tab strip is overflowed (which is shared by vertical and horizontal tabs);
          // Attach the long click popup to all of them.
@@ -223,18 +238,18 @@ index fe4d154c5072572f1bcfa161972e5d96cd897b3a..f0d90751b6d2b197dd5ecd4eed7ebce5
          const newTab2 = this.newTabButton;
          const newTabVertical = document.getElementById(
            "vertical-tabs-newtab-button"
-@@ -1369,8 +1402,10 @@ export class MozTabbrowserTabs extends MozElements.TabsBase {
-    */
-   _handleTabSelect(aInstant) {
-     let selectedTab = this.selectedItem;
+@@ -1418,7 +1464,10 @@ export class MozTabbrowserTabs extends MozElements.TabsBase {
+       return;
+     }
+     let selectedTab = /** @type {MozTabbrowserTab} */ (this.selectedItem);
 +    if (!selectedTab) return;
      this.#ensureTabIsVisible(selectedTab, aInstant);
- 
++
 +    gZenCompactModeManager.flashSidebarIfNecessary(aInstant);
-     selectedTab._notselectedsinceload = false;
    }
  
-@@ -1506,7 +1541,7 @@ export class MozTabbrowserTabs extends MozElements.TabsBase {
+   /**
+@@ -1555,7 +1604,7 @@ export class MozTabbrowserTabs extends MozElements.TabsBase {
    }
  
    _notifyBackgroundTab(aTab) {

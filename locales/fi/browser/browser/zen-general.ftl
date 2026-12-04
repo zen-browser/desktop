@@ -36,7 +36,6 @@ tab-context-zen-edit-title =
 tab-context-zen-edit-icon = 
     .label = Change Icon...
 zen-themes-corrupted = { -brand-short-name } modejasi tiedosto on vioittunut. Ne on palautettu oletusteemaan.
-zen-shortcuts-corrupted = { -brand-short-name } Oikotietä sisältävä tiedosto on korruptoitunut. Ne on palautettu oletus oikoteihin.
 # note: Do not translate the "<br/>" tags in the following string
 zen-new-urlbar-notification =
     Uusi URL-palkki on otettu käyttöön, uusia välilehtisivuja ei enää tarvita.<br/><br/>
@@ -46,8 +45,16 @@ pictureinpicture-minimize-btn =
     .aria-label = Minimoi
     .tooltip = Minimoi
 zen-panel-ui-gradient-generator-custom-color = Muokattu Väri
-zen-copy-current-url-confirmation = Nykyinen URL-osoite kopioitu!
-zen-copy-current-url-as-markdown-confirmation = Copied current URL as Markdown!
+zen-copy-urls-confirmation =
+    { $count ->
+        [1] Copied current URL!
+       *[other] Copied { $count } URLs!
+    }
+zen-copy-urls-as-markdown-confirmation =
+    { $count ->
+        [1] Copied current URL as Markdown!
+       *[other] Copied { $count } URLs as Markdown!
+    }
 zen-general-cancel-label = 
     .label = Peruuta
 zen-general-confirm = 
@@ -59,8 +66,12 @@ zen-pinned-tab-edit-url-title = Edit Pinned URL
 zen-pinned-tab-edit-url-label = Enter the URL this pinned tab should point to:
 zen-tabs-renamed = Välilehti on nimetty uudelleen!
 zen-background-tab-opened-toast = Uusi taustavälilehti avattu!
+zen-zoom-changed-toast = { NUMBER($percentage, style: "percent") }
 zen-workspace-renamed-toast = Työtila on nimetty uudelleen!
 zen-split-view-limit-toast = Can't add more panels to the split view!
+zen-shortcut-blocked-toast = <span>{ $shortcut }</span> again to { $action }
+zen-shortcut-blocked-toast-default-action = use it in { -brand-short-name }
+zen-sidebar-drag-collapsed-toast = Sidebar hidden! Use <span>{ $shortcut }</span> to bring the sidebar back.
 zen-toggle-compact-mode-button = 
     .label = Kompakti Tila
     .tooltiptext = Ota käyttöön Kompakti tila
@@ -89,7 +100,6 @@ zen-site-data-setting-allow = Sallittu
 zen-site-data-setting-block = Estetty
 zen-site-data-protections-enabled = Käytössä
 zen-site-data-protections-disabled = Pois käytöstä
-zen-site-data-setting-cross-site = Sivuston välinen eväste
 zen-site-data-security-info-extension = 
     .label = Laajennus
 zen-site-data-security-info-secure = 
@@ -104,6 +114,8 @@ zen-site-data-site-settings =
     .label = Kaikki Sivuston Asetukset
 zen-site-data-header-share = 
     .tooltiptext = Jaa Tämä Sivu
+zen-site-data-header-boost = 
+    .tooltiptext = Create a Boost
 zen-site-data-header-reader-mode = 
     .tooltiptext = Siirry lukutilaan
 zen-site-data-header-screenshot = 
@@ -140,3 +152,14 @@ zen-window-sync-migration-dialog-learn-more = Learn More
 zen-window-sync-migration-dialog-accept = Got It
 zen-appmenu-new-blank-window = 
     .label = New blank window
+zen-appmenu-new-little-window = 
+    .label = New Little Window
+zen-little-window-open-in-space = Open in <b data-l10n-name="space">{ $space }</b>
+zen-little-window-open-in-new-window = Open in { -brand-short-name }
+zen-little-window-choose-space = 
+    .tooltiptext = Choose a Space
+zen-little-window-title = Little Zen
+zen-little-window-intro-title = Opened in <i data-l10n-name="name">Little Zen</i>
+zen-little-window-intro-description = Click “Open in” to move this page to a full window, or { $shortcut } to close
+zen-little-window-download-source = 
+    .value = From { $host }

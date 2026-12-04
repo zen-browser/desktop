@@ -21,22 +21,21 @@ tab-context-zen-remove-essential =
 tab-context-zen-edit-pinned-page = 
     .label =
         { $isEssential ->
-            [true] Edit Essential URL
-           *[false] Edit Pinned URL
+            [true] Rediger Essential nettadresse
+           *[false] Rediger Festet nettadresse
         }
     .accesskey = P
 tab-context-zen-replace-pinned-url-with-current = 
-    .label = Replace with Current URL
+    .label = Erstatt med gjeldende nettadresse
     .accesskey = C
 tab-context-zen-edit-pinned-url = 
-    .label = Edit…
+    .label = Rediger...
     .accesskey = E
 tab-context-zen-edit-title = 
     .label = Endre etikett...
 tab-context-zen-edit-icon = 
     .label = Endre ikon...
 zen-themes-corrupted = Din { -brand-short-name }-mods fil er skadet. De har blitt tilbakestilt til standardtemaet.
-zen-shortcuts-corrupted = { -brand-short-name } snarvei-filen din er skadet. De har blitt tilbakestilt til standard-snarveiene.
 # note: Do not translate the "<br/>" tags in the following string
 zen-new-urlbar-notification =
     Det nye nettadressefeltet har blitt aktivert, som tar vekk behovet for nye fanesider.<br/><br/>
@@ -46,21 +45,33 @@ pictureinpicture-minimize-btn =
     .aria-label = Minimer
     .tooltip = Minimer
 zen-panel-ui-gradient-generator-custom-color = Tilpasset Farge
-zen-copy-current-url-confirmation = Kopierte gjeldende nettadresse!
-zen-copy-current-url-as-markdown-confirmation = Kopierte gjeldende nettadresse som Markdown!
+zen-copy-urls-confirmation =
+    { $count ->
+        [1] Copied current URL!
+       *[other] Copied { $count } URLs!
+    }
+zen-copy-urls-as-markdown-confirmation =
+    { $count ->
+        [1] Copied current URL as Markdown!
+       *[other] Copied { $count } URLs as Markdown!
+    }
 zen-general-cancel-label = 
     .label = Avbryt
 zen-general-confirm = 
     .label = Bekreft
 zen-pinned-tab-replaced = Festet fanes nettadresse har blit erstattet med gjeldende nettadresse!
-zen-pinned-tab-url-edited = Pinned tab URL has been updated!
-zen-pinned-tab-url-invalid = That doesn't look like a valid URL.
-zen-pinned-tab-edit-url-title = Edit Pinned URL
-zen-pinned-tab-edit-url-label = Enter the URL this pinned tab should point to:
+zen-pinned-tab-url-edited = Festet fane-nettadresse har blitt oppdatert!
+zen-pinned-tab-url-invalid = Det ser ikke ut som en gyldig nettadresse.
+zen-pinned-tab-edit-url-title = Rediger festet nettadresse
+zen-pinned-tab-edit-url-label = Skriv inn nettadressen som denne festede fanen skal peke til:
 zen-tabs-renamed = Fanen har fått nytt navn!
 zen-background-tab-opened-toast = Ny bakgrunnsfane åpnet!
+zen-zoom-changed-toast = { NUMBER($percentage, style: "percent") }
 zen-workspace-renamed-toast = Arbeidsområdet har fått nytt navn!
 zen-split-view-limit-toast = Kan ikke legge til flere paneler i delt visning!
+zen-shortcut-blocked-toast = <span>{ $shortcut }</span> again to { $action }
+zen-shortcut-blocked-toast-default-action = use it in { -brand-short-name }
+zen-sidebar-drag-collapsed-toast = Sidebar hidden! Use <span>{ $shortcut }</span> to bring the sidebar back.
 zen-toggle-compact-mode-button = 
     .label = Kompakt modus
     .tooltiptext = Veksle kompakt modus
@@ -76,7 +87,7 @@ zen-icons-picker-emoji =
 zen-icons-picker-svg = 
     .label = Ikoner
 zen-emojis-picker-search = 
-    .placeholder = Search emojis
+    .placeholder = Søk emojier
 urlbar-search-mode-zen_actions = Handlinger
 zen-site-data-settings = Innstillinger
 zen-generic-manage = Behandle
@@ -89,7 +100,6 @@ zen-site-data-setting-allow = Tillat
 zen-site-data-setting-block = Blokker
 zen-site-data-protections-enabled = Aktivert
 zen-site-data-protections-disabled = Deaktivert
-zen-site-data-setting-cross-site = Tvers-side informasjonskapsel
 zen-site-data-security-info-extension = 
     .label = Utvidelse
 zen-site-data-security-info-secure = 
@@ -104,6 +114,8 @@ zen-site-data-site-settings =
     .label = Alle nettstedsinnstillinger
 zen-site-data-header-share = 
     .tooltiptext = Del denne siden
+zen-site-data-header-boost = 
+    .tooltiptext = Create a Boost
 zen-site-data-header-reader-mode = 
     .tooltiptext = Gå til lesermodus
 zen-site-data-header-screenshot = 
@@ -128,9 +140,9 @@ zen-sidebar-notification-updated-heading = Oppdatering fullført!
 zen-sidebar-notification-updated-label = Hva er nytt i { -brand-short-name }
 zen-sidebar-notification-updated-tooltip = 
     .title = Se versjonsnotater
-zen-sidebar-notification-donate-label = Support { -brand-short-name }
+zen-sidebar-notification-donate-label = Støtt { -brand-short-name }
 zen-sidebar-notification-donate-tooltip = 
-    .title = Donate to the project
+    .title = Donér til prosjektet
 zen-sidebar-notification-restart-safe-mode-label = Er noe ødelagt?
 zen-sidebar-notification-restart-safe-mode-tooltip = 
     .title = Start på nytt i sikker modus
@@ -140,3 +152,14 @@ zen-window-sync-migration-dialog-learn-more = Lær mer
 zen-window-sync-migration-dialog-accept = Skjønner
 zen-appmenu-new-blank-window = 
     .label = Nytt tomt vindu
+zen-appmenu-new-little-window = 
+    .label = New Little Window
+zen-little-window-open-in-space = Open in <b data-l10n-name="space">{ $space }</b>
+zen-little-window-open-in-new-window = Open in { -brand-short-name }
+zen-little-window-choose-space = 
+    .tooltiptext = Choose a Space
+zen-little-window-title = Little Zen
+zen-little-window-intro-title = Opened in <i data-l10n-name="name">Little Zen</i>
+zen-little-window-intro-description = Click “Open in” to move this page to a full window, or { $shortcut } to close
+zen-little-window-download-source = 
+    .value = From { $host }

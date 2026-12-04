@@ -36,7 +36,6 @@ tab-context-zen-edit-title =
 tab-context-zen-edit-icon = 
     .label = Athraigh Deilbhín...
 zen-themes-corrupted = Tá do chomhad mods { -brand-short-name } truaillithe. Tá siad athshocraithe chuig an téama réamhshocraithe.
-zen-shortcuts-corrupted = Tá do chomhad aicearraí { -brand-short-name } truaillithe. Tá siad athshocraithe chuig na haicearraí réamhshocraithe.
 # note: Do not translate the "<br/>" tags in the following string
 zen-new-urlbar-notification =
     Tá an barra URL nua cumasaithe, rud a fhágann nach bhfuil gá le leathanaigh cluaisín nua.<br/><br/>
@@ -46,8 +45,16 @@ pictureinpicture-minimize-btn =
     .aria-label = Íoslaghdaigh
     .tooltip = Íoslaghdaigh
 zen-panel-ui-gradient-generator-custom-color = Dath Saincheaptha
-zen-copy-current-url-confirmation = Cóipeáladh an URL reatha!
-zen-copy-current-url-as-markdown-confirmation = Cóipeáladh an URL reatha mar Markdown!
+zen-copy-urls-confirmation =
+    { $count ->
+        [1] Cóipeáladh an URL reatha! 
+       *[other] Cóipeáladh { $count } URL!
+    }
+zen-copy-urls-as-markdown-confirmation =
+    { $count ->
+        [1] Cóipeáladh an URL reatha mar Markdown!
+       *[other] Cóipeáladh { $count } URL mar Markdown!
+    }
 zen-general-cancel-label = 
     .label = Cealaigh
 zen-general-confirm = 
@@ -59,8 +66,12 @@ zen-pinned-tab-edit-url-title = Cuir URL bioráin in Eagar
 zen-pinned-tab-edit-url-label = Cuir isteach an URL ar cheart don chluaisín bioráilte seo a bheith ag pointeáil chuige:
 zen-tabs-renamed = Athainmníodh an cluaisín go rathúil!
 zen-background-tab-opened-toast = Tá cluaisín cúlra nua oscailte!
+zen-zoom-changed-toast = { NUMBER($percentage, style: "percent") }
 zen-workspace-renamed-toast = Athainmníodh an spás oibre go rathúil!
 zen-split-view-limit-toast = Ní féidir níos mó painéil a chur leis an radharc scoilte!
+zen-shortcut-blocked-toast = <span>{ $shortcut }</span> arís chun { $action }
+zen-shortcut-blocked-toast-default-action = úsáid é i { -brand-short-name }
+zen-sidebar-drag-collapsed-toast = An barra taoibh i bhfolach! Bain úsáid as <span>{ $shortcut }</span> chun an barra taoibh a thabhairt ar ais.
 zen-toggle-compact-mode-button = 
     .label = Mód Dlúth
     .tooltiptext = Mód Dlúth a Athrú
@@ -89,7 +100,6 @@ zen-site-data-setting-allow = Ceadaithe
 zen-site-data-setting-block = Blocáilte
 zen-site-data-protections-enabled = Cumasaithe
 zen-site-data-protections-disabled = Díchumasaithe
-zen-site-data-setting-cross-site = Fianán Tras-Láithreáin
 zen-site-data-security-info-extension = 
     .label = Síneadh
 zen-site-data-security-info-secure = 
@@ -104,6 +114,8 @@ zen-site-data-site-settings =
     .label = Gach Socrú Suímh
 zen-site-data-header-share = 
     .tooltiptext = Comhroinn an Leathanach seo
+zen-site-data-header-boost = 
+    .tooltiptext = Cruthaigh Treisiú
 zen-site-data-header-reader-mode = 
     .tooltiptext = Téigh isteach i Mód Léitheora
 zen-site-data-header-screenshot = 
@@ -140,3 +152,14 @@ zen-window-sync-migration-dialog-learn-more = Foghlaim Tuilleadh
 zen-window-sync-migration-dialog-accept = Tuigim é
 zen-appmenu-new-blank-window = 
     .label = Fuinneog bán nua
+zen-appmenu-new-little-window = 
+    .label = Fuinneog Bheag Nua
+zen-little-window-open-in-space = Oscail i <b data-l10n-name="space">{ $space }</b>
+zen-little-window-open-in-new-window = Oscail i { -brand-short-name }
+zen-little-window-choose-space = 
+    .tooltiptext = Roghnaigh Spás
+zen-little-window-title = Zen Beag
+zen-little-window-intro-title = Oscailte i <i data-l10n-name="name">Zen Beag</i>
+zen-little-window-intro-description = Cliceáil “Oscail i” chun an leathanach seo a bhogadh go fuinneog iomlán, nó { $shortcut } chun é a dhúnadh
+zen-little-window-download-source = 
+    .value = Ó { $host }

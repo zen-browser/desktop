@@ -21,8 +21,8 @@ tab-context-zen-remove-essential =
 tab-context-zen-edit-pinned-page = 
     .label =
         { $isEssential ->
-            [true] Edytuj niezbędny adres URL
-           *[false] Edytuj przypięty adres URL
+            [true] Edytuj adres URL niezbędnej karty
+           *[false] Edytuj adres URL przypiętej karty
         }
     .accesskey = P
 tab-context-zen-replace-pinned-url-with-current = 
@@ -35,8 +35,7 @@ tab-context-zen-edit-title =
     .label = Zmień nazwę...
 tab-context-zen-edit-icon = 
     .label = Zmień ikonę...
-zen-themes-corrupted = Twój plik modyfikacji { -brand-short-name } jest uszkodzony. Został on zresetowany do domyślnego stanu.
-zen-shortcuts-corrupted = Twój plik skrótów { -brand-short-name } jest uszkodzony. Został on zresetowany do domyślnego stanu.
+zen-themes-corrupted = Twój plik modyfikacji { -brand-short-name } jest uszkodzony. Przywrócono domyślny motyw.
 # note: Do not translate the "<br/>" tags in the following string
 zen-new-urlbar-notification =
     Włączono nowy pasek adresu URL, dzięki czemu nie ma już potrzeby korzystania ze strony nowej karty.<br/><br/>
@@ -46,8 +45,18 @@ pictureinpicture-minimize-btn =
     .aria-label = Zminimalizuj
     .tooltip = Zminimalizuj
 zen-panel-ui-gradient-generator-custom-color = Niestandardowy kolor
-zen-copy-current-url-confirmation = Skopiowano bieżący URL!
-zen-copy-current-url-as-markdown-confirmation = Skopiowano bieżący adres URL jako Markdown!
+zen-copy-urls-confirmation =
+    { $count ->
+        [1] Skopiowano bieżący adres URL!
+        [few] Skopiowano { $count } adresy URL!
+       *[many] Skopiowano { $count } adresów URL!
+    }
+zen-copy-urls-as-markdown-confirmation =
+    { $count ->
+        [1] Skopiowano bieżący adres URL jako Markdown!
+        [few] Skopiowano { $count } adresy URL jako Markdown!
+       *[many] Skopiowano { $count } adresów URL jako Markdown!
+    }
 zen-general-cancel-label = 
     .label = Anuluj
 zen-general-confirm = 
@@ -55,12 +64,16 @@ zen-general-confirm =
 zen-pinned-tab-replaced = URL przypiętej karty został zastąpiony bieżącym adresem!
 zen-pinned-tab-url-edited = Adres URL przypiętej karty został zaktualizowany!
 zen-pinned-tab-url-invalid = To nie wygląda na prawidłowy adres URL.
-zen-pinned-tab-edit-url-title = Edytuj przypięty adres URL
+zen-pinned-tab-edit-url-title = Edytuj adres URL przypiętej karty
 zen-pinned-tab-edit-url-label = Wprowadź adres URL, do którego ma prowadzić ta przypięta karta:
 zen-tabs-renamed = Nazwa karty została pomyślnie zmieniona!
 zen-background-tab-opened-toast = Nowa karta została otworzona w tle!
-zen-workspace-renamed-toast = Zmieniono nazwę przestrzeni roboczej!
+zen-zoom-changed-toast = { NUMBER($percentage, style: "percent") }
+zen-workspace-renamed-toast = Zmieniono nazwę przestrzeni!
 zen-split-view-limit-toast = Nie można dodać kolejnych paneli do widoku podzielonego!
+zen-shortcut-blocked-toast = Naciśnij ponownie <span>{ $shortcut }</span>: { $action }
+zen-shortcut-blocked-toast-default-action = użyj w { -brand-short-name }
+zen-sidebar-drag-collapsed-toast = Pasek boczny ukryty! Użyj <span>{ $shortcut }</span>, aby przywrócić pasek boczny.
 zen-toggle-compact-mode-button = 
     .label = Tryb kompaktowy
     .tooltiptext = Przełącz tryb kompaktowy
@@ -72,7 +85,7 @@ zen-close-label = Zamknij
 zen-singletoolbar-urlbar-placeholder-with-name = 
     .placeholder = Szukaj...
 zen-icons-picker-emoji = 
-    .label = Emotikony
+    .label = Emoji
 zen-icons-picker-svg = 
     .label = Ikony
 zen-emojis-picker-search = 
@@ -89,7 +102,6 @@ zen-site-data-setting-allow = Dozwolone
 zen-site-data-setting-block = Zablokowane
 zen-site-data-protections-enabled = Włączone
 zen-site-data-protections-disabled = Wyłączone
-zen-site-data-setting-cross-site = Pliki cookie między witrynami
 zen-site-data-security-info-extension = 
     .label = Rozszerzenie
 zen-site-data-security-info-secure = 
@@ -104,6 +116,8 @@ zen-site-data-site-settings =
     .label = Wszystkie ustawienia strony
 zen-site-data-header-share = 
     .tooltiptext = Udostępnij tę stronę
+zen-site-data-header-boost = 
+    .tooltiptext = Utwórz Boost
 zen-site-data-header-reader-mode = 
     .tooltiptext = Przejdź do trybu czytania
 zen-site-data-header-screenshot = 
@@ -117,7 +131,7 @@ zen-site-data-setting-site-protection = Ochrona przed śledzeniem
 # Section: Feature callouts
 
 zen-site-data-panel-feature-callout-title = Nowy dom dla dodatków, uprawnień i więcej
-zen-site-data-panel-feature-callout-subtitle = Kliknij ikonę, aby zarządzać ustawieniami witryny, wyświetlić informacje o zabezpieczeniach, rozszerzeniach i wykonać akcje.
+zen-site-data-panel-feature-callout-subtitle = Kliknij ikonę, aby zarządzać ustawieniami witryny, wyświetlać informacje o zabezpieczeniach, uzyskiwać dostęp do rozszerzeń i wykonywać akcje.
 zen-open-link-in-glance = 
     .label = Otwórz link w szybkim podglądzie
     .accesskey = G
@@ -140,3 +154,14 @@ zen-window-sync-migration-dialog-learn-more = Dowiedz się więcej
 zen-window-sync-migration-dialog-accept = Rozumiem
 zen-appmenu-new-blank-window = 
     .label = Nowe puste okno
+zen-appmenu-new-little-window = 
+    .label = Nowe małe okno
+zen-little-window-open-in-space = Otwórz w <b data-l10n-name="space">{ $space }</b>
+zen-little-window-open-in-new-window = Otwórz w { -brand-short-name }
+zen-little-window-choose-space = 
+    .tooltiptext = Wybierz przestrzeń
+zen-little-window-title = Mały Zen
+zen-little-window-intro-title = Otwarto w <i data-l10n-name="name">Małym Zenie</i>
+zen-little-window-intro-description = Kliknij „Otwórz w”, aby przenieść tę stronę do pełnego okna, lub { $shortcut }, aby zamknąć
+zen-little-window-download-source = 
+    .value = Z { $host }

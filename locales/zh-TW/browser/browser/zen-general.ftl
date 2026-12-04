@@ -21,44 +21,55 @@ tab-context-zen-remove-essential =
 tab-context-zen-edit-pinned-page = 
     .label =
         { $isEssential ->
-            [true] Edit Essential URL
-           *[false] Edit Pinned URL
+            [true] 修改 Essential 的網址
+           *[false] 修改釘選分頁的網址
         }
     .accesskey = P
 tab-context-zen-replace-pinned-url-with-current = 
-    .label = Replace with Current URL
+    .label = 以當前網址取代
     .accesskey = C
 tab-context-zen-edit-pinned-url = 
-    .label = Edit…
+    .label = 修改為…
     .accesskey = E
 tab-context-zen-edit-title = 
     .label = 重新命名
 tab-context-zen-edit-icon = 
     .label = 變更圖示
 zen-themes-corrupted = 你的 { -brand-short-name } 模組文件已損壞，它們已重設為預設主題。
-zen-shortcuts-corrupted = 你的 { -brand-short-name } 快捷鍵文件已損壞。已被重設為預設值。
 # note: Do not translate the "<br/>" tags in the following string
-zen-new-urlbar-notification = 新的 URL 欄已啟用，你不再需要新增新分頁。<br/><br/>馬上打開新分頁來看看新的 URL 欄！
+zen-new-urlbar-notification = 新網址欄已啟用，您不再需要特意新增新分頁。<br/><br/>馬上打開新分頁來看看新的網址欄！
 zen-disable = 停用
 pictureinpicture-minimize-btn = 
     .aria-label = 最小化
     .tooltip = 最小化
 zen-panel-ui-gradient-generator-custom-color = 自訂顏色
-zen-copy-current-url-confirmation = 網址已複製到剪貼簿！
-zen-copy-current-url-as-markdown-confirmation = 已以Markdown格式複製當前網址！
+zen-copy-urls-confirmation =
+    { $count ->
+        [1] 已複製當前網址！
+       *[other] 已複製 { $count } 項網址！
+    }
+zen-copy-urls-as-markdown-confirmation =
+    { $count ->
+        [1] 已依Markdown格式複製當前網址！
+       *[other] 已依Markdown格式複製 { $count } 項網址！
+    }
 zen-general-cancel-label = 
     .label = 取消
 zen-general-confirm = 
     .label = 確認
 zen-pinned-tab-replaced = 釘選分頁網址已替換為當前網址！
-zen-pinned-tab-url-edited = Pinned tab URL has been updated!
-zen-pinned-tab-url-invalid = That doesn't look like a valid URL.
-zen-pinned-tab-edit-url-title = Edit Pinned URL
-zen-pinned-tab-edit-url-label = Enter the URL this pinned tab should point to:
+zen-pinned-tab-url-edited = 已經更新釘選分頁的網址！
+zen-pinned-tab-url-invalid = 這看起來不像是有效網址。
+zen-pinned-tab-edit-url-title = 修改釘選分頁的網址
+zen-pinned-tab-edit-url-label = 輸入要指定給此釘選分頁的網址：
 zen-tabs-renamed = 成功重新命名分頁！
 zen-background-tab-opened-toast = 新分頁已在背景開啟！
+zen-zoom-changed-toast = { NUMBER($percentage, style: "percent") }
 zen-workspace-renamed-toast = 成功重新命名工作區！
 zen-split-view-limit-toast = 無法加入更多分頁至分割畫面！
+zen-shortcut-blocked-toast = 再次使用 <span>{ $shortcut }</span> 以 { $action }
+zen-shortcut-blocked-toast-default-action = 在 { -brand-short-name } 中生效
+zen-sidebar-drag-collapsed-toast = 側邊欄已隱藏！可使用<span>{ $shortcut }</span>將它再次顯示。
 zen-toggle-compact-mode-button = 
     .label = 緊湊模式
     .tooltiptext = 切換緊湊模式
@@ -74,7 +85,7 @@ zen-icons-picker-emoji =
 zen-icons-picker-svg = 
     .label = 圖示
 zen-emojis-picker-search = 
-    .placeholder = Search emojis
+    .placeholder = 搜尋emoji
 urlbar-search-mode-zen_actions = 操作
 zen-site-data-settings = 設定
 zen-generic-manage = 管理
@@ -87,7 +98,6 @@ zen-site-data-setting-allow = 允許
 zen-site-data-setting-block = 已封鎖
 zen-site-data-protections-enabled = 已啟用
 zen-site-data-protections-disabled = 已停用
-zen-site-data-setting-cross-site = 跨站 cookie
 zen-site-data-security-info-extension = 
     .label = 擴充套件
 zen-site-data-security-info-secure = 
@@ -102,6 +112,8 @@ zen-site-data-site-settings =
     .label = 全部網站的設定
 zen-site-data-header-share = 
     .tooltiptext = 分享此頁面
+zen-site-data-header-boost = 
+    .tooltiptext = 建立Boost樣式
 zen-site-data-header-reader-mode = 
     .tooltiptext = 進入閱讀模式
 zen-site-data-header-screenshot = 
@@ -126,9 +138,9 @@ zen-sidebar-notification-updated-heading = 更新成功！
 zen-sidebar-notification-updated-label = { -brand-short-name } 更新了什麼
 zen-sidebar-notification-updated-tooltip = 
     .title = 查看版本資訊
-zen-sidebar-notification-donate-label = Support { -brand-short-name }
+zen-sidebar-notification-donate-label = 支持{ -brand-short-name }
 zen-sidebar-notification-donate-tooltip = 
-    .title = Donate to the project
+    .title = 捐款給此專案
 zen-sidebar-notification-restart-safe-mode-label = 有東西壞掉了嗎？
 zen-sidebar-notification-restart-safe-mode-tooltip = 
     .title = 在安全模式下重新啟動
@@ -138,3 +150,14 @@ zen-window-sync-migration-dialog-learn-more = 了解更多
 zen-window-sync-migration-dialog-accept = 明白了
 zen-appmenu-new-blank-window = 
     .label = 開新簡白視窗
+zen-appmenu-new-little-window = 
+    .label = 開新Little Zen視窗
+zen-little-window-open-in-space = 開啟至 <b data-l10n-name="space">{ $space }</b> 工作區
+zen-little-window-open-in-new-window = 開啟至 { -brand-short-name } 
+zen-little-window-choose-space = 
+    .tooltiptext = 選擇工作區
+zen-little-window-title = Little Zen
+zen-little-window-intro-title = 開啟至 <i data-l10n-name="name">Little Zen</i>
+zen-little-window-intro-description = 點擊"開啟至"來將此頁面移到完整視窗，或使用 { $shortcut } 關閉它
+zen-little-window-download-source = 
+    .value = 來自 { $host }

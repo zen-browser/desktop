@@ -13,10 +13,13 @@ ChromeUtils.defineESModuleGetters(lazy, {
     "moz-src:///browser/components/sessionstore/TabStateCache.sys.mjs",
   ZenShareClient: "resource:///modules/zen/share/ZenShareClient.sys.mjs",
   ZenShareError: "resource:///modules/zen/share/ZenShareClient.sys.mjs",
+  ZenLittleWindow:
+    "resource:///modules/zen/littlewindow/ZenLittleWindow.sys.mjs",
 });
 
 const SHARE_DOCUMENT_VERSION = "1";
 
+const SHAREABLE_URL_RE = /^https?:\/\//i;
 const SHAREABLE_ICON_RE = /^(data:|chrome:)/;
 const FOLDER_ICON_RE = /^chrome:\/\//;
 
@@ -33,9 +36,11 @@ class nsZenShareManager extends nsZenDOMOperatedFeature {
       ]) {
         document.getElementById(id)?.setAttribute("hidden", "true");
       }
-      return;
     }
     delayedStartupPromise.then(() => {
+      if (!this.enabled && !window.gZenLittleWindow) {
+        return;
+      }
       gBrowser.addTabsProgressListener({
         onLocationChange: (browser, webProgress, request, aLocation) => {
           this.#onLocationChange(browser, webProgress, aLocation);
@@ -235,7 +240,7 @@ class nsZenShareManager extends nsZenDOMOperatedFeature {
 
   #serializeTab(tab, { pinned = false } = {}) {
     const url = tab.linkedBrowser?.currentURI?.spec;
-    if (!url || !/^https?:\/\//.test(url)) {
+    if (!url || !SHAREABLE_URL_RE.test(url)) {
       return null;
     }
     const item = { type: "tab", url };
@@ -456,22 +461,39 @@ class nsZenShareManager extends nsZenDOMOperatedFeature {
       failure();
       return;
     }
+    const target = await this.#importWindow();
+    target.gZenShareManager.openSplitView(item);
+    if (target !== window) {
+      target.focus();
+    }
+    gBrowser.removeTab(shareTab, {
+      closeWindowWithLastTab: false,
+      skipSessionStore: true,
+    });
+  }
+
+  async #importWindow() {
+    return window.gZenLittleWindow
+      ? lazy.ZenLittleWindow.promiseRegularWindow()
+      : window;
+  }
+
+  openSplitView(item) {
     const workspaceId = gZenWorkspaces.activeWorkspace;
     const pinned = item.tabs.every(child => child.isPinned);
     const tabs = item.tabs.map(child => {
       // Eager browsers so every pane renders as soon as the split shows.
       const tab = this.#importTab(child, workspaceId, { lazyBrowser: false });
+      if (!tab) {
+        return null;
+      }
       if (pinned) {
         gBrowser.pinTab(tab);
       }
       this.#placeTab(tab, workspaceId, pinned);
       return tab;
     });
-    gZenViewSplitter.splitTabs(tabs, "grid", 0);
-    gBrowser.removeTab(shareTab, {
-      closeWindowWithLastTab: false,
-      skipSessionStore: true,
-    });
+    gZenViewSplitter.splitTabs(tabs.filter(Boolean), "grid", 0);
     // Shake the new split group in the sidebar.
     const group = tabs[0]?.group;
     if (group?.hasAttribute("split-view-group")) {
@@ -586,7 +608,8 @@ class nsZenShareManager extends nsZenDOMOperatedFeature {
     button.addEventListener("click", async () => {
       button.disabled = true;
       try {
-        await this.#importDocument(doc);
+        const target = await this.#importWindow();
+        await target.gZenShareManager.importDocument(doc);
         gZenUIManager.showToast("zen-share-imported-toast");
         const tab = gBrowser.getTabForBrowser(browser);
         if (tab) {
@@ -637,6 +660,9 @@ class nsZenShareManager extends nsZenDOMOperatedFeature {
         : `page-icon:${entry.url}`;
     row.querySelector(".zen-share-overlay-row-label").textContent =
       entry.label || entry.url;
+    if (!SHAREABLE_URL_RE.test(entry.url || "")) {
+      return row;
+    }
     row.addEventListener("click", () => {
       const stackRect = row.closest(".browserStack").getBoundingClientRect();
       const data = {
@@ -698,7 +724,7 @@ class nsZenShareManager extends nsZenDOMOperatedFeature {
     return svg;
   }
 
-  async #importDocument(doc) {
+  async importDocument(doc) {
     const item = doc.shared;
     switch (item.type) {
       case "space":
@@ -724,10 +750,12 @@ class nsZenShareManager extends nsZenDOMOperatedFeature {
           for (const child of item.items) {
             if (child.type === "tab") {
               const tab = this.#importTab(child, newWorkspace.uuid);
-              if (child.isPinned) {
-                gBrowser.pinTab(tab);
+              if (tab) {
+                if (child.isPinned) {
+                  gBrowser.pinTab(tab);
+                }
+                this.#placeTab(tab, newWorkspace.uuid, !!child.isPinned);
               }
-              this.#placeTab(tab, newWorkspace.uuid, !!child.isPinned);
             } else if (child.type === "folder") {
               this.#importFolder(child, newWorkspace.uuid);
             } else if (child.type === "splitView") {
@@ -777,8 +805,10 @@ class nsZenShareManager extends nsZenDOMOperatedFeature {
       for (const child of item.items) {
         if (child.type === "tab") {
           const tab = this.#importTab(child, workspaceId);
-          gBrowser.pinTab(tab);
-          folder.addTabs([tab]);
+          if (tab) {
+            gBrowser.pinTab(tab);
+            folder.addTabs([tab]);
+          }
         } else if (child.type === "folder") {
           this.#importFolder(child, workspaceId, folder);
         } else if (child.type === "splitView") {
@@ -796,6 +826,9 @@ class nsZenShareManager extends nsZenDOMOperatedFeature {
     const pinned = item.tabs.every(child => child.isPinned);
     const tabs = item.tabs.map(child => {
       const tab = this.#importTab(child, workspaceId);
+      if (!tab) {
+        return null;
+      }
       if (folder) {
         gBrowser.pinTab(tab);
         folder.addTabs([tab]);
@@ -807,7 +840,7 @@ class nsZenShareManager extends nsZenDOMOperatedFeature {
       }
       return tab;
     });
-    gZenViewSplitter.splitTabs(tabs, "grid", -1);
+    gZenViewSplitter.splitTabs(tabs.filter(Boolean), "grid", -1);
   }
 
   #placeTab(tab, workspaceId, pinned) {
@@ -825,6 +858,10 @@ class nsZenShareManager extends nsZenDOMOperatedFeature {
   }
 
   #importTab(item, workspaceId, { lazyBrowser = true } = {}) {
+    if (!SHAREABLE_URL_RE.test(item.url || "")) {
+      console.error("ZenShare: refusing to import url", item.url);
+      return null;
+    }
     const tab = gBrowser.addTrustedTab(item.url, {
       createLazyBrowser: lazyBrowser,
       inBackground: true,

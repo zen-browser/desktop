@@ -12,6 +12,8 @@ support-files = [
 
 ["browser_bookmark_workspace_storage.js"]
 
+["browser_close_all_unpinned_tabs_warning.js"]
+
 ["browser_default_containers.js"]
 
 ["browser_double_click_newtab.js"]
@@ -23,6 +25,10 @@ support-files = [
 ["browser_issue_14948.js"]
 
 ["browser_issue_14948_startup_tab.js"]
+
+["browser_issue_15725.js"]
+
+["browser_issue_16573.js"]
 
 ["browser_issue_8699.js"]
 
@@ -37,6 +43,12 @@ support-files = [
 ["browser_private_mode_startup.js"]
 
 ["browser_select_tab_switches_space.js"]
+
+["browser_space_lock.js"]
+run-if = [
+  "os == 'mac'",
+  "os == 'win'",
+]
 
 ["browser_theme_algorithm.js"]
 

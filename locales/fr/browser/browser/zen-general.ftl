@@ -36,7 +36,6 @@ tab-context-zen-edit-title =
 tab-context-zen-edit-icon = 
     .label = Changer l'icône...
 zen-themes-corrupted = Votre fichier de thèmes { -brand-short-name } est corrompu. Il a été réinitialisé au thème par défaut.
-zen-shortcuts-corrupted = Votre fichier de raccourcis { -brand-short-name } est corrompu. Ils ont été réinitialisés aux raccourcis par défaut.
 # note: Do not translate the "<br/>" tags in the following string
 zen-new-urlbar-notification =
     La nouvelle barre d’adresse a été activée, supprimant la nécessité de nouvelles pages d’onglets.<br/><br/>
@@ -46,8 +45,16 @@ pictureinpicture-minimize-btn =
     .aria-label = Minimiser
     .tooltip = Minimiser
 zen-panel-ui-gradient-generator-custom-color = Couleur personnalisée
-zen-copy-current-url-confirmation = URL actuelle copiée !
-zen-copy-current-url-as-markdown-confirmation = URL actuelle copiée en tant que Markdown !
+zen-copy-urls-confirmation =
+    { $count ->
+        [1] URL actuelle copiée !
+       *[autre] { $count } URL copiées !
+    }
+zen-copy-urls-as-markdown-confirmation =
+    { $count ->
+        [1] L'URL actuelle a été copiée au format Markdown !
+       *[autre] { $count } URL ont été copiées au format Markdown !
+    }
 zen-general-cancel-label = 
     .label = Annuler
 zen-general-confirm = 
@@ -59,8 +66,12 @@ zen-pinned-tab-edit-url-title = Modifier l'URL épinglée
 zen-pinned-tab-edit-url-label = Entrer l'URL à laquelle cet onglet épinglé devrait pointer :
 zen-tabs-renamed = L’onglet a été renommé avec succès !
 zen-background-tab-opened-toast = Nouvel onglet ouvert en arrière-plan !
+zen-zoom-changed-toast = { NUMBER($percentage, style: "percent") }
 zen-workspace-renamed-toast = L'espace de travail a été renommé avec succès !
 zen-split-view-limit-toast = Impossible d'ajouter d'autres panneaux à la vue fractionnée !
+zen-shortcut-blocked-toast = <span>{ $shortcut }</span> à nouveau pour { $action}
+zen-shortcut-blocked-toast-default-action = utiliser dans { -brand-short-name }
+zen-sidebar-drag-collapsed-toast = La barre latérale est masquée ! Utilisez <span>{ $shortcut }</span> pour la faire réapparaître.
 zen-toggle-compact-mode-button = 
     .label = Mode compact
     .tooltiptext = Activer/Désactiver le mode compact
@@ -89,7 +100,6 @@ zen-site-data-setting-allow = Autorisé
 zen-site-data-setting-block = Bloqué
 zen-site-data-protections-enabled = Activé
 zen-site-data-protections-disabled = Désactivé
-zen-site-data-setting-cross-site = Cookie intersite
 zen-site-data-security-info-extension = 
     .label = Extension
 zen-site-data-security-info-secure = 
@@ -104,6 +114,8 @@ zen-site-data-site-settings =
     .label = Tous les paramètres du site
 zen-site-data-header-share = 
     .tooltiptext = Partager cette page
+zen-site-data-header-boost = 
+    .tooltiptext = Créer un Boost
 zen-site-data-header-reader-mode = 
     .tooltiptext = Entrer en mode lecture
 zen-site-data-header-screenshot = 
@@ -140,3 +152,14 @@ zen-window-sync-migration-dialog-learn-more = En savoir plus
 zen-window-sync-migration-dialog-accept = J'ai compris
 zen-appmenu-new-blank-window = 
     .label = Nouvelle fenêtre vide
+zen-appmenu-new-little-window = 
+    .label = Nouvelle fenêtre Little
+zen-little-window-open-in-space = Ouvrir dans <b data-l10n-name="space">{ $space }</b>
+zen-little-window-open-in-new-window = Ouvrir dans { -brand-short-name }
+zen-little-window-choose-space = 
+    .tooltiptext = Choisissez un espace
+zen-little-window-title = Little Zen
+zen-little-window-intro-title = Ouvert dans <i data-l10n-name="name">Little Zen</i>
+zen-little-window-intro-description = Cliquez sur « Ouvrir dans » pour déplacer cette page vers une fenêtre complète, ou { $shortcut } pour fermer
+zen-little-window-download-source = 
+    .value = Depuis { $host }

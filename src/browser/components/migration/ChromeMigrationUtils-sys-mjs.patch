@@ -1,31 +1,28 @@
 diff --git a/browser/components/migration/ChromeMigrationUtils.sys.mjs b/browser/components/migration/ChromeMigrationUtils.sys.mjs
-index 8e9e34c92c85d655216ccf8cb8dfdf9599329e69..3f801099340382a0efce9446efe5c2968b1922e4 100644
 --- a/browser/components/migration/ChromeMigrationUtils.sys.mjs
 +++ b/browser/components/migration/ChromeMigrationUtils.sys.mjs
-@@ -285,6 +285,18 @@ export var ChromeMigrationUtils = {
+@@ -299,6 +299,17 @@
+         "360 SE": [["AppData", "360se6", "User Data"]],
          Opera: [["AppData", "Opera Software", "Opera Stable"]],
          "Opera GX": [["AppData", "Opera Software", "Opera GX Stable"]],
-         Vivaldi: [["LocalAppData", "Vivaldi", "User Data"]],
-+        Arc: [
++        Dia: [
 +          [
 +            "LocalAppData",
 +            "Packages",
-+            "TheBrowserCompany.Arc_ttt1ap7aakyb4",
++            { prefix: "TheBrowserCompany.Dia_" },
 +            "LocalCache",
 +            "Local",
-+            "Arc",
++            "Dia",
 +            "User Data",
 +          ],
-+          ["LocalAppData", "Arc", "User Data"],
 +        ],
+         Vivaldi: [["LocalAppData", "Vivaldi", "User Data"]],
        },
        macosx: {
-         Brave: [
-@@ -302,6 +314,8 @@ export var ChromeMigrationUtils = {
+@@ -318,6 +329,7 @@
          ],
          Opera: [["ULibDir", "Application Support", "com.operasoftware.Opera"]],
          Vivaldi: [["ULibDir", "Application Support", "Vivaldi"]],
-+        Arc: [["ULibDir", "Application Support", "Arc", "User Data"]],
 +        Dia: [["ULibDir", "Application Support", "Dia", "User Data"]],
        },
        linux: {

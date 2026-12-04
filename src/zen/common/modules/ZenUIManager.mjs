@@ -7,6 +7,8 @@ import { nsZenToastManager } from "resource:///modules/zen/ZenToasts.mjs";
 import { nsZenUrlbarController } from "resource:///modules/zen/urlbar/ZenUrlbarController.mjs";
 import { UrlbarShared } from "chrome://browser/content/urlbar/UrlbarShared.mjs";
 
+const SPRING_SETTLE_DISTANCE = 0.01;
+
 // Minimum height the floating URL bar is vertically centered against.
 const FLOATING_URLBAR_MIN_HEIGHT = 333;
 const FLOATING_URLBAR_MAX_WIDTH = 750;
@@ -37,6 +39,7 @@ class nsZenUIManager {
 
   #toasts = new nsZenToastManager();
   #urlbar = new nsZenUrlbarController();
+  #zoomChangeListener = null;
 
   // Elements that get `has-popup-menu` while a popup opened from them is up.
   #popupTrackingElements = new Set();
@@ -57,6 +60,15 @@ class nsZenUIManager {
     document.addEventListener("popuphidden", this);
     document.addEventListener("mousedown", this, true);
     window.addEventListener("TabClose", this);
+    for (const id of [
+      "cmd_fullZoomEnlarge",
+      "cmd_fullZoomReduce",
+      "cmd_fullZoomReset",
+    ]) {
+      document.getElementById(id).addEventListener("command", () => {
+        this.#onZoomCommand();
+      });
+    }
 
     gZenWorkspaces.promiseInitialized.finally(() => {
       this._hasLoadedDOM = true;
@@ -66,7 +78,6 @@ class nsZenUIManager {
     gZenVerticalTabsManager.init();
     this.#urlbar.init();
 
-    this.#markAcrylicSupport();
     this.#initCreateNewPopup();
     this.#debloatContextMenus();
     this.#addCompactModeButtonIfNeeded();
@@ -120,7 +131,10 @@ class nsZenUIManager {
   async elementAnimate(element, rawKeyframes, ...args) {
     rawKeyframes = { ...rawKeyframes };
     if (
-      (rawKeyframes.y || rawKeyframes.x || rawKeyframes.scale) &&
+      (rawKeyframes.y ||
+        rawKeyframes.x ||
+        rawKeyframes.scaleX ||
+        rawKeyframes.scaleY) &&
       !rawKeyframes.transform
     ) {
       const yValues = rawKeyframes.y || [];
@@ -170,6 +184,112 @@ class nsZenUIManager {
   }
 
   /**
+   * Runs a spring through Element.animate by sampling it into evenly spaced
+   * keyframes.
+   *
+   * @param {Element} element
+   * @param {object} keyframes - Property to [from, to] pairs. `x`, `y`,
+   *   `scaleX` and `scaleY` are folded into `transform` like elementAnimate.
+   * @param {object} options
+   * @param {number} options.duration - Milliseconds until the spring visibly
+   *   reaches its target, like Motion's visualDuration. It keeps settling for
+   *   a short tail after that, so the animation runs somewhat longer.
+   * @param {number} [options.bounce] - 0 for no overshoot, up to 1.
+   * @param {number} [options.delay] - Milliseconds before the spring starts.
+   * @param {string} [options.fill] - Passed through to Element.animate.
+   */
+  animateSpring(
+    element,
+    keyframes,
+    { duration, bounce = 0, delay = 0, fill = "none" }
+  ) {
+    const { progress, duration: settleDuration } = this.springProgress(
+      duration,
+      bounce
+    );
+    const sampled = {};
+    for (const [property, [from, to]] of Object.entries(keyframes)) {
+      const clamp = property === "opacity";
+      sampled[property] = progress.map(p => {
+        const value = from + (to - from) * p;
+        return clamp ? Math.min(1, Math.max(0, value)) : value;
+      });
+    }
+    return this.elementAnimate(element, sampled, {
+      duration: settleDuration,
+      delay,
+      fill,
+      easing: "linear",
+    });
+  }
+
+  /**
+   * The visual duration to give a spring so that it has fully settled after
+   * `duration` milliseconds, for motion that has to end on time.
+   *
+   * @param {number} duration - Milliseconds until the spring is still.
+   * @param {number} [bounce] - 0 for no overshoot, up to 1.
+   * @returns {number} Milliseconds to pass as the spring's duration.
+   */
+  springVisualDuration(duration, bounce = 0) {
+    const settleRatio = this.springProgress(1000, bounce).duration / 1000;
+    return duration / settleRatio;
+  }
+
+  /**
+   * Samples the position of a unit spring released from rest.
+   *
+   * @param {number} duration - Milliseconds until the spring visibly
+   *   reaches its target.
+   * @param {number} bounce - 0 for no overshoot, up to 1.
+   * @returns {{progress: number[], duration: number}} Progress values from
+   *   0 to 1 (overshooting when underdamped) at a fixed 120Hz spacing, and
+   *   the milliseconds they span.
+   */
+  springProgress(duration, bounce) {
+    const dampingRatio = Math.min(1, Math.max(0.05, 1 - bounce));
+    const settled = SPRING_SETTLE_DISTANCE;
+    const omega = (2 * Math.PI) / ((duration / 1000) * 1.2);
+    let seconds;
+    if (dampingRatio < 1) {
+      seconds =
+        -Math.log((settled * Math.sqrt(1 - dampingRatio ** 2)) / dampingRatio) /
+        (dampingRatio * omega);
+    } else {
+      let low = 0;
+      let high = 100;
+      for (let i = 0; i < 60; i++) {
+        const mid = (low + high) / 2;
+        if (Math.exp(-mid) * (1 + mid) > settled) {
+          low = mid;
+        } else {
+          high = mid;
+        }
+      }
+      seconds = (low + high) / 2 / omega;
+    }
+    const samples = Math.max(12, Math.ceil(seconds * 120));
+    const progress = [];
+    for (let i = 0; i <= samples; i++) {
+      const t = (i / samples) * seconds;
+      const decay = Math.exp(-dampingRatio * omega * t);
+      if (dampingRatio < 1) {
+        const omegaD = omega * Math.sqrt(1 - dampingRatio ** 2);
+        progress.push(
+          1 -
+            decay *
+              (Math.cos(omegaD * t) +
+                ((dampingRatio * omega) / omegaD) * Math.sin(omegaD * t))
+        );
+      } else {
+        progress.push(1 - decay * (1 + omega * t));
+      }
+    }
+    progress[samples] = 1;
+    return { progress, duration: seconds * 1000 };
+  }
+
+  /**
    * Shakes an element from side to side to catch the user's eye.
    *
    * @param {Element} element
@@ -191,6 +311,62 @@ class nsZenUIManager {
    */
   showToast(messageId, options = {}) {
     return this.#toasts.show(messageId, options);
+  }
+
+  /**
+   * Takes a toast down before its timeout, for when what it asked the user
+   * to do has been done.
+   *
+   * @param {string} messageId - Fluent id of the toast to hide.
+   */
+  hideToast(messageId) {
+    this.#toasts.hide(messageId);
+  }
+
+  #onZoomCommand() {
+    const browser = gBrowser.selectedBrowser;
+    if (this.#zoomChangeListener) {
+      window.removeEventListener("FullZoomChange", this.#zoomChangeListener);
+    }
+    this.#zoomChangeListener = event => {
+      if (event.originalTarget !== browser) {
+        return;
+      }
+      this.#zoomChangeListener = null;
+      if (browser === gBrowser.selectedBrowser) {
+        this.#onFullZoomChange(browser);
+      }
+    };
+    window.addEventListener("FullZoomChange", this.#zoomChangeListener, {
+      once: true,
+    });
+  }
+
+  #onFullZoomChange(browser) {
+    const isSingleToolbar = gZenVerticalTabsManager._hasSetSingleToolbar;
+    const zoomButtonHidden =
+      isSingleToolbar &&
+      !Services.prefs.getBoolPref(
+        "zen.urlbar.single-toolbar-show-zoom-button",
+        false
+      );
+    const urlbarHidden =
+      gZenCompactModeManager.preference &&
+      (isSingleToolbar ||
+        Services.prefs.getBoolPref("zen.view.compact.hide-toolbar", false));
+    const showToast = zoomButtonHidden || urlbarHidden;
+    const isBlankPage =
+      browser.currentURI.spec === "about:blank" &&
+      (!browser.contentPrincipal || browser.contentPrincipal.isNullPrincipal);
+    const isPdfViewer =
+      browser.contentPrincipal?.spec === "resource://pdf.js/web/viewer.html";
+    if (!showToast || isBlankPage || isPdfViewer) {
+      return;
+    }
+
+    this.showToast("zen-zoom-changed-toast", {
+      l10nArgs: { percentage: Number(browser.fullZoom.toFixed(2)) },
+    });
   }
 
   /**
@@ -217,7 +393,7 @@ class nsZenUIManager {
     gZenVerticalTabsManager.actualWindowButtons.removeAttribute(
       "zen-has-hover"
     );
-    gZenVerticalTabsManager.recalculateURLBarHeight(!fromResizeEvent);
+    gZenVerticalTabsManager.recalculateURLBarHeight();
     if (!this._preventToolbarRebuild && !fromResizeEvent) {
       setTimeout(() => {
         gZenWorkspaces.updateTabsContainers();
@@ -228,6 +404,11 @@ class nsZenUIManager {
 
   onTabClose(event = undefined) {
     if (!event?.target?._closedInMultiselection) {
+      if (event) {
+        // _endRemoveTab already refreshes the tab containers once the tab is
+        // gone, so don't queue another refresh for every closed tab.
+        this._preventToolbarRebuild = true;
+      }
       this.updateTabsToolbar();
     }
   }
@@ -442,6 +623,10 @@ class nsZenUIManager {
     return this.#urlbar.isOwner(closeSeq);
   }
 
+  revertUrlbar() {
+    this.#urlbar.revert();
+  }
+
   onUrlbarOpen() {
     this.#urlbar.onUrlbarOpen();
   }
@@ -452,6 +637,14 @@ class nsZenUIManager {
 
   enableCommandsMode(event) {
     this.#urlbar.enableCommandsMode(event);
+  }
+
+  showUrlbarNotification(options) {
+    return this.#urlbar.showNotification(options);
+  }
+
+  removeUrlbarNotification() {
+    this.#urlbar.removeNotification();
   }
 
   getOpenUILinkWhere(url, browser, openUILinkWhere) {
@@ -477,25 +670,6 @@ class nsZenUIManager {
   }
 
   // Section: startup DOM tweaks
-
-  /**
-   * Software WebRender can't filter the web content behind the chrome, so the acrylic
-   * elements have nothing to blur there and must stay opaque. Safe mode blocks
-   * hardware acceleration, so it ends up on the same path.
-   */
-  #markAcrylicSupport() {
-    let supported = !Services.appinfo.inSafeMode;
-
-    try {
-      supported &&= !window.windowUtils.layerManagerType.includes("Software");
-    } catch (e) {
-      // No widget associated with this window yet, assume hardware rendering.
-    }
-
-    if (!supported) {
-      document.documentElement.setAttribute("zen-no-acrylic", "true");
-    }
-  }
 
   #addCompactModeButtonIfNeeded() {
     const kPref = "zen.ui.migration.compact-mode-button-added";
@@ -555,30 +729,29 @@ class nsZenUIManager {
   // Rotates the "create new" plus icon while its popup is open.
   #initCreateNewPopup() {
     const popup = document.getElementById("zenCreateNewPopup");
-    popup.addEventListener("popupshowing", () => {
-      const button = document.getElementById("zen-create-new-button");
-      if (!button) {
-        return;
-      }
+    const button = document.getElementById("zen-create-new-button");
+    const animateIcon = degrees => {
       const image = button.querySelector("image");
-      button.setAttribute("open", "true");
-      this.motion.animate(
+      const animation = this.motion.animate(
         image,
-        { transform: ["rotate(0deg)", "rotate(45deg)"] },
-        { duration: 0.2 }
+        { rotate: degrees },
+        { type: "spring", stiffness: 460, damping: 15, mass: 0.5 }
       );
-      popup.addEventListener(
-        "popuphidden",
-        () => {
-          button.removeAttribute("open");
-          this.motion.animate(
-            image,
-            { transform: ["rotate(45deg)", "rotate(0deg)"] },
-            { duration: 0.2 }
-          );
-        },
-        { once: true }
-      );
+      if (gReduceMotion) {
+        animation.complete();
+      }
+    };
+    popup.addEventListener("popupshowing", event => {
+      if (event.target === popup) {
+        button.setAttribute("open", "true");
+        animateIcon(45);
+      }
+    });
+    popup.addEventListener("popuphiding", event => {
+      if (event.target === popup) {
+        button.removeAttribute("open");
+        animateIcon(0);
+      }
     });
   }
 }

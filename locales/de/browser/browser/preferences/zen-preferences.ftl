@@ -23,24 +23,40 @@ zen-glance-trigger-label = Auslösemethode
 zen-glance-enabled = 
     .label = Schnellansicht aktivieren
 zen-glance-trigger-ctrl-click = 
-    .label = Strg + Klick
+    .label =
+        { PLATFORM() ->
+            [macos] ⌃ + Klick
+           *[other] Strg + Klick
+        }
     .aria-label =
         { PLATFORM() ->
             [macos] Control + Klick
            *[other] Strg + Klick
         }
 zen-glance-trigger-alt-click = 
-    .label = Alt + Klick
+    .label =
+        { PLATFORM() ->
+            [macos] ⌥ + Klick
+           *[other] Alt + Klick
+        }
     .aria-label =
         { PLATFORM() ->
             [macos] Option + Klick
            *[other] Alt + Klick
         }
 zen-glance-trigger-shift-click = 
-    .label = Umschalt + Klick
-    .aria-label = Shift + Klick
+    .label =
+        { PLATFORM() ->
+            [macos] ⇧ + Klick
+           *[other] Umschalt + Klick
+        }
+    .aria-label = Umschalt + Klick
 zen-glance-trigger-meta-click = 
-    .label = Meta (Befehlstaste) + Klick
+    .label =
+        { PLATFORM() ->
+            [macos] ⌘ + Klick
+           *[other] Meta (Befehlstaste) + Klick
+        }
     .aria-label =
         { PLATFORM() ->
             [macos] ⌘ + Klick
@@ -158,7 +174,7 @@ zen-theme-marketplace-dropdown-default-label =
 zen-theme-marketplace-input-default-placeholder = 
     .placeholder = Etwas eingeben...
 pane-zen-marketplace-title = Zen-Mods
-zen-preferences-open-zen-settings = { -brand-short-name } Settings
+zen-preferences-open-zen-settings = { -brand-short-name }-Einstellungen
 zen-settings-workspaces-force-container-tabs-to-workspace = 
     .label = Zum Arbeitsbereich wechseln, in dem Container als Standard gesetzt ist, wenn Container-Tabs geöffnet werden
 zen-theme-marketplace-link = Store besuchen

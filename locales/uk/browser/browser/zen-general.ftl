@@ -163,5 +163,15 @@ zen-little-window-choose-space =
 zen-little-window-title = Малий Zen
 zen-little-window-intro-title = Відкрито в <i data-l10n-name="name">Малому Zen</i>
 zen-little-window-intro-description = Натисніть «Відкрити в», щоб перемістити цю сторінку в окреме вікно, або натисніть { $shortcut }, щоб закрити її
+zen-little-window-shortcut-notice-title = 
+    .value = This shortcut opens Little { -brand-short-name } from any app.
+zen-little-window-shortcut-notice-title-key = 
+    .value = { $shortcut } opens Little { -brand-short-name } from any app.
+zen-little-window-shortcut-notice-description = 
+    .value = You can turn it off here, or later in Settings.
+zen-little-window-shortcut-notice-turn-off = 
+    .label = Turn Off
+zen-little-window-shortcut-notice-dismiss = 
+    .label = Dismiss
 zen-little-window-download-source = 
     .value = З { $host }

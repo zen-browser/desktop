@@ -6,7 +6,7 @@
   "version": {
     "product": "firefox",
     "version": "161.0.1",
-    "candidate": "161.0.1",
+    "candidate": "162.0",
     "candidateBuild": 1
   },
   "buildOptions": {

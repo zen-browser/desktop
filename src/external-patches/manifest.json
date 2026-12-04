@@ -83,6 +83,7 @@
     "id": "D348877",
     "name": "Open settings shortcut",
     "replaces": {
+      "+    <key id=\"key_preferences\"/>\n": "+    <key id=\"key_preferences\" key=\",\" modifiers=\"accel\"/>\n",
       "       <toolbarbutton id=\"appMenu-report-broken-site-button\"\n": "       <toolbarbutton id=\"appMenu-more-button2\"\n",
       "                      data-l10n-id=\"appmenuitem-report-broken-site\"\n": "                      data-l10n-id=\"appmenuitem-more-tools\"\n"
     }

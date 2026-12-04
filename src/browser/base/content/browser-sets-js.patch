@@ -1,8 +1,8 @@
 diff --git a/browser/base/content/browser-sets.js b/browser/base/content/browser-sets.js
-index 65943f49d833a8c6a739300da08bd994975c76f8..5426233983c355cb2504e73a0b71c5fe37535be5 100644
+index d3da8787f466ced22592c4f1a241f68a0dfcd283..e81ca26fad4f422590ab604b0e1e82722976f184 100644
 --- a/browser/base/content/browser-sets.js
 +++ b/browser/base/content/browser-sets.js
-@@ -412,6 +412,8 @@ document.addEventListener(
+@@ -403,6 +403,8 @@ document.addEventListener(
                  opened: SidebarController._state.launcherExpanded,
                });
              });

@@ -54,7 +54,7 @@ diff --git a/browser/base/content/browser-sets.inc.xhtml b/browser/base/content/
           modifiers="accel,alt"
           internal="true"/>
 +#else
-+    <key id="key_preferences"/>
++    <key id="key_preferences" key="," modifiers="accel"/>
  #endif
    </keyset>
 diff --git a/browser/base/content/browser-sets.js b/browser/base/content/browser-sets.js

@@ -27,8 +27,8 @@ zen-about-firefox-version = 基于 { -zen-engine-name } { $firefoxVersion }
 
 zen-about-update-check = 检查更新
 zen-about-update-try-again = 重试
-zen-about-update-checking = 正在检查更新……
-zen-about-update-up-to-date = { -brand-short-name } 已是最新版本
+zen-about-update-checking = 正在检查更新…
+zen-about-update-up-to-date = { -brand-short-name } 已是最新
 # Variables:
 #   $version (String): the version that can be downloaded, e.g. 1.25b
 zen-about-update-available = { -brand-short-name } { $version } 版本现已推出
@@ -36,10 +36,10 @@ zen-about-update-download = 下载并安装
 # Variables:
 #   $transfer (String): download progress, e.g. 12.3 of 90.1 MB
 zen-about-update-downloading = 正在下载更新 — { $transfer }
-zen-about-update-applying = 正在应用更新……
-zen-about-update-ready = 更新已准备就绪，可以安装
+zen-about-update-applying = 正在应用更新…
+zen-about-update-ready = 更新已可安装
 zen-about-update-restart = 重启以更新
-zen-about-update-restarting = 正在重启……
+zen-about-update-restarting = 正在重启…
 zen-about-update-download-failed = 无法下载更新
 zen-about-update-checking-failed = 无法检查更新
 zen-about-update-internal-error = 由于内部错误，无法获取更新

@@ -1,8 +1,9 @@
 name: PR title
 
 on:
-  pull_request_target:
-    types: [opened, reopened, edited]
+  workflow_run:
+    workflows: ["PR title trigger"]
+    types: [completed]
 
 permissions:
   contents: read
@@ -10,7 +11,6 @@ permissions:
 jobs:
   check:
     name: Link the issue named in the title, or close the PR
-    if: github.event.pull_request.state == 'open'
     runs-on: ubuntu-latest
 
     permissions:
@@ -22,17 +22,38 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
-          PR: ${{ github.event.pull_request.number }}
-          TITLE: ${{ github.event.pull_request.title }}
-          BODY: ${{ github.event.pull_request.body }}
-          AUTHOR: ${{ github.event.pull_request.user.login }}
-          AUTHOR_TYPE: ${{ github.event.pull_request.user.type }}
-          HEAD_REF: ${{ github.event.pull_request.head.ref }}
-          LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+          HEAD_OWNER: ${{ github.event.workflow_run.head_repository.owner.login }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
           L10N_BRANCH: l10n_dev
           L10N_MILESTONE: Localization
         run: |
           set -euo pipefail
+
+          prs=$(gh api -X GET "repos/$REPO/pulls" -f state=open \
+            -f head="$HEAD_OWNER:$HEAD_BRANCH" \
+            | jq -r --arg owner "$HEAD_OWNER" --arg branch "$HEAD_BRANCH" '
+              .[]
+              | select(.head.ref == $branch and .head.repo.owner.login == $owner)
+              | .number')
+          if [ -z "$prs" ]; then
+            echo "No open pull request from $HEAD_OWNER:$HEAD_BRANCH."
+            exit 0
+          fi
+
+          for PR in $prs; do
+          (
+          case "$PR" in
+            '' | *[!0-9]*) echo "Not a pull request number: $PR"; exit 1 ;;
+          esac
+          echo "::group::#$PR"
+
+          pr=$(gh api "repos/$REPO/pulls/$PR")
+          TITLE=$(jq -r '.title' <<< "$pr")
+          BODY=$(jq -r '.body // ""' <<< "$pr")
+          AUTHOR=$(jq -r '.user.login' <<< "$pr")
+          AUTHOR_TYPE=$(jq -r '.user.type' <<< "$pr")
+          HEAD_REF=$(jq -r '.head.ref' <<< "$pr")
+          LABELS=$(jq -c '[.labels[].name]' <<< "$pr")
 
           if printf '%s' "$LABELS" | grep -q '"skip-title-check"'; then
             echo "Labelled skip-title-check."
@@ -123,3 +144,6 @@ jobs:
           gh pr comment "$PR" --repo "$REPO" --body-file "$comment"
           gh pr close "$PR" --repo "$REPO"
           echo "Closed #$PR: $reason"
+          )
+          echo "::endgroup::"
+          done

@@ -540,3 +540,9 @@ zen-workspace {
     transform: rotate(0deg);
   }
 }
+
+zen-workspace[locked] .workspace-arrowscrollbox {
+  filter: blur(6px);
+  opacity: var(--zen-opacity-60);
+  pointer-events: none;
+}

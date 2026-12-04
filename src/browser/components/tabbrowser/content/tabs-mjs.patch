@@ -1,5 +1,5 @@
 diff --git a/browser/components/tabbrowser/content/tabs.mjs b/browser/components/tabbrowser/content/tabs.mjs
-index beb9947ea7d0b73d63813ee71c10e737a2d109d7..86d59244806d44e03ce7697bb4ab79c5b5ae5261 100644
+index beb9947ea7d0b73d63813ee71c10e737a2d109d7..939a38e0ad08483edc95215eb22cc7daa7c42f92 100644
 --- a/browser/components/tabbrowser/content/tabs.mjs
 +++ b/browser/components/tabbrowser/content/tabs.mjs
 @@ -217,8 +217,12 @@ export class MozTabbrowserTabs extends MozElements.TabsBase {
@@ -98,7 +98,7 @@ index beb9947ea7d0b73d63813ee71c10e737a2d109d7..86d59244806d44e03ce7697bb4ab79c5
 +        } else if (!isTab(tab)) {
 +          tabs.splice(i, 1);
 +        }
-       }
++      }
 +    };
 +    expandTabs(pinnedTabs);
 +    expandTabs(unpinnedChildren);
@@ -119,7 +119,7 @@ index beb9947ea7d0b73d63813ee71c10e737a2d109d7..86d59244806d44e03ce7697bb4ab79c5
 +        // remove the separator from the list
 +        allTabs.splice(i, 1);
 +        i--;
-+      }
+       }
 +      i++;
      }
 -
@@ -219,7 +219,17 @@ index beb9947ea7d0b73d63813ee71c10e737a2d109d7..86d59244806d44e03ce7697bb4ab79c5
      }
  
      /** @type {Element} */ (node).before(tab);
-@@ -1303,7 +1346,7 @@ export class MozTabbrowserTabs extends MozElements.TabsBase {
+@@ -1280,6 +1323,9 @@ export class MozTabbrowserTabs extends MozElements.TabsBase {
+   // potentially interrupt keyboard tab switching when sharing the
+   // window or screen.
+   _selectNewTab(aNewTab, aFallbackDir, aWrap) {
++    if (gZenWorkspaces.shouldBlockTabSelection(aNewTab)) {
++      return;
++    }
+     if (!gSharedTabWarning.willShowSharedTabWarning(aNewTab)) {
+       super._selectNewTab(aNewTab, aFallbackDir, aWrap);
+     }
+@@ -1303,7 +1349,7 @@ export class MozTabbrowserTabs extends MozElements.TabsBase {
          // There are separate "new tab" buttons for horizontal tabs toolbar, vertical tabs and
          // for when the tab strip is overflowed (which is shared by vertical and horizontal tabs);
          // Attach the long click popup to all of them.
@@ -228,7 +238,7 @@ index beb9947ea7d0b73d63813ee71c10e737a2d109d7..86d59244806d44e03ce7697bb4ab79c5
          const newTab2 = this.newTabButton;
          const newTabVertical = document.getElementById(
            "vertical-tabs-newtab-button"
-@@ -1418,7 +1461,10 @@ export class MozTabbrowserTabs extends MozElements.TabsBase {
+@@ -1418,7 +1464,10 @@ export class MozTabbrowserTabs extends MozElements.TabsBase {
        return;
      }
      let selectedTab = /** @type {MozTabbrowserTab} */ (this.selectedItem);
@@ -239,7 +249,7 @@ index beb9947ea7d0b73d63813ee71c10e737a2d109d7..86d59244806d44e03ce7697bb4ab79c5
    }
  
    /**
-@@ -1555,7 +1601,7 @@ export class MozTabbrowserTabs extends MozElements.TabsBase {
+@@ -1555,7 +1604,7 @@ export class MozTabbrowserTabs extends MozElements.TabsBase {
    }
  
    _notifyBackgroundTab(aTab) {

@@ -161,5 +161,15 @@ zen-little-window-choose-space =
 zen-little-window-title = Zen Beag
 zen-little-window-intro-title = Oscailte i <i data-l10n-name="name">Zen Beag</i>
 zen-little-window-intro-description = Cliceáil “Oscail i” chun an leathanach seo a bhogadh go fuinneog iomlán, nó { $shortcut } chun é a dhúnadh
+zen-little-window-shortcut-notice-title = 
+    .value = Osclaíonn an aicearra seo Beag { -brand-short-name } ó aon aip.
+zen-little-window-shortcut-notice-title-key = 
+    .value = Osclaíonn { $shortcut } Beag { -brand-short-name } ó aon aip.
+zen-little-window-shortcut-notice-description = 
+    .value = Is féidir leat é a mhúchadh anseo, nó níos déanaí sna Socruithe.
+zen-little-window-shortcut-notice-turn-off = 
+    .label = Múch
+zen-little-window-shortcut-notice-dismiss = 
+    .label = Diúltaigh
 zen-little-window-download-source = 
     .value = Ó { $host }

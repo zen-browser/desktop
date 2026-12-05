@@ -51,6 +51,11 @@ export class ZenSpacesSwipe {
 
   constructor() {
     this.attachWorkspaceSwipeGestures(gNavToolbox);
+    for (const space of document.querySelectorAll("zen-workspace")) {
+      if (space.scrollbox) {
+        this.attachWorkspaceSwipeGestures(space.scrollbox.shadowRoot);
+      }
+    }
   }
 
   /**
@@ -89,6 +94,15 @@ export class ZenSpacesSwipe {
   }
 
   handleEvent(event) {
+    // Gesture events are not composed, so the ones starting inside a space's
+    // scrollbox shadow tree, such as on its overflow padding, never reach
+    // gNavToolbox. A shadow root only handles those; the rest got there first.
+    if (
+      ShadowRoot.isInstance(event.currentTarget) &&
+      event.target.getRootNode() !== event.currentTarget
+    ) {
+      return;
+    }
     switch (event.type) {
       case "MozSwipeGestureMayStart":
         this.#handleSwipeMayStart(event);

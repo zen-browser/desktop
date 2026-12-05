@@ -177,6 +177,9 @@ export class nsZenWorkspace extends MozXULElement {
     this.scrollbox.addEventListener("wheel", this, true);
     this.scrollbox.addEventListener("underflow", this);
     this.scrollbox.addEventListener("overflow", this);
+    gZenWorkspaces._swipeManager?.attachWorkspaceSwipeGestures(
+      this.scrollbox.shadowRoot
+    );
 
     const indicatorName = this.indicator.querySelector(
       ".zen-current-workspace-indicator-name"

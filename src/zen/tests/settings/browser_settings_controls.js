@@ -98,21 +98,20 @@ add_task(async function test_developer_mode_toggle_updates_local_tabs() {
   server.start(-1);
   registerCleanupFunction(() => new Promise(resolve => server.stop(resolve)));
 
-  const pref = "zen.urlbar.local-developer-mode.enabled";
-  await SpecialPowers.pushPrefEnv({ set: [[pref, true]] });
+  const pref = "zen.developer-mode.enabled";
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      [pref, true],
+      ["zen.browser-toolbar.enabled", true],
+    ],
+  });
   const url = `http://localhost:${server.identity.primaryPort}/`;
 
   try {
-    await BrowserTestUtils.withNewTab(url, async () => {
-      const localTab = gBrowser.selectedTab;
-      const backgroundURL = url + "?background";
-      const backgroundTab = BrowserTestUtils.addTab(gBrowser, backgroundURL);
-      let win;
+    await BrowserTestUtils.withNewTab(url, async browser => {
+      const tab = gBrowser.getTabForBrowser(browser);
+      const win = await openSettingsWindow(() => ZenSettings.open("advanced"));
       try {
-        await BrowserTestUtils.browserLoaded(backgroundTab.linkedBrowser, {
-          wantLoad: backgroundURL,
-        });
-        win = await openSettingsWindow(() => ZenSettings.open("advanced"));
         const toggle = toggleFor(win, pref);
         ok(
           isPaneShown(win, "advanced"),
@@ -127,19 +126,16 @@ add_task(async function test_developer_mode_toggle_updates_local_tabs() {
             "The toggle saves the preference"
           );
           is(
-            !!document.getElementById("zen-developer-mode-toolbar"),
+            !!browser
+              .closest(".browserStack")
+              .querySelector(":scope > .zen-browser-toolbar"),
             enabled,
-            "The foreground toolbar follows the toggle"
+            "The developer toolbar follows the toggle"
           );
           is(
-            localTab.hasAttribute("zen-local-development"),
+            tab.hasAttribute("zen-developer-mode"),
             enabled,
-            "The foreground indicator follows the toggle"
-          );
-          is(
-            !!backgroundTab.querySelector(".zen-developer-mode-tab-badge"),
-            enabled,
-            "The background indicator follows the toggle"
+            "The tab mark follows the toggle"
           );
         }
 
@@ -149,10 +145,7 @@ add_task(async function test_developer_mode_toggle_updates_local_tabs() {
         await clickToggle(toggle);
         assertDeveloperMode(true);
       } finally {
-        if (win) {
-          await BrowserTestUtils.closeWindow(win);
-        }
-        await BrowserTestUtils.removeTab(backgroundTab);
+        await BrowserTestUtils.closeWindow(win);
       }
     });
   } finally {

@@ -801,7 +801,12 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
     const container = event.target.closest(
       ".browserSidebarContainer[zen-split]"
     );
-    if (container && event.target.closest(".zen-tab-rearrange-button")) {
+    if (
+      container &&
+      event.target.closest(
+        ".zen-tab-rearrange-button, .zen-browser-toolbar-rearrange"
+      )
+    ) {
       // Split tab header drag case
       const containerRect = container.getBoundingClientRect();
       const clickX = event.clientX - containerRect.left;
@@ -1723,6 +1728,7 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
         const header = this._createHeader(container);
         container.insertBefore(header, container.firstChild);
       }
+      window.gZenBrowserToolbar?.toggle(tab.linkedBrowser, "split", true);
       this.styleContainer(container);
     });
   }
@@ -2025,6 +2031,11 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
    */
   resetContainerStyle(container, removeDeckSelected = false) {
     container.removeAttribute("zen-split");
+    window.gZenBrowserToolbar?.toggle(
+      container.querySelector("browser"),
+      "split",
+      false
+    );
     if (removeDeckSelected) {
       container.classList.remove("deck-selected");
     }

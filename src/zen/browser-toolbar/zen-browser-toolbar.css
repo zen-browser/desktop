@@ -1,0 +1,221 @@
+/*
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ */
+
+.browserStack[zen-browser-toolbar] > :not(.zen-browser-toolbar) {
+  margin-top: var(--zen-browser-toolbar-height);
+}
+
+.browserStack[zen-browser-toolbar="developer"] > :not(.zen-browser-toolbar) {
+  margin-top: var(--zen-browser-toolbar-developer-height);
+}
+
+.zen-browser-toolbar {
+  align-self: start;
+  z-index: 1;
+  position: relative;
+  gap: var(--zen-space-4);
+  min-width: 0;
+  min-height: var(--zen-browser-toolbar-height);
+  padding: var(--zen-space-4) var(--zen-space-8);
+  color: var(--zen-browser-toolbar-text-color);
+  background-color: var(--zen-browser-toolbar-background, var(--zen-browser-content-background));
+  transition: background-color 0.2s ease;
+
+  &[developer] {
+    min-height: var(--zen-browser-toolbar-developer-height);
+    padding-block: var(--zen-space-6);
+    color-scheme: var(--toolbar-color-scheme);
+    background-color: var(--zen-primary-color);
+    background-image: repeating-linear-gradient(
+      135deg,
+      transparent 0 var(--zen-space-8),
+      color-mix(in srgb, currentColor 4%, transparent) var(--zen-space-8) var(--zen-space-16)
+    );
+    border-bottom: var(--border-width) solid color-mix(in srgb, currentColor 12%, transparent);
+  }
+
+  &:not([developer]) > :is(.zen-browser-toolbar-developer-mark, .zen-browser-toolbar-input, .zen-browser-toolbar-developer),
+  &:not([split]) > .zen-browser-toolbar-developer > toolbarseparator:last-child,
+  &[developer] > :is(.zen-browser-toolbar-navigation, .zen-browser-toolbar-address-box),
+  &[developer] .zen-browser-toolbar-site-info,
+  &:not([split]) > :is(.zen-browser-toolbar-navigation, .zen-browser-toolbar-split) {
+    display: none;
+  }
+
+  .browserSidebarContainer:not(.deck-selected) & {
+    & :is(.zen-browser-toolbar-reload, .zen-browser-toolbar-site-info) {
+      visibility: hidden;
+    }
+
+    &:not([developer]) .zen-browser-toolbar-rearrange {
+      visibility: hidden;
+    }
+  }
+
+  &:not([developer]) .toolbarbutton-1 {
+    padding-inline: var(--zen-space-8);
+  }
+
+  &[developer] {
+    & > .zen-browser-toolbar-developer-mark,
+    & .toolbarbutton-1 {
+      padding: var(--zen-space-5);
+
+      & > .toolbarbutton-icon {
+        width: var(--zen-size-18);
+        height: var(--zen-size-18);
+      }
+    }
+  }
+
+  & > hbox {
+    gap: var(--zen-space-4);
+  }
+
+  & > .zen-browser-toolbar-address-box {
+    gap: 0;
+  }
+
+  & toolbarbutton {
+    appearance: none;
+    margin: 0;
+    padding: var(--zen-space-4);
+    color: inherit;
+    border-radius: var(--zen-border-radius-6);
+
+    &:hover {
+      background-color: color-mix(in srgb, currentColor 10%, transparent);
+    }
+
+    &:hover:active {
+      background-color: color-mix(in srgb, currentColor 18%, transparent);
+    }
+
+    &:focus-visible {
+      outline: var(--focus-outline);
+      outline-offset: var(--focus-outline-inset);
+    }
+
+    &[disabled] {
+      opacity: var(--zen-opacity-40);
+    }
+  }
+
+  & .toolbarbutton-1 {
+    & > .toolbarbutton-icon {
+      -moz-context-properties: fill, fill-opacity;
+      fill: currentColor;
+      fill-opacity: var(--zen-opacity-80);
+      width: var(--icon-size);
+      height: var(--icon-size);
+      padding: 0;
+    }
+
+    & > .toolbarbutton-text {
+      display: none;
+    }
+  }
+
+  & toolbarseparator {
+    appearance: none;
+    width: 0;
+    height: var(--zen-size-15);
+    margin-inline: var(--zen-space-4);
+    border-inline-start: var(--border-width) solid color-mix(in srgb, currentColor 20%, transparent);
+  }
+}
+
+.zen-browser-toolbar-input {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: var(--zen-space-4) var(--zen-space-8);
+  color: inherit;
+  background: transparent;
+  border: none;
+  outline: none;
+  font-family: monospace;
+  font-size: var(--zen-font-size-12);
+  cursor: text;
+}
+
+.zen-browser-toolbar-address-box {
+  min-width: 0;
+  margin-inline: auto;
+}
+
+.zen-browser-toolbar-copy-domain {
+  flex: none;
+  padding: var(--zen-space-4) !important;
+}
+
+.zen-browser-toolbar-url {
+  flex: 0 1 auto;
+  min-width: 0;
+  padding-inline: 0 var(--zen-space-4);
+  font-size: var(--zen-font-size-12);
+  font-weight: var(--zen-font-weight-medium);
+
+  & > :is(.toolbarbutton-icon, .toolbarbutton-text) {
+    display: none;
+  }
+
+  & > .zen-browser-toolbar-address {
+    min-width: 0;
+    margin: 0;
+    direction: ltr;
+    opacity: var(--zen-opacity-70);
+  }
+}
+
+.zen-browser-toolbar-split {
+  margin-inline-start: auto;
+}
+
+.zen-browser-toolbar-rearrange {
+  cursor: move;
+
+  & > .toolbarbutton-icon {
+    width: var(--zen-size-18);
+    height: var(--zen-size-18);
+  }
+}
+
+:root[zen-browser-toolbar-navigation] :is(#back-button, #forward-button, #reload-button) {
+  display: none;
+}
+
+.tabbrowser-tab[zen-developer-mode][selected]:not([split-view]) .tab-background {
+  outline: calc(2 * var(--border-width)) dashed var(--zen-developer-tab-outline-color);
+  outline-offset: calc(-2 * var(--border-width));
+}
+
+.tabbrowser-tab[zen-developer-mode] .tab-label-container {
+  position: relative;
+  padding-inline-end: var(--zen-space-16);
+}
+
+.tabbrowser-tab[zen-developer-mode] .tab-label-container::after {
+  content: "";
+  position: absolute;
+  inset-inline-end: 0;
+  inset-block: 0;
+  width: var(--zen-size-13);
+  height: var(--zen-size-13);
+  margin-block: auto;
+  background: url("chrome://browser/skin/zen-icons/developer.svg") center / contain no-repeat;
+  -moz-context-properties: fill, fill-opacity;
+  fill: currentColor;
+  fill-opacity: var(--zen-opacity-60);
+}
+
+#urlbar[open][zen-floating-urlbar="true"][zen-inline-urlbar] {
+  top: var(--zen-inline-urlbar-top) !important;
+  left: var(--zen-inline-urlbar-left) !important;
+  translate: none;
+  min-width: 0 !important;
+  width: var(--zen-inline-urlbar-width) !important;
+}

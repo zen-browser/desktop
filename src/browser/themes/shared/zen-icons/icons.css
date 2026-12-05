@@ -280,6 +280,59 @@
   list-style-image: url("developer.svg") !important;
 }
 
+.zen-browser-toolbar-url {
+  list-style-image: url("link.svg");
+}
+
+.zen-browser-toolbar-developer-mark {
+  list-style-image: url("info.svg");
+}
+
+.zen-browser-toolbar-back {
+  list-style-image: url("back.svg");
+}
+
+.zen-browser-toolbar-forward {
+  list-style-image: url("forward.svg");
+}
+
+.zen-browser-toolbar-reload {
+  list-style-image: url("reload.svg");
+}
+
+.zen-browser-toolbar-copy,
+.zen-browser-toolbar-copy-domain {
+  list-style-image: url("link.svg");
+}
+
+.zen-browser-toolbar-screenshot {
+  list-style-image: url("camera.svg");
+}
+
+.zen-browser-toolbar-console {
+  list-style-image: url("console.svg");
+}
+
+.zen-browser-toolbar-network {
+  list-style-image: url("network.svg");
+}
+
+.zen-browser-toolbar-inspector {
+  list-style-image: url("inspector.svg");
+}
+
+.zen-browser-toolbar-site-info {
+  list-style-image: url("permissions.svg");
+}
+
+.zen-browser-toolbar-rearrange {
+  list-style-image: url("split.svg");
+}
+
+.zen-browser-toolbar-unsplit {
+  list-style-image: url("close.svg");
+}
+
 #new-window-button,
 #appMenu-new-window-button2,
 #appMenu-new-zen-unsynced-window-button,

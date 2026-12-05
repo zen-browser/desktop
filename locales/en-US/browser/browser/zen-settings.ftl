@@ -262,4 +262,4 @@ zen-settings-window-compact-flash-popup = Briefly show the toolbar when switchin
 zen-settings-window-performance-header = Performance
 zen-settings-window-more-settings = More Settings…
 zen-settings-window-local-developer-mode = Local Developer Mode
-zen-settings-window-local-developer-mode-description = Show development tools and tab indicators for local addresses.
+zen-settings-window-local-developer-mode-description = Show a developer toolbar above pages served from localhost.

@@ -142,41 +142,36 @@ zen-site-data-header-screenshot =
 zen-site-data-header-bookmark =
     .tooltiptext = Bookmark This Page
 
-# Compact badge on a background tab with a local development address.
-zen-developer-mode-tab-badge =
-    .value = DEV
-    .tooltiptext = Local development tab
+zen-browser-toolbar =
+    .aria-label = Page toolbar
 
-zen-developer-mode-toolbar =
-    .aria-label = Local Developer Mode
-
-zen-developer-mode-overflow =
-    .label = Developer actions
-    .tooltiptext = Developer actions
-
-zen-developer-mode-edit-address =
-    .aria-label = Edit address
+zen-browser-toolbar-url =
     .tooltiptext = Edit address
 
-zen-developer-mode-copy-address =
-    .label = Copy address
-    .tooltiptext = Copy address
+zen-browser-toolbar-input =
+    .aria-label = Address
+    .placeholder = Enter an address
 
-zen-developer-mode-shortcut-toolbox =
-    .label = Developer Tools
-    .tooltiptext = Open Developer Tools
+zen-browser-toolbar-screenshot =
+    .tooltiptext = Take a screenshot
 
-zen-developer-mode-shortcut-inspector =
-    .label = Inspector
-    .tooltiptext = Open Inspector
-
-zen-developer-mode-shortcut-console =
-    .label = Web Console
+zen-browser-toolbar-console =
     .tooltiptext = Open Web Console
 
-zen-developer-mode-shortcut-network =
-    .label = Network Monitor
-    .tooltiptext = Open Network Monitor
+zen-browser-toolbar-network =
+    .tooltiptext = Open Network panel
+
+zen-browser-toolbar-inspector =
+    .tooltiptext = Open Inspector
+
+zen-browser-toolbar-site-info =
+    .tooltiptext = Site information
+
+zen-browser-toolbar-rearrange =
+    .tooltiptext = Drag to rearrange
+
+zen-browser-toolbar-unsplit =
+    .tooltiptext = Remove from split view
 
 zen-urlbar-copy-url-button =
   .tooltiptext = Copy URL

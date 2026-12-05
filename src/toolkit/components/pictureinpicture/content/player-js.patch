@@ -1,5 +1,5 @@
 diff --git a/toolkit/components/pictureinpicture/content/player.js b/toolkit/components/pictureinpicture/content/player.js
-index dfa666a..57cc11a 100644
+index dfa666a..7173e83 100644
 --- a/toolkit/components/pictureinpicture/content/player.js
 +++ b/toolkit/components/pictureinpicture/content/player.js
 @@ -112,6 +112,63 @@ function setIsMutedState(isMuted) {
@@ -85,7 +85,7 @@ index dfa666a..57cc11a 100644
      let strId = this.isFullscreen
        ? `pictureinpicture-exit-fullscreen-btn2`
        : `pictureinpicture-fullscreen-btn2`;
-@@ -422,16 +482,276 @@ let Player = {
+@@ -422,16 +482,283 @@ let Player = {
        document.documentElement.classList.add("seethrough-mode");
      }
  
@@ -311,35 +311,36 @@ index dfa666a..57cc11a 100644
 +    // `control-item` gives these the show/hide behaviour of the window's own
 +    // buttons: upstream paints every .control-item at opacity 0 and raises it
 +    // only while #controls is [showing]/[keying] or the button is hovered.
-+    let micBtn = document.createElement("button");
-+    micBtn.id = "meet-mic-btn";
-+    micBtn.className = "meet-btn control-item";
-+    micBtn.setAttribute("title", "Toggle Microphone");
-+    micBtn.setAttribute("aria-label", "Toggle Microphone");
-+    setMeetButtonIcon(micBtn, MEET_PATHS.micOn);
-+
-+    let camBtn = document.createElement("button");
-+    camBtn.id = "meet-camera-btn";
-+    camBtn.className = "meet-btn control-item";
-+    camBtn.setAttribute("title", "Toggle Camera");
-+    camBtn.setAttribute("aria-label", "Toggle Camera");
-+    setMeetButtonIcon(camBtn, MEET_PATHS.camOn);
-+
-+    let leaveBtn = document.createElement("button");
-+    leaveBtn.id = "meet-leave-btn";
-+    leaveBtn.className = "meet-btn meet-btn-hangup control-item";
-+    leaveBtn.setAttribute("title", "Leave Call");
-+    leaveBtn.setAttribute("aria-label", "Leave Call");
-+    setMeetButtonIcon(leaveBtn, MEET_PATHS.hangup);
-+
-+    meetControls.appendChild(micBtn);
-+    meetControls.appendChild(camBtn);
-+    meetControls.appendChild(leaveBtn);
++    meetControls.appendChild(
++      this.createMeetButton("meet-mic-btn", "zen-pip-meet-mic-on", MEET_PATHS.micOn)
++    );
++    meetControls.appendChild(
++      this.createMeetButton("meet-camera-btn", "zen-pip-meet-camera-on", MEET_PATHS.camOn)
++    );
++    meetControls.appendChild(
++      this.createMeetButton("meet-leave-btn", "zen-pip-meet-leave", MEET_PATHS.hangup, "meet-btn-hangup")
++    );
 +    controlsBottom.appendChild(meetControls);
 +
 +    if (this._meetState) {
 +      this.setMeetState(this._meetState);
 +    }
++  },
++
++  /**
++   * A call control. The icon is inline SVG and the label comes from Fluent, so
++   * neither costs a request and the label follows the UI language.
++   */
++  createMeetButton(id, l10nId, pathData, extraClass) {
++    let button = document.createElement("button");
++    button.id = id;
++    button.className = "meet-btn control-item";
++    if (extraClass) {
++      button.classList.add(extraClass);
++    }
++    document.l10n.setAttributes(button, l10nId);
++    setMeetButtonIcon(button, pathData);
++    return button;
 +  },
 +
 +  setMeetState(data) {
@@ -349,20 +350,26 @@ index dfa666a..57cc11a 100644
 +    if (micBtn && typeof data.isMicMuted === "boolean") {
 +      micBtn.classList.toggle("is-muted", data.isMicMuted);
 +      setMeetButtonIcon(micBtn, data.isMicMuted ? MEET_PATHS.micOff : MEET_PATHS.micOn);
-+      micBtn.setAttribute("aria-label", data.isMicMuted ? "Turn on microphone" : "Turn off microphone");
++      document.l10n.setAttributes(
++        micBtn,
++        data.isMicMuted ? "zen-pip-meet-mic-off" : "zen-pip-meet-mic-on"
++      );
 +    }
 +    let camBtn = document.getElementById("meet-camera-btn");
 +    if (camBtn && typeof data.isCamOff === "boolean") {
 +      camBtn.classList.toggle("is-off", data.isCamOff);
 +      setMeetButtonIcon(camBtn, data.isCamOff ? MEET_PATHS.camOff : MEET_PATHS.camOn);
-+      camBtn.setAttribute("aria-label", data.isCamOff ? "Turn on camera" : "Turn off camera");
++      document.l10n.setAttributes(
++        camBtn,
++        data.isCamOff ? "zen-pip-meet-camera-off" : "zen-pip-meet-camera-on"
++      );
 +    }
 +  },
 +
    setupTooltip(elId, l10nId, shortcutId) {
      const el = document.getElementById(elId);
      const shortcut = document.getElementById(shortcutId);
-@@ -441,6 +761,24 @@ let Player = {
+@@ -441,6 +768,24 @@ let Player = {
      document.l10n.setAttributes(el, l10nId, l10nObj);
    },
  
@@ -387,7 +394,7 @@ index dfa666a..57cc11a 100644
    handleEvent(event) {
      switch (event.type) {
        case "click": {
-@@ -468,11 +806,6 @@ let Player = {
+@@ -468,11 +813,6 @@ let Player = {
          break;
        }
  
@@ -399,7 +406,7 @@ index dfa666a..57cc11a 100644
        case "keydown": {
          if (event.keyCode == KeyEvent.DOM_VK_TAB) {
            this.controls.setAttribute(KEYING_ATTRIBUTE, true);
-@@ -525,8 +858,9 @@ let Player = {
+@@ -525,8 +865,9 @@ let Player = {
              // We handle the ESC key, in fullscreen modus as intent to leave only the fullscreen mode
              document.exitFullscreen();
            } else {
@@ -411,7 +418,7 @@ index dfa666a..57cc11a 100644
            }
          } else if (
            (event.key == "<" || event.key == ">") &&
-@@ -534,6 +868,25 @@ let Player = {
+@@ -534,6 +875,25 @@ let Player = {
          ) {
            // Same playback speed shortcuts as the YouTube player.
            this.cyclePlaybackRate(event.key == ">" ? 1 : -1);
@@ -437,7 +444,7 @@ index dfa666a..57cc11a 100644
          } else if (
            Services.prefs.getBoolPref(KEYBOARD_CONTROLS_ENABLED_PREF, false) &&
            (event.key != " " || !event.target.closest(".control-button, .panel"))
-@@ -902,15 +1255,17 @@ let Player = {
+@@ -902,15 +1262,17 @@ let Player = {
      PictureInPicture.closeSinglePipWindow({ reason, actorRef: this.actor });
    },
  
@@ -461,7 +468,7 @@ index dfa666a..57cc11a 100644
        case "audio": {
          this.toggleMute();
          break;
-@@ -921,6 +1276,33 @@ let Player = {
+@@ -921,6 +1283,33 @@ let Player = {
          break;
        }
  
@@ -495,7 +502,7 @@ index dfa666a..57cc11a 100644
        case "playpause": {
          if (!this.isPlaying) {
            this.actor.sendAsyncMessage("PictureInPicture:Play");
-@@ -954,7 +1336,7 @@ let Player = {
+@@ -954,7 +1343,7 @@ let Player = {
        }
  
        case "unpip": {
@@ -504,7 +511,7 @@ index dfa666a..57cc11a 100644
          break;
        }
  
-@@ -1083,6 +1465,25 @@ let Player = {
+@@ -1083,6 +1472,25 @@ let Player = {
      }
    },
  
@@ -530,7 +537,7 @@ index dfa666a..57cc11a 100644
    onKeyDown(event) {
      // We don't want to send a keydown event if the event target was one of the
      // font sizes in the settings panel or a control in the playback speed panel
-@@ -1432,8 +1833,17 @@ let Player = {
+@@ -1432,8 +1840,17 @@ let Player = {
     *  Event context data object
     */
    onResize() {
@@ -548,7 +555,7 @@ index dfa666a..57cc11a 100644
      this.resizeDebouncer.disarm();
      this.resizeDebouncer.arm();
    },
-@@ -1626,8 +2036,7 @@ let Player = {
+@@ -1626,8 +2043,7 @@ let Player = {
      let strId = isMuted
        ? `pictureinpicture-unmute-btn`
        : `pictureinpicture-mute-btn`;

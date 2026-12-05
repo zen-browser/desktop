@@ -60,7 +60,11 @@
     throw new Error(`Element "${element.tagName}" is not expected to move`);
   };
 
-  window.ZenDragAndDrop = class extends window.TabDragAndDrop {
+  const { TabDragAndDrop } = ChromeUtils.importESModule(
+    "chrome://browser/content/tabbrowser/drag-and-drop.mjs",
+    { global: "current" }
+  );
+  window.ZenDragAndDrop = class extends TabDragAndDrop {
     #dragOverBackground = null;
     #lastDropTarget = null;
     originalDragImageArgs = [];
@@ -1544,7 +1548,11 @@
       this.#dragOverBackground = document.createElement("div");
       this.#dragOverBackground.id = "zen-dragover-background";
       this.#dragOverBackground.style.height = `${rect.height - margin * 2}px`;
-      this.#dragOverBackground.style.top = `${rect.top + margin}px`;
+      const toolboxTop =
+        window.windowUtils.getBoundsWithoutFlushing(gNavToolbox).top +
+        gNavToolbox.clientTop -
+        gNavToolbox.scrollTop;
+      this.#dragOverBackground.style.top = `${rect.top - toolboxTop + margin}px`;
       gNavToolbox.appendChild(this.#dragOverBackground);
       this.#lastDropTarget = element;
       return true;

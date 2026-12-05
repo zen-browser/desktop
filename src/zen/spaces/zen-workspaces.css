@@ -406,6 +406,10 @@ zen-workspace {
     transition: padding-top 0.1s;
   }
 
+  &[swipe-gesture] {
+    will-change: transform;
+  }
+
   :root:not([zen-sidebar-expanded='true']) & {
     width: 100%;
   }
@@ -535,4 +539,10 @@ zen-workspace {
   zen-workspace[collapsedpinnedtabs] .zen-current-workspace-indicator-chevron {
     transform: rotate(0deg);
   }
+}
+
+zen-workspace[locked] .workspace-arrowscrollbox {
+  filter: blur(6px);
+  opacity: var(--zen-opacity-60);
+  pointer-events: none;
 }

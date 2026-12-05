@@ -8,32 +8,14 @@
     "path": "firefox/native_macos_popovers_fix.patch"
   },
   {
-    // Bug 2079476, backported from mozilla-central (Firefox 161) revisions
-    // 8e142a8b9911, 898c1161a502, ae869c1635bd and f79fc2dbdfd6. Drop this
-    // once the engine is on 161 or later.
-    "type": "local",
-    "path": "firefox/backdrop_filter_reads_web_content.patch"
-  },
-  {
     "type": "local",
     "path": "firefox/no_liquid_glass_icon.patch"
   },
   {
-    // The BrowserUtils half of D336362, which adds getExposableURI. The rest of
-    // that revision needs D336260 and Firefox 161's tabgroup-menu.mjs. Drop
-    // this once the engine is on 161 or later.
-    "type": "local",
-    "path": "firefox/get_exposable_uri.patch"
-  },
-  {
     "type": "patch",
-    "url": "https://codeberg.org/librewolf/source/raw/branch/main/patches/firefox-in-ua.patch",
+    "url": "https://codeberg.org/librewolf/source/raw/branch/main/patches/firefox-in-UA.patch",
     "dest": "librewolf",
-    "replaces": {
-      // They don't correctly export this patch, so we need to replace
-      // the parameter's help description with the correct one.
-      "application": "Application"
-    }
+    "filename": "firefox-in-ua.patch"
   },
   {
     "type": "phabricator",
@@ -47,25 +29,25 @@
     "path": "firefox/issue_14990.patch"
   },
   {
-    "type": "phabricator",
-    "id": "D321446",
-    "name": "Issue 14710"
-  },
-  {
     "type": "local",
     "path": "firefox/override_cert_checks_temp.patch"
   },
   {
-    "type": "phabricator",
-    "id": "D323514",
-    "name": "Fix HEVC video stutters and dropped frames"
+    // D347127, rebased onto Firefox 162 next to the new SetPreventAppSwitching
+    // hooks. Re-pull it from Phabricator by hand when the revision changes.
+    "type": "local",
+    "path": "firefox/floats_over_fullscreen.patch"
   },
   {
-    // D337289, rebased onto Firefox 160 and pointed at Zen's own profile
-    // migrator. Re-pull it from Phabricator by hand when the revision changes,
-    // and keep the ArcProfileMigrator moduleURI on
-    // resource:///modules/zen/ZenProfileMigrators.sys.mjs.
-    "type": "local",
-    "path": "firefox/arc_browser_migrator.patch"
+    "type": "phabricator",
+    "id": "D348877",
+    "name": "Open settings shortcut",
+    "replaces": {
+      "       <toolbarbutton id=\"appMenu-report-broken-site-button\"\n": "       <toolbarbutton id=\"appMenu-more-button2\"\n",
+      "                      data-l10n-id=\"appmenuitem-report-broken-site\"\n": "                      data-l10n-id=\"appmenuitem-more-tools\"\n",
+      "                      disabled=\"true\"\n": "                      />\n",
+      " toolbar-button-zoom-in-without-shortcut =\n   .label = Zoom in\n   .tooltiptext = Zoom in\n": " toolbar-button-paste =\n   .label = Paste\n   .tooltiptext = Paste ({ $shortcut })\n",
+      "+#if defined(XP_MACOSX) || defined(XP_WIN)\n": "+#if defined(XP_MACOSX) || defined(XP_WIN) || defined(XP_UNIX)\n"
+    }
   }
 ]

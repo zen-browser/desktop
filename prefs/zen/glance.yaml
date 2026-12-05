@@ -2,20 +2,17 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-- name: zen.glance.enabled
-  value: true
-
 - name: zen.glance.enable-contextmenu-search
   value: true
 
 - name: zen.glance.open-essential-external-links
   value: true
 
-- name: zen.glance.activation-method
-  value: "alt" # ctrl, alt, shift
+- name: zen.glance.activation-modifiers
+  value: "shift" # none, ctrl, alt, shift, meta, accel, or several joined with "+"
 
 - name: zen.glance.animation-duration
-  value: 350 # in milliseconds
+  value: 400 # in milliseconds
 
 - name: zen.glance.deactivate-docshell-during-animation
   value: false

@@ -15,7 +15,7 @@ ChromeUtils.defineESModuleGetters(lazy, {
 
 class nsZenUIMigration {
   PREF_NAME = "zen.ui.migration.version";
-  MIGRATION_VERSION = 8;
+  MIGRATION_VERSION = 10;
 
   init(isNewProfile) {
     if (!isNewProfile) {
@@ -215,6 +215,18 @@ class nsZenUIMigration {
       Services.prefs.clearUserPref("gfx.blacklist.video-overlay.failureid");
       this.shouldRestart = true;
     }
+  }
+
+  _migrateV10() {
+    const oldMethod = "zen.glance.activation-method";
+    let modifiers = "alt";
+    if (!Services.prefs.getBoolPref("zen.glance.enabled", true)) {
+      modifiers = "none";
+    } else if (Services.prefs.prefHasUserValue(oldMethod)) {
+      modifiers = Services.prefs.getStringPref(oldMethod);
+    }
+    Services.prefs.setStringPref("zen.glance.activation-modifiers", modifiers);
+    Services.prefs.clearUserPref(oldMethod);
   }
 }
 

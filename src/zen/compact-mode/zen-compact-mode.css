@@ -28,6 +28,23 @@
   }
 }
 
+:root[zen-right-side='true'] #navigator-toolbox .zen-toolbar-background {
+  outline: 1px solid var(--zen-compact-mode-toolbar-outline-color);
+  outline-offset: -1px;
+
+  &::before,
+  &::after {
+    background-attachment: scroll !important;
+    inset: auto;
+    right: calc(var(--zen-compact-float) / -2);
+    top: calc(var(--zen-compact-float) / -2);
+    width: 100vw;
+    height: 100vh;
+    outline: none;
+    border-radius: 0;
+  }
+}
+
 /* Keep the sidebar and its space previews on the same acrylic paint path. */
 @media -moz-pref('zen.theme.acrylic-sidebar') and (not (prefers-reduced-transparency: reduce)) {
   :is(#navigator-toolbox, .zen-library-space) .zen-toolbar-background:not(:-moz-window-inactive) {

@@ -17,6 +17,7 @@ DIRS += [
     "little-window",
     "live-folders",
     "media",
+    "pip",
     "migration",
     "mods",
     "tests",

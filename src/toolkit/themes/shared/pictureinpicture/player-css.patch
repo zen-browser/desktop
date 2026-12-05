@@ -1,15 +1,15 @@
 diff --git a/toolkit/themes/shared/pictureinpicture/player.css b/toolkit/themes/shared/pictureinpicture/player.css
-index 2e502fb075546bab4349f3da97069e764528d763..4ff7f2ee47085c2d2131f54a647468fab81c7d88 100644
+index c808890..0c1697c 100644
 --- a/toolkit/themes/shared/pictureinpicture/player.css
 +++ b/toolkit/themes/shared/pictureinpicture/player.css
-@@ -738,3 +738,17 @@ input:checked + .slider::before {
+@@ -810,3 +810,101 @@ body:not(:fullscreen) #fullscreen {
      justify-self: center;
    }
  }
 +
 +#minimize {
 +  background-image: url("chrome://browser/skin/zen-icons/unpin.svg");
-+  background-color: rgba(255, 255, 255, .8);
++  background-color: rgba(255, 255, 255, 0.8);
 +  position: absolute;
 +  fill: var(--close-btn-fill-color);
 +  right: 50px;
@@ -19,4 +19,88 @@ index 2e502fb075546bab4349f3da97069e764528d763..4ff7f2ee47085c2d2131f54a647468fa
 +#minimize[mac="true"] {
 +  right: auto;
 +  left: 50px;
++}
++
++/* Controls step out of the way while a native gesture owns the card. */
++body.pip-gesture-active .control-item,
++body.pip-gesture-active #controls,
++body.pip-gesture-active #controls-bottom,
++body.pip-gesture-active #controls-bottom-gradient {
++  opacity: 0;
++  pointer-events: none;
++  transition: opacity 120ms ease-out;
++}
++
++/* Google Meet call controls: the call replaces the transport controls. */
++body.is-google-meet #controls-bottom-gradient,
++body.is-google-meet .controls-bottom-upper,
++body.is-google-meet .controls-bottom-lower {
++  display: none;
++}
++
++body.is-google-meet #controls-bottom {
++  display: flex;
++  align-items: center;
++  justify-content: center;
++  padding-bottom: 14px;
++}
++
++body.is-google-meet #meet-controls {
++  display: flex;
++}
++
++#meet-controls {
++  align-items: center;
++  justify-content: center;
++  gap: 14px;
++  margin: 0 auto;
++  pointer-events: auto;
++}
++
++#meet-controls .meet-btn {
++  display: flex;
++  align-items: center;
++  justify-content: center;
++  width: 44px;
++  height: 44px;
++  padding: 0;
++  border: 1px solid rgba(255, 255, 255, 0.15);
++  border-radius: 50%;
++  background-color: rgba(38, 39, 43, 0.86);
++  backdrop-filter: blur(42px) saturate(180%);
++  box-shadow:
++    0 2px 8px rgba(0, 0, 0, 0.35),
++    inset 0 1px 1px rgba(255, 255, 255, 0.14);
++  cursor: pointer;
++  transition:
++    background-color 150ms ease,
++    transform 150ms cubic-bezier(0.2, 0, 0, 1);
++}
++
++#meet-controls .meet-btn svg {
++  width: 22px;
++  height: 22px;
++  fill: #ffffff;
++  pointer-events: none;
++}
++
++#meet-controls .meet-btn:hover {
++  background-color: rgba(95, 99, 104, 0.82);
++  transform: scale(1.08);
++}
++
++#meet-controls .meet-btn:active {
++  transform: scale(0.94);
++}
++
++#meet-controls #meet-mic-btn.is-muted,
++#meet-controls #meet-camera-btn.is-off,
++#meet-controls .meet-btn-hangup {
++  background-color: rgba(234, 67, 53, 0.88);
++}
++
++#meet-controls #meet-mic-btn.is-muted:hover,
++#meet-controls #meet-camera-btn.is-off:hover,
++#meet-controls .meet-btn-hangup:hover {
++  background-color: rgba(217, 48, 37, 0.92);
 +}

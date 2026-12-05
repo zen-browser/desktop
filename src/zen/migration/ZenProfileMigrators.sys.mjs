@@ -96,37 +96,6 @@ function withAllProfiles(Base) {
 export class ArcProfileMigrator extends withAllProfiles(
   FirefoxArcProfileMigrator
 ) {
-  async getResources(aProfile) {
-    const resources = (await super.getResources(aProfile)).filter(
-      resource => resource.type !== MigrationUtils.resourceTypes.BOOKMARKS
-    );
-    const sidebar = await this._getSidebarResource(aProfile);
-    if (sidebar) {
-      resources.push(sidebar);
-    }
-    return resources;
-  }
-
-  async getLastUsedDate() {
-    const dates = [await super.getLastUsedDate()];
-    const sidebarPath = await this._getSidebarPath();
-    if (sidebarPath) {
-      const info = await IOUtils.stat(sidebarPath).catch(() => null);
-      if (info) {
-        dates.push(new Date(info.lastModified));
-      }
-    }
-    return new Date(Math.max(...dates.map(date => date.getTime())));
-  }
-
-  async _getSidebarPath() {
-    const dataPath = await this._getChromeUserDataPathIfExists();
-    if (!dataPath) {
-      return null;
-    }
-    return PathUtils.join(PathUtils.parent(dataPath), "StorableSidebar.json");
-  }
-
   async _readSidebarPlan(aProfile) {
     const sidebarPath = await this._getSidebarPath();
     if (!sidebarPath || !(await IOUtils.exists(sidebarPath))) {

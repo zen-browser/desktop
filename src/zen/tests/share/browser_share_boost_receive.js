@@ -119,10 +119,11 @@ add_task(async function test_receive_boost_from_link() {
     "the boosted site should open in a new tab"
   );
   const siteTab = gBrowser.selectedTab;
-  Assert.ok(
-    siteTab.linkedBrowser.currentURI.spec.startsWith(
-      `https://${BOOST_DOMAIN}/`
-    ),
+  await TestUtils.waitForCondition(
+    () =>
+      siteTab.linkedBrowser.currentURI.spec.startsWith(
+        `https://${BOOST_DOMAIN}/`
+      ),
     "the new tab shows the boosted site"
   );
   const boosts = gZenBoostsManager.loadBoostsFromStore(BOOST_DOMAIN) ?? [];

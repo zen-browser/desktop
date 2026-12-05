@@ -76,3 +76,25 @@ zen-panel-ui-workspaces-change-forward =
     .label = Espai següent
 zen-panel-ui-workspaces-change-back = 
     .label = Espai anterior
+
+## Locking a space hides its tabs until the user verifies their identity with
+## their computer's sign-in (Touch ID or password on macOS, Windows Hello or
+## PIN on Windows).
+
+zen-space-lock-menu = 
+    .label = Bloqueja l'espai
+# Disabled menu item that explains what locking does. It sits at the top of the "Lock Space" submenu.
+zen-space-lock-description = 
+    .label = Amaga aquest espai fins que confirmeu que sou vos
+zen-space-lock-toggle = 
+    .label = Bloqueja aquest espai
+zen-space-lock-now = 
+    .label = Bloqueja'l ara
+# Title of the Windows authentication prompt when unlocking spaces.
+zen-space-lock-os-auth-caption = { -brand-full-name }
+# This message is shown in the Windows authentication prompt when unlocking spaces.
+zen-space-lock-os-auth-message-win = Per desbloquejar els espais bloquejats, introduïu les vostres dades d'inici de sessió del Windows per confirmar que sou vos.
+# This message is shown in the macOS authentication prompt when unlocking spaces.
+# On macOS, only provide the reason that account verification is needed. Do not put a complete sentence here
+# (the system adds “Zen is trying to…” before it).
+zen-space-lock-os-auth-message-macosx = desbloqueja els espais bloquejats

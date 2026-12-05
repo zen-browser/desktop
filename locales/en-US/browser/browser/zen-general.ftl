@@ -142,6 +142,37 @@ zen-site-data-header-screenshot =
 zen-site-data-header-bookmark =
     .tooltiptext = Bookmark This Page
 
+zen-browser-toolbar =
+    .aria-label = Page toolbar
+
+zen-browser-toolbar-url =
+    .tooltiptext = Edit address
+
+zen-browser-toolbar-input =
+    .aria-label = Address
+    .placeholder = Enter an address
+
+zen-browser-toolbar-screenshot =
+    .tooltiptext = Take a screenshot
+
+zen-browser-toolbar-console =
+    .tooltiptext = Open Web Console
+
+zen-browser-toolbar-network =
+    .tooltiptext = Open Network panel
+
+zen-browser-toolbar-inspector =
+    .tooltiptext = Open Inspector
+
+zen-browser-toolbar-site-info =
+    .tooltiptext = Site information
+
+zen-browser-toolbar-rearrange =
+    .tooltiptext = Drag to rearrange
+
+zen-browser-toolbar-unsplit =
+    .tooltiptext = Remove from split view
+
 zen-urlbar-copy-url-button =
   .tooltiptext = Copy URL
 

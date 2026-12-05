@@ -161,6 +161,12 @@
   border-top-right-radius: 0;
 }
 
+@media -moz-pref("zen.browser-toolbar.enabled") {
+  :root[zen-single-toolbar="true"] .zen-view-splitter-header-container {
+    display: none;
+  }
+}
+
 :root:not([inDOMFullscreen="true"]) .browserSidebarContainer:hover .zen-view-splitter-header-container,
 .zen-view-splitter-header-container:hover {
   pointer-events: all;

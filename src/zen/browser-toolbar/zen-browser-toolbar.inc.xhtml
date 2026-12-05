@@ -1,0 +1,35 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+<html:template id="zen-browser-toolbar-template">
+  <hbox class="zen-browser-toolbar" role="group" align="center" data-l10n-id="zen-browser-toolbar">
+    <hbox class="zen-browser-toolbar-navigation" align="center">
+      <toolbarbutton class="toolbarbutton-1 zen-browser-toolbar-back" command="Browser:Back" tooltip="back-button-tooltip" />
+      <toolbarbutton class="toolbarbutton-1 zen-browser-toolbar-forward" command="Browser:Forward" tooltip="forward-button-tooltip" />
+      <toolbarbutton class="toolbarbutton-1 zen-browser-toolbar-reload" command="Browser:Reload" data-l10n-id="toolbar-button-reload-2" tooltip="dynamic-shortcut-tooltip" zen-shortcut-tooltip-id="reload-button" />
+    </hbox>
+    <toolbarbutton class="toolbarbutton-1 zen-browser-toolbar-developer-mark" command="cmd_zenToggleSiteDataPanel" data-l10n-id="zen-browser-toolbar-site-info" />
+    <html:input class="zen-browser-toolbar-input" type="text" readonly="readonly" data-l10n-id="zen-browser-toolbar-input" />
+    <hbox class="zen-browser-toolbar-address-box" align="center">
+      <toolbarbutton class="toolbarbutton-1 zen-browser-toolbar-copy-domain" command="cmd_zenCopyCurrentURL" data-l10n-id="zen-urlbar-copy-url-button" />
+      <toolbarbutton class="zen-browser-toolbar-url" command="Browser:OpenLocation" data-l10n-id="zen-browser-toolbar-url">
+        <label class="zen-browser-toolbar-address" crop="end" flex="1" />
+      </toolbarbutton>
+    </hbox>
+    <hbox class="zen-browser-toolbar-developer" align="center">
+      <toolbarbutton class="toolbarbutton-1 zen-browser-toolbar-copy" command="cmd_zenCopyCurrentURL" data-l10n-id="zen-urlbar-copy-url-button" />
+      <toolbarbutton class="toolbarbutton-1 zen-browser-toolbar-screenshot" command="Browser:Screenshot" data-l10n-id="zen-browser-toolbar-screenshot" />
+      <toolbarseparator />
+      <toolbarbutton class="toolbarbutton-1 zen-browser-toolbar-console" command="key_webconsole" data-l10n-id="zen-browser-toolbar-console" />
+      <toolbarbutton class="toolbarbutton-1 zen-browser-toolbar-network" command="key_netmonitor" data-l10n-id="zen-browser-toolbar-network" />
+      <toolbarbutton class="toolbarbutton-1 zen-browser-toolbar-inspector" command="key_inspector" data-l10n-id="zen-browser-toolbar-inspector" />
+      <toolbarseparator />
+    </hbox>
+    <hbox class="zen-browser-toolbar-split" align="center">
+      <toolbarbutton class="toolbarbutton-1 zen-browser-toolbar-site-info" command="cmd_zenToggleSiteDataPanel" data-l10n-id="zen-browser-toolbar-site-info" />
+      <toolbarbutton class="toolbarbutton-1 zen-browser-toolbar-rearrange" data-l10n-id="zen-browser-toolbar-rearrange" />
+      <toolbarbutton class="toolbarbutton-1 zen-browser-toolbar-unsplit" command="cmd_zenSplitViewRemoveTab" data-l10n-id="zen-browser-toolbar-unsplit" />
+    </hbox>
+  </hbox>
+</html:template>

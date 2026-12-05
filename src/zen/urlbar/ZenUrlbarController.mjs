@@ -386,6 +386,7 @@ export class nsZenUrlbarController {
   }
 
   onUrlbarClose() {
+    gURLBar.removeAttribute("zen-inline-urlbar");
     if (gURLBar.getAttribute("had-proxystate") == "true") {
       gURLBar.setPageProxyState("valid", false);
     }

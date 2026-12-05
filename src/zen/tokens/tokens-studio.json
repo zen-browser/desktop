@@ -121,6 +121,14 @@
         "value": "100px",
         "type": "spacing"
       },
+      "zen-browser-toolbar-height": {
+        "value": "34px",
+        "type": "spacing"
+      },
+      "zen-browser-toolbar-developer-height": {
+        "value": "40px",
+        "type": "spacing"
+      },
       "zen-toolbar-button-inner-padding": {
         "value": "6px",
         "type": "spacing"
@@ -1317,6 +1325,10 @@
         "value": "#4f5c3a",
         "type": "color"
       },
+      "zen-browser-toolbar-text-color": {
+        "value": "#15141a",
+        "type": "color"
+      },
       "zen-button-accept-shortcut-color": {
         "value": "#ffffffcc",
         "type": "color"
@@ -1363,6 +1375,10 @@
       }
     },
     "border-color": {
+      "zen-developer-tab-outline-color": {
+        "value": "#e49c00",
+        "type": "color"
+      },
       "zen-library-media-preview-stage-border-color": {
         "value": "#00000014",
         "type": "color"
@@ -1589,6 +1605,10 @@
         "value": "#b9c9a0",
         "type": "color"
       },
+      "zen-browser-toolbar-text-color": {
+        "value": "#f7f6fb",
+        "type": "color"
+      },
       "zen-button-accept-shortcut-color": {
         "value": "#00000099",
         "type": "color"
@@ -1635,6 +1655,10 @@
       }
     },
     "border-color": {
+      "zen-developer-tab-outline-color": {
+        "value": "#ffd567",
+        "type": "color"
+      },
       "zen-library-media-preview-stage-border-color": {
         "value": "#ffffff14",
         "type": "color"

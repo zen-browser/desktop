@@ -3,60 +3,60 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 zen-settings-window-title = 
-    .title = Settings
-zen-settings-window-restart-note = Takes effect after restarting { -brand-short-name }
+    .title = Seadistused
+zen-settings-window-restart-note = Jõustub, kui { -brand-short-name } on uuesti käivitatud
 
 ## Sidebar
 
-zen-settings-window-pane-general = General
-zen-settings-window-pane-appearance = Appearance
-zen-settings-window-pane-tabs = Tabs
-zen-settings-window-pane-containers = Containers
-zen-settings-window-pane-links = Links
-zen-settings-window-pane-search = Search
-zen-settings-window-pane-language = Language
-zen-settings-window-pane-shortcuts = Shortcuts
-zen-settings-window-pane-advanced = Advanced
+zen-settings-window-pane-general = Üldseadistused
+zen-settings-window-pane-appearance = Välimus
+zen-settings-window-pane-tabs = Vahekaardid
+zen-settings-window-pane-containers = Konteinerid
+zen-settings-window-pane-links = Lingid
+zen-settings-window-pane-search = Otsing
+zen-settings-window-pane-language = Keel
+zen-settings-window-pane-shortcuts = Kiirklahvid
+zen-settings-window-pane-advanced = Täiendavad seadistused
 zen-settings-window-filter = 
-    .placeholder = Search
-zen-settings-window-filter-results = Search Results
-zen-settings-window-filter-no-results = No settings match your search.
-zen-settings-window-filter-more = Search in More Settings
-zen-settings-window-link-privacy = Privacy & Security
-zen-settings-window-link-passwords = Passwords & Autofill
-zen-settings-window-link-permissions = Permissions
-zen-settings-window-link-accessibility = Accessibility
+    .placeholder = Otsi
+zen-settings-window-filter-results = Otsingutulemused
+zen-settings-window-filter-no-results = Ühtegi seadistust ei vasta sinu otsingule.
+zen-settings-window-filter-more = Otsi valikust „Lisaseadistused“
+zen-settings-window-link-privacy = Privaatsus ja turvalisus
+zen-settings-window-link-passwords = Salasõnad ja automaattäide
+zen-settings-window-link-permissions = Õigused
+zen-settings-window-link-accessibility = Hõlbustus
 zen-settings-window-link-mods = Mods
-zen-settings-window-link-more = More Settings
-zen-settings-window-link-donate = Donate
-zen-settings-window-link-about = About { -brand-short-name }
+zen-settings-window-link-more = Lisaseadistused
+zen-settings-window-link-donate = Toeta rahaliselt
+zen-settings-window-link-about = Rakenduse teave: { -brand-short-name }
 
 ## General
 
-zen-settings-window-default-browser = { -brand-short-name } works best as your default browser
-zen-settings-window-default-browser-button = Set { -brand-short-name } as Default
-zen-settings-window-startup-header = Startup
-zen-settings-window-launch-on-login = Open { -brand-short-name } automatically when your computer starts up
-zen-settings-window-restore-session = Open previous windows and tabs
-zen-settings-window-continue-where-left-off = Continue where you left off
-zen-settings-window-check-default-browser = Always check if { -brand-short-name } is your default browser
-zen-settings-window-downloads-header = Downloads
-zen-settings-window-download-location = Download location
+zen-settings-window-default-browser = { -brand-short-name } on parim, kui kasutad seda oma vaikimisi veebibrauserina
+zen-settings-window-default-browser-button = Määra { -brand-short-name } vaikimisi brauseriks
+zen-settings-window-startup-header = Käivitamine
+zen-settings-window-launch-on-login = Ava { -brand-short-name } automaatselt peale arvutisse sisselogimist
+zen-settings-window-restore-session = Ava varasemad aknad ja vahekaardid
+zen-settings-window-continue-where-left-off = Jätka sealt, kus jäid pooleli
+zen-settings-window-check-default-browser = Kontrolli alati, kas { -brand-short-name } on sinu vaikimisi brauser
+zen-settings-window-downloads-header = Allalaadimised
+zen-settings-window-download-location = Allalaadimiste asukoht
 zen-settings-window-download-location-other = 
-    .label = Other…
+    .label = Muu…
 zen-settings-window-download-location-ask = 
-    .label = Ask every time
-zen-settings-window-download-location-picker = Choose Download Folder
-zen-settings-window-updates-header = Updates
-zen-settings-window-update-version = Version { $version }
-zen-settings-window-update-check = Check for Updates…
-zen-settings-window-update-history = Update history
-zen-settings-window-update-history-button = Show…
+    .label = Küsi iga kord
+zen-settings-window-download-location-picker = Vali allalaadimiste kaust
+zen-settings-window-updates-header = Uuendused
+zen-settings-window-update-version = Versioon { $version }
+zen-settings-window-update-check = Kontrolli uuenduste olemasolu…
+zen-settings-window-update-history = Uuendamise ajalugu
+zen-settings-window-update-history-button = Näita…
 
 ## Appearance
 
-zen-settings-window-layout-header = Layout
-zen-settings-window-layout = Toolbar layout
+zen-settings-window-layout-header = Paigutus
+zen-settings-window-layout = Tööriistariba paigutus
 zen-settings-window-layout-single = Single toolbar
 zen-settings-window-layout-multiple = Multiple toolbars
 zen-settings-window-layout-collapsed = Collapsed sidebar
@@ -80,7 +80,7 @@ zen-settings-window-tabs-links-in-tabs = Open links in tabs instead of new windo
 zen-settings-window-tabs-switch-to-new = When opening links or media in a new tab, switch to it immediately
 zen-settings-window-tabs-app-links-next-to-active = Open links from apps next to your active tab
 zen-settings-window-tabs-recently-used-on-close = Go to the most recently used tab when closing a tab
-zen-settings-window-tabs-close-on-back = Close a tab when going back with no history
+zen-settings-window-tabs-close-on-back = Ajaloo juurde tagasiminemisel sulge vahekaart
 zen-settings-window-tabs-warn-on-close = Ask before closing multiple tabs
 zen-settings-window-tabs-warn-on-quit =
     { PLATFORM() ->
@@ -192,7 +192,7 @@ zen-settings-window-shortcuts-reset-one = Reset Shortcut to Default
 zen-settings-window-shortcuts-more = •••
     .title = More
 zen-settings-window-shortcuts-menu-remove = 
-    .label = Remove Shortcut
+    .label = Eemalda kiirklahv
 zen-settings-window-shortcuts-menu-reset-all = 
     .label = Reset All Shortcuts
 zen-settings-window-shortcuts-menu-extensions = 
@@ -204,42 +204,42 @@ zen-settings-window-shortcuts-no-results = No shortcuts match your search.
 
 ## Sync
 
-zen-settings-window-sync-signed-out = Take { -brand-short-name } with you
+zen-settings-window-sync-signed-out = Võta { -brand-short-name } endaga kaasa
 zen-settings-window-sync-signed-out-description = Sign in to sync your spaces, bookmarks, passwords and more across devices.
-zen-settings-window-sync-sign-in = Sign In…
-zen-settings-window-sync-account-header = Account
-zen-settings-window-sync-manage-account = Manage Account
+zen-settings-window-sync-sign-in = Logi sisse…
+zen-settings-window-sync-account-header = Kasutajakonto
+zen-settings-window-sync-manage-account = Halda kasutajakontot
 zen-settings-window-sync-not-verified = This account needs to be verified
 zen-settings-window-sync-login-failed = Sign in again to keep syncing
 zen-settings-window-sync-sign-in-again = Sign In Again…
 zen-settings-window-sync-header = Sync
 zen-settings-window-sync-settings = Sync Settings…
-zen-settings-window-dialog-done = Done
+zen-settings-window-dialog-done = Valmis
 zen-settings-window-dialog-close = 
-    .title = Close
-    .aria-label = Close
-zen-settings-window-sync-off = Sync is turned off
-zen-settings-window-sync-turn-on = Turn On Sync…
-zen-settings-window-sync-status = Status
-zen-settings-window-sync-status-syncing = Syncing…
-zen-settings-window-sync-status-never = Not synced yet
-zen-settings-window-sync-status-just-now = Updated just now
+    .title = Sulge
+    .aria-label = Sulge
+zen-settings-window-sync-off = Sünkroonimine on lülitatud välja
+zen-settings-window-sync-turn-on = Lülita sünkroonimine sisse…
+zen-settings-window-sync-status = Olek
+zen-settings-window-sync-status-syncing = Sünkroonin…
+zen-settings-window-sync-status-never = Pole veel sünkroonitud
+zen-settings-window-sync-status-just-now = Uuendatud just äsja
 # Variables:
 #   $date (Date): when the last sync finished
-zen-settings-window-sync-status-date = Updated { DATETIME($date, dateStyle: "medium", timeStyle: "short") }
-zen-settings-window-sync-now = Sync Now
+zen-settings-window-sync-status-date = Uuendatud { DATETIME($date, dateStyle: "medium", timeStyle: "short") }
+zen-settings-window-sync-now = Sünkrooni kohe
 zen-settings-window-sync-engine-spaces = Spaces
 zen-settings-window-sync-spaces-unpinned = Include unpinned tabs
 zen-settings-window-sync-spaces-unpinned-description = Also sync the regular tabs of each space, not just your pinned tabs and folders.
-zen-settings-window-sync-engine-bookmarks = Bookmarks
-zen-settings-window-sync-engine-history = History
-zen-settings-window-sync-engine-tabs = Open tabs
-zen-settings-window-sync-engine-passwords = Passwords
+zen-settings-window-sync-engine-bookmarks = Järjehoidjad
+zen-settings-window-sync-engine-history = Ajalugu
+zen-settings-window-sync-engine-tabs = Avatud vahekaardid
+zen-settings-window-sync-engine-passwords = Salasõnad
 zen-settings-window-sync-engine-addons = Add-ons
-zen-settings-window-sync-engine-prefs = Settings
-zen-settings-window-sync-note = Synced data is end-to-end encrypted.
-zen-settings-window-sync-connect-device = Connect Another Device…
-zen-settings-window-sync-sign-out = Sign Out…
+zen-settings-window-sync-engine-prefs = Seadistused
+zen-settings-window-sync-note = Sünkroonitud andmed on läbivalt krüptitud.
+zen-settings-window-sync-connect-device = Ühenda muu seade…
+zen-settings-window-sync-sign-out = Logi välja…
 zen-settings-window-sync-more = More Sync Settings…
 
 ## Advanced
@@ -257,5 +257,7 @@ zen-settings-window-window-header = Window
 zen-settings-window-haptic-feedback = Haptic feedback when reordering tabs
 zen-settings-window-drag-from-content = Drag the window from the top of the page
 zen-settings-window-compact-flash-popup = Briefly show the toolbar when switching tabs in compact mode
-zen-settings-window-performance-header = Performance
-zen-settings-window-more-settings = More Settings…
+zen-settings-window-performance-header = Jõudlus
+zen-settings-window-more-settings = Lisaseadistused…
+zen-settings-window-local-developer-mode = Local Developer Mode
+zen-settings-window-local-developer-mode-description = Show a developer toolbar above pages served from localhost.

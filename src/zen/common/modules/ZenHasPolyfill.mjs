@@ -84,9 +84,6 @@ class nsHasPolyfill {
           ? observer.attributeFilter
           : undefined,
       });
-      // The state attribute may be stale: it can be set while the observer
-      // was disconnected (e.g. a panel closed after leaving compact mode), so
-      // sync it now instead of waiting for the next mutation.
       observer.updateState();
     }
   }

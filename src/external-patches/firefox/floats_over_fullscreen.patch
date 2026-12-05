@@ -7,7 +7,7 @@ diff --git a/toolkit/components/pictureinpicture/content/player.xhtml b/toolkit/
        xmlns:xul="http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul"
        windowtype="Toolkit:PictureInPicture"
        macnativefullscreen="false"
-+      macfloatsoverfullscreen=""
++      macfloatsoverfullscreen="true"
        customtitlebar="true"
        scrolling="false"
        >
@@ -16,18 +16,18 @@ diff --git a/toolkit/components/pictureinpicture/content/player.xhtml b/toolkit/
 diff --git a/widget/cocoa/nsCocoaWindow.h b/widget/cocoa/nsCocoaWindow.h
 --- a/widget/cocoa/nsCocoaWindow.h
 +++ b/widget/cocoa/nsCocoaWindow.h
-@@ -473,10 +473,11 @@
+@@ -472,9 +472,10 @@
    void SetWindowTransform(const mozilla::gfx::Matrix& aTransform) override;
    void SetInputRegion(const InputRegion&) override;
    void SetColorScheme(const mozilla::Maybe<mozilla::ColorScheme>&) override;
    bool GetSupportsNativeFullscreen();
    void SetSupportsNativeFullscreen(bool aShow) override;
-+  void SetFloatsOverFullscreenApplications() override;
++  void SetFloatsOverFullscreenApplications(bool aFloats) override;
    void SetWindowAnimationType(WindowAnimationType aType) override;
    void SetHideTitlebarSeparator(bool) override;
    bool IsMacTitlebarDirectionRTL() override;
    void SetCustomTitlebar(bool) override;
-@@ -495,10 +496,14 @@
+@@ -494,10 +495,14 @@
    bool IsModal() const { return mModal; }
    bool IsMediaPiPWindow() const {
      return mPiPType == mozilla::widget::PiPType::MediaPiP;
@@ -42,7 +42,7 @@ diff --git a/widget/cocoa/nsCocoaWindow.h b/widget/cocoa/nsCocoaWindow.h
    void SetMenuBar(RefPtr<nsMenuBarX>&& aMenuBar);
    already_AddRefed<nsMenuBarX> GetMenuBar();
  
-@@ -701,10 +706,11 @@
+@@ -700,10 +705,11 @@
    bool mIsAlert = false;  // True if this is an non-native alert window.
    // True if this window should not auto-enter native fullscreen on its initial
    // show (e.g. a window created by detaching a tab from a fullscreen window).
@@ -54,52 +54,40 @@ diff --git a/widget/cocoa/nsCocoaWindow.h b/widget/cocoa/nsCocoaWindow.h
  
    // The workspaceID to move to once the window becomes visible. A value of 0
    // is a no-op.
-@@ -729,10 +735,12 @@
-  private:
-   // Finds the item in this window's native menu bar that was built from the
-   // element with id aElementId. Only used by native menu test hooks.
-   nsMenuItemX* FindMenuBarItemByElementId(const nsAString& aElementId);
- 
-+  void ApplyFloatsOverFullscreenApplications();
-+
-   // This is class state for tracking which nsCocoaWindow, if any, is in the
-   // middle of a native fullscreen transition.
-   static nsCocoaWindow* sWindowInNativeTransition;
- 
-   // This function returns true if the caller has been able to claim the sole
 diff --git a/widget/cocoa/nsCocoaWindow.mm b/widget/cocoa/nsCocoaWindow.mm
 --- a/widget/cocoa/nsCocoaWindow.mm
 +++ b/widget/cocoa/nsCocoaWindow.mm
-@@ -5635,28 +5635,10 @@
+@@ -5429,23 +5429,24 @@
      mWindow.level = NSFloatingWindowLevel;
      mWindow.collectionBehavior =
          mWindow.collectionBehavior | NSWindowCollectionBehaviorCanJoinAllSpaces;
    }
  
 -  // Let the Picture-in-Picture player float above other applications'
--  // native-fullscreen Spaces (bug 1688932). Two things are load-bearing: the
--  // window must carry NSWindowStyleMaskNonactivatingPanel, which BaseWindow
--  // keeps by overriding +_validateStyleMask:, and it must not carry
--  // FullScreenPrimary (handled below). The window level is irrelevant; the
--  // NSFloatingWindowLevel set above is sufficient.
++  // Let a window that opted in with SetFloatsOverFullscreenApplications(), such
++  // as the Picture-in-Picture player, float above other applications'
+   // native-fullscreen Spaces (bug 1688932). Two things are load-bearing: the
+   // window must carry NSWindowStyleMaskNonactivatingPanel, which BaseWindow
+   // keeps by overriding +_validateStyleMask:, and it must not carry
+   // FullScreenPrimary (handled below). The window level is irrelevant; the
+   // NSFloatingWindowLevel set above is sufficient.
 -  if (mPiPType == PiPType::MediaPiP) {
--    mWindow.styleMask |= NSWindowStyleMaskNonactivatingPanel;
--    // A window is assigned to a Space when it is first ordered in, and only a
--    // FullScreenAuxiliary window may be placed on another application's
++  if (FloatsOverFullscreenApplications()) {
+     mWindow.styleMask |= NSWindowStyleMaskNonactivatingPanel;
+     // A window is assigned to a Space when it is first ordered in, and only a
+     // FullScreenAuxiliary window may be placed on another application's
 -    // fullscreen Space. The titled-window block below sets this too, but the
 -    // player is recreated without a titlebar for emulated fullscreen
 -    // (HideWindowChrome) and would otherwise land on a regular Space.
--    mWindow.collectionBehavior |=
--        NSWindowCollectionBehaviorFullScreenAuxiliary |
--        NSWindowCollectionBehaviorFullScreenDisallowsTiling;
--  }
--
-   // Set an explicit fullscreen collection behavior before any display so
-   // that AppKit never needs to consult `_implicitlyAllowsFullScreenPrimary`
-   // while rendering. That internal heuristic has been observed to flip its
-   // return value mid-display on macOS 15.3 in background-only (LSUIElement)
-   // processes, which causes a `_NSThemeFullScreenButton` to be inserted
-@@ -5673,22 +5655,22 @@
++    // fullscreen Space. The titled-window block below sets this too, but a
++    // floating window recreated without a titlebar for emulated fullscreen
++    // (HideWindowChrome) would otherwise land on a regular Space.
+     mWindow.collectionBehavior |=
+         NSWindowCollectionBehaviorFullScreenAuxiliary |
+         NSWindowCollectionBehaviorFullScreenDisallowsTiling;
+   }
+ 
+@@ -5467,15 +5468,16 @@
    // SetSupportsNativeFullscreen() can later override based on the XUL
    // `macnativefullscreen` attribute.
    if ((mWindowType == WindowType::TopLevel ||
@@ -108,44 +96,19 @@ diff --git a/widget/cocoa/nsCocoaWindow.mm b/widget/cocoa/nsCocoaWindow.mm
 -    // A non-activating player must stay Auxiliary: FullScreenPrimary would
 -    // stop it from being shown on another application's fullscreen Space.
 -    const bool pipOverFullScreen = mPiPType == PiPType::MediaPiP;
++    // A non-activating floating window must stay Auxiliary: FullScreenPrimary
++    // would stop it from being shown on another application's fullscreen
++    // Space.
      NSWindowCollectionBehavior fsBehavior =
 -        ((features & NSWindowStyleMaskResizable) && !pipOverFullScreen)
-+        (features & NSWindowStyleMaskResizable)
++        ((features & NSWindowStyleMaskResizable) &&
++         !FloatsOverFullscreenApplications())
              ? (NSWindowCollectionBehaviorFullScreenPrimary |
                 NSWindowCollectionBehaviorFullScreenAllowsTiling)
              : (NSWindowCollectionBehaviorFullScreenAuxiliary |
                 NSWindowCollectionBehaviorFullScreenDisallowsTiling);
      mWindow.collectionBehavior |= fsBehavior;
-   }
- 
-+  // Only reached for a floating window.
-+  ApplyFloatsOverFullscreenApplications();
-+
-   mWindow.contentMinSize = NSMakeSize(60, 60);
- 
-   // Make the window use CoreAnimation from the start, so that we don't
-   // switch from a non-CA window to a CA-window in the middle.
-   mWindow.contentView.wantsLayer = YES;
-@@ -6589,14 +6571,14 @@
-     Show(true);
-     mIsAnimationSuppressed = wasAnimationSuppressed;
-     // Show() orders an always-on-top window front without making it key. If
-     // the window we replaced was key, hand key status on so keyboard input
-     // keeps reaching it -- e.g. Escape to leave the fullscreen we are
--    // entering. Only the player needs this: Show() makes an ordinary window
--    // key by itself, so restricting it here keeps every other window on the
--    // path it took before.
--    if (wasKey && !mWindow.isKeyWindow && mPiPType == PiPType::MediaPiP) {
-+    // entering. Only floating windows such as the player need this: Show()
-+    // makes an ordinary window key by itself, so restricting it here keeps
-+    // every other window on the path it took before.
-+    if (wasKey && !mWindow.isKeyWindow && FloatsOverFullscreenApplications()) {
-       [mWindow makeKeyAndOrderFront:nil];
-     }
-   }
- 
-   NS_OBJC_END_TRY_IGNORE_BLOCK;
-@@ -6750,16 +6732,17 @@
+@@ -6544,16 +6546,17 @@
    mIsWaitingForFullscreenVisibility =
        !([mWindow occlusionState] & NSWindowOcclusionStateVisible);
    DispatchOcclusionEvent();
@@ -165,7 +128,7 @@ diff --git a/widget/cocoa/nsCocoaWindow.mm b/widget/cocoa/nsCocoaWindow.mm
      restoreKeyToPlayer = true;
    }
  
-@@ -6879,12 +6862,12 @@
+@@ -6673,12 +6676,12 @@
    // NSFloatingWindowLevel, as soon as another application is activated. Lend
    // the player FullScreenPrimary for the duration of its own fullscreen so it
    // keeps taking the native path and getting a Space of its own.
@@ -180,25 +143,28 @@ diff --git a/widget/cocoa/nsCocoaWindow.mm b/widget/cocoa/nsCocoaWindow.mm
  
    // Figure out what type of transition is being requested.
    TransitionType transition = TransitionType::Windowed;
-@@ -7939,10 +7922,28 @@
+@@ -7733,9 +7736,30 @@
  
    NS_OBJC_END_TRY_IGNORE_BLOCK;
  }
  
-+void nsCocoaWindow::SetFloatsOverFullscreenApplications() {
-+  mFloatsOverFullscreenApplications = true;
-+  ApplyFloatsOverFullscreenApplications();
-+}
-+
-+void nsCocoaWindow::ApplyFloatsOverFullscreenApplications() {
++void nsCocoaWindow::SetFloatsOverFullscreenApplications(bool aFloats) {
 +  NS_OBJC_BEGIN_TRY_IGNORE_BLOCK;
 +
-+  if (!mWindow || !mFloatsOverFullscreenApplications) {
++  if (!mWindow) {
++    return;
++  }
++
++  mFloatsOverFullscreenApplications = aFloats;
++  if (!aFloats) {
++    mWindow.styleMask &= ~NSWindowStyleMaskNonactivatingPanel;
 +    return;
 +  }
 +
 +  mWindow.styleMask |= NSWindowStyleMaskNonactivatingPanel;
-+  SetSupportsNativeFullscreen(false);
++  if (!mInFullScreenMode) {
++    SetSupportsNativeFullscreen(false);
++  }
 +
 +  NS_OBJC_END_TRY_IGNORE_BLOCK;
 +}
@@ -208,7 +174,7 @@ diff --git a/widget/cocoa/nsCocoaWindow.mm b/widget/cocoa/nsCocoaWindow.mm
    mAnimationType = aType;
  }
  
-@@ -8636,11 +8637,13 @@
+@@ -8430,11 +8454,13 @@
  // is not an NSPanel, in +[NSWindow _validateStyleMask:]. The Picture-in-Picture
  // player needs that bit on a plain window so it can float over another
  // application's fullscreen Space without activating Firefox: the window server
@@ -226,50 +192,35 @@ diff --git a/widget/cocoa/nsCocoaWindow.mm b/widget/cocoa/nsCocoaWindow.mm
 diff --git a/widget/nsIWidget.h b/widget/nsIWidget.h
 --- a/widget/nsIWidget.h
 +++ b/widget/nsIWidget.h
-@@ -1131,10 +1131,18 @@
+@@ -1129,7 +1129,15 @@
     *
     * Ignored on child widgets and on non-Mac platforms.
     */
    virtual void SetSupportsNativeFullscreen(bool aSupportsNativeFullscreen) {}
  
 +  /**
-+   * Let this window be shown on top of another application's native
-+   * fullscreen Space. This is a one-off and cannot be undone.
++   * Whether this window may be shown on top of another application's native
++   * fullscreen Space.
 +   *
 +   * Ignored on child widgets and on non-Mac platforms.
 +   */
-+  virtual void SetFloatsOverFullscreenApplications() {}
++  virtual void SetFloatsOverFullscreenApplications(bool aFloats) {}
 +
    enum WindowAnimationType {
      eGenericWindowAnimation,
-diff --git a/widget/tests/gtest/TestPiPWindowSpaceBehavior.mm b/widget/tests/gtest/TestPiPWindowSpaceBehavior.mm
---- a/widget/tests/gtest/TestPiPWindowSpaceBehavior.mm
-+++ b/widget/tests/gtest/TestPiPWindowSpaceBehavior.mm
-@@ -58,10 +58,13 @@
-   RefPtr<nsCocoaWindow> window = CreateWindow(PiPType::MediaPiP);
-   ASSERT_NE(nullptr, window);
-   NSWindow* native = window->GetCocoaWindow();
-   ASSERT_NE(nullptr, native);
- 
-+  // What the macfloatsoverfullscreen attribute on player.xhtml asks for.
-+  window->SetFloatsOverFullscreenApplications();
-+
-   EXPECT_TRUE([native isKindOfClass:[BaseWindow class]])
-       << "the player is an ordinary BaseWindow, not a panel";
-   EXPECT_TRUE(native.styleMask & NSWindowStyleMaskNonactivatingPanel)
-       << "without the nonactivating bit the window server does not composite "
-          "the player onto another application's fullscreen Space";
 diff --git a/xpfe/appshell/AppWindow.cpp b/xpfe/appshell/AppWindow.cpp
 --- a/xpfe/appshell/AppWindow.cpp
 +++ b/xpfe/appshell/AppWindow.cpp
-@@ -1448,10 +1448,15 @@
+@@ -1448,9 +1448,16 @@
      windowElement->GetAttribute(u"macnativefullscreen"_ns, value);
      mWindow->SetSupportsNativeFullscreen(!value.EqualsLiteral("false"));
      NS_ENSURE_TRUE_VOID(mWindow);
    }
  
 +  if (windowElement->HasAttribute(u"macfloatsoverfullscreen"_ns)) {
-+    mWindow->SetFloatsOverFullscreenApplications();
++    nsAutoString value;
++    windowElement->GetAttribute(u"macfloatsoverfullscreen"_ns, value);
++    mWindow->SetFloatsOverFullscreenApplications(!value.EqualsLiteral("false"));
 +    NS_ENSURE_TRUE_VOID(mWindow);
 +  }
 +

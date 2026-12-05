@@ -350,7 +350,7 @@ zen-library {
     }
 
     &[zen-empty-tab] {
-      display: none;
+      display: none !important;
     }
 
     &[drag-image] .tab-background {
@@ -1149,7 +1149,7 @@ zen-library {
 
 #tabs-newtab-button {
   display: none;
-  -moz-user-focus: ignore;
+  -moz-user-focus: ignore !important;
 }
 
 @media -moz-pref("zen.tabs.show-newtab-vertical") {

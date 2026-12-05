@@ -1,3 +1,7 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
 #import "ZenPictureInPictureInternal.h"
 #import "ZenPiPThrowMath.h"
 #import "ZenPiPZoomMath.h"
@@ -177,7 +181,6 @@ std::vector<zen_pip_throw::Screen> ThrowScreens() {
                                            [weakSelf frontForGesture];
                                            [weakSelf cancelMotion];
                                            [weakSelf showCursorIfNeeded];
-                                           weakSelf->_carrying = NO;
                                            // A live resize must not inherit a half-finished swipe.
                                            weakSelf->_swiping = NO;
                                            weakSelf->_liveResizing = YES;
@@ -362,7 +365,6 @@ std::vector<zen_pip_throw::Screen> ThrowScreens() {
   // Cleared first: AppKit posts the matching notification from inside
   // -endLiveResize, and it belongs to this session.
   _ownLiveResize = NO;
-  _ownLiveResizeForAnimation = NO;
   if (_window && [_window respondsToSelector:@selector(_endLiveResize)]) {
     [_window _endLiveResize];
   }
@@ -631,17 +633,10 @@ std::vector<zen_pip_throw::Screen> ThrowScreens() {
     _animateDisplayLink = nil;
   }
   _animating = NO;
-  _throwActive = NO;
-  // A snap animation's live resize ends here so the picture repaints at its final
-  // size. A pinch session is untouched: it calls this per wheel event.
-  if (_ownLiveResizeForAnimation) {
-    [self endOwnedLiveResize];
-  }
 }
 
 - (void)stopMotion {
   [self cancelMotion];
-  _carrying = NO;
   _swiping = NO;
   // Safety net: a gesture that ended through another path must not leave the card
   // lifted.
@@ -669,27 +664,9 @@ std::vector<zen_pip_throw::Screen> ThrowScreens() {
   [self bendCornersTo:zen_pip_throw::kFreeRadius animated:NO];
   [self setPiPUIVisible:NO];
 
-  _animateFrom = from;
   _animateTarget = target;
   _animateStartAt = CACurrentMediaTime();
-  _animateInitialDistX = NSMinX(from) - NSMinX(target);
-  _animateInitialDistY = NSMinY(from) - NSMinY(target);
-  const double initialDistW = NSWidth(from) - NSWidth(target);
-  const double initialDistH = NSHeight(from) - NSHeight(target);
-  _animateSizeChanges = (fabs(initialDistW) > 0.5 || fabs(initialDistH) > 0.5);
-  if (_animateSizeChanges) {
-    // The snap changes size too, so freeze the picture and drop the shadow for its
-    // ~250 ms. Both are restored in cancelMotion or at the end of the tick.
-    [self hideShadowForResize];
-    [self beginOwnedLiveResize];
-    _ownLiveResizeForAnimation = _ownLiveResize;
-  }
-
-  _animatePinRight = fabs(NSMaxX(from) - NSMaxX(target)) < 5.0;
-  _animatePinLeft = fabs(NSMinX(from) - NSMinX(target)) < 5.0;
-  _animatePinTop = fabs(NSMaxY(from) - NSMaxY(target)) < 5.0;
-  _animatePinBottom = fabs(NSMinY(from) - NSMinY(target)) < 5.0;
-  _animateAspect = NSWidth(from) / MAX(NSHeight(from), 1.0);
+  _animateOffset = NSMakePoint(NSMinX(from) - NSMinX(target), NSMinY(from) - NSMinY(target));
 
   if (@available(macOS 14.0, *)) {
     CADisplayLink *link = [_window.contentView displayLinkWithTarget:self selector:@selector(animateTick:)];
@@ -723,63 +700,21 @@ std::vector<zen_pip_throw::Screen> ThrowScreens() {
   }
 
   const double t = now - _animateStartAt;
-  const NSRect from = _animateFrom;
   const NSRect target = _animateTarget;
+  // Every snap keeps the card's size, so the animation is pure translation and
+  // the remote picture never needs freezing.
+  const auto sx = zen_pip_throw::SpringAt(_animateOffset.x, 0, t);
+  const auto sy = zen_pip_throw::SpringAt(_animateOffset.y, 0, t);
 
-  NSRect current = target;
-  BOOL done = false;
-  if (_animateSizeChanges) {
-    const auto s = zen_pip_throw::SpringAt(1.0, 0, t, 0.38, 0.76);
-    done = (std::fabs(s.offset) < 0.005 && std::fabs(s.velocity) < 0.05) || t > 0.55;
-    if (!done) {
-      const double progress = 1.0 - s.offset;
-      const CGFloat curW = MAX(round(NSWidth(from) + (NSWidth(target) - NSWidth(from)) * progress), 100.0);
-      const CGFloat curH = MAX(round(curW / _animateAspect), 60.0);
-
-      CGFloat curX;
-      if (_animatePinRight && !_animatePinLeft) {
-        curX = NSMaxX(target) - curW;
-      } else if (_animatePinLeft && !_animatePinRight) {
-        curX = NSMinX(target);
-      } else {
-        curX = round(NSMinX(from) + (NSMinX(target) - NSMinX(from)) * progress);
-      }
-
-      CGFloat curY;
-      if (_animatePinTop && !_animatePinBottom) {
-        curY = NSMaxY(target) - curH;
-      } else if (_animatePinBottom && !_animatePinTop) {
-        curY = NSMinY(target);
-      } else {
-        curY = round(NSMinY(from) + (NSMinY(target) - NSMinY(from)) * progress);
-      }
-      current = NSMakeRect(curX, curY, curW, curH);
-    }
-  } else {
-    const auto sx = zen_pip_throw::SpringAt(_animateInitialDistX, 0, t, 0.38, 0.76);
-    const auto sy = zen_pip_throw::SpringAt(_animateInitialDistY, 0, t, 0.38, 0.76);
-    done = zen_pip_throw::Resolved(sx, sy);
-    if (!done) {
-      current = NSMakeRect(round(NSMinX(target) + sx.offset), round(NSMinY(target) + sy.offset),
-                           NSWidth(target), NSHeight(target));
-    }
-  }
-
-  if (!done) {
-    [_window setFrame:current display:NO];
-    if (_animateSizeChanges) {
-      [ZenPiPController updateShadowPathForWindow:_window size:current.size radius:10];
-    }
+  if (!zen_pip_throw::Resolved(sx, sy)) {
+    [_window setFrameOrigin:NSMakePoint(round(NSMinX(target) + sx.offset),
+                                        round(NSMinY(target) + sy.offset))];
     return;
   }
 
   [_window setFrame:target display:NO];
-  [_window.contentView setNeedsDisplay:YES];
-  [ZenPiPController updateShadowPathForWindow:_window size:target.size radius:10];
   [self cancelMotion];
   [self standDownAfterGesture];
-  // Card at its final size: rebuild the resting shadow.
-  [self restoreShadowForResizeEnd];
   _sawDrag = NO;
   [self fitCorners:YES];
   [self rescueIfLost];
@@ -805,17 +740,13 @@ std::vector<zen_pip_throw::Screen> ThrowScreens() {
   [self bendCornersTo:zen_pip_throw::kFreeRadius animated:NO];
   [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(settle) object:nil];
   _sawDrag = NO;
-  _carrying = NO;
   if (_stashedEdge != ZenPiPEdgeNone) [self setStashedEdge:ZenPiPEdgeNone];
   [self setPiPUIVisible:NO];
 
-  // Kept on the instance so a chained swipe can read the spring's velocity instead
-  // of killing it.
   _throwFrom = _window.frame;
   _throwTarget = target;
   _throwVelocity = velocity;
   _throwStartAt = CACurrentMediaTime();
-  _throwActive = YES;
   _animating = YES;
 
   if (@available(macOS 14.0, *)) {
@@ -873,11 +804,6 @@ std::vector<zen_pip_throw::Screen> ThrowScreens() {
 }
 
 - (void)swipeBegan:(NSEvent *)event {
-  // A throw in flight means a chained flick: read the spring velocity before
-  // cancelling so the window keeps moving.
-  const BOOL chainedSwipe = _throwActive;
-  const NSPoint carry = chainedSwipe ? [self throwVelocityAt:CACurrentMediaTime()] : NSZeroPoint;
-
   [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(settle) object:nil];
 
   // A pinch cannot stay active under a swipe; its end timer would snap the window
@@ -890,35 +816,19 @@ std::vector<zen_pip_throw::Screen> ThrowScreens() {
   // A pinch in flight loses: its idle timer would snap the window mid-flick. Safe
   // because endGestureChrome no-ops while `_swiping` is set.
   [ZenPiPZoom abandonZoomOn:_window];
-  _swipeStart = _window.frame;
+  const NSRect start = _window.frame;
   _swipeHome = [self gestureHome];
   [self frontForGesture];
 
   CGPoint point = CGEventGetLocation(event.CGEvent);
   NSPoint pointer = NSMakePoint(point.x, NSMaxY(NSScreen.screens.firstObject.frame) - point.y);
-  _swipeGrab = NSMakePoint(MIN(MAX(pointer.x - NSMinX(_swipeStart), 0), NSWidth(_swipeStart)),
-                           MIN(MAX(pointer.y - NSMinY(_swipeStart), 0), NSHeight(_swipeStart)));
+  _swipeGrab = NSMakePoint(MIN(MAX(pointer.x - NSMinX(start), 0), NSWidth(start)),
+                           MIN(MAX(pointer.y - NSMinY(start), 0), NSHeight(start)));
   _swipeLastDelta = NSZeroPoint;
-
-  if (chainedSwipe && (carry.x != 0 || carry.y != 0)) {
-    _swipeCarry = carry;
-    _carrying = YES;
-    _carryStart = _carryLastAt = CACurrentMediaTime();
-  } else {
-    _carrying = NO;
-  }
 
   // Move first: this is the only visible response on frame one.
   [self swipeMoved:event];
-  [self beginGestureChrome:ZenPiPGestureSwipe chained:chainedSwipe];
-}
-
-- (NSPoint)throwVelocityAt:(CFTimeInterval)now {
-  if (!_throwActive) return NSZeroPoint;
-  const double t = MAX(0.0, now - _throwStartAt);
-  const auto x = zen_pip_throw::SpringAt(NSMinX(_throwFrom) - NSMinX(_throwTarget), _throwVelocity.x, t);
-  const auto y = zen_pip_throw::SpringAt(NSMinY(_throwFrom) - NSMinY(_throwTarget), _throwVelocity.y, t);
-  return NSMakePoint(x.velocity, y.velocity);
+  [self beginGestureChrome:ZenPiPGestureSwipe];
 }
 
 + (ZenPiPController *)controllerUnderPointer {
@@ -948,21 +858,21 @@ std::vector<zen_pip_throw::Screen> ThrowScreens() {
 
 // Chrome for both gesture kinds, applied one loop turn after the first moved frame
 // and dropped if the gesture is already over.
-- (void)beginGestureChrome:(ZenPiPGesture)kind chained:(BOOL)chained {
+- (void)beginGestureChrome:(ZenPiPGesture)kind {
   [self frontForGesture];
   const uint64_t generation = ++_gestureGeneration;
   [self retain];
   dispatch_async(dispatch_get_main_queue(), ^{
     if (_gestureGeneration == generation) {
       if ((kind == ZenPiPGestureSwipe && _swiping) || (kind == ZenPiPGesturePinch && _isPinching)) {
-        [self applyGestureChrome:kind chained:chained];
+        [self applyGestureChrome:kind];
       }
     }
     [self release];
   });
 }
 
-- (void)applyGestureChrome:(ZenPiPGesture)kind chained:(BOOL)chained {
+- (void)applyGestureChrome:(ZenPiPGesture)kind {
   if (!_window) return;
   // Window, not app: fronting the card does not drag the browser window forward.
   [self frontForGesture];
@@ -996,21 +906,10 @@ std::vector<zen_pip_throw::Screen> ThrowScreens() {
 }
 
 - (void)moveBy:(zen_pip_throw::Point)delta {
-  zen_pip_throw::Point d = delta;
-  if (_carrying) {
-    // Blend the cancelled throw's momentum into the new swipe for ~120 ms.
-    const CFTimeInterval now = CACurrentMediaTime();
-    const double age = MAX(0.0, now - _carryStart);
-    const double dt = MIN(MAX(now - _carryLastAt, 0.0), 0.05);
-    _carryLastAt = now;
-    const double decay = std::exp(-age / 0.06);
-    d.x += _swipeCarry.x * decay * dt;
-    d.y += _swipeCarry.y * decay * dt;
-    if (decay < 0.02) _carrying = NO;
-  }
-  if (d.x == 0 && d.y == 0) return;
+  if (delta.x == 0 && delta.y == 0) return;
   const auto screens = ThrowScreens();
-  const auto next = zen_pip_throw::MoveWithin(ThrowRect(_window.frame), d, screens.data(), (int)screens.size(),
+  const auto next = zen_pip_throw::MoveWithin(ThrowRect(_window.frame), delta, screens.data(),
+                                              (int)screens.size(),
                                               ScreenIndex(_swipeHome));
   const NSPoint origin = NSMakePoint(next.x, next.y);
   if (NSEqualPoints(origin, _window.frame.origin)) return;
@@ -1020,7 +919,6 @@ std::vector<zen_pip_throw::Screen> ThrowScreens() {
 - (void)abandonSwipe {
   if (!_swiping) return;
   _swiping = NO;
-  _carrying = NO;
   [self endGestureChrome:YES];
 }
 
@@ -1042,7 +940,6 @@ std::vector<zen_pip_throw::Screen> ThrowScreens() {
 
 - (void)completeSwipeEnded:(NSEvent *)event cancelled:(BOOL)cancelled {
   _swiping = NO;
-  _carrying = NO;
   // Fingers off the trackpad: show the cursor now, even if the window keeps
   // gliding. Controls stay hidden until settle.
   [self showCursorIfNeeded];
@@ -1091,7 +988,7 @@ std::vector<zen_pip_throw::Screen> ThrowScreens() {
   // Same lifecycle as a swipe: kill any spring, then apply chrome after the resize
   // lands.
   [self cancelMotion];
-  [self beginGestureChrome:ZenPiPGesturePinch chained:NO];
+  [self beginGestureChrome:ZenPiPGesturePinch];
 }
 
 - (void)pinchEndedAtFrame:(NSRect)target {
@@ -1115,13 +1012,12 @@ std::vector<zen_pip_throw::Screen> ThrowScreens() {
 // resize can push an edge past the visible frame.
 - (void)clampToScreen {
   if (!_window) return;
-  NSRect visible = [self homeScreen].visibleFrame;
   NSRect frame = _window.frame;
-  NSRect fit =
-      NSMakeRect(std::clamp(NSMinX(frame), NSMinX(visible), std::max(NSMinX(visible), NSMaxX(visible) - NSWidth(frame))),
-                 std::clamp(NSMinY(frame), NSMinY(visible), std::max(NSMinY(visible), NSMaxY(visible) - NSHeight(frame))),
-                 NSWidth(frame), NSHeight(frame));
-  if (!NSEqualRects(fit, frame)) [_window setFrame:fit display:NO];
+  const NSRect visible = [self homeScreen].visibleFrame;
+  const auto fit = zen_pip_zoom::KeepOnScreen({NSMinX(frame), NSMinY(frame), NSWidth(frame), NSHeight(frame)},
+                                              {NSMinX(visible), NSMinY(visible), NSWidth(visible), NSHeight(visible)});
+  const NSRect next = NSMakeRect(fit.x, fit.y, fit.w, fit.h);
+  if (!NSEqualRects(next, frame)) [_window setFrame:next display:NO];
 }
 
 @end

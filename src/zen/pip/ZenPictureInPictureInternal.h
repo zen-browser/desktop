@@ -1,3 +1,7 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
 #ifndef ZEN_PIP_ZENPICTUREINPICTUREINTERNAL_H_
 #define ZEN_PIP_ZENPICTUREINPICTUREINTERNAL_H_
 
@@ -34,12 +38,9 @@ typedef NS_ENUM(NSInteger, ZenPiPEdge) { ZenPiPEdgeNone = 0, ZenPiPEdgeLeft = -1
 // cursor, PiP controls, elevation, corner radius) is identical for both.
 typedef NS_ENUM(NSInteger, ZenPiPGesture) { ZenPiPGestureSwipe = 1, ZenPiPGesturePinch = 2 };
 
-@interface ZenPiPControl : NSView
+@interface ZenPiPHandle : NSView
 @property (nonatomic, copy) void (^onClick)(void);
 @property (nonatomic) BOOL hovered;
-@end
-
-@interface ZenPiPHandle : ZenPiPControl
 @property (nonatomic) ZenPiPEdge edge;
 @end
 
@@ -94,17 +95,9 @@ typedef NS_ENUM(NSInteger, ZenPiPGesture) { ZenPiPGestureSwipe = 1, ZenPiPGestur
   NSTimer *_slide;
   id _displayLink;  // CADisplayLink on macOS 14+; `id` keeps the availability check out of the class layout
   id _animateDisplayLink;
-  NSRect _animateFrom;
   NSRect _animateTarget;
   CFTimeInterval _animateStartAt;
-  BOOL _animateSizeChanges;
-  BOOL _animatePinRight;
-  BOOL _animatePinLeft;
-  BOOL _animatePinTop;
-  BOOL _animatePinBottom;
-  CGFloat _animateAspect;
-  double _animateInitialDistX;
-  double _animateInitialDistY;
+  NSPoint _animateOffset;
   BOOL _animating;
   BOOL _sawDrag;
   BOOL _swiping;
@@ -115,17 +108,7 @@ typedef NS_ENUM(NSInteger, ZenPiPGesture) { ZenPiPGestureSwipe = 1, ZenPiPGestur
   // A live resize this code started (pinch or snap), as opposed to a user edge
   // drag. Its notifications are ignored and the pinch path applies its chrome.
   BOOL _ownLiveResize;
-  // The owned live resize belongs to a size-changing snap, so ending motion must
-  // leave the mode. A pinch session ends its own.
-  BOOL _ownLiveResizeForAnimation;
   BOOL _shadowSuppressedForResize;
-  // Momentum carried from a throw into a chained swipe.
-  NSPoint _swipeCarry;
-  BOOL _carrying;
-  CFTimeInterval _carryStart;
-  CFTimeInterval _carryLastAt;
-  // Throw state, so a chained swipe can read the spring's velocity.
-  BOOL _throwActive;
   NSRect _throwFrom;
   NSRect _throwTarget;
   NSPoint _throwVelocity;
@@ -157,11 +140,10 @@ typedef NS_ENUM(NSInteger, ZenPiPGesture) { ZenPiPGestureSwipe = 1, ZenPiPGestur
 - (void)animateTick:(id)sender;
 - (void)cancelMotion;
 - (void)swipeBegan:(NSEvent *)event;
-- (void)beginGestureChrome:(ZenPiPGesture)kind chained:(BOOL)chained;
-- (void)applyGestureChrome:(ZenPiPGesture)kind chained:(BOOL)chained;
+- (void)beginGestureChrome:(ZenPiPGesture)kind;
+- (void)applyGestureChrome:(ZenPiPGesture)kind;
 - (void)endGestureChrome:(BOOL)restoreUI;
 - (void)throwTick:(id)sender;
-- (NSPoint)throwVelocityAt:(CFTimeInterval)now;
 - (void)moveBy:(zen_pip_throw::Point)delta;
 - (void)swipeMoved:(NSEvent *)event;
 - (void)swipeEnded:(NSEvent *)event cancelled:(BOOL)cancelled;

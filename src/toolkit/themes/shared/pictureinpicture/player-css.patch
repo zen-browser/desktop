@@ -1,8 +1,8 @@
 diff --git a/toolkit/themes/shared/pictureinpicture/player.css b/toolkit/themes/shared/pictureinpicture/player.css
-index c808890..0c1697c 100644
+index c808890..eb1a3e5 100644
 --- a/toolkit/themes/shared/pictureinpicture/player.css
 +++ b/toolkit/themes/shared/pictureinpicture/player.css
-@@ -810,3 +810,101 @@ body:not(:fullscreen) #fullscreen {
+@@ -810,3 +810,98 @@ body:not(:fullscreen) #fullscreen {
      justify-self: center;
    }
  }
@@ -26,8 +26,8 @@ index c808890..0c1697c 100644
 +body.pip-gesture-active #controls,
 +body.pip-gesture-active #controls-bottom,
 +body.pip-gesture-active #controls-bottom-gradient {
-+  opacity: 0;
-+  pointer-events: none;
++  opacity: 0 !important;
++  pointer-events: none !important;
 +  transition: opacity 120ms ease-out;
 +}
 +
@@ -45,11 +45,8 @@ index c808890..0c1697c 100644
 +  padding-bottom: 14px;
 +}
 +
-+body.is-google-meet #meet-controls {
-+  display: flex;
-+}
-+
 +#meet-controls {
++  display: flex;
 +  align-items: center;
 +  justify-content: center;
 +  gap: 14px;

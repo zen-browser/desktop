@@ -1,5 +1,5 @@
 diff --git a/toolkit/actors/PictureInPictureChild.sys.mjs b/toolkit/actors/PictureInPictureChild.sys.mjs
-index 6e05205..c2b58d9 100644
+index 6e05205..fabf638 100644
 --- a/toolkit/actors/PictureInPictureChild.sys.mjs
 +++ b/toolkit/actors/PictureInPictureChild.sys.mjs
 @@ -166,6 +166,15 @@ function getSiteOverrideForDocument(documentURI) {
@@ -72,7 +72,7 @@ index 6e05205..c2b58d9 100644
      if (isNaN(video.duration) || video.duration < lazy.MIN_VIDEO_LENGTH) {
        return false;
      }
-@@ -2196,7 +2235,107 @@ export class PictureInPictureChild extends JSWindowActorChild {
+@@ -2196,7 +2235,110 @@ export class PictureInPictureChild extends JSWindowActorChild {
     * @returns {Promise<void>}
     *   Resolves once the pre-existing Picture-in-Picture window has unloaded.
     */
@@ -157,13 +157,16 @@ index 6e05205..c2b58d9 100644
 +    };
 +    send();
 +    // Meet paints its toolbar progressively; the observer catches the rest.
-+    this._meetTimer = meetDoc.defaultView.setTimeout(send, 500);
++    this._meetWindow = meetDoc.defaultView;
++    this._meetTimer = this._meetWindow.setTimeout(send, 500);
 +
 +    this._meetObserver?.disconnect();
 +    this._meetObserver = new meetDoc.defaultView.MutationObserver(send);
++    // Only the two attributes the state comes from: Meet rewrites class and style
++    // on every hover and animation frame, and each one would be an IPC message.
 +    this._meetObserver.observe(meetDoc.body || meetDoc.documentElement, {
 +      attributes: true,
-+      attributeFilter: ["data-is-muted", "aria-label", "class", "style"],
++      attributeFilter: ["data-is-muted", "aria-label"],
 +      subtree: true,
 +    });
 +  }
@@ -172,15 +175,15 @@ index 6e05205..c2b58d9 100644
 +    this._meetObserver?.disconnect();
 +    this._meetObserver = null;
 +    if (this._meetTimer) {
-+      this.getWeakVideo()?.ownerDocument?.defaultView?.clearTimeout(
-+        this._meetTimer
-+      );
++      // The stored window still exists even after the video is gone.
++      this._meetWindow?.clearTimeout(this._meetTimer);
 +      this._meetTimer = null;
 +    }
++    this._meetWindow = null;
      let video = this.getWeakVideo();
      if (video) {
        gOriginatingVideoMap.delete(video);
-@@ -2259,6 +2398,44 @@ export class PictureInPictureChild extends JSWindowActorChild {
+@@ -2259,6 +2401,44 @@ export class PictureInPictureChild extends JSWindowActorChild {
          const { videoRef, isPipApiRequest, initDimension } = message.data;
          return await this.setupPlayer(videoRef, isPipApiRequest, initDimension);
        }
@@ -225,7 +228,7 @@ index 6e05205..c2b58d9 100644
        case "PictureInPicture:Play": {
          this.play();
          break;
-@@ -2564,6 +2741,8 @@ export class PictureInPictureChild extends JSWindowActorChild {
+@@ -2564,6 +2744,8 @@ export class PictureInPictureChild extends JSWindowActorChild {
      // Now we can lookup this actor, using `video` element, which lives in the web content window
      gOriginatingVideoMap.set(video, this);
  

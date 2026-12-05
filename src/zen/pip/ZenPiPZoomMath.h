@@ -1,4 +1,9 @@
-#pragma once
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+#ifndef ZEN_PIP_ZENPIPZOOMMATH_H_
+#define ZEN_PIP_ZENPIPZOOMMATH_H_
 
 #include <algorithm>
 #include <cmath>
@@ -139,3 +144,5 @@ inline Rect KeepOnScreen(Rect frame, Rect visible) {
 }
 
 }
+
+#endif  // ZEN_PIP_ZENPIPZOOMMATH_H_

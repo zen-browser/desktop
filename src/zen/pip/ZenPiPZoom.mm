@@ -1,7 +1,3 @@
-/* This Source Code Form is subject to the terms of the Mozilla Public
- * License, v. 2.0. If a copy of the MPL was not distributed with this
- * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
-
 #import "ZenPictureInPictureInternal.h"
 #import "ZenPiPThrowMath.h"
 #import "ZenPiPZoomMath.h"
@@ -17,11 +13,14 @@ const void *const kZoomKey = &kZoomKey;
 
 namespace {
 
-// Idle timeout for a trackpad that never sends an end phase. It must be well behind
+// Idle timeouts for devices that never send an end phase. They must be well behind
 // a held gesture's event rate, or a pause would snap the window mid-pinch.
 constexpr CFTimeInterval kPinchIdle = 0.45;
-// Short enough to feel 1:1 with the fingers.
+constexpr CFTimeInterval kScrollIdle = 0.35;
+// Time constants for the eased approach: pinch short enough to feel 1:1, wheel
+// long enough to read as a glide.
 constexpr double kPinchTau = 0.022;
+constexpr double kScrollTau = 0.055;
 
 }  // namespace
 
@@ -33,7 +32,7 @@ constexpr double kPinchTau = 0.022;
   double _anchorX, _anchorY;
   double _aspect;
   double _scale;        // applied scale, relative to _baseFrame
-  double _targetScale;  // eased destination for the pinch steps
+  double _targetScale;  // eased destination for wheel steps
   double _scaleFloor, _scaleCeiling;
   NSRect _last;  // frame we last wrote, to notice movement from elsewhere
   NSPoint _pointer;
@@ -45,6 +44,7 @@ constexpr double kPinchTau = 0.022;
   NSTimer *_ease;
   id _easeDisplayLink;  // CADisplayLink on macOS 14+ for 120Hz ProMotion
   CFTimeInterval _easeLastAt;
+  double _easeTau;      // seconds; time constant of the eased approach
   NSTimer *_idle;
   BOOL _endPending;
   NSTimeInterval _lastMagnifyAt;
@@ -52,7 +52,9 @@ constexpr double kPinchTau = 0.022;
   BOOL _hitMaxHaptic;
 }
 
-// Zoomable when on screen and not stashed against an edge.
+// Zoomable when on screen and not stashed against an edge. `styleMask` is not
+// checked: attach makes every PiP resizable, and the resize runs through AppKit's
+// live-resize machinery rather than a drag handle.
 + (BOOL)zooms:(NSWindow *)window {
   if (!window || ![window isKindOfClass:[NSWindow class]]) return NO;
   if (!window.visible) return NO;
@@ -81,12 +83,11 @@ static __unsafe_unretained NSWindow *gZoomGesture = nil;
 }
 
 + (BOOL)handle:(NSEvent *)event {
-  if (event.type != NSEventTypeMagnify) return NO;
-  return [self routeMagnify:event];
+  return [self route:event];
 }
 
 + (NSWindow *)windowFor:(NSEvent *)event {
-  ZenPiPController *controller = [ZenPiPController controllerUnderPointer];
+  ZenPiPController *controller = [ZenPiPController controllerUnderPointerAllowingOccluded:YES];
   NSWindow *window = controller.window;
   return (window && [self zooms:window]) ? window : nil;
 }
@@ -105,17 +106,65 @@ static void CheckBoundaryHaptic(double value, double limit, BOOL isMin, BOOL *la
   }
 }
 
-// `gZoomGesture` keeps the window for one continuous gesture: the pointer can leave
-// the card mid-pinch and the remaining events, including the end phase, still belong
-// to it.
+// Two resize kinds. A trackpad scroll is offered to the swipe handler first and
+// resizes only while Command is held; a mouse wheel always resizes. A magnify
+// always resizes. `gZoomGesture` keeps the window for one continuous gesture: the
+// pointer can leave the card mid-pinch and the remaining events, including the
+// momentum phase that ends it, still belong to it.
++ (BOOL)route:(NSEvent *)event {
+  if (event.type == NSEventTypeMagnify) return [self routeMagnify:event];
+  if (event.type == NSEventTypeScrollWheel) return [self routeScroll:event];
+  return NO;
+}
+
++ (BOOL)routeScroll:(NSEvent *)event {
+  NSWindow *window = [self windowFor:event];
+  const BOOL command = (event.modifierFlags & NSEventModifierFlagCommand) != 0;
+  const NSEventPhase phase = event.phase, momentum = event.momentumPhase;
+  // A mouse wheel has no phases: each tick is a gesture of its own.
+  const BOOL wheel = phase == NSEventPhaseNone && momentum == NSEventPhaseNone;
+  if (wheel || (phase & (NSEventPhaseBegan | NSEventPhaseMayBegin))) gZoomGesture = nil;
+  if (gZoomGesture) window = gZoomGesture;
+  if (![self zooms:window]) return NO;
+  // Command is the explicit resize request; without it a scroll only continues a
+  // resize already under way.
+  if (!command && gZoomGesture != window) return NO;
+  // Front once per gesture: a precise scroll arrives at up to 120 Hz, and each
+  // orderFront is a WindowServer round trip.
+  if (gZoomGesture != window) {
+    ZenPiPController *controller = [ZenPiPController forWindow:window];
+    if (controller) {
+      [controller frontForGesture];
+      [controller focusPiP];
+    } else {
+      [window orderFrontRegardless];
+    }
+  }
+  if (!wheel) gZoomGesture = window;
+  const BOOL ended = (momentum & (NSEventPhaseEnded | NSEventPhaseCancelled)) != 0;
+  if (ended) gZoomGesture = nil;
+  const double dy = event.scrollingDeltaY;
+  if (dy != 0) {
+    [[self forWindow:window] zoomBy:zen_pip_zoom::ScrollFactor(dy, event.hasPreciseScrollingDeltas)
+                                 at:[self screenPoint:event]
+                               ease:!event.hasPreciseScrollingDeltas];
+  }
+  if (ended) [[self forWindow:window] requestEnd];
+  return YES;
+}
+
 + (BOOL)routeMagnify:(NSEvent *)event {
   NSWindow *window = [self windowFor:event];
   const NSEventPhase phase = event.phase;
   if (phase & (NSEventPhaseBegan | NSEventPhaseMayBegin)) gZoomGesture = nil;
   if (gZoomGesture) window = gZoomGesture;
   if (![self zooms:window]) return NO;
-  if (gZoomGesture != window) {
-    [[ZenPiPController forWindow:window] frontForGesture];
+  ZenPiPController *controller = [ZenPiPController forWindow:window];
+  if (controller) {
+    [controller frontForGesture];
+    [controller focusPiP];
+  } else if (gZoomGesture != window) {
+    [window orderFrontRegardless];
   }
   gZoomGesture = window;
   if (phase & (NSEventPhaseEnded | NSEventPhaseCancelled)) gZoomGesture = nil;
@@ -143,6 +192,7 @@ static void CheckBoundaryHaptic(double value, double limit, BOOL isMin, BOOL *la
   // app's windows for the whole gesture.
   ZenPiPController *controller = [ZenPiPController forWindow:window];
   [controller frontForGesture];
+  [controller focusPiP];
 
   _resizing = YES;
   _endPending = NO;
@@ -176,6 +226,7 @@ static void CheckBoundaryHaptic(double value, double limit, BOOL isMin, BOOL *la
       {NSMinX(_baseFrame), NSMinY(_baseFrame), NSWidth(_baseFrame), NSHeight(_baseFrame)}, _visible,
       zen_pip_zoom::kSnapTolerance);
 
+  [controller disarmSwipe];
   [controller pinchBegan];
   // Freeze the picture for the gesture so AppKit stretches the last frame with the
   // card, instead of Gecko laying out a frame or two behind.
@@ -190,9 +241,8 @@ static void CheckBoundaryHaptic(double value, double limit, BOOL isMin, BOOL *la
   if (_scale == 1.0) return;
 
   const zen_pip_zoom::Result result = zen_pip_zoom::ResizeFromBase(
-      {NSMinX(_baseFrame), NSMinY(_baseFrame), NSWidth(_baseFrame), NSHeight(_baseFrame)}, _aspect, _scale,
-      _anchorX, _anchorY, {_pointer.x, _pointer.y}, _visible, [self minSize], [self maxSize],
-      [self frameQuantum]);
+      {NSMinX(_baseFrame), NSMinY(_baseFrame), NSWidth(_baseFrame), NSHeight(_baseFrame)}, _aspect, _scale, _anchorX,
+      _anchorY, {_pointer.x, _pointer.y}, _visible, [self minSize], [self maxSize], [self frameQuantum]);
 
   const NSRect next = NSMakeRect(result.frame.x, result.frame.y, result.frame.w, result.frame.h);
   if (!NSEqualRects(next, window.frame)) {
@@ -252,16 +302,14 @@ static void CheckBoundaryHaptic(double value, double limit, BOOL isMin, BOOL *la
 - (void)restartIdle:(CFTimeInterval)delay {
   [self stopIdle];
   __unsafe_unretained ZenPiPZoom *weakSelf = self;
-  _idle = [[NSTimer timerWithTimeInterval:delay
-                                  repeats:NO
-                                    block:^(NSTimer *timer) {
-                                      ZenPiPZoom *strongSelf = weakSelf;
-                                      if (!strongSelf) {
-                                        [timer invalidate];
-                                        return;
-                                      }
-                                      [strongSelf requestEnd];
-                                    }] retain];
+  _idle = [[NSTimer timerWithTimeInterval:delay repeats:NO block:^(NSTimer *timer) {
+    ZenPiPZoom *strongSelf = weakSelf;
+    if (!strongSelf) {
+      [timer invalidate];
+      return;
+    }
+    [strongSelf requestEnd];
+  }] retain];
   [NSRunLoop.currentRunLoop addTimer:_idle forMode:NSRunLoopCommonModes];
 }
 
@@ -297,9 +345,9 @@ static void CheckBoundaryHaptic(double value, double limit, BOOL isMin, BOOL *la
   // onto.
   NSRect target = NSZeroRect;
   if (snap != zen_pip_zoom::kAnchorNone) {
-    const zen_pip_throw::Rect slot = zen_pip_throw::CornerFrame(static_cast<zen_pip_throw::Corner>(snap), current.w,
-                                                               current.h, {_visible.x, _visible.y, _visible.w,
-                                                                           _visible.h});
+    const zen_pip_throw::Rect slot = zen_pip_throw::CornerFrame(
+        static_cast<zen_pip_throw::Corner>(snap), current.w, current.h,
+        {_visible.x, _visible.y, _visible.w, _visible.h});
     target = NSMakeRect(slot.x, slot.y, slot.w, slot.h);
   }
   [self resetSession];
@@ -327,7 +375,7 @@ static void CheckBoundaryHaptic(double value, double limit, BOOL isMin, BOOL *la
   if (!window) return;
 
   // A magnify can arrive twice, from the global and the local monitor, on the turn
-  // the card comes forward. Zoom once per event.
+  // Zen activates. Zoom once per event.
   if (event.timestamp <= _lastMagnifyAt) return;
   _lastMagnifyAt = event.timestamp;
 
@@ -343,9 +391,9 @@ static void CheckBoundaryHaptic(double value, double limit, BOOL isMin, BOOL *la
   // Clamp the step factor against trackpad delta spikes.
   const double stepScale = std::clamp(1.0 + event.magnification, 0.90, 1.10);
   _targetScale = std::clamp(_targetScale * stepScale, _scaleFloor, _scaleCeiling);
-  // A display link moves the window: magnify events arrive at 60-90 Hz in bursts, so
-  // applying them directly steps unevenly.
-  [self startEase];
+  // A display link moves the window: magnify events arrive at 60-90 Hz in bursts,
+  // so applying them directly steps unevenly.
+  [self startEase:kPinchTau];
   [self restartIdle:kPinchIdle];
 }
 
@@ -395,14 +443,16 @@ static void CheckBoundaryHaptic(double value, double limit, BOOL isMin, BOOL *la
   }
 
   // Frame-rate independent approach, so the glide feels the same at 120 Hz and 60 Hz.
-  const double alpha = 1.0 - std::exp(-dt / kPinchTau);
+  const double alpha = 1.0 - std::exp(-dt / _easeTau);
   _scale += delta * alpha;
   [self applyScale];
 }
 
-// Drive `_scale` towards `_targetScale` from a display link, one per gesture.
-- (void)startEase {
+// Drive `_scale` towards `_targetScale` from a display link, one per gesture. A
+// newly arrived tau only retunes the approach already running.
+- (void)startEase:(double)tau {
   if (!_resizing) return;
+  _easeTau = tau;
   if (_ease || _easeDisplayLink) return;
 
   _easeLastAt = CACurrentMediaTime();
@@ -415,17 +465,39 @@ static void CheckBoundaryHaptic(double value, double limit, BOOL isMin, BOOL *la
   }
 
   __unsafe_unretained ZenPiPZoom *weakSelf = self;
-  _ease = [[NSTimer timerWithTimeInterval:1.0 / 120
-                                  repeats:YES
-                                    block:^(NSTimer *timer) {
-                                      ZenPiPZoom *strongSelf = weakSelf;
-                                      if (!strongSelf) {
-                                        [timer invalidate];
-                                        return;
-                                      }
-                                      [strongSelf easeTick:timer];
-                                    }] retain];
+  _ease = [[NSTimer timerWithTimeInterval:1.0 / 120 repeats:YES block:^(NSTimer *timer) {
+    ZenPiPZoom *strongSelf = weakSelf;
+    if (!strongSelf) {
+      [timer invalidate];
+      return;
+    }
+    [strongSelf easeTick:timer];
+  }] retain];
   [NSRunLoop.currentRunLoop addTimer:_ease forMode:NSRunLoopCommonModes];
+}
+
+- (void)zoomBy:(double)factor at:(NSPoint)pointer ease:(BOOL)ease {
+  NSWindow *window = _window;
+  if (!window) return;
+  [[ZenPiPController forWindow:window] cancelMotion];  // stop the spring, keep gesture chrome
+  [self beginResizeAt:pointer];
+  if (!_resizing) return;
+  _endPending = NO;
+
+  if (!ease) {
+    // Precise scroll: 1:1 with the fingers. Land any glide first so the step applies
+    // to the size on screen.
+    [self stopEase];
+    _targetScale = std::clamp(_targetScale * factor, _scaleFloor, _scaleCeiling);
+    _scale = _targetScale;
+    [self applyScale];
+    [self restartIdle:kScrollIdle];
+    return;
+  }
+
+  _targetScale = std::clamp(_targetScale * factor, _scaleFloor, _scaleCeiling);
+  [self restartIdle:kScrollIdle];
+  [self startEase:kScrollTau];
 }
 
 - (zen_pip_zoom::Size)minSize {

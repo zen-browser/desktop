@@ -1,9 +1,4 @@
-/* This Source Code Form is subject to the terms of the Mozilla Public
- * License, v. 2.0. If a copy of the MPL was not distributed with this
- * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
-
-#ifndef ZEN_PIP_ZENPIPZOOMMATH_H_
-#define ZEN_PIP_ZENPIPZOOMMATH_H_
+#pragma once
 
 #include <algorithm>
 #include <cmath>
@@ -30,6 +25,7 @@ enum AnchorCorner : int {
   kAnchorBottomRight = 3
 };
 
+constexpr double kPerPoint = 0.004, kPerLine = 0.08;
 constexpr double kCornerInset = 10;
 // How close a finished resize must come to a screen corner to be pulled into it.
 // Measured per axis, so a docked PiP shrunk towards its centre still counts.
@@ -37,18 +33,28 @@ constexpr double kSnapTolerance = 56.0;
 
 // Baseline from a 14" MacBook Pro (1512pt), with FloatyMPV's 280-589pt limits.
 constexpr double kBaseDisplayWidth = 1512.0;
-constexpr double kMinRatio = 280.0 / kBaseDisplayWidth;
-constexpr double kMaxRatio = 589.0 / kBaseDisplayWidth;
+constexpr double kMinRatio = 280.0 / kBaseDisplayWidth;  // ~0.1852
+constexpr double kMaxRatio = 589.0 / kBaseDisplayWidth;  // ~0.3895
 
-// Width follows a range scaled to the screen: minimum ~18.5% clamped to [260, 360],
-// maximum ~39% clamped to [540, 960], with the height budget applied on top.
+inline double ScrollFactor(double deltaY, bool precise) {
+  return std::exp((precise ? kPerPoint : kPerLine) * deltaY);
+}
+
+inline double MagnifyFactor(double magnification) {
+  return std::max(0.05, 1 + magnification);
+}
+
 inline void WidthLimits(double aspect, Size minSize, Size maxSize, Rect visible, double *low, double *high) {
   // Normalize ultrawide displays to a 16:9 height budget.
   const double effectiveWidth = std::min(visible.w, visible.h * (16.0 / 9.0) * 1.25);
 
+  // Min width ~18.5% of the baseline, clamped to [260, 360].
   double dynamicMin = std::clamp(effectiveWidth * kMinRatio, 260.0, 360.0);
+
+  // Max width ~39%, clamped to [540, 960].
   double dynamicMax = std::clamp(effectiveWidth * kMaxRatio, 540.0, 960.0);
 
+  // Keep the max height under 75% of the screen.
   const double maxHeight = visible.h * 0.75;
   if (aspect > 0.01 && dynamicMax / aspect > maxHeight) {
     dynamicMax = maxHeight * aspect;
@@ -58,12 +64,14 @@ inline void WidthLimits(double aspect, Size minSize, Size maxSize, Rect visible,
     dynamicMin = visible.h * 0.9 * aspect;
   }
 
+  // Respect configured window content limits.
   if (minSize.w > 0) dynamicMin = std::max(dynamicMin, minSize.w);
   if (minSize.h > 0 && aspect > 0.01) dynamicMin = std::max(dynamicMin, minSize.h * aspect);
 
   if (maxSize.w > 0) dynamicMax = std::min(dynamicMax, maxSize.w);
   if (maxSize.h > 0 && aspect > 0.01) dynamicMax = std::min(dynamicMax, maxSize.h * aspect);
 
+  // Stay inside the visible frame.
   dynamicMax = std::min({dynamicMax, visible.w, aspect > 0.01 ? visible.h * aspect : visible.w});
 
   if (dynamicMin > dynamicMax) dynamicMin = dynamicMax;
@@ -112,7 +120,9 @@ inline double SnapToPixel(double v, double quantum) {
 
 // Resize around the grabbed point from a fixed base frame, so rounding cannot
 // accumulate into jitter. Edges that would leave the visible frame are pinned to it,
-// which redirects a docked card's expansion towards the middle of the screen.
+// which redirects a docked card's expansion towards the middle of the screen;
+// without it the overflow stuttered and tore, and the KeepOnScreen pullback at
+// gesture end jumped the card. The pin is continuous in `scale`, so it cannot jitter.
 inline Result ResizeFromBase(Rect baseFrame, double aspect, double scale, double anchorX, double anchorY,
                              Point pointer, Rect visible, Size minSize, Size maxSize, double quantum) {
   double low, high;
@@ -121,19 +131,21 @@ inline Result ResizeFromBase(Rect baseFrame, double aspect, double scale, double
   const double baseW = baseFrame.w;
   if (baseW <= 0) return {baseFrame, baseFrame.w};
 
-  const double clampedScale = std::clamp(scale, low / baseW, high / baseW);
+  const double scaleFloor = low / baseW;
+  const double scaleCeiling = high / baseW;
+  const double clampedScale = std::clamp(scale, scaleFloor, scaleCeiling);
 
   const double safeAspect = (aspect > 0.01) ? aspect : (16.0 / 9.0);
-  const double rw = SnapToPixel(
-      std::clamp(baseW * clampedScale, std::ceil(low), std::max(std::ceil(low), std::floor(high))), quantum);
+  const double rw =
+      SnapToPixel(std::clamp(baseW * clampedScale, std::ceil(low), std::max(std::ceil(low), std::floor(high))), quantum);
   const double rh = std::max(quantum, SnapToPixel(rw / safeAspect, quantum));
 
-  const double x =
-      SnapToPixel(std::clamp(pointer.x - anchorX * rw, visible.x, std::max(visible.x, visible.maxX() - rw)),
-                  quantum);
-  const double y =
-      SnapToPixel(std::clamp(pointer.y - anchorY * rh, visible.y, std::max(visible.y, visible.maxY() - rh)),
-                  quantum);
+  // Keep the card on screen while it follows the cursor; pinned edges redirect a
+  // docked card's expansion inwards.
+  const double x = SnapToPixel(
+      std::clamp(pointer.x - anchorX * rw, visible.x, std::max(visible.x, visible.maxX() - rw)), quantum);
+  const double y = SnapToPixel(
+      std::clamp(pointer.y - anchorY * rh, visible.y, std::max(visible.y, visible.maxY() - rh)), quantum);
   return {{x, y, rw, rh}, baseW * clampedScale};
 }
 
@@ -144,5 +156,3 @@ inline Rect KeepOnScreen(Rect frame, Rect visible) {
 }
 
 }
-
-#endif  // ZEN_PIP_ZENPIPZOOMMATH_H_

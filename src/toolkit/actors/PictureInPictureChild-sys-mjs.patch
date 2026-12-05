@@ -1,5 +1,5 @@
 diff --git a/toolkit/actors/PictureInPictureChild.sys.mjs b/toolkit/actors/PictureInPictureChild.sys.mjs
-index 6e05205..fabf638 100644
+index 6e05205..79024b0 100644
 --- a/toolkit/actors/PictureInPictureChild.sys.mjs
 +++ b/toolkit/actors/PictureInPictureChild.sys.mjs
 @@ -166,6 +166,15 @@ function getSiteOverrideForDocument(documentURI) {
@@ -72,7 +72,7 @@ index 6e05205..fabf638 100644
      if (isNaN(video.duration) || video.duration < lazy.MIN_VIDEO_LENGTH) {
        return false;
      }
-@@ -2196,7 +2235,110 @@ export class PictureInPictureChild extends JSWindowActorChild {
+@@ -2196,7 +2235,123 @@ export class PictureInPictureChild extends JSWindowActorChild {
     * @returns {Promise<void>}
     *   Resolves once the pre-existing Picture-in-Picture window has unloaded.
     */
@@ -84,12 +84,24 @@ index 6e05205..fabf638 100644
 +   *   The meeting document.
 +   */
 +  getMeetButtons(doc) {
++    if (!doc) {
++      return { micBtn: null, camBtn: null, leaveBtn: null };
++    }
 +    const button = (attr, value) =>
 +      doc.querySelector(`button[${attr}*="${value}" i]`);
 +    return {
-+      micBtn: button("aria-label", "mic") || button("data-tooltip", "mic"),
++      micBtn:
++        button("aria-label", "microphone") ||
++        button("aria-label", " mic") ||
++        button("data-is-muted", "mic") ||
++        button("data-tooltip", "microphone") ||
++        button("data-tooltip", "mic") ||
++        doc.querySelector('[data-is-muted][aria-label*="microphone" i]'),
 +      camBtn:
-+        button("aria-label", "camera") || button("data-tooltip", "camera"),
++        button("aria-label", "camera") ||
++        button("aria-label", "video") ||
++        button("data-tooltip", "camera") ||
++        button("data-tooltip", "video"),
 +      leaveBtn:
 +        button("aria-label", "leave call") ||
 +        button("data-tooltip", "leave call") ||
@@ -156,17 +168,18 @@ index 6e05205..fabf638 100644
 +      );
 +    };
 +    send();
-+    // Meet paints its toolbar progressively; the observer catches the rest.
++    // Meet paints its toolbar progressively, so the first seconds are polled as well
++    // as observed; the last timer is the one cleared on close.
 +    this._meetWindow = meetDoc.defaultView;
-+    this._meetTimer = this._meetWindow.setTimeout(send, 500);
++    this._meetTimers = [300, 800, 1500].map(delay =>
++      this._meetWindow.setTimeout(send, delay)
++    );
 +
 +    this._meetObserver?.disconnect();
 +    this._meetObserver = new meetDoc.defaultView.MutationObserver(send);
-+    // Only the two attributes the state comes from: Meet rewrites class and style
-+    // on every hover and animation frame, and each one would be an IPC message.
 +    this._meetObserver.observe(meetDoc.body || meetDoc.documentElement, {
 +      attributes: true,
-+      attributeFilter: ["data-is-muted", "aria-label"],
++      attributeFilter: ["data-is-muted", "aria-label", "class", "style"],
 +      subtree: true,
 +    });
 +  }
@@ -174,22 +187,22 @@ index 6e05205..fabf638 100644
    async closePictureInPicture({ reason }) {
 +    this._meetObserver?.disconnect();
 +    this._meetObserver = null;
-+    if (this._meetTimer) {
-+      // The stored window still exists even after the video is gone.
-+      this._meetWindow?.clearTimeout(this._meetTimer);
-+      this._meetTimer = null;
++    // The stored window still exists even after the video is gone.
++    for (const timer of this._meetTimers ?? []) {
++      this._meetWindow?.clearTimeout(timer);
 +    }
++    this._meetTimers = null;
 +    this._meetWindow = null;
      let video = this.getWeakVideo();
      if (video) {
        gOriginatingVideoMap.delete(video);
-@@ -2259,6 +2401,44 @@ export class PictureInPictureChild extends JSWindowActorChild {
+@@ -2259,6 +2414,44 @@ export class PictureInPictureChild extends JSWindowActorChild {
          const { videoRef, isPipApiRequest, initDimension } = message.data;
          return await this.setupPlayer(videoRef, isPipApiRequest, initDimension);
        }
 +      case "PictureInPicture:MeetToggleMic":
 +      case "PictureInPicture:MeetToggleCam": {
-+        const doc = this.getWeakVideo()?.ownerDocument;
++        const doc = this.getWeakVideo()?.ownerDocument || this.document;
 +        if (!doc) {
 +          break;
 +        }
@@ -220,15 +233,15 @@ index 6e05205..fabf638 100644
 +        break;
 +      }
 +      case "PictureInPicture:MeetLeaveCall": {
-+        const doc = this.getWeakVideo()?.ownerDocument;
-+        const { leaveBtn } = doc ? this.getMeetButtons(doc) : {};
++        const doc = this.getWeakVideo()?.ownerDocument || this.document;
++        const { leaveBtn } = this.getMeetButtons(doc);
 +        leaveBtn?.click();
 +        break;
 +      }
        case "PictureInPicture:Play": {
          this.play();
          break;
-@@ -2564,6 +2744,8 @@ export class PictureInPictureChild extends JSWindowActorChild {
+@@ -2564,6 +2757,8 @@ export class PictureInPictureChild extends JSWindowActorChild {
      // Now we can lookup this actor, using `video` element, which lives in the web content window
      gOriginatingVideoMap.set(video, this);
  

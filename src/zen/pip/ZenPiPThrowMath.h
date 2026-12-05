@@ -1,9 +1,4 @@
-/* This Source Code Form is subject to the terms of the Mozilla Public
- * License, v. 2.0. If a copy of the MPL was not distributed with this
- * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
-
-#ifndef ZEN_PIP_ZENPIPTHROWMATH_H_
-#define ZEN_PIP_ZENPIPTHROWMATH_H_
+#pragma once
 
 #include <algorithm>
 #include <cmath>
@@ -45,7 +40,6 @@ inline double AngleApart(double a, double b) {
   return d < kPi ? d : 2 * kPi - d;
 }
 
-// Corner within 45 degrees of the release heading. None in range means no throw.
 inline Corner PickCorner(Point from, Point velocity, Rect screen) {
   if (velocity.x == 0 && velocity.y == 0) return kNoCorner;
   const double heading = std::atan2(velocity.y, velocity.x);
@@ -60,15 +54,21 @@ inline Corner PickCorner(Point from, Point velocity, Rect screen) {
 }
 
 inline Rect CornerFrame(Corner corner, double w, double h, Rect visible) {
-  const Rect inner{visible.x + kCornerInset, visible.y + kCornerInset, visible.w - 2 * kCornerInset,
-                   visible.h - 2 * kCornerInset};
+  const Rect inner{visible.x + kCornerInset, visible.y + kCornerInset, visible.w - 2 * kCornerInset, visible.h - 2 * kCornerInset};
   const bool left = corner == kTopLeft || corner == kBottomLeft;
   const bool top = corner == kTopLeft || corner == kTopRight;
   return {std::round(left ? inner.x : inner.maxX() - w), std::round(top ? inner.maxY() - h : inner.y), w, h};
 }
 
-// The snapped radius matches Zen's browser cards: 9 points lines up with the 10
-// point inset and the 9 point card inset.
+inline Corner NearestCorner(Rect frame, Rect visible) {
+  const Point center = {frame.x + frame.w / 2.0, frame.y + frame.h / 2.0};
+  const Point visCenter = {visible.x + visible.w / 2.0, visible.y + visible.h / 2.0};
+  const bool left = center.x <= visCenter.x;
+  const bool top = center.y >= visCenter.y;
+  if (top) return left ? kTopLeft : kTopRight;
+  return left ? kBottomLeft : kBottomRight;
+}
+
 inline Corner SnappedCorner(Rect frame, Rect visible) {
   for (Corner corner : {kTopLeft, kTopRight, kBottomLeft, kBottomRight}) {
     const Rect at = CornerFrame(corner, frame.w, frame.h, visible);
@@ -77,17 +77,13 @@ inline Corner SnappedCorner(Rect frame, Rect visible) {
   return kNoCorner;
 }
 
-inline double CornerRadius(Rect frame, Rect visible) {
-  return SnappedCorner(frame, visible) == kNoCorner ? kFreeRadius : kSnappedRadius;
-}
+inline double CornerRadius(Rect frame, Rect visible) { return SnappedCorner(frame, visible) == kNoCorner ? kFreeRadius : kSnappedRadius; }
 
 inline Point FingerDelta(double scrollingDeltaX, double scrollingDeltaY, bool inverted) {
   return {inverted ? scrollingDeltaX : -scrollingDeltaX, inverted ? -scrollingDeltaY : scrollingDeltaY};
 }
 
-inline Point SwipeVelocity(Point lastDelta) {
-  return {lastDelta.x * kSwipeEventsPerSecond, lastDelta.y * kSwipeEventsPerSecond};
-}
+inline Point SwipeVelocity(Point lastDelta) { return {lastDelta.x * kSwipeEventsPerSecond, lastDelta.y * kSwipeEventsPerSecond}; }
 
 inline bool SwipeFlings(Point lastDelta) { return std::hypot(lastDelta.x, lastDelta.y) > kSwipeFlingDelta; }
 
@@ -97,8 +93,6 @@ struct Sample {
   double t, x, y;
 };
 
-// Last 100ms of the drag. A newest sample older than 50ms means the pointer paused,
-// so the card drops where it is instead of flinging.
 inline Point ReleaseVelocity(const Sample *samples, int count, double releasedAt) {
   int first = count;
   while (first > 0 && samples[first - 1].t >= releasedAt - kVelocityWindow) first--;
@@ -127,8 +121,6 @@ inline int LargestOverlap(Rect r, const Screen *screens, int count) {
 
 enum Side : int { kAbove, kBelow, kLeft, kRight };
 
-// Displays touching an edge of the current display contribute their full frame, not
-// their visible frame, so a card can cross the menu bar gap between screens.
 inline bool DisplayBeyond(Rect window, int current, const Screen *screens, int count, Side side) {
   const Rect &edge = screens[current].frame;
   for (int i = 0; i < count; i++) {
@@ -136,22 +128,10 @@ inline bool DisplayBeyond(Rect window, int current, const Screen *screens, int c
     const Rect &f = screens[i].frame;
     bool touches = false, beside = false;
     switch (side) {
-      case kAbove:
-        touches = std::fabs(f.y - edge.maxY()) <= 1;
-        beside = std::min(window.maxX(), f.maxX()) > std::max(window.x, f.x);
-        break;
-      case kBelow:
-        touches = std::fabs(f.maxY() - edge.y) <= 1;
-        beside = std::min(window.maxX(), f.maxX()) > std::max(window.x, f.x);
-        break;
-      case kLeft:
-        touches = std::fabs(f.maxX() - edge.x) <= 1;
-        beside = std::min(window.maxY(), f.maxY()) > std::max(window.y, f.y);
-        break;
-      case kRight:
-        touches = std::fabs(f.x - edge.maxX()) <= 1;
-        beside = std::min(window.maxY(), f.maxY()) > std::max(window.y, f.y);
-        break;
+      case kAbove: touches = std::fabs(f.y - edge.maxY()) <= 1, beside = std::min(window.maxX(), f.maxX()) > std::max(window.x, f.x); break;
+      case kBelow: touches = std::fabs(f.maxY() - edge.y) <= 1, beside = std::min(window.maxX(), f.maxX()) > std::max(window.x, f.x); break;
+      case kLeft: touches = std::fabs(f.maxX() - edge.x) <= 1, beside = std::min(window.maxY(), f.maxY()) > std::max(window.y, f.y); break;
+      case kRight: touches = std::fabs(f.x - edge.maxX()) <= 1, beside = std::min(window.maxY(), f.maxY()) > std::max(window.y, f.y); break;
     }
     if (touches && beside) return true;
   }
@@ -176,9 +156,8 @@ inline double Shortfall(Rect p, const Screen *screens, int count) {
     const Rect u = Usable(i, p, screens, count);
     const double wide = std::max(0.0, std::min(p.maxX(), u.maxX()) - std::max(p.x, u.x));
     const double tall = std::max(0.0, std::min(p.maxY(), u.maxY()) - std::max(p.y, u.y));
-    reach = std::min(reach,
-                     std::max(0.0, std::min(kMinVisibleWidth, p.w) - wide) +
-                         std::max(0.0, std::min(kMinVisibleShare * p.h, u.h) - tall));
+    reach = std::min(reach, std::max(0.0, std::min(kMinVisibleWidth, p.w) - wide) +
+                                std::max(0.0, std::min(kMinVisibleShare * p.h, u.h) - tall));
     const Rect &v = screens[i].visible;
     if (std::min(p.maxX(), v.maxX()) > std::max(p.x, v.x)) {
       overlapping = true;
@@ -193,13 +172,10 @@ inline double Shortfall(Rect p, const Screen *screens, int count) {
 inline Rect Shifted(Rect r, double dx, double dy) { return {r.x + dx, r.y + dy, r.w, r.h}; }
 
 inline double Outside(double v, double size, double start, double extent) {
-  const double lo = size > extent ? start + extent - size : start;
-  const double hi = size > extent ? start : start + extent - size;
+  const double lo = size > extent ? start + extent - size : start, hi = size > extent ? start : start + extent - size;
   return v < lo ? lo - v : v > hi ? v - hi : 0;
 }
 
-// Movement never leaves the card unreachable: a step that increases the shortfall is
-// shortened, and a card larger than the screen is boxed inside it.
 struct Mover {
   const Screen *screens;
   int count;
@@ -251,9 +227,7 @@ inline bool Reachable(Rect p, const Screen *screens, int count) {
     const Rect &v = screens[i].visible;
     const double wide = std::min(p.maxX(), v.maxX()) - std::max(p.x, v.x);
     const double tall = std::min(p.maxY(), v.maxY()) - std::max(p.y, v.y);
-    if (wide >= std::min(kMinVisibleWidth, p.w) - 1e-9 &&
-        tall >= std::min(kMinVisibleShare * p.h, v.h) - 1e-9)
-      return true;
+    if (wide >= std::min(kMinVisibleWidth, p.w) - 1e-9 && tall >= std::min(kMinVisibleShare * p.h, v.h) - 1e-9) return true;
   }
   return false;
 }
@@ -272,20 +246,26 @@ inline Rect MoveWithin(Rect frame, Point delta, const Screen *screens, int count
   return Mover(frame, screens, count, home).move(frame, delta);
 }
 
+inline Rect SwipeStep(Rect frame, Point delta, const Screen *screens, int count, int home = -1) {
+  return MoveWithin(frame, delta, screens, count, home);
+}
+
+inline Rect DragStep(Rect frame, Point delta, const Screen *screens, int count, int home = -1) {
+  return MoveWithin(frame, delta, screens, count, home);
+}
+
 struct SpringState {
   double offset, velocity;
 };
 
-inline SpringState SpringAt(double offset, double velocity, double t, double response = kResponse,
-                            double ratio = kDampingRatio) {
+inline SpringState SpringAt(double offset, double velocity, double t, double response = kResponse, double ratio = kDampingRatio) {
   const double w0 = 2 * kPi / std::max(response, 0.0001);
   const double decay = ratio * w0;
   const double wd = w0 * std::sqrt(std::max(1 - ratio * ratio, 1e-9));
   const double envelope = std::exp(-decay * t);
   const double c = std::cos(wd * t), s = std::sin(wd * t);
   const double b = (velocity + decay * offset) / wd;
-  return {envelope * (offset * c + b * s),
-          envelope * (velocity * c - (decay * velocity + w0 * w0 * offset) / wd * s)};
+  return {envelope * (offset * c + b * s), envelope * (velocity * c - (decay * velocity + w0 * w0 * offset) / wd * s)};
 }
 
 inline bool Resolved(SpringState x, SpringState y) {
@@ -294,5 +274,3 @@ inline bool Resolved(SpringState x, SpringState y) {
 }
 
 }
-
-#endif  // ZEN_PIP_ZENPIPTHROWMATH_H_

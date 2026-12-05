@@ -47,7 +47,11 @@ zen-disable = Disable
 
 pictureinpicture-minimize-btn =
   .aria-label = Minimize
-  .tooltip = Minimize
+  .tooltip = Minimize ({ $shortcut })
+
+pictureinpicture-unpip-btn =
+  .aria-label = Back to tab
+  .tooltip = Back to tab ({ $shortcut })
 
 zen-pip-meet-mic-on =
   .aria-label = Mute microphone

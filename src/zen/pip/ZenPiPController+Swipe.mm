@@ -1,10 +1,7 @@
-/* This Source Code Form is subject to the terms of the Mozilla Public
- * License, v. 2.0. If a copy of the MPL was not distributed with this
- * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
-
 #import "ZenPictureInPictureInternal.h"
 #import "ZenPiPThrowMath.h"
 
+#import <objc/runtime.h>
 #import <QuartzCore/QuartzCore.h>
 
 using namespace zen_pip;
@@ -21,8 +18,10 @@ static __unsafe_unretained NSWindow *gSwipeMomentum = nil;
   [[self forWindow:window] abandonSwipe];
 }
 
-// A trackpad scroll over the card is a swipe, not a page scroll. Command+scroll
-// belongs to the zoom, and a mouse wheel is left alone.
++ (ZenPiPController *)swipeTargetFor:(NSEvent *)event {
+  return [self controllerUnderPointerAllowingOccluded:YES];
+}
+
 + (BOOL)handleSwipe:(NSEvent *)event {
   if (event.type != NSEventTypeScrollWheel) return NO;
   const NSEventPhase phase = event.phase, momentum = event.momentumPhase;
@@ -32,15 +31,23 @@ static __unsafe_unretained NSWindow *gSwipeMomentum = nil;
     return ours;
   }
   if (phase == NSEventPhaseNone) return NO;
-  if (!event.hasPreciseScrollingDeltas || (event.modifierFlags & NSEventModifierFlagCommand)) {
-    return NO;
-  }
   if (phase & NSEventPhaseMayBegin) {
-    return [self controllerUnderPointer] != nil;
+    if (!event.hasPreciseScrollingDeltas || (event.modifierFlags & NSEventModifierFlagCommand)) {
+      ZenPiPController *controller = [self swipeTargetFor:event];
+      if (controller) [controller disarmSwipe];
+      return NO;
+    }
+    ZenPiPController *controller = [self swipeTargetFor:event];
+    return controller != nil;
   }
   if (phase & NSEventPhaseBegan) {
     gSwipeMomentum = nil;
-    ZenPiPController *controller = [self controllerUnderPointer];
+    if (!event.hasPreciseScrollingDeltas || (event.modifierFlags & NSEventModifierFlagCommand)) {
+      ZenPiPController *controller = [self swipeTargetFor:event];
+      if (controller) [controller disarmSwipe];
+      return NO;
+    }
+    ZenPiPController *controller = [self swipeTargetFor:event];
     if (!controller) return NO;
     if (gSwipeWindow != controller.window) {
       [self abandonSwipeOn:gSwipeWindow];

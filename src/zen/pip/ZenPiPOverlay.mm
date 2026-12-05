@@ -1,14 +1,10 @@
-/* This Source Code Form is subject to the terms of the Mozilla Public
- * License, v. 2.0. If a copy of the MPL was not distributed with this
- * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
-
 #import "ZenPictureInPictureInternal.h"
 #import <QuartzCore/QuartzCore.h>
 
 using namespace zen_pip;
 
 @implementation ZenPiPOverlay {
-  ZenPiPHandle *_handle;
+  NSTrackingArea *_tracking;
 }
 
 - (instancetype)initWithFrame:(NSRect)frame {
@@ -26,6 +22,37 @@ using namespace zen_pip;
 
 - (BOOL)isFlipped { return YES; }
 
+- (void)updateTrackingAreas {
+  [super updateTrackingAreas];
+  if (_tracking) {
+    [self removeTrackingArea:_tracking];
+    [_tracking release];
+    _tracking = nil;
+  }
+  _tracking = [[NSTrackingArea alloc]
+      initWithRect:NSZeroRect
+           options:NSTrackingMouseEnteredAndExited | NSTrackingActiveAlways | NSTrackingInVisibleRect
+             owner:self
+          userInfo:nil];
+  [self addTrackingArea:_tracking];
+}
+
+- (void)mouseEntered:(NSEvent *)event {
+  NSWindow *win = self.window;
+  if (win) {
+    ZenPiPController *controller = [ZenPiPController forWindow:win];
+    if (controller) [controller mouseEnteredWindow];
+  }
+}
+
+- (void)mouseExited:(NSEvent *)event {
+  NSWindow *win = self.window;
+  if (win) {
+    ZenPiPController *controller = [ZenPiPController forWindow:win];
+    if (controller) [controller mouseExitedWindow];
+  }
+}
+
 - (NSView *)hitTest:(NSPoint)point {
   NSPoint local = [self convertPoint:point fromView:self.superview];
   if (!_handle.hidden && NSPointInRect(local, _handle.frame)) return _handle;
@@ -40,6 +67,11 @@ using namespace zen_pip;
 }
 
 - (void)dealloc {
+  if (_tracking) {
+    [self removeTrackingArea:_tracking];
+    [_tracking release];
+    _tracking = nil;
+  }
   [_handle release];
   _handle = nil;
   [super dealloc];

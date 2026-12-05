@@ -10,15 +10,11 @@
   "space": {
     "--zen-browser-toolbar-height": {
       "value": "34px",
-      "also": [
-        "size"
-      ]
+      "also": ["size"]
     },
     "--zen-browser-toolbar-developer-height": {
       "value": "40px",
-      "also": [
-        "size"
-      ]
+      "also": ["size"]
     },
     "--zen-inline-urlbar-left": {
       "external": true

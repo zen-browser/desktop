@@ -228,12 +228,7 @@ class nsZenWorkspaces {
     this.#initializeWorkspaceTabContextMenus();
 
     // Non UI related initializations
-    if (
-      Services.prefs.getBoolPref("zen.workspaces.swipe-actions", false) &&
-      this.workspaceEnabled &&
-      !this.isPrivateWindow
-    ) {
-      this._swipeManager = new ZenSpacesSwipe();
+    if (this._swipeManager) {
       this.initializeWorkspaceNavigation();
     }
   }
@@ -941,6 +936,13 @@ class nsZenWorkspaces {
       }
     } catch (e) {
       console.error("gZenWorkspaces: Error initializing theme picker", e);
+    }
+    if (
+      Services.prefs.getBoolPref("zen.workspaces.swipe-actions", false) &&
+      this.workspaceEnabled &&
+      !this.isPrivateWindow
+    ) {
+      this._swipeManager = new ZenSpacesSwipe();
     }
     this.#initializeTabsStripSections();
     return this.promiseInitialized;

@@ -18,21 +18,37 @@ const MIN_TABS_PER_SECTION = 2;
 const MAX_SECTIONS = 10;
 const MAX_LABEL_LENGTH = 28;
 const GROUP_ATTR = "zen-tidy-group";
-const HEADER_ATTR = "zen-tidy-header";
 const GROUP_KEY = "zenTidyGroup";
+const HEADER_CLASS = "zen-tidy-section-header";
 
+/**
+ * Tidy: groups normal tabs by base domain with pretty section headings.
+ *
+ * Membership is `zen-tidy-group` on tabs. Headings are separate strip elements
+ * (`.zen-tidy-section-header`), not tied to the first tab — so dragging that
+ * tab does not take the label with it.
+ *
+ * Pipeline: candidates → optional close-duplicates → domain buckets
+ * (sections A→Z, tabs within a section by URL) → reorder strip + labels +
+ * headings. After that, drag freely; only the next Tidy regroups.
+ */
 class nsZenTidyTabs extends nsZenDOMOperatedFeature {
   #busy = false;
-  #applying = false;
 
   init() {
     gZenWorkspaces.promiseInitialized.then(() => {
       this.#restoreGroups();
-      this.#watchTabs();
       this.#refreshHeaders();
+      this.#watchTabs();
     });
   }
 
+  /**
+   * Runs one Tidy pass on a workspace.
+   *
+   * Flow: candidates → (optional) close duplicates → group by domain →
+   * write labels / reorder strip → toast.
+   */
   async tidy(workspaceId = gZenWorkspaces.activeWorkspace) {
     if (this.#busy) {
       return;
@@ -51,13 +67,13 @@ class nsZenTidyTabs extends nsZenDOMOperatedFeature {
         return;
       }
 
-      const groups = this.#sanitize(this.#groupByDomain(tabs), tabs);
+      const groups = this.#groupByDomain(tabs);
       if (!groups.length) {
         gZenUIManager.showToast("zen-tidy-tabs-nothing-toast");
         return;
       }
 
-      const moved = this.#apply(groups, workspaceId);
+      const moved = this.#applyGroupsToStrip(groups, workspaceId);
       gZenUIManager.showToast("zen-tidy-tabs-toast", {
         l10nArgs: { tabs: moved, sections: groups.length },
       });
@@ -69,6 +85,10 @@ class nsZenTidyTabs extends nsZenDOMOperatedFeature {
     }
   }
 
+  /**
+   * Tabs Tidy may regroup: normal http(s) tabs in this workspace, outside
+   * folders / splits / glance.
+   */
   #candidateTabs(workspaceId) {
     return Array.from(gZenWorkspaces.allStoredTabs).filter(
       tab =>
@@ -79,7 +99,6 @@ class nsZenTidyTabs extends nsZenDOMOperatedFeature {
         !tab.hasAttribute("zen-essential") &&
         !tab.hasAttribute("zen-empty-tab") &&
         !tab.hasAttribute("zen-glance-tab") &&
-        !tab.hasAttribute("glance-id") &&
         this.#isWebUrl(this.#urlOf(tab))
     );
   }
@@ -139,41 +158,39 @@ class nsZenTidyTabs extends nsZenDOMOperatedFeature {
 
     const groups = [];
     for (const [site, siteTabs] of bySite) {
-      if (siteTabs.length >= MIN_TABS_PER_SECTION) {
-        groups.push({ label: site, tabs: siteTabs });
+      if (siteTabs.length < MIN_TABS_PER_SECTION) {
+        continue;
       }
-    }
-    return groups;
-  }
-
-  #sanitize(groups, tabs) {
-    const allowed = new Set(tabs);
-    const used = new Set();
-    const clean = [];
-    for (const group of groups) {
-      const members = [];
-      for (const tab of group.tabs) {
-        if (allowed.has(tab) && !used.has(tab) && !members.includes(tab)) {
-          members.push(tab);
-        }
-      }
-      const label = String(group.label)
+      const label = String(site)
         // eslint-disable-next-line no-control-regex
         .replace(/[\u0000-\u001f\u007f]/g, "")
         .trim()
         .slice(0, MAX_LABEL_LENGTH);
-      if (members.length >= MIN_TABS_PER_SECTION && label) {
-        members.forEach(t => used.add(t));
-        clean.push({ label, tabs: members });
+      if (!label) {
+        continue;
       }
-      if (clean.length >= MAX_SECTIONS) {
-        break;
-      }
+      siteTabs.sort((a, b) =>
+        this.#urlOf(a).localeCompare(this.#urlOf(b), undefined, {
+          sensitivity: "base",
+        })
+      );
+      groups.push({ label, tabs: siteTabs });
     }
-    return clean;
+
+    groups.sort((a, b) =>
+      a.label.localeCompare(b.label, undefined, { sensitivity: "base" })
+    );
+    return groups.slice(0, MAX_SECTIONS);
   }
 
-  #apply(groups, workspaceId) {
+  /**
+   * Turns domain buckets into strip layout.
+   *
+   * Flow: clear every strip label → set labels from groups → reorder
+   * (ungrouped singletons, then sections) → park splits above sections →
+   * refresh headings.
+   */
+  #applyGroupsToStrip(groups, workspaceId) {
     const tabs = this.#candidateTabs(workspaceId);
     const grouped = new Set(groups.flatMap(g => g.tabs));
     const order = [
@@ -181,30 +198,53 @@ class nsZenTidyTabs extends nsZenDOMOperatedFeature {
       ...groups.flatMap(g => g.tabs),
     ];
 
-    for (const tab of tabs) {
+    for (const tab of this.#allTabsInStrip(workspaceId)) {
       this.#setGroup(tab, "");
     }
     for (const group of groups) {
       group.tabs.forEach(tab => this.#setGroup(tab, group.label));
     }
 
-    this.#applying = true;
-    try {
-      const first = this.#unpinnedTabs(workspaceId).find(t => tabs.includes(t));
-      if (first && order[0] !== first) {
-        gBrowser.moveTabBefore(order[0], first);
-      }
-      for (let i = 1; i < order.length; i++) {
-        if (order[i].previousElementSibling !== order[i - 1]) {
-          gBrowser.moveTabAfter(order[i], order[i - 1]);
-        }
-      }
-    } finally {
-      this.#applying = false;
+    const first = this.#unpinnedTabs(workspaceId).find(t => tabs.includes(t));
+    if (first && order[0] !== first) {
+      gBrowser.moveTabBefore(order[0], first);
     }
+    for (let i = 1; i < order.length; i++) {
+      if (order[i].previousElementSibling !== order[i - 1]) {
+        gBrowser.moveTabAfter(order[i], order[i - 1]);
+      }
+    }
+    this.#parkSplitGroups(workspaceId, order);
 
     this.#refreshHeaders();
     return grouped.size;
+  }
+
+  #parkSplitGroups(workspaceId, orderedTabs) {
+    const container =
+      gZenWorkspaces.workspaceElement(workspaceId)?.tabsContainer;
+    if (!container) {
+      return;
+    }
+    const splits = Array.from(
+      container.querySelectorAll(":scope > tab-group[split-view-group]")
+    );
+    if (!splits.length) {
+      return;
+    }
+
+    const firstGrouped = orderedTabs.find(tab => this.#groupOf(tab));
+    if (!firstGrouped) {
+      return;
+    }
+
+    for (const split of splits) {
+      const pane = split.tabs?.[0];
+      if (!pane || pane === firstGrouped) {
+        continue;
+      }
+      gBrowser.moveTabBefore(pane, firstGrouped);
+    }
   }
 
   #unpinnedTabs(workspaceId) {
@@ -215,8 +255,41 @@ class nsZenTidyTabs extends nsZenDOMOperatedFeature {
     );
   }
 
+  #allTabsInStrip(workspaceId) {
+    const container =
+      gZenWorkspaces.workspaceElement(workspaceId)?.tabsContainer;
+    if (!container) {
+      return [];
+    }
+    const tabs = [];
+    for (const child of container.children) {
+      if (child.matches?.("tab-group[split-view-group]")) {
+        const members = child.tabs?.length
+          ? child.tabs
+          : child.querySelectorAll(".tabbrowser-tab");
+        for (const tab of members) {
+          if (this.#isStripTab(tab) && !tab.pinned) {
+            tabs.push(tab);
+          }
+        }
+        continue;
+      }
+      if (this.#isStripTab(child) && !child.pinned) {
+        tabs.push(child);
+      }
+    }
+    return tabs;
+  }
+
   #groupOf(tab) {
     return tab?.getAttribute(GROUP_ATTR) || "";
+  }
+
+  #isStripTab(tab) {
+    return (
+      tab?.classList?.contains("tabbrowser-tab") &&
+      !tab.hasAttribute("zen-empty-tab")
+    );
   }
 
   #prettyLabel(site) {
@@ -239,19 +312,64 @@ class nsZenTidyTabs extends nsZenDOMOperatedFeature {
     } catch {}
   }
 
+  #tidyGroupOfStripItem(el) {
+    if (el?.matches?.("tab-group[split-view-group]")) {
+      const tabs = el.tabs?.length
+        ? el.tabs
+        : el.querySelectorAll(".tabbrowser-tab");
+      const nonEmpty = [
+        ...new Set([...tabs].map(tab => this.#groupOf(tab)).filter(Boolean)),
+      ];
+      return nonEmpty.length === 1 ? nonEmpty[0] : "";
+    }
+    if (!this.#isStripTab(el) || el.pinned) {
+      return "";
+    }
+    return this.#groupOf(el);
+  }
+
   #refreshHeaders() {
     for (const el of document.querySelectorAll(
       ".zen-workspace-normal-tabs-section"
     )) {
-      let previous = "";
-      for (const tab of el.querySelectorAll(":scope > .tabbrowser-tab")) {
-        const group = tab.pinned ? "" : this.#groupOf(tab);
-        if (group && group !== previous) {
-          tab.setAttribute(HEADER_ATTR, this.#prettyLabel(group));
-        } else {
-          tab.removeAttribute(HEADER_ATTR);
+      for (const old of el.querySelectorAll(`:scope > .${HEADER_CLASS}`)) {
+        old.remove();
+      }
+      // Clear legacy headings that lived on the first tab / split.
+      for (const headed of el.querySelectorAll("[zen-tidy-header]")) {
+        headed.removeAttribute("zen-tidy-header");
+      }
+
+      const items = [];
+      for (const child of el.children) {
+        if (
+          !child.matches?.("tab-group[split-view-group]") &&
+          !this.#isStripTab(child)
+        ) {
+          continue;
         }
-        previous = group;
+        items.push({ child, group: this.#tidyGroupOfStripItem(child) });
+      }
+
+      let i = 0;
+      while (i < items.length) {
+        const { group } = items[i];
+        if (!group) {
+          i += 1;
+          continue;
+        }
+        let j = i + 1;
+        while (j < items.length && items[j].group === group) {
+          j += 1;
+        }
+        if (j - i >= MIN_TABS_PER_SECTION) {
+          const header = document.createXULElement("label");
+          header.classList.add(HEADER_CLASS);
+          header.textContent = this.#prettyLabel(group);
+          header.setAttribute("crop", "end");
+          el.insertBefore(header, items[i].child);
+        }
+        i = j;
       }
     }
   }
@@ -272,53 +390,12 @@ class nsZenTidyTabs extends nsZenDOMOperatedFeature {
   }
 
   #watchTabs() {
-    const refresh = () => {
-      if (!this.#applying) {
-        this.#refreshHeaders();
-      }
-    };
-    const adopt = event => {
-      if (this.#applying) {
-        return;
-      }
-      const tab = event.target;
-      if (!tab.pinned) {
-        const above = tab.previousElementSibling;
-        this.#setGroup(
-          tab,
-          above?.classList.contains("tabbrowser-tab")
-            ? this.#groupOf(above)
-            : ""
-        );
-      }
-      refresh();
-    };
-
-    window.addEventListener("TabOpen", adopt);
-    window.addEventListener("TabMove", adopt);
-    window.addEventListener("TabClose", () => setTimeout(refresh, 0));
-    window.addEventListener("TabPinned", event => {
-      this.#setGroup(event.target, "");
-      refresh();
-    });
-    window.addEventListener("TabUnpinned", refresh);
     window.addEventListener("SSTabRestored", event => {
       this.#restoreGroup(event.target);
-      refresh();
+      this.#refreshHeaders();
     });
-    window.addEventListener("ZenWorkspacesUIUpdate", refresh);
-
-    window.addEventListener(
-      "mousedown",
-      event => {
-        const tab = event.target.closest?.(`.tabbrowser-tab[${HEADER_ATTR}]`);
-        const stack = tab?.querySelector(".tab-stack");
-        if (stack && event.clientY < stack.getBoundingClientRect().top) {
-          event.stopPropagation();
-          event.preventDefault();
-        }
-      },
-      true
+    window.addEventListener("ZenWorkspacesUIUpdate", () =>
+      this.#refreshHeaders()
     );
   }
 

@@ -130,26 +130,24 @@
 %include zen-essentials-promo.css
 
 /* ==========================================================================
-   Offline Tidy section headings
+   Tidy section headings
    ========================================================================== */
-.tabbrowser-tab[zen-tidy-header] {
-  flex-direction: column;
+/* Standalone strip label — not on the first tab, so dragging that tab does
+   not take the section name with it. */
+.zen-tidy-section-header {
+  display: block;
+  padding: var(--zen-space-12) var(--zen-space-10) var(--zen-space-4);
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- relative to the inherited font size */
+  font-size: 0.85em;
+  font-weight: var(--font-weight-semibold);
+  opacity: var(--zen-opacity-50);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
 
-  &::before {
-    content: attr(zen-tidy-header);
-    display: block;
-    padding: var(--zen-space-12) var(--zen-space-10) var(--zen-space-4);
-    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- relative to the inherited font size */
-    font-size: 0.85em;
-    font-weight: var(--font-weight-semibold);
-    opacity: var(--zen-opacity-50);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  :root:not([zen-sidebar-expanded='true']) &::before {
-    display: none;
-  }
+:root:not([zen-sidebar-expanded='true']) .zen-tidy-section-header {
+  display: none;
 }
 

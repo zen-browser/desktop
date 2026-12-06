@@ -1,0 +1,20 @@
+diff --git a/widget/windows/nsWindow.h b/widget/windows/nsWindow.h
+index b2de221d53a991505e21c00e242456c9a5d3b323..bc6e30525c5b66c858995a7d03fd197034b554c0 100644
+--- a/widget/windows/nsWindow.h
++++ b/widget/windows/nsWindow.h
+@@ -20,6 +20,7 @@
+ #include "gfxWindowsPlatform.h"
+ #include "gfxWindowsSurface.h"
+ #include "gtest/MozGtestFriend.h"
++#include "mozilla/ColorScheme.h"
+ #include "mozilla/DataMutex.h"
+ #include "mozilla/EnumeratedArray.h"
+ #include "mozilla/EventForwards.h"
+@@ -897,6 +898,7 @@ class nsWindow final : public nsIWidget {
+ 
+   // Transparency
+   TransparencyMode mTransparencyMode = TransparencyMode::Opaque;
++  mozilla::Maybe<mozilla::ColorScheme> mColorScheme;
+ 
+   // Win7 Gesture processing and management
+   nsWinGesture mGesture;

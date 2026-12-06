@@ -1,0 +1,180 @@
+diff --git a/widget/windows/nsWindow.cpp b/widget/windows/nsWindow.cpp
+index bdff5c6e7d0db923b3b3ba210fbfa9fdf3f2a270..84c9b84355f46384a12573008bac372162689339 100644
+--- a/widget/windows/nsWindow.cpp
++++ b/widget/windows/nsWindow.cpp
+@@ -1677,52 +1677,71 @@ void nsWindow::Show(bool aState) {
+ 
+   if (mWnd) {
+     if (aState) {
+-      if (!wasVisible && mWindowType == WindowType::TopLevel) {
+-        // speed up the initial paint after show for
+-        // top level windows:
+-        syncInvalidate = true;
++      const bool shouldPrepareInitialShow =
++          !wasVisible &&
++          (mWindowType == WindowType::TopLevel ||
++           (mWindowType == WindowType::Dialog && !mIsAlert));
+ 
+-        // Cloak (or uncloak) the window.
+-        //
+-        // (DWMWA_CLOAK is effectively orthogonal to any cloaking done by the
+-        // shell to implement virtual desktops; we don't have to worry about
+-        // accidentally forcing something on another desktop to become visible.)
+-        constexpr static const auto CloakWindow = [](HWND hwnd, BOOL state) {
+-          ::DwmSetWindowAttribute(hwnd, DWMWA_CLOAK, &state, sizeof(state));
+-        };
+-
+-        // Clear the window using a theme-appropriate color.
+-        constexpr static const auto ClearWindow = [](HWND hwnd) {
+-          // default background color from current theme
+-          auto const bgcolor = LookAndFeel::Color(
+-              StyleSystemColor::Window, PreferenceSheet::ColorSchemeForChrome(),
+-              LookAndFeel::UseStandins::No, NS_RGB(0, 0, 0));
+-
+-          HBRUSH brush = ::CreateSolidBrush(NSRGB_2_COLOREF(bgcolor));
++      // Cloak (or uncloak) the window.
++      //
++      // (DWMWA_CLOAK is effectively orthogonal to any cloaking done by the
++      // shell to implement virtual desktops; we don't have to worry about
++      // accidentally forcing something on another desktop to become visible.)
++      constexpr static const auto CloakWindow = [](HWND hwnd, BOOL state) {
++        ::DwmSetWindowAttribute(hwnd, DWMWA_CLOAK, &state, sizeof(state));
++      };
++
++      // Clear the window using a theme-appropriate color, or transparent black
++      // when using a DWM backdrop (such as Mica) so the dark backdrop shows
++      // through instead of an uninitialized bright-white GDI surface.
++      const auto ClearWindow = [this](HWND hwnd) {
++        const bool isTransparent =
++            mTransparencyMode == TransparencyMode::Transparent;
++        HBRUSH brush = nullptr;
++        if (isTransparent) {
++          brush = static_cast<HBRUSH>(::GetStockObject(BLACK_BRUSH));
++        } else {
++          // default background color from the window or current chrome theme
++          auto const scheme = mColorScheme.valueOrFrom(
++              [] { return PreferenceSheet::ColorSchemeForChrome(); });
++          auto const bgcolor =
++              LookAndFeel::Color(StyleSystemColor::Window, scheme,
++                                 LookAndFeel::UseStandins::No, NS_RGB(0, 0, 0));
++
++          brush = ::CreateSolidBrush(NSRGB_2_COLOREF(bgcolor));
+           if (NS_WARN_IF(!brush)) {
+             // GDI object cap hit, possibly?
+             return;
+           }
+-          auto const _releaseBrush =
+-              MakeScopeExit([&] { ::DeleteObject(brush); });
++        }
++        auto const _releaseBrush = MakeScopeExit([&] {
++          if (!isTransparent) {
++            ::DeleteObject(brush);
++          }
++        });
+ 
+-          HDC hdc = ::GetWindowDC(hwnd);
+-          MOZ_ASSERT(hdc);
+-          auto const _cleanupDC =
+-              MakeScopeExit([&] { ::ReleaseDC(hwnd, hdc); });
++        HDC hdc = ::GetWindowDC(hwnd);
++        MOZ_ASSERT(hdc);
++        auto const _cleanupDC =
++            MakeScopeExit([&] { ::ReleaseDC(hwnd, hdc); });
+ 
+-          RECT rect;
+-          ::GetWindowRect(hwnd, &rect);  // includes non-client area
++        RECT rect;
++        ::GetWindowRect(hwnd, &rect);  // includes non-client area
+ 
+-          // Convert from screen- to client-coordinates, accounting for the
+-          // desktop (or, in theory, us) possibly being WS_EX_LAYOUTRTL...
+-          ::MapWindowPoints(HWND_DESKTOP, hwnd, (LPPOINT)&rect, 2);
+-          // ... then convert from client- to window- coordinates, with no
+-          // separate RTL-handling needed.
+-          ::OffsetRect(&rect, -rect.left, -rect.top);
++        // Convert from screen- to client-coordinates, accounting for the
++        // desktop (or, in theory, us) possibly being WS_EX_LAYOUTRTL...
++        ::MapWindowPoints(HWND_DESKTOP, hwnd, (LPPOINT)&rect, 2);
++        // ... then convert from client- to window- coordinates, with no
++        // separate RTL-handling needed.
++        ::OffsetRect(&rect, -rect.left, -rect.top);
+ 
+-          ::FillRect(hdc, &rect, brush);
+-        };
++        ::FillRect(hdc, &rect, brush);
++      };
++
++      if (shouldPrepareInitialShow) {
++        // speed up the initial paint after show for
++        // top level and dialog windows:
++        syncInvalidate = true;
+ 
+         if (!mHasBeenShown) {
+           // On creation, the window's content is not specified; in practice,
+@@ -1743,7 +1762,9 @@ void nsWindow::Show(bool aState) {
+         // Set the cursor before showing the window to avoid the default wait
+         // cursor.
+         SetCursor(Cursor{eCursor_standard});
++      }
+ 
++      if (!wasVisible && mWindowType == WindowType::TopLevel) {
+         switch (mFrameState->GetSizeMode()) {
+           case nsSizeMode_Fullscreen:
+             ::ShowWindow(mWnd, SW_SHOW);
+@@ -1767,23 +1788,6 @@ void nsWindow::Show(bool aState) {
+             }
+             break;
+         }
+-
+-        if (!mHasBeenShown) {
+-          // Now that ::ShowWindow() has been called once, the window surface
+-          // actually exists, so we can draw to it. Fill it with the theme's
+-          // background color before uncloaking it to complete the Show().
+-          ClearWindow(mWnd);
+-          CloakWindow(mWnd, FALSE);
+-          // bug 1833841: Initialize mWorkspaceId asynchronously so that we
+-          // don't try to update it synchronously on WM_CLOSE. Calling
+-          // GetWindowDesktopId() is very slow and doing it can cause WM_CLOSE
+-          // to "timeout" and fail to close other windows. (if the user selected
+-          // "Close all windows" in the taskbar)
+-          AsyncUpdateWorkspaceID();
+-
+-          mHasBeenShown = true;
+-        }
+-
+       } else {
+         DWORD flags = SWP_NOSIZE | SWP_NOMOVE | SWP_SHOWWINDOW;
+         if (wasVisible) {
+@@ -1822,6 +1826,24 @@ void nsWindow::Show(bool aState) {
+           ::SetWindowPos(mWnd, HWND_TOP, 0, 0, 0, 0, flags);
+         }
+       }
++
++      if (shouldPrepareInitialShow && !mHasBeenShown) {
++        // Now that the window has been shown once, the window surface
++        // actually exists, so we can draw to it. Fill it with the theme's
++        // background color before uncloaking it to complete the Show().
++        ClearWindow(mWnd);
++        CloakWindow(mWnd, FALSE);
++        if (mWindowType == WindowType::TopLevel) {
++          // bug 1833841: Initialize mWorkspaceId asynchronously so that we
++          // don't try to update it synchronously on WM_CLOSE. Calling
++          // GetWindowDesktopId() is very slow and doing it can cause WM_CLOSE
++          // to "timeout" and fail to close other windows. (if the user selected
++          // "Close all windows" in the taskbar)
++          AsyncUpdateWorkspaceID();
++        }
++
++        mHasBeenShown = true;
++      }
+     } else {
+       if (mWindowType != WindowType::Dialog) {
+         ::ShowWindow(mWnd, SW_HIDE);
+@@ -2690,6 +2712,7 @@ void nsWindow::ResetLayout() {
+ }
+ 
+ void nsWindow::SetColorScheme(const Maybe<ColorScheme>& aScheme) {
++  mColorScheme = aScheme;
+   BOOL dark =
+       aScheme.valueOrFrom(LookAndFeel::SystemColorScheme) == ColorScheme::Dark;
+   DwmSetWindowAttribute(mWnd, DWMWA_USE_IMMERSIVE_DARK_MODE_BEFORE_20H1, &dark,

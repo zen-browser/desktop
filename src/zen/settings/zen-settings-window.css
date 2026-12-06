@@ -116,6 +116,22 @@
   min-width: var(--zen-settings-min-width);
   min-height: var(--zen-settings-min-height);
 
+  @media -moz-pref("zen.view.window.scheme", 0) {
+    color-scheme: dark;
+  }
+
+  @media -moz-pref("zen.view.window.scheme", 1) {
+    color-scheme: light;
+  }
+
+  @media -moz-pref("zen.view.window.scheme", 2) {
+    color-scheme: light;
+
+    @media (-moz-system-dark-theme) {
+      color-scheme: dark;
+    }
+  }
+
   @media (-moz-windows-mica) or (-moz-platform: macos) {
     background: transparent;
   }

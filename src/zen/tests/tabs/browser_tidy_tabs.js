@@ -120,13 +120,14 @@ add_task(async function test_tidy_groups_by_domain_and_closes_duplicates() {
 });
 
 add_task(async function test_tidy_github_family_shares_base_domain() {
-  // gist.github.com and www.github.com should collapse to github.com via eTLD.
+  // gist/www collapse into github.com; example.com is a second real section.
   const tabs = await Promise.all([
     addTabTo(gBrowser, "https://github.com/zen-browser/desktop"),
     addTabTo(gBrowser, "https://github.com/zen-browser/desktop/pull/17065"),
     addTabTo(gBrowser, "https://gist.github.com/lucisonline/429d3207d38528e92e7ebf6be3736463"),
     addTabTo(gBrowser, "https://www.github.com/mozilla/gecko-dev"),
-    addTabTo(gBrowser, "https://example.com/alone"),
+    addTabTo(gBrowser, "https://example.com/one"),
+    addTabTo(gBrowser, "https://example.com/two"),
   ]);
   trackTabsForCleanup(tabs);
   const workspaceId = assignToActiveWorkspace(tabs);
@@ -137,31 +138,32 @@ add_task(async function test_tidy_github_family_shares_base_domain() {
   const githubTabs = remaining.filter(tab =>
     /(?:^|\.)github\.com$/i.test(tab.linkedBrowser.currentURI.host)
   );
+  const exampleTabs = remaining.filter(tab =>
+    tab.linkedBrowser.currentURI.host.includes("example.com")
+  );
 
   Assert.equal(githubTabs.length, 4, "All GitHub-family tabs survived tidy");
+  Assert.equal(exampleTabs.length, 2, "Both example.com tabs survived tidy");
   Assert.ok(
     githubTabs.every(tab => tab.getAttribute("zen-tidy-group") === "github.com"),
     "github.com / www / gist share one github.com section"
   );
-
-  const headers = githubTabs.filter(tab => tab.hasAttribute("zen-tidy-header"));
-  Assert.equal(
-    headers.length,
-    1,
-    "Only the first GitHub tab in the run shows the heading"
-  );
-  Assert.equal(
-    headers[0].getAttribute("zen-tidy-header"),
-    "github.com",
-    "Heading label is the registrable domain"
-  );
-
-  const alone = remaining.find(tab =>
-    tab.linkedBrowser.currentURI.host.includes("example.com")
-  );
   Assert.ok(
-    alone && !alone.hasAttribute("zen-tidy-group"),
-    "Singleton non-GitHub tab stays ungrouped"
+    exampleTabs.every(
+      tab => tab.getAttribute("zen-tidy-group") === "example.com"
+    ),
+    "example.com is a second domain section"
+  );
+
+  const sectionLabels = new Set(
+    remaining
+      .filter(tab => tab.hasAttribute("zen-tidy-header"))
+      .map(tab => tab.getAttribute("zen-tidy-header"))
+  );
+  Assert.deepEqual(
+    [...sectionLabels].sort(),
+    ["example.com", "github.com"],
+    "Exactly two section headings: github.com and example.com"
   );
 });
 

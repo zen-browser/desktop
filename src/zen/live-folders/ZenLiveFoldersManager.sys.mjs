@@ -446,10 +446,11 @@ class nsZenLiveFoldersManager {
       return;
     }
 
-    // itemid -> id:itemid
-    const itemIds = new Set(
-      items.map(item => this.#makeCompositeId(liveFolder.id, item.id))
+    // id:itemid -> item
+    const itemsById = new Map(
+      items.map(item => [this.#makeCompositeId(liveFolder.id, item.id), item])
     );
+    const itemIds = new Set(itemsById.keys());
 
     const outdatedTabs = [];
     const existingItemIds = new Set();
@@ -466,6 +467,7 @@ class nsZenLiveFoldersManager {
       }
 
       existingItemIds.add(itemId);
+      this.#updateItemTitle(tab, itemsById.get(itemId));
     }
 
     this.window.gBrowser.removeTabs(outdatedTabs, {
@@ -605,6 +607,37 @@ class nsZenLiveFoldersManager {
 
   #makeCompositeId(folderId, itemId) {
     return `${folderId}:${itemId}`;
+  }
+
+  /**
+   * Keeps the stored pinned entry of an existing item's tab in sync with the
+   * title the provider reports (e.g. a renamed pull request). Closing a pinned
+   * tab resets it to that stored entry, so without this the tab would fall
+   * back to the title the item had when it was first added.
+   *
+   * @param {MozTabbrowserTab} tab - The tab of the item.
+   * @param {object} item - The freshly fetched item.
+   */
+  #updateItemTitle(tab, item) {
+    const entry = tab._zenPinnedInitialState?.entry;
+    if (!item?.title || !entry || entry.title === item.title) {
+      return;
+    }
+
+    this.window.gZenWindowSync.setPinnedInitialState(
+      tab,
+      { ...entry, title: item.title },
+      tab._zenPinnedInitialState.image
+    );
+
+    // A loaded tab shows the page's own title and picks up the stored entry
+    // once it is closed. A tab that is not loaded displays the stored entry,
+    // so reset it now to refresh its label, unless the user navigated it
+    // away from the item, which a reset would throw away.
+    const isLoaded = tab.linkedPanel && !tab.hasAttribute("pending");
+    if (!isLoaded && !tab.hasAttribute("zen-pinned-changed")) {
+      this.window.gZenPinnedTabManager.resetPinnedTab(tab);
+    }
   }
 
   // Persistence

@@ -141,8 +141,10 @@ zen-browser-toolbar-site-info =
     .tooltiptext = Site bilgileri
 zen-browser-toolbar-rearrange = 
     .tooltiptext = Yeniden düzenlemek için sürükleyin
+zen-browser-toolbar-layout = 
+    .tooltiptext = Bölünmüş görünüm düzeni
 zen-browser-toolbar-unsplit = 
-    .tooltiptext = Bölünmüş görünümden kaldır
+    .tooltiptext = Sekmeyi kapat
 zen-urlbar-copy-url-button = 
     .tooltiptext = URL'yi kopyala
 zen-site-data-setting-site-protection = İzleme koruması
@@ -175,13 +177,13 @@ zen-appmenu-new-blank-window =
     .label = Yeni boş pencere
 zen-appmenu-new-little-window = 
     .label = Yeni küçük pencere
-zen-little-window-open-in-space = <b data-l10n-name="space">{ $space }</b> alanında aç
+zen-little-window-open-in-space = <b data-l10n-name="space">{ $space }</b> içinde aç
 zen-little-window-open-in-new-window = { -brand-short-name } içinde aç
 zen-little-window-choose-space = 
     .tooltiptext = Bir alan seçin
 zen-little-window-title = Küçük Zen
 zen-little-window-intro-title = <i data-l10n-name="name">Küçük Zen</i> içinde açıldı
-zen-little-window-intro-description = Bu sayfayı tam pencereye taşımak için “Şurada aç” düğmesine tıklayın veya kapatmak için { $shortcut } tuşlarına basın
+zen-little-window-intro-description = Bu sayfayı tam pencereye taşımak için sol üstteki “...içinde aç” sekmesine tıklayın veya kapatmak için { $shortcut } tuşlarına basın
 zen-little-window-shortcut-notice-title = 
     .value = Bu kısayol, herhangi bir uygulamadan Küçük { -brand-short-name } penceresini açar.
 zen-little-window-shortcut-notice-title-key = 

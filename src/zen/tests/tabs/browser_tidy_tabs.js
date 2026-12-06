@@ -309,22 +309,29 @@ add_task(async function test_new_tab_adopts_section_above() {
 
   await gZenTidyTabs.tidy(workspaceId);
 
-  const githubTab = livingTabs(tabs).find(
+  const remaining = livingTabs(tabs);
+  const groups = [
+    ...new Set(remaining.map(tab => tab.getAttribute("zen-tidy-group"))),
+  ].sort();
+  Assert.deepEqual(
+    groups,
+    ["example.org", "github.com"],
+    "Tidy produced exactly the example.org and github.com sections"
+  );
+
+  const githubTab = remaining.find(
     tab => tab.getAttribute("zen-tidy-group") === "github.com"
   );
-  Assert.ok(githubTab, "GitHub section exists");
-
   const newTab = await addTabTo(gBrowser, "https://example.com/adopt-me");
   trackTabsForCleanup([newTab]);
   newTab.setAttribute("zen-workspace-id", workspaceId);
 
-  // Place the new tab directly under a GitHub tab so adopt-from-above applies.
   gBrowser.moveTabAfter(newTab, githubTab);
   await TestUtils.waitForTick();
 
   Assert.equal(
     newTab.getAttribute("zen-tidy-group"),
     "github.com",
-    "A tab opened/moved under a section joins that section"
+    "A tab moved under a section joins that section"
   );
 });

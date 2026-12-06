@@ -128,3 +128,27 @@
 }
 
 %include zen-essentials-promo.css
+
+/* ==========================================================================
+   Offline Tidy section headings
+   ========================================================================== */
+.tabbrowser-tab[zen-tidy-header] {
+  flex-direction: column;
+
+  &::before {
+    content: attr(zen-tidy-header);
+    display: block;
+    padding: 12px 10px 4px;
+    font-size: 0.85em;
+    font-weight: 600;
+    opacity: 0.55;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  :root:not([zen-sidebar-expanded='true']) &::before {
+    display: none;
+  }
+}
+

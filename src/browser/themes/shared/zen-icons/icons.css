@@ -471,6 +471,27 @@
   }
 }
 
+.zen-workspace-tidy-tabs-button {
+  list-style-image: url("wand-sparkle.svg");
+
+  &[tidying="true"] .toolbarbutton-icon {
+    animation: zen-tidy-pulse 0.9s ease-in-out infinite alternate;
+  }
+
+  @media -moz-pref("zen.view.show-tidy-tabs-button", false) {
+    display: none;
+  }
+}
+
+@keyframes zen-tidy-pulse {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 .zen-workspace-actions-reorder-icon,
 .zen-tab-rearrange-button {
   list-style-image: url("drag-indicator.svg") !important;

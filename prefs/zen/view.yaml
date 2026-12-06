@@ -61,6 +61,9 @@
 - name: zen.view.show-clear-tabs-button
   value: true
 
+- name: zen.view.show-tidy-tabs-button
+  value: true
+
 - name: zen.view.draggable-sidebar
   value: true
 

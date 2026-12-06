@@ -20,6 +20,7 @@ const MAX_LABEL_LENGTH = 28;
 const GROUP_ATTR = "zen-tidy-group";
 const GROUP_KEY = "zenTidyGroup";
 const HEADER_CLASS = "zen-tidy-section-header";
+const WEB_URL_PREFIXES = ["http://", "https://"];
 
 /**
  * Tidy: groups normal tabs by base domain with pretty section headings.
@@ -34,6 +35,8 @@ const HEADER_CLASS = "zen-tidy-section-header";
  */
 class nsZenTidyTabs extends nsZenDOMOperatedFeature {
   #busy = false;
+  #workspaceId = "";
+  #tabs = [];
 
   init() {
     gZenWorkspaces.promiseInitialized.then(() => {
@@ -46,7 +49,7 @@ class nsZenTidyTabs extends nsZenDOMOperatedFeature {
   /**
    * Runs one Tidy pass on a workspace.
    *
-   * Flow: candidates → (optional) close duplicates → group by domain →
+   * Flow: load #tabs → (optional) close duplicates → group by domain →
    * write labels / reorder strip → toast.
    */
   async tidy(workspaceId = gZenWorkspaces.activeWorkspace) {
@@ -55,44 +58,43 @@ class nsZenTidyTabs extends nsZenDOMOperatedFeature {
     }
 
     this.#busy = true;
+    this.#workspaceId = workspaceId;
     this.#setButtonBusy(workspaceId, true);
     try {
+      this.#loadTabs();
       if (lazy.closeDuplicates) {
-        this.#closeDuplicates(workspaceId);
+        this.#closeDuplicates();
       }
 
-      const tabs = this.#candidateTabs(workspaceId);
-      if (tabs.length < MIN_TABS_TO_TIDY) {
+      if (this.#tabs.length < MIN_TABS_TO_TIDY) {
         gZenUIManager.showToast("zen-tidy-tabs-nothing-toast");
         return;
       }
 
-      const groups = this.#groupByDomain(tabs);
+      const groups = this.#groupByDomain();
       if (!groups.length) {
         gZenUIManager.showToast("zen-tidy-tabs-nothing-toast");
         return;
       }
 
-      const moved = this.#applyGroupsToStrip(groups, workspaceId);
+      const moved = this.#applyGroupsToStrip(groups);
       gZenUIManager.showToast("zen-tidy-tabs-toast", {
         l10nArgs: { tabs: moved, sections: groups.length },
       });
     } catch (e) {
       console.error("Zen Tidy failed.", e);
     } finally {
+      this.#tabs = [];
+      this.#workspaceId = "";
       this.#busy = false;
       this.#setButtonBusy(workspaceId, false);
     }
   }
 
-  /**
-   * Tabs Tidy may regroup: normal http(s) tabs in this workspace, outside
-   * folders / splits / glance.
-   */
-  #candidateTabs(workspaceId) {
-    return Array.from(gZenWorkspaces.allStoredTabs).filter(
+  #loadTabs() {
+    this.#tabs = Array.from(gZenWorkspaces.allStoredTabs).filter(
       tab =>
-        tab.getAttribute("zen-workspace-id") === workspaceId &&
+        tab.getAttribute("zen-workspace-id") === this.#workspaceId &&
         tab.visible &&
         !tab.pinned &&
         !tab.group &&
@@ -108,7 +110,7 @@ class nsZenTidyTabs extends nsZenDOMOperatedFeature {
   }
 
   #isWebUrl(spec) {
-    return spec.startsWith("http://") || spec.startsWith("https://");
+    return WEB_URL_PREFIXES.some(prefix => spec.startsWith(prefix));
   }
 
   #siteOf(tab) {
@@ -123,10 +125,10 @@ class nsZenTidyTabs extends nsZenDOMOperatedFeature {
     }
   }
 
-  #closeDuplicates(workspaceId) {
+  #closeDuplicates() {
     const seen = new Map();
     const toClose = [];
-    for (const tab of this.#candidateTabs(workspaceId)) {
+    for (const tab of this.#tabs) {
       const key = this.#urlOf(tab).split("#")[0];
       const existing = seen.get(key);
       if (!existing) {
@@ -140,12 +142,13 @@ class nsZenTidyTabs extends nsZenDOMOperatedFeature {
     }
     if (toClose.length) {
       gBrowser.removeTabs(toClose, { closeWindowWithLastTab: false });
+      this.#loadTabs();
     }
   }
 
-  #groupByDomain(tabs) {
+  #groupByDomain() {
     const bySite = new Map();
-    for (const tab of tabs) {
+    for (const tab of this.#tabs) {
       const site = this.#siteOf(tab);
       if (!site) {
         continue;
@@ -190,22 +193,21 @@ class nsZenTidyTabs extends nsZenDOMOperatedFeature {
    * (ungrouped singletons, then sections) → park splits above sections →
    * refresh headings.
    */
-  #applyGroupsToStrip(groups, workspaceId) {
-    const tabs = this.#candidateTabs(workspaceId);
+  #applyGroupsToStrip(groups) {
     const grouped = new Set(groups.flatMap(g => g.tabs));
     const order = [
-      ...tabs.filter(t => !grouped.has(t)),
+      ...this.#tabs.filter(t => !grouped.has(t)),
       ...groups.flatMap(g => g.tabs),
     ];
 
-    for (const tab of this.#allTabsInStrip(workspaceId)) {
+    for (const tab of this.#allTabsInStrip()) {
       this.#setGroup(tab, "");
     }
     for (const group of groups) {
       group.tabs.forEach(tab => this.#setGroup(tab, group.label));
     }
 
-    const first = this.#unpinnedTabs(workspaceId).find(t => tabs.includes(t));
+    const first = this.#unpinnedTabs().find(t => this.#tabs.includes(t));
     if (first && order[0] !== first) {
       gBrowser.moveTabBefore(order[0], first);
     }
@@ -214,15 +216,15 @@ class nsZenTidyTabs extends nsZenDOMOperatedFeature {
         gBrowser.moveTabAfter(order[i], order[i - 1]);
       }
     }
-    this.#parkSplitGroups(workspaceId, order);
+    this.#parkSplitGroups(order);
 
     this.#refreshHeaders();
     return grouped.size;
   }
 
-  #parkSplitGroups(workspaceId, orderedTabs) {
+  #parkSplitGroups(orderedTabs) {
     const container =
-      gZenWorkspaces.workspaceElement(workspaceId)?.tabsContainer;
+      gZenWorkspaces.workspaceElement(this.#workspaceId)?.tabsContainer;
     if (!container) {
       return;
     }
@@ -247,17 +249,17 @@ class nsZenTidyTabs extends nsZenDOMOperatedFeature {
     }
   }
 
-  #unpinnedTabs(workspaceId) {
+  #unpinnedTabs() {
     const container =
-      gZenWorkspaces.workspaceElement(workspaceId)?.tabsContainer;
+      gZenWorkspaces.workspaceElement(this.#workspaceId)?.tabsContainer;
     return Array.from(
       container?.querySelectorAll(":scope > .tabbrowser-tab") ?? []
     );
   }
 
-  #allTabsInStrip(workspaceId) {
+  #allTabsInStrip() {
     const container =
-      gZenWorkspaces.workspaceElement(workspaceId)?.tabsContainer;
+      gZenWorkspaces.workspaceElement(this.#workspaceId)?.tabsContainer;
     if (!container) {
       return [];
     }

@@ -1,8 +1,8 @@
 diff --git a/widget/cocoa/nsCocoaWindow.mm b/widget/cocoa/nsCocoaWindow.mm
-index a12d7ac38124cc6f1df06e30434ef9bfe1848e06..8c6a1d0b26be68ca1db9e3662fd5c56cd765aa1f 100644
+index a12d7ac..5ce09b7 100644
 --- a/widget/cocoa/nsCocoaWindow.mm
 +++ b/widget/cocoa/nsCocoaWindow.mm
-@@ -89,9 +89,13 @@
+@@ -89,9 +89,14 @@
  #include "mozilla/StaticPrefs_mozilla.h"
  #include "mozilla/StaticPrefs_ui.h"
  #include "mozilla/StaticPrefs_widget.h"
@@ -12,11 +12,12 @@ index a12d7ac38124cc6f1df06e30434ef9bfe1848e06..8c6a1d0b26be68ca1db9e3662fd5c56c
  #include "mozilla/layers/CompositorBridgeChild.h"
 +#include "mozilla/ZenCommonUtils.h"
 +#include "mozilla/nsZenDragAndDrop.h"
++#import "mozilla/ZenPictureInPictureInternal.h"
 +#include "nsContentUtils.h"
  #include "mozilla/widget/Screen.h"
  
  #ifdef ACCESSIBILITY
-@@ -1441,6 +1445,131 @@ - (NSRect)_opaqueRectForWindowMoveWhenInTitlebar {
+@@ -1441,6 +1446,137 @@ - (NSRect)_opaqueRectForWindowMoveWhenInTitlebar {
  }
  @end
  
@@ -88,6 +89,12 @@ index a12d7ac38124cc6f1df06e30434ef9bfe1848e06..8c6a1d0b26be68ca1db9e3662fd5c56c
 +void nsCocoaWindow::SetWindowClass(const nsAString& aXulWinType,
 +                                   const nsAString& aXulWinClass,
 +                                   const nsAString& aXulWinName) {
++  // The player document declares windowtype="Toolkit:PictureInPicture"; the card
++  // gets its native controller as soon as the window exists.
++  if (mWindow && aXulWinType.EqualsLiteral("Toolkit:PictureInPicture")) {
++    zen_pip::Attach(mWindow);
++    return;
++  }
 +  if (mWindow && aXulWinType.EqualsLiteral("Zen:BoostEditor")) {
 +    [mWindow setZenNeverMain:YES];
 +    mWindow.styleMask |= NSWindowStyleMaskNonactivatingPanel;
@@ -148,7 +155,7 @@ index a12d7ac38124cc6f1df06e30434ef9bfe1848e06..8c6a1d0b26be68ca1db9e3662fd5c56c
  void nsCocoaWindow::UpdateWindowDraggingRegion(
      const LayoutDeviceIntRegion& aRegion) {
    // mChildView returns YES from mouseDownCanMoveWindow, so we need to put
-@@ -4018,7 +4147,9 @@ - (NSDragOperation)draggingEntered:(id<NSDraggingInfo>)sender {
+@@ -4018,7 +4154,9 @@ - (NSDragOperation)draggingEntered:(id<NSDraggingInfo>)sender {
  // NSDraggingDestination
  - (NSDragOperation)draggingUpdated:(id<NSDraggingInfo>)sender {
    MOZ_LOG(sCocoaLog, LogLevel::Info, ("ChildView draggingUpdated: entered\n"));
@@ -159,7 +166,7 @@ index a12d7ac38124cc6f1df06e30434ef9bfe1848e06..8c6a1d0b26be68ca1db9e3662fd5c56c
  }
  
  // NSDraggingDestination
-@@ -4034,6 +4165,9 @@ - (void)draggingExited:(id<NSDraggingInfo>)sender {
+@@ -4034,6 +4172,9 @@ - (void)draggingExited:(id<NSDraggingInfo>)sender {
  - (BOOL)performDragOperation:(id<NSDraggingInfo>)sender {
    nsAutoRetainCocoaObject kungFuDeathGrip(self);
    BOOL handled = [self doDragAction:eDrop sender:sender] != NSDragOperationNone;
@@ -169,10 +176,13 @@ index a12d7ac38124cc6f1df06e30434ef9bfe1848e06..8c6a1d0b26be68ca1db9e3662fd5c56c
    NS_IF_RELEASE(mDragService);
    return handled;
  }
-@@ -5090,6 +5224,10 @@ - (BOOL)wantsBestResolutionOpenGLSurface {
+@@ -5090,6 +5231,13 @@ - (BOOL)wantsBestResolutionOpenGLSurface {
  nsCocoaWindow::~nsCocoaWindow() {
    NS_OBJC_BEGIN_TRY_IGNORE_BLOCK;
  
++  if (mWindow) {
++    zen_pip::Detach(mWindow);
++  }
 +  if (mIsBrowserWindow) {
 +    Preferences::UnregisterCallback(ZenWindowVibrancyPrefChanged,
 +                                    "zen.widget.macos.window-vibrancy", this);
@@ -180,7 +190,7 @@ index a12d7ac38124cc6f1df06e30434ef9bfe1848e06..8c6a1d0b26be68ca1db9e3662fd5c56c
    RemoveAllChildren();
    if (mWindow && mWindowMadeHere) {
      CancelAllTransitions();
-@@ -5782,7 +5920,9 @@ static void SyncPopoverBounds(NSPopover* aPopover,
+@@ -5782,7 +5930,9 @@ static void SyncPopoverBounds(NSPopover* aPopover,
      } else {
        NS_OBJC_BEGIN_TRY_IGNORE_BLOCK;
        EnsureFrameIsOnScreen();
@@ -191,7 +201,7 @@ index a12d7ac38124cc6f1df06e30434ef9bfe1848e06..8c6a1d0b26be68ca1db9e3662fd5c56c
            [mWindow respondsToSelector:@selector(setAnimationBehavior:)]) {
          NSWindowAnimationBehavior behavior;
          if (mIsAnimationSuppressed) {
-@@ -5792,6 +5932,10 @@ static void SyncPopoverBounds(NSPopover* aPopover,
+@@ -5792,6 +5942,10 @@ static void SyncPopoverBounds(NSPopover* aPopover,
              case nsIWidget::eDocumentWindowAnimation:
                behavior = NSWindowAnimationBehaviorDocumentWindow;
                break;
@@ -202,7 +212,7 @@ index a12d7ac38124cc6f1df06e30434ef9bfe1848e06..8c6a1d0b26be68ca1db9e3662fd5c56c
              default:
                MOZ_FALLTHROUGH_ASSERT("unexpected mAnimationType value");
              case nsIWidget::eGenericWindowAnimation:
-@@ -6139,6 +6283,19 @@ static CGSRemoveWindowsFromSpacesFunc GetCGSRemoveWindowsFromSpacesFunc() {
+@@ -6139,6 +6293,19 @@ static CGSRemoveWindowsFromSpacesFunc GetCGSRemoveWindowsFromSpacesFunc() {
    return func;
  }
  
@@ -222,7 +232,7 @@ index a12d7ac38124cc6f1df06e30434ef9bfe1848e06..8c6a1d0b26be68ca1db9e3662fd5c56c
  void nsCocoaWindow::GetWorkspaceID(nsAString& workspaceID) {
    workspaceID.Truncate();
    int32_t sid = GetWorkspaceID();
-@@ -8233,6 +8390,9 @@ - (void)windowDidDeminiaturize:(NSNotification*)aNotification {
+@@ -8233,6 +8400,9 @@ - (void)windowDidDeminiaturize:(NSNotification*)aNotification {
  }
  
  - (BOOL)windowShouldZoom:(NSWindow*)window toFrame:(NSRect)proposedFrame {
@@ -232,7 +242,7 @@ index a12d7ac38124cc6f1df06e30434ef9bfe1848e06..8c6a1d0b26be68ca1db9e3662fd5c56c
    if (!mHasEverBeenZoomed && window.isZoomed) {
      return NO;  // See bug 429954.
    }
-@@ -8373,6 +8533,17 @@ + (NSUInteger)_validateStyleMask:(NSUInteger)aStyleMask {
+@@ -8373,6 +8543,17 @@ + (NSUInteger)_validateStyleMask:(NSUInteger)aStyleMask {
    return [super _validateStyleMask:(aStyleMask & ~keep)] | keep;
  }
  

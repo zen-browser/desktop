@@ -1,12 +1,255 @@
 diff --git a/toolkit/actors/PictureInPictureChild.sys.mjs b/toolkit/actors/PictureInPictureChild.sys.mjs
-index 49dd388d8304245e9e840cc32577eed45d36d62c..dde63be2eb6c442acb387b14bf05c18ce9419fa4 100644
+index 6e05205..5f5c8cd 100644
 --- a/toolkit/actors/PictureInPictureChild.sys.mjs
 +++ b/toolkit/actors/PictureInPictureChild.sys.mjs
-@@ -318,6 +318,7 @@ export class PictureInPictureLauncherChild extends JSWindowActorChild {
+@@ -166,6 +166,15 @@ function getSiteOverrideForDocument(documentURI) {
+   return overrides?.[1] ?? null;
+ }
+ 
++// Google Meet's call tiles are WebRTC streams: `duration` is NaN and the remote
++// videos are muted (audio is a separate track). Both break the upstream picker.
++const MEET_HOST = "meet.google.com";
++const MEET_MIN_TILE = 100;
++
++function isMeetDocument(doc) {
++  return !!doc?.location?.hostname?.endsWith(MEET_HOST);
++}
++
+ export class PictureInPictureLauncherChild extends JSWindowActorChild {
+   handleEvent(event) {
+     switch (event.type) {
+@@ -323,6 +332,24 @@ export class PictureInPictureLauncherChild extends JSWindowActorChild {
+   findVideoToPiP(doc) {
+     let video = doc.activeElement;
+     if (!HTMLVideoElement.isInstance(video)) {
++      // Largest playing tile wins: a screen share or the active speaker, never the
++      // small self view.
++      if (isMeetDocument(doc)) {
++        const tiles = [...doc.querySelectorAll("video")].filter(
++          v =>
++            !v.paused &&
++            v.clientWidth >= MEET_MIN_TILE &&
++            v.clientHeight >= MEET_MIN_TILE
++        );
++        if (tiles.length) {
++          tiles.sort(
++            (a, b) =>
++              b.clientWidth * b.clientHeight - a.clientWidth * a.clientHeight
++          );
++          return tiles[0];
++        }
++      }
++
+       let listOfVideos = [...doc.querySelectorAll("video")].filter(
+         v => !isNaN(v.duration)
+       );
+@@ -343,9 +370,13 @@ export class PictureInPictureLauncherChild extends JSWindowActorChild {
+     let doc = this.document;
+     if (doc) {
+       let video = this.findVideoToPiP(doc);
++      // Meet mutes its participant <video> tags to avoid local echo, so a muted
++      // tile is expected there and only there.
++      const allowMuted = isMeetDocument(video?.ownerDocument);
        if (
          video &&
          PictureInPictureChild.videoIsPlaying(video) &&
-+        !video.muted &&
++        (!video.muted || allowMuted) &&
          PictureInPictureChild.videoIsPiPEligible(video)
        ) {
          this.togglePictureInPicture({ video, reason: "AutoPip" }, false);
+@@ -2035,6 +2066,14 @@ export class PictureInPictureChild extends JSWindowActorChild {
+       return true;
+     }
+ 
++    // A Meet call tile has no duration and no audio on the element itself.
++    if (isMeetDocument(video.ownerDocument)) {
++      return (
++        video.clientWidth >= MEET_MIN_TILE &&
++        video.clientHeight >= MEET_MIN_TILE
++      );
++    }
++
+     if (isNaN(video.duration) || video.duration < lazy.MIN_VIDEO_LENGTH) {
+       return false;
+     }
+@@ -2196,7 +2235,126 @@ export class PictureInPictureChild extends JSWindowActorChild {
+    * @returns {Promise<void>}
+    *   Resolves once the pre-existing Picture-in-Picture window has unloaded.
+    */
++  /**
++   * Meet's call buttons, resolved by attribute. Meet changes its markup, so the
++   * label and the tooltip are both tried.
++   *
++   * @param {HTMLDocument} doc
++   *   The meeting document.
++   */
++  getMeetButtons(doc) {
++    if (!doc) {
++      return { micBtn: null, camBtn: null, leaveBtn: null };
++    }
++    const button = (attr, value) =>
++      doc.querySelector(`button[${attr}*="${value}" i]`);
++    return {
++      micBtn:
++        button("aria-label", "microphone") ||
++        button("aria-label", " mic") ||
++        doc.querySelector('button[data-is-muted][aria-label*="mic" i]') ||
++        button("data-tooltip", "microphone") ||
++        button("data-tooltip", "mic") ||
++        doc.querySelector('[data-is-muted][aria-label*="microphone" i]'),
++      camBtn:
++        button("aria-label", "camera") ||
++        button("aria-label", "video") ||
++        doc.querySelector('button[data-is-muted][aria-label*="camera" i]') ||
++        button("data-tooltip", "camera") ||
++        button("data-tooltip", "video"),
++      leaveBtn:
++        button("aria-label", "leave call") ||
++        button("data-tooltip", "leave call") ||
++        button("aria-label", "end call") ||
++        button("data-tooltip", "end call"),
++    };
++  }
++
++  /**
++   * Read a device's mute flag. `data-is-muted` is authoritative; otherwise a label
++   * that offers to turn the device on means it is off.
++   */
++  static deviceIsOff(button, offWords) {
++    if (!button) {
++      return false;
++    }
++    const dataMuted = button.getAttribute("data-is-muted");
++    if (dataMuted !== null) {
++      return dataMuted === "true";
++    }
++    const label = (
++      button.getAttribute("aria-label") ||
++      button.getAttribute("data-tooltip") ||
++      ""
++    ).toLowerCase();
++    return offWords.some(word => label.includes(word));
++  }
++
++  getMeetState(doc) {
++    const { micBtn, camBtn } = this.getMeetButtons(doc);
++    return {
++      isMicMuted: PictureInPictureChild.deviceIsOff(micBtn, [
++        "turn on",
++        "unmute",
++        "start",
++      ]),
++      isCamOff: PictureInPictureChild.deviceIsOff(camBtn, [
++        "turn on",
++        "start video",
++      ]),
++    };
++  }
++
++  /**
++   * Stream the meeting's mic and camera state to the card. Attributes only: Meet
++   * repaints its toolbar constantly.
++   *
++   * @param {HTMLVideoElement} video
++   *   The originating call tile.
++   */
++  watchMeetState(video) {
++    const meetDoc = video?.ownerDocument;
++    if (!isMeetDocument(meetDoc)) {
++      return;
++    }
++
++    const send = () => {
++      // The document can unload between the observer and this call.
++      try {
++        this.sendAsyncMessage(
++          "PictureInPicture:MeetState",
++          this.getMeetState(meetDoc)
++        );
++      } catch (e) {
++        this._meetObserver?.disconnect();
++      }
++    };
++    send();
++    // Meet paints its toolbar progressively, so the first seconds are polled as well
++    // as observed; the last timer is the one cleared on close.
++    this._meetWindow = meetDoc.defaultView;
++    this._meetTimers = [300, 800, 1500].map(delay =>
++      this._meetWindow.setTimeout(send, delay)
++    );
++
++    this._meetObserver?.disconnect();
++    this._meetObserver = new meetDoc.defaultView.MutationObserver(send);
++    this._meetObserver.observe(meetDoc.body || meetDoc.documentElement, {
++      attributes: true,
++      attributeFilter: ["data-is-muted", "aria-label", "class", "style"],
++      subtree: true,
++    });
++  }
++
+   async closePictureInPicture({ reason }) {
++    this._meetObserver?.disconnect();
++    this._meetObserver = null;
++    // The stored window still exists even after the video is gone.
++    for (const timer of this._meetTimers ?? []) {
++      this._meetWindow?.clearTimeout(timer);
++    }
++    this._meetTimers = null;
++    this._meetWindow = null;
+     let video = this.getWeakVideo();
+     if (video) {
+       gOriginatingVideoMap.delete(video);
+@@ -2259,6 +2417,44 @@ export class PictureInPictureChild extends JSWindowActorChild {
+         const { videoRef, isPipApiRequest, initDimension } = message.data;
+         return await this.setupPlayer(videoRef, isPipApiRequest, initDimension);
+       }
++      case "PictureInPicture:MeetToggleMic":
++      case "PictureInPicture:MeetToggleCam": {
++        const doc = this.getWeakVideo()?.ownerDocument || this.document;
++        if (!doc) {
++          break;
++        }
++        const mic = message.name.endsWith("Mic");
++        const { micBtn, camBtn } = this.getMeetButtons(doc);
++        const button = mic ? micBtn : camBtn;
++        if (button) {
++          button.click();
++        } else {
++          // Meet's shortcut, used when the markup moved.
++          const win = doc.defaultView;
++          win.dispatchEvent(
++            new win.KeyboardEvent("keydown", {
++              key: mic ? "d" : "e",
++              code: mic ? "KeyD" : "KeyE",
++              metaKey: true,
++              bubbles: true,
++            })
++          );
++        }
++        // Report the page's state, not the click, after Meet has processed it.
++        doc.defaultView?.setTimeout(() => {
++          this.sendAsyncMessage(
++            "PictureInPicture:MeetState",
++            this.getMeetState(doc)
++          );
++        }, 150);
++        break;
++      }
++      case "PictureInPicture:MeetLeaveCall": {
++        const doc = this.getWeakVideo()?.ownerDocument || this.document;
++        const { leaveBtn } = this.getMeetButtons(doc);
++        leaveBtn?.click();
++        break;
++      }
+       case "PictureInPicture:Play": {
+         this.play();
+         break;
+@@ -2564,6 +2760,8 @@ export class PictureInPictureChild extends JSWindowActorChild {
+     // Now we can lookup this actor, using `video` element, which lives in the web content window
+     gOriginatingVideoMap.set(video, this);
+ 
++    this.watchMeetState(originatingVideo);
++
+     this.videoWrapper = applyWrapper(this, originatingVideo);
+ 
+     if (isPipApiRequest) {

@@ -47,7 +47,26 @@ zen-disable = Disable
 
 pictureinpicture-minimize-btn =
   .aria-label = Minimize
-  .tooltip = Minimize
+  .tooltip = Minimize ({ $shortcut })
+
+pictureinpicture-unpip-btn =
+  .aria-label = Back to tab
+  .tooltip = Back to tab ({ $shortcut })
+
+zen-pip-meet-mic-on =
+  .aria-label = Mute microphone
+
+zen-pip-meet-mic-off =
+  .aria-label = Unmute microphone
+
+zen-pip-meet-camera-on =
+  .aria-label = Turn off camera
+
+zen-pip-meet-camera-off =
+  .aria-label = Turn on camera
+
+zen-pip-meet-leave =
+  .aria-label = Leave call
 
 zen-panel-ui-gradient-generator-custom-color = Custom Color
 

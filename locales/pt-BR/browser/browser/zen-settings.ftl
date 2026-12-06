@@ -259,5 +259,5 @@ zen-settings-window-drag-from-content = Arraste a janela a partir do topo da pá
 zen-settings-window-compact-flash-popup = Mostrar brevemente a barra de ferramentas ao alternar abas no modo compacto
 zen-settings-window-performance-header = Desempenho
 zen-settings-window-more-settings = Mais Configurações…
-zen-settings-window-local-developer-mode = Local Developer Mode
-zen-settings-window-local-developer-mode-description = Show a developer toolbar above pages served from localhost.
+zen-settings-window-local-developer-mode = Modo de Desenvolvedor Local
+zen-settings-window-local-developer-mode-description = Mostrar uma barra de ferramentas de desenvolvedor acima das páginas servidas a partir do host local.

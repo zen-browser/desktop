@@ -219,6 +219,11 @@ class nsZenTidyTabs extends nsZenDOMOperatedFeature {
     return tab?.getAttribute(GROUP_ATTR) || "";
   }
 
+  #prettyLabel(site) {
+    const name = (site.split(".")[0] || site).toLowerCase();
+    return name.charAt(0).toUpperCase() + name.slice(1);
+  }
+
   #setGroup(tab, label) {
     if (label) {
       tab.setAttribute(GROUP_ATTR, label);
@@ -242,7 +247,7 @@ class nsZenTidyTabs extends nsZenDOMOperatedFeature {
       for (const tab of el.querySelectorAll(":scope > .tabbrowser-tab")) {
         const group = tab.pinned ? "" : this.#groupOf(tab);
         if (group && group !== previous) {
-          tab.setAttribute(HEADER_ATTR, group);
+          tab.setAttribute(HEADER_ATTR, this.#prettyLabel(group));
         } else {
           tab.removeAttribute(HEADER_ATTR);
         }

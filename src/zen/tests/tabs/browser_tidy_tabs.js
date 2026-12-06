@@ -104,10 +104,16 @@ add_task(async function test_tidy_groups_by_domain_and_closes_duplicates() {
     ["example.com", "example.org"],
     "Sections are example.com and example.org"
   );
-  Assert.deepEqual(
-    sectionHeaders(remaining),
-    ["example.com", "example.org"],
-    "Headings match those two domains"
+  Assert.equal(
+    remaining.filter(tab => tab.hasAttribute("zen-tidy-header")).length,
+    2,
+    "Each domain section gets a heading"
+  );
+  Assert.ok(
+    remaining
+      .filter(tab => tab.hasAttribute("zen-tidy-header"))
+      .every(tab => tab.getAttribute("zen-tidy-header") === "Example"),
+    "Headings show the pretty name Example, not example.com"
   );
   Assert.ok(
     remaining.some(
@@ -144,8 +150,8 @@ add_task(async function test_tidy_github_family_shares_base_domain() {
   );
   Assert.deepEqual(
     sectionHeaders(remaining),
-    ["example.com", "github.com"],
-    "Exactly two headings: example.com and github.com"
+    ["Example", "Github"],
+    "Headings are pretty names: Example and Github"
   );
 });
 

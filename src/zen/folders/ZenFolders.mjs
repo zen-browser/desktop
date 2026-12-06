@@ -2398,10 +2398,11 @@ class nsZenFolders extends nsZenDOMOperatedFeature {
    * Folders, across every space, that a tab can be pinned into: not live,
    * not already holding it, in an unlocked space sharing the tab's container.
    *
-   * @param {MozTabbrowserTab} tab
+   * @param {MozTabbrowserTab} aTab
    * @returns {Array<ZenFolder>}
    */
-  getPinTargetsForTab(tab) {
+  getPinTargetsForTab(aTab) {
+    const tab = gZenGlanceManager.getTabOrGlanceParent(aTab);
     if (!this.#foldersEnabled || tab.hasAttribute("zen-empty-tab")) {
       return [];
     }
@@ -2441,12 +2442,16 @@ class nsZenFolders extends nsZenDOMOperatedFeature {
 
   /**
    * Pins a tab, or the split view holding it, into a folder, moving it to the
-   * folder's space and switching there.
+   * folder's space and switching there. A glance pins its parent tab.
    *
-   * @param {MozTabbrowserTab} tab
+   * @param {MozTabbrowserTab} aTab
    * @param {ZenFolder} folder
    */
-  async pinTabToFolder(tab, folder) {
+  async pinTabToFolder(aTab, folder) {
+    const tab = gZenGlanceManager.getTabOrGlanceParent(aTab);
+    if (tab.hasAttribute("zen-essential")) {
+      gZenPinnedTabManager.removeEssentials(tab, false);
+    }
     const spaceId = folder.getAttribute("zen-workspace-id");
     const changesSpace = tab.getAttribute("zen-workspace-id") !== spaceId;
     if (changesSpace) {

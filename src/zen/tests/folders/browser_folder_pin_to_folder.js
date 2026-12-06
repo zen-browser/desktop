@@ -6,6 +6,9 @@
 const { sinon } = ChromeUtils.importESModule(
   "resource://testing-common/Sinon.sys.mjs"
 );
+const { openGlanceOnTab } = ChromeUtils.importESModule(
+  "resource://testing-common/GlanceTestUtils.sys.mjs"
+);
 const { PromiseTestUtils } = ChromeUtils.importESModule(
   "resource://testing-common/PromiseTestUtils.sys.mjs"
 );
@@ -189,11 +192,85 @@ add_task(async function test_Collapsed_Target_Keeps_Tab_Visible() {
   Assert.equal(tab.group, here, "The tab is in the collapsed folder");
   Assert.equal(gBrowser.selectedTab, tab, "The tab stays selected");
   await TestUtils.waitForCondition(
-    () => tab.visible,
+    () => tab.getBoundingClientRect().height > 0,
     "The tab stays visible in the collapsed folder"
   );
 
   await cleanUp([here], [tab]);
+});
+
+add_task(async function test_Collapsed_Parent_Keeps_Tab_Visible() {
+  const home = gZenWorkspaces.getActiveWorkspace();
+  const client = await createFolderIn(home, "Client X");
+  const research = await createFolderIn(home, "Research");
+  client.tabs.at(-1).after(research);
+  await new Promise(resolve => setTimeout(resolve, 0));
+  const tab = await openSelectedTab();
+  client.collapsed = true;
+  await TestUtils.waitForCondition(
+    () => !research.tabs[0].getBoundingClientRect().height,
+    "The subfolder's tabs are hidden while the parent is collapsed"
+  );
+
+  await gZenFolders.pinTabToFolder(tab, research);
+
+  Assert.equal(tab.group, research, "The tab is in the subfolder");
+  Assert.equal(gBrowser.selectedTab, tab, "The tab stays selected");
+  await TestUtils.waitForCondition(
+    () => tab.getBoundingClientRect().height > 0,
+    "The tab stays visible under the collapsed parent"
+  );
+
+  await cleanUp([client], [tab]);
+});
+
+add_task(async function test_Essential_To_Other_Space() {
+  const other = await createSpace("Other");
+  const there = await createFolderIn(other, "There");
+  const tab = await openSelectedTab();
+  gZenPinnedTabManager.addToEssentials(tab);
+  ok(tab.hasAttribute("zen-essential"), "The tab starts as an Essential");
+
+  await gZenFolders.pinTabToFolder(tab, there);
+
+  ok(!tab.hasAttribute("zen-essential"), "The tab is no longer an Essential");
+  Assert.equal(tab.group, there, "The tab is in the folder");
+  Assert.equal(
+    tab.getAttribute("zen-workspace-id"),
+    other.uuid,
+    "The tab belongs to the folder's space"
+  );
+  Assert.equal(
+    gZenWorkspaces.activeWorkspace,
+    other.uuid,
+    "The folder's space is active"
+  );
+  Assert.equal(gBrowser.selectedTab, tab, "The tab stays selected");
+
+  await cleanUp([there], [tab]);
+});
+
+add_task(async function test_Glance_Pins_Its_Parent() {
+  const home = gZenWorkspaces.getActiveWorkspace();
+  const here = await createFolderIn(home, "Here");
+  const there = await createFolderIn(home, "There");
+  const parent = await openSelectedTab();
+  here.addTabs([parent]);
+
+  await openGlanceOnTab(window, async glanceTab => {
+    Assert.equal(gBrowser.selectedTab, glanceTab, "The glance is selected");
+    ok(
+      !gZenFolders.getPinTargetsForTab(glanceTab).includes(here),
+      "The parent's folder is not a target"
+    );
+
+    await gZenFolders.pinTabToFolder(glanceTab, there);
+
+    Assert.equal(parent.group, there, "The glance's parent is in the folder");
+    ok(parent.contains(glanceTab), "The glance stays with its parent");
+  });
+
+  await cleanUp([here, there], [parent]);
 });
 
 add_task(async function test_Split_View_Moves_Together() {

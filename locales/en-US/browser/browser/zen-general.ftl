@@ -170,8 +170,11 @@ zen-browser-toolbar-site-info =
 zen-browser-toolbar-rearrange =
     .tooltiptext = Drag to rearrange
 
+zen-browser-toolbar-layout =
+    .tooltiptext = Split view layout
+
 zen-browser-toolbar-unsplit =
-    .tooltiptext = Remove from split view
+    .tooltiptext = Close Tab
 
 zen-urlbar-copy-url-button =
   .tooltiptext = Copy URL
@@ -230,4 +233,3 @@ zen-little-window-shortcut-notice-dismiss =
     .label = Dismiss
 zen-little-window-download-source =
     .value = From { $host }
-

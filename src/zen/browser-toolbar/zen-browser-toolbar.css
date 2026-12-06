@@ -16,6 +16,8 @@
   align-self: start;
   z-index: 1;
   position: relative;
+  container-type: inline-size;
+  overflow: hidden;
   gap: var(--zen-space-4);
   min-width: 0;
   min-height: var(--zen-browser-toolbar-height);
@@ -28,7 +30,7 @@
     min-height: var(--zen-browser-toolbar-developer-height);
     padding-block: var(--zen-space-6);
     color-scheme: var(--toolbar-color-scheme);
-    background-color: var(--zen-primary-color);
+    background-color: color-mix(in srgb, var(--zen-primary-color) 85%, var(--zen-browser-content-background));
     background-image: repeating-linear-gradient(
       135deg,
       transparent 0 var(--zen-space-8),
@@ -46,11 +48,7 @@
   }
 
   .browserSidebarContainer:not(.deck-selected) & {
-    & :is(.zen-browser-toolbar-reload, .zen-browser-toolbar-site-info) {
-      visibility: hidden;
-    }
-
-    &:not([developer]) .zen-browser-toolbar-rearrange {
+    & :is(.zen-browser-toolbar-reload, .zen-browser-toolbar-site-info, .zen-browser-toolbar-layout) {
       visibility: hidden;
     }
   }
@@ -73,6 +71,21 @@
 
   & > hbox {
     gap: var(--zen-space-4);
+    min-width: 0;
+  }
+
+  @container (width < 480px) {
+    & > .zen-browser-toolbar-developer {
+      display: none;
+    }
+  }
+
+  @container (width < 360px) {
+    & .zen-browser-toolbar-layout,
+    & .zen-browser-toolbar-copy-domain,
+    & .zen-browser-toolbar-reload {
+      display: none;
+    }
   }
 
   & > .zen-browser-toolbar-address-box {
@@ -143,8 +156,12 @@
 }
 
 .zen-browser-toolbar-address-box {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  max-width: 50%;
   min-width: 0;
-  margin-inline: auto;
 }
 
 .zen-browser-toolbar-copy-domain {
@@ -175,15 +192,6 @@
   margin-inline-start: auto;
 }
 
-.zen-browser-toolbar-rearrange {
-  cursor: move;
-
-  & > .toolbarbutton-icon {
-    width: var(--zen-size-18);
-    height: var(--zen-size-18);
-  }
-}
-
 :root[zen-browser-toolbar-navigation] :is(#back-button, #forward-button, #reload-button) {
   display: none;
 }
@@ -191,25 +199,6 @@
 .tabbrowser-tab[zen-developer-mode][selected]:not([split-view]) .tab-background {
   outline: calc(2 * var(--border-width)) dashed var(--zen-developer-tab-outline-color);
   outline-offset: calc(-2 * var(--border-width));
-}
-
-.tabbrowser-tab[zen-developer-mode] .tab-label-container {
-  position: relative;
-  padding-inline-end: var(--zen-space-16);
-}
-
-.tabbrowser-tab[zen-developer-mode] .tab-label-container::after {
-  content: "";
-  position: absolute;
-  inset-inline-end: 0;
-  inset-block: 0;
-  width: var(--zen-size-13);
-  height: var(--zen-size-13);
-  margin-block: auto;
-  background: url("chrome://browser/skin/zen-icons/developer.svg") center / contain no-repeat;
-  -moz-context-properties: fill, fill-opacity;
-  fill: currentColor;
-  fill-opacity: var(--zen-opacity-60);
 }
 
 #urlbar[open][zen-floating-urlbar="true"][zen-inline-urlbar] {

@@ -76,6 +76,15 @@ add_task(async function test_zen_keys_are_listed() {
         args.spacesTitle,
         "Space switch joins the Spaces menu category"
       );
+      const moveTabKey = doc.querySelector(
+        '.key[data-id="zen-workspace-move-tab-1"]'
+      );
+      ok(moveTabKey, "Move tab to space shortcut is listed");
+      is(
+        moveTabKey.closest("moz-card").wrappedJSObject.heading,
+        args.spacesTitle,
+        "Move tab to space joins the Spaces menu category"
+      );
       ok(
         doc.querySelector('.key[data-id="zen-workspace-forward"]'),
         "Menu-referenced Zen key is picked up by Firefox"

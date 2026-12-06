@@ -27,6 +27,7 @@
   };
 
   const WORKSPACE_SWITCH_COMMAND_PREFIX = "cmd_zenWorkspaceSwitch";
+  const WORKSPACE_MOVE_TAB_COMMAND_PREFIX = "cmd_zenWorkspaceMoveTab";
 
   const IS_BROWSER_WINDOW =
     document.documentElement.getAttribute("windowtype") == "navigator:browser";
@@ -187,6 +188,12 @@
       const index =
         parseInt(id.replace(WORKSPACE_SWITCH_COMMAND_PREFIX, ""), 10) - 1;
       gZenWorkspaces.shortcutSwitchTo(index);
+      return;
+    }
+    if (id.startsWith(WORKSPACE_MOVE_TAB_COMMAND_PREFIX)) {
+      const index =
+        parseInt(id.replace(WORKSPACE_MOVE_TAB_COMMAND_PREFIX, ""), 10) - 1;
+      gZenWorkspaces.shortcutMoveTabTo(index);
       return;
     }
     gZenGlanceManager.handleMainCommandSet(event);

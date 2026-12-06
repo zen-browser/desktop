@@ -39,6 +39,26 @@ function livingTabs(tabs) {
   return tabs.filter(tab => tab.isConnected && !tab.closing);
 }
 
+function sectionGroups(tabs) {
+  return [
+    ...new Set(
+      livingTabs(tabs)
+        .map(tab => tab.getAttribute("zen-tidy-group"))
+        .filter(Boolean)
+    ),
+  ].sort();
+}
+
+function sectionHeaders(tabs) {
+  return [
+    ...new Set(
+      livingTabs(tabs)
+        .filter(tab => tab.hasAttribute("zen-tidy-header"))
+        .map(tab => tab.getAttribute("zen-tidy-header"))
+    ),
+  ].sort();
+}
+
 function tabsInStrip(workspaceId) {
   const container =
     gZenWorkspaces.workspaceElement(workspaceId)?.tabsContainer;
@@ -78,92 +98,54 @@ add_task(async function test_tidy_groups_by_domain_and_closes_duplicates() {
   await gZenTidyTabs.tidy(workspaceId);
 
   const remaining = livingTabs(tabs);
-  Assert.equal(
-    remaining.length,
-    5,
-    "One exact-URL duplicate was closed before grouping"
+  Assert.equal(remaining.length, 5, "One exact-URL duplicate was closed");
+  Assert.deepEqual(
+    sectionGroups(remaining),
+    ["example.com", "example.org"],
+    "Sections are example.com and example.org"
   );
-
-  const exampleCom = remaining.filter(tab =>
-    tab.linkedBrowser.currentURI.host.includes("example.com")
+  Assert.deepEqual(
+    sectionHeaders(remaining),
+    ["example.com", "example.org"],
+    "Headings match those two domains"
   );
-  const exampleOrg = remaining.filter(tab =>
-    tab.linkedBrowser.currentURI.host.includes("example.org")
-  );
-
   Assert.ok(
-    exampleCom.every(
-      tab => tab.getAttribute("zen-tidy-group") === "example.com"
+    remaining.some(
+      tab =>
+        tab.linkedBrowser.currentURI.host.includes("mochi.test") &&
+        !tab.hasAttribute("zen-tidy-group")
     ),
-    "example.com tabs share a domain section"
-  );
-  Assert.ok(
-    exampleOrg.every(
-      tab => tab.getAttribute("zen-tidy-group") === "example.org"
-    ),
-    "example.org tabs share a separate domain section"
-  );
-
-  const lonely = remaining.find(tab =>
-    tab.linkedBrowser.currentURI.host.includes("mochi.test")
-  );
-  Assert.ok(
-    lonely && !lonely.hasAttribute("zen-tidy-group"),
-    "A single-tab domain stays ungrouped above the sections"
-  );
-
-  Assert.greaterOrEqual(
-    remaining.filter(tab => tab.hasAttribute("zen-tidy-header")).length,
-    2,
-    "Each multi-tab domain gets a heading on its first tab"
+    "Singleton mochi.test stays ungrouped"
   );
 });
 
 add_task(async function test_tidy_github_family_shares_base_domain() {
-  // gist/www collapse into github.com; example.com is a second real section.
   const tabs = await Promise.all([
     addTabTo(gBrowser, "https://github.com/zen-browser/desktop"),
     addTabTo(gBrowser, "https://github.com/zen-browser/desktop/pull/17065"),
-    addTabTo(gBrowser, "https://gist.github.com/lucisonline/429d3207d38528e92e7ebf6be3736463"),
+    addTabTo(
+      gBrowser,
+      "https://gist.github.com/lucisonline/429d3207d38528e92e7ebf6be3736463"
+    ),
     addTabTo(gBrowser, "https://www.github.com/mozilla/gecko-dev"),
     addTabTo(gBrowser, "https://example.com/one"),
     addTabTo(gBrowser, "https://example.com/two"),
   ]);
   trackTabsForCleanup(tabs);
-  const workspaceId = assignToActiveWorkspace(tabs);
+  assignToActiveWorkspace(tabs);
 
-  await gZenTidyTabs.tidy(workspaceId);
+  await gZenTidyTabs.tidy(activeWorkspaceId());
 
   const remaining = livingTabs(tabs);
-  const githubTabs = remaining.filter(tab =>
-    /(?:^|\.)github\.com$/i.test(tab.linkedBrowser.currentURI.host)
-  );
-  const exampleTabs = remaining.filter(tab =>
-    tab.linkedBrowser.currentURI.host.includes("example.com")
-  );
-
-  Assert.equal(githubTabs.length, 4, "All GitHub-family tabs survived tidy");
-  Assert.equal(exampleTabs.length, 2, "Both example.com tabs survived tidy");
-  Assert.ok(
-    githubTabs.every(tab => tab.getAttribute("zen-tidy-group") === "github.com"),
-    "github.com / www / gist share one github.com section"
-  );
-  Assert.ok(
-    exampleTabs.every(
-      tab => tab.getAttribute("zen-tidy-group") === "example.com"
-    ),
-    "example.com is a second domain section"
-  );
-
-  const sectionLabels = new Set(
-    remaining
-      .filter(tab => tab.hasAttribute("zen-tidy-header"))
-      .map(tab => tab.getAttribute("zen-tidy-header"))
+  Assert.deepEqual(
+    sectionGroups(remaining),
+    ["example.com", "github.com"],
+    "gist/www collapse into github.com; example.com is the other section"
   );
   Assert.deepEqual(
-    [...sectionLabels].sort(),
+    sectionHeaders(remaining),
     ["example.com", "github.com"],
-    "Exactly two section headings: github.com and example.com"
+    "Exactly two headings: example.com and github.com"
   );
 });
 
@@ -180,14 +162,16 @@ add_task(async function test_tidy_keeps_fragment_duplicates_when_pref_off() {
     addTabTo(gBrowser, "https://example.org/two"),
   ]);
   trackTabsForCleanup(tabs);
-  const workspaceId = assignToActiveWorkspace(tabs);
+  assignToActiveWorkspace(tabs);
 
-  await gZenTidyTabs.tidy(workspaceId);
+  await gZenTidyTabs.tidy(activeWorkspaceId());
 
-  Assert.equal(
-    livingTabs(tabs).length,
-    5,
-    "With close-duplicates off, fragment variants are kept"
+  const remaining = livingTabs(tabs);
+  Assert.equal(remaining.length, 5, "Fragment variants are kept");
+  Assert.deepEqual(
+    sectionGroups(remaining),
+    ["example.org", "github.com"],
+    "Sections are example.org and github.com"
   );
 
   await SpecialPowers.popPrefEnv();
@@ -206,18 +190,23 @@ add_task(async function test_tidy_closes_same_url_different_hash() {
     addTabTo(gBrowser, "https://example.org/two"),
   ]);
   trackTabsForCleanup(tabs);
-  const workspaceId = assignToActiveWorkspace(tabs);
+  assignToActiveWorkspace(tabs);
 
-  await gZenTidyTabs.tidy(workspaceId);
+  await gZenTidyTabs.tidy(activeWorkspaceId());
 
   const remaining = livingTabs(tabs);
-  const desktopHashes = remaining.filter(
-    tab =>
-      tab.linkedBrowser.currentURI.spec.split("#")[0] ===
-      "https://github.com/zen-browser/desktop"
+  Assert.equal(remaining.length, 4, "One hash duplicate was closed");
+  Assert.deepEqual(
+    sectionGroups(remaining),
+    ["example.org", "github.com"],
+    "Sections are still example.org and github.com"
   );
   Assert.equal(
-    desktopHashes.length,
+    remaining.filter(
+      tab =>
+        tab.linkedBrowser.currentURI.spec.split("#")[0] ===
+        "https://github.com/zen-browser/desktop"
+    ).length,
     1,
     "Same path with different hashes collapses to one tab"
   );
@@ -233,14 +222,14 @@ add_task(async function test_tidy_ignores_about_and_needs_minimum_tabs() {
     addTabTo(gBrowser, "https://github.com/zen-browser/desktop/actions"),
   ]);
   trackTabsForCleanup(tabs);
-  const workspaceId = assignToActiveWorkspace(tabs);
+  assignToActiveWorkspace(tabs);
 
-  await gZenTidyTabs.tidy(workspaceId);
+  await gZenTidyTabs.tidy(activeWorkspaceId());
 
-  // Only 2 http(s) candidates → below MIN_TABS_TO_TIDY (3), so no grouping.
-  Assert.ok(
-    livingTabs(tabs).every(tab => !tab.hasAttribute("zen-tidy-group")),
-    "about: tabs are ignored and two GitHub tabs are not enough to tidy"
+  Assert.deepEqual(
+    sectionGroups(tabs),
+    [],
+    "No sections when only two http(s) tabs remain after ignoring about:"
   );
 });
 
@@ -257,40 +246,37 @@ add_task(async function test_tidy_via_command_and_strip_order() {
   const workspaceId = assignToActiveWorkspace(tabs);
 
   document.getElementById("cmd_zenTidyTabs").doCommand();
-  // tidy() is async; give the command path a turn to finish.
   await TestUtils.waitForCondition(
-    () =>
-      livingTabs(tabs).some(tab => tab.hasAttribute("zen-tidy-group")),
+    () => sectionGroups(tabs).length >= 2,
     "command path finished applying groups"
   );
 
-  const strip = tabsInStrip(workspaceId).filter(tab => livingTabs(tabs).includes(tab));
-  const groups = strip.map(tab => tab.getAttribute("zen-tidy-group") || "");
+  Assert.deepEqual(
+    sectionGroups(tabs),
+    ["example.com", "github.com"],
+    "Command tidy produced example.com and github.com"
+  );
 
+  const strip = tabsInStrip(workspaceId).filter(tab =>
+    livingTabs(tabs).includes(tab)
+  );
+  const groups = strip.map(tab => tab.getAttribute("zen-tidy-group") || "");
   const firstGroupedIndex = groups.findIndex(Boolean);
-  Assert.greaterOrEqual(firstGroupedIndex, 0, "At least one grouped tab exists");
+
   Assert.ok(
     groups.slice(0, firstGroupedIndex).every(g => !g),
     "Ungrouped tabs stay above the first section"
   );
 
-  // Within the strip, each section is a contiguous run.
   const seen = new Set();
   let previous = "";
   for (const group of groups) {
     if (!group) {
-      Assert.equal(
-        previous,
-        "",
-        "No ungrouped tab appears after sections have started"
-      );
+      Assert.equal(previous, "", "No ungrouped tab after sections start");
       continue;
     }
     if (group !== previous) {
-      Assert.ok(
-        !seen.has(group),
-        `Section ${group} is contiguous (not split apart)`
-      );
+      Assert.ok(!seen.has(group), `Section ${group} is contiguous`);
       seen.add(group);
     }
     previous = group;
@@ -310,13 +296,10 @@ add_task(async function test_new_tab_adopts_section_above() {
   await gZenTidyTabs.tidy(workspaceId);
 
   const remaining = livingTabs(tabs);
-  const groups = [
-    ...new Set(remaining.map(tab => tab.getAttribute("zen-tidy-group"))),
-  ].sort();
   Assert.deepEqual(
-    groups,
+    sectionGroups(remaining),
     ["example.org", "github.com"],
-    "Tidy produced exactly the example.org and github.com sections"
+    "Sections are example.org and github.com"
   );
 
   const githubTab = remaining.find(

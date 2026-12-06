@@ -27,7 +27,10 @@ async function createSpace(name, containerTabId = 0) {
 }
 
 function createFolderIn(space, label, options = {}) {
-  return gZenFolders.createFolder([], {
+  const filler = BrowserTestUtils.addTab(gBrowser, "data:text/html,filler", {
+    skipAnimation: true,
+  });
+  return gZenFolders.createFolder([filler], {
     renameFolder: false,
     label,
     workspaceId: space.uuid,
@@ -54,6 +57,10 @@ async function cleanUp(folders, tabs) {
   for (const folder of folders) {
     if (folder.isConnected) {
       await removeFolder(folder);
+      await TestUtils.waitForCondition(
+        () => !folder.isConnected,
+        "The folder is removed"
+      );
     }
   }
   for (const uuid of gCreatedSpaces) {

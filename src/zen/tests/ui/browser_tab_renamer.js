@@ -117,3 +117,37 @@ add_task(async function test_one_rename_at_a_time_and_disabled_pref() {
   BrowserTestUtils.removeTab(other);
   BrowserTestUtils.removeTab(tab);
 });
+
+add_task(async function test_hover_input_before_submit() {
+  await SpecialPowers.pushPrefEnv({ set: [["ui.tooltip.delay_ms", 50]] });
+  const tab = await BrowserTestUtils.openNewForegroundTab(gBrowser, PAGE_URL);
+
+  const input = startRenaming(tab);
+  ok(
+    !gBrowser.tabContainer.hasAttribute("tooltip"),
+    "The tab strip tooltip is suppressed while renaming"
+  );
+
+  EventUtils.synthesizeMouse(input, 4, 4, { type: "mousemove" });
+  EventUtils.synthesizeMouse(input, 12, 6, { type: "mousemove" });
+  input.value = "Tooltip safe";
+  EventUtils.synthesizeKey("KEY_Enter");
+  await waitForRenameEnd(tab);
+
+  is(
+    gBrowser.tabContainer.getAttribute("tooltip"),
+    "tabbrowser-tab-tooltip",
+    "The tab strip tooltip is restored after renaming"
+  );
+
+  // eslint-disable-next-line mozilla/no-arbitrary-setTimeout
+  await new Promise(resolve => setTimeout(resolve, 150));
+  is(
+    document.getElementById("tabbrowser-tab-tooltip").state,
+    "closed",
+    "No tooltip opens for the detached rename input"
+  );
+
+  BrowserTestUtils.removeTab(tab);
+  await SpecialPowers.popPrefEnv();
+});

@@ -375,21 +375,32 @@ body,
   }
 }
 
-.zen-split-view-splitter[orient="horizontal"] {
+.zen-split-view-splitter {
   &::before {
-    height: var(--zen-size-2);
-    width: var(--zen-size-50);
     /* stylelint-disable-next-line stylelint-plugin-mozilla/use-paired-color-tokens */
     background: var(--button-background-color-primary);
     border-radius: var(--zen-border-radius-2);
     content: "";
     position: absolute;
-    top: 40%;
-    left: 50%;
     opacity: 0;
     transition: opacity 0.1s ease-in-out;
     pointer-events: none;
+  }
+
+  &[orient="horizontal"]::before {
+    height: var(--zen-size-2);
+    width: var(--zen-size-50);
+    top: 40%;
+    left: 50%;
     transform: translateX(-50%);
+  }
+
+  &[orient="vertical"]::before {
+    width: var(--zen-size-2);
+    height: var(--zen-size-50);
+    top: 50%;
+    left: 40%;
+    transform: translateY(-50%);
   }
 
   &:hover::before {

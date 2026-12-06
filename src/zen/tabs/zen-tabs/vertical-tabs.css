@@ -260,9 +260,9 @@ zen-library {
   --tab-border-radius: 8px;
 
   min-width: var(--zen-toolbox-min-width);
-  margin-top: 0;
+  margin-top: 0 !important;
   border: none;
-  order: 0;
+  order: 0 !important;
   display: flex;
 }
 
@@ -336,6 +336,9 @@ zen-library {
   }
 
   & .tabbrowser-tab {
+    /* Firefox's vertical tabs make the tab a single-column grid, which would push the DnD split placeholder below .tab-stack. */
+    display: flex !important;
+
     @media not (prefers-reduced-motion: reduce) {
       &,
       & .tab-content > :is(image, .tab-close-button, .tab-reset-button) {

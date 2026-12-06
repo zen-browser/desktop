@@ -15,15 +15,16 @@ function isColor(data) {
 export class ZenBrowserToolbarParent extends JSWindowActorParent {
   receiveMessage({ name, data }) {
     const { topChromeWindow, top } = this.browsingContext;
-    if (
-      name === "ZenBrowserToolbar:Color" &&
-      topChromeWindow &&
-      this.manager.isCurrentGlobal
-    ) {
-      topChromeWindow.gZenBrowserToolbar?.setColor(
-        top.embedderElement,
-        isColor(data) ? data : null
-      );
+    const toolbar = topChromeWindow?.gZenBrowserToolbar;
+    if (!toolbar || !this.manager.isCurrentGlobal) {
+      return;
+    }
+    if (name === "ZenBrowserToolbar:Loaded") {
+      if (toolbar.isSampled(top.embedderElement)) {
+        this.sendAsyncMessage("ZenBrowserToolbar:Observe");
+      }
+    } else if (name === "ZenBrowserToolbar:Color") {
+      toolbar.setColor(top.embedderElement, isColor(data) ? data : null);
     }
   }
 }

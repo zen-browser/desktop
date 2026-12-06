@@ -9,9 +9,11 @@
   --panel-motion-duration-exit: 80ms;
   --panel-motion-duration-fade: 80ms;
   --panel-motion-scale: 0.6;
+}
 
-  /* Toolkit leaves the window opacity alone from Big Sur on, to keep the
-     window's shadow (bug 1672091), so the fade is done on the content. */
+/* Toolkit leaves the window opacity alone from Big Sur on, to keep the
+   window's shadow (bug 1672091), so the fade is done on the content. See gh-17043 */
+:is(panel[type="arrow"], menupopup.animatable-menupopup)[nonnative] {
   @media (-moz-platform: macos) and (not (prefers-reduced-motion)) {
     &:not([animate="false"])::part(content) {
       opacity: 0;

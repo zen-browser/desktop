@@ -62,6 +62,9 @@ let JSWINDOWACTORS = {
     },
     child: {
       esModuleURI: "resource:///actors/ZenBrowserToolbarChild.sys.mjs",
+      events: {
+        DOMContentLoaded: {},
+      },
     },
     messageManagerGroups: ["browsers"],
     safeForUntrustedWebProcess: true,

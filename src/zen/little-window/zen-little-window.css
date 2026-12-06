@@ -386,7 +386,10 @@
   min-width: var(--zen-little-window-urlbar-width, 0) !important;
   max-width: var(--zen-little-window-urlbar-width, none) !important;
   min-height: var(--zen-little-window-urlbar-height, 0) !important;
-  max-height: var(--zen-little-window-urlbar-height, none) !important;
+
+  @media not (-moz-platform: linux) {
+    max-height: var(--zen-little-window-urlbar-height, none) !important;
+  }
 }
 
 :root[zen-little-window-expanding] #browser {

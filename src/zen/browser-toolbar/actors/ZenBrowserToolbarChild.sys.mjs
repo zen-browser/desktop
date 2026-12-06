@@ -2,9 +2,8 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-const EDGE_MARGIN_PX = 4;
-const MINIMUM_WIDTH_RATIO = 0.9;
-const NEARLY_TRANSPARENT = 0.1;
+const SAMPLE_COLUMNS = 5;
+const OPAQUE_THRESHOLD = 0.01;
 const SCROLL_OPTIONS = { capture: true, passive: true };
 const SAMPLE_DEADLINE_MS = 200;
 
@@ -23,10 +22,10 @@ function parseColor(value) {
 
 function canvasColor(document, window) {
   const rootStyle = window.getComputedStyle(document.documentElement);
-  for (const element of [document.body, document.documentElement]) {
+  for (const element of [document.documentElement, document.body]) {
     const layer =
       element && parseColor(window.getComputedStyle(element).backgroundColor);
-    if (layer?.[3] > 0) {
+    if (layer?.[3] >= 1 - OPAQUE_THRESHOLD) {
       return layer;
     }
   }
@@ -38,72 +37,72 @@ function canvasColor(document, window) {
   return dark ? [28, 27, 34, 1] : [255, 255, 255, 1];
 }
 
-function isHiddenOrNearlyTransparent(style) {
-  return (
-    style.visibility === "hidden" ||
-    parseFloat(style.opacity) < NEARLY_TRANSPARENT
-  );
+function layerOf(element, window, layers) {
+  let layer = layers.get(element);
+  if (layer === undefined) {
+    const style = window.getComputedStyle(element);
+    const color = parseColor(style.backgroundColor);
+    layer = color &&
+      (color[3] >= 1 || style.backgroundImage === "none") && [
+        color[0],
+        color[1],
+        color[2],
+        color[3] * parseFloat(style.opacity),
+      ];
+    layers.set(element, layer);
+  }
+  return layer;
 }
 
-/**
- * The colour of the fixed or sticky bar covering the top edge, following the
- * rules WebKit uses for Safari's tab tinting: one probe just inside the edge,
- * the bar must span the viewport, and the first visible background colour on
- * the way up to it wins.
- *
- * @param {Document} document
- * @param {Window} window
- * @returns {number[] | null | false} The colour, null when no bar covers the
- *   edge, or false when the edge cannot be reduced to a flat colour.
- */
-function fixedEdgeColor(document, window) {
-  const width = document.documentElement.clientWidth;
-  const hit = document.elementFromPoint(width / 2, EDGE_MARGIN_PX);
-  let container = null;
-  for (let element = hit; element; element = element.parentElement) {
-    const { position } = window.getComputedStyle(element);
-    if (position === "fixed" || position === "sticky") {
-      container = element;
+function flatColorAtPoint(document, window, x, y, layers) {
+  let [r, g, b] = [0, 0, 0];
+  let remaining = 1;
+  for (const element of document.elementsFromPoint(x, y)) {
+    const layer = layerOf(element, window, layers);
+    if (!layer) {
+      return null;
+    }
+    const alpha = layer[3] * remaining;
+    r += layer[0] * alpha;
+    g += layer[1] * alpha;
+    b += layer[2] * alpha;
+    remaining -= alpha;
+    if (remaining <= OPAQUE_THRESHOLD) {
       break;
     }
   }
-  if (
-    !container ||
-    container.getBoundingClientRect().width <
-      MINIMUM_WIDTH_RATIO * (width - 2 * EDGE_MARGIN_PX)
-  ) {
-    return null;
+  if (remaining > OPAQUE_THRESHOLD) {
+    const canvas = canvasColor(document, window);
+    r += canvas[0] * remaining;
+    g += canvas[1] * remaining;
+    b += canvas[2] * remaining;
   }
-  let color = null;
-  for (let element = hit; ; element = element.parentElement) {
-    const style = window.getComputedStyle(element);
-    if (style.backdropFilter !== "none") {
-      return false;
-    }
-    const layer = parseColor(style.backgroundColor);
-    if (!color && !isHiddenOrNearlyTransparent(style) && layer?.[3] > 0) {
-      color = layer;
-    }
-    if (element === container) {
-      break;
-    }
-  }
-  return color;
+  return [Math.round(r), Math.round(g), Math.round(b)];
 }
 
 export function sampleTopEdgeColor(document, window) {
-  if (!document.documentElement?.clientWidth) {
+  const width = document.documentElement?.clientWidth;
+  if (!width) {
     return null;
   }
-  const edge = fixedEdgeColor(document, window);
-  if (edge === false) {
-    return null;
+  const counts = new Map();
+  const layers = new Map();
+  let best = null;
+  let bestCount = 0;
+  for (let column = 0; column < SAMPLE_COLUMNS; column++) {
+    const x = (width * (2 * column + 1)) / (2 * SAMPLE_COLUMNS);
+    const color = flatColorAtPoint(document, window, x, 1, layers);
+    if (!color) {
+      continue;
+    }
+    const count = (counts.get(color.join()) ?? 0) + 1;
+    counts.set(color.join(), count);
+    if (count > bestCount) {
+      best = color;
+      bestCount = count;
+    }
   }
-  const canvas = canvasColor(document, window);
-  const [r, g, b, alpha] = edge ?? canvas;
-  return [r, g, b].map((channel, i) =>
-    Math.round(channel * alpha + canvas[i] * (1 - alpha))
-  );
+  return best;
 }
 
 export class ZenBrowserToolbarChild extends JSWindowActorChild {
@@ -119,8 +118,12 @@ export class ZenBrowserToolbarChild extends JSWindowActorChild {
     }
   }
 
-  handleEvent() {
-    this.#scheduleSample();
+  handleEvent(event) {
+    if (this.#observing) {
+      this.#scheduleSample();
+    } else if (event.type === "DOMContentLoaded") {
+      this.sendAsyncMessage("ZenBrowserToolbar:Loaded");
+    }
   }
 
   didDestroy() {
@@ -133,7 +136,7 @@ export class ZenBrowserToolbarChild extends JSWindowActorChild {
     }
     this.#observing = true;
     const window = this.contentWindow;
-    for (const type of ["DOMContentLoaded", "pageshow", "resize"]) {
+    for (const type of ["pageshow", "resize"]) {
       window.addEventListener(type, this);
     }
     window.addEventListener("scroll", this, SCROLL_OPTIONS);
@@ -148,7 +151,7 @@ export class ZenBrowserToolbarChild extends JSWindowActorChild {
     }
     this.#observing = false;
     const window = this.contentWindow;
-    for (const type of ["DOMContentLoaded", "pageshow", "resize"]) {
+    for (const type of ["pageshow", "resize"]) {
       window.removeEventListener(type, this);
     }
     window.removeEventListener("scroll", this, SCROLL_OPTIONS);

@@ -94,6 +94,7 @@
   --zen-border-radius-24: 24px;
   --zen-border-radius-30: 30px;
   --zen-border-radius-round: 50%;
+  --zen-border-radius-pill: 999px;
 
   /** base: font-size **/
   --zen-font-size-8: 8px;

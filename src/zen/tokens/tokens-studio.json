@@ -533,6 +533,10 @@
         "value": "30px",
         "type": "borderRadius"
       },
+      "zen-border-radius-pill": {
+        "value": "999px",
+        "type": "borderRadius"
+      },
       "zen-welcome-pages-border-radius": {
         "value": "1.4rem",
         "type": "borderRadius"

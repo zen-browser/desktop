@@ -212,6 +212,7 @@ export class ZenUrlbarProviderGlobalActions extends UrlbarProvider {
       return {
         label,
         searchText: `${label} ${prettyName}`,
+        promoteOnlyByLabel: true,
         commandId: `zen:folder-${folder.id}`,
         icon: "chrome://browser/skin/zen-icons/folder.svg",
         extraPayload: {
@@ -221,6 +222,11 @@ export class ZenUrlbarProviderGlobalActions extends UrlbarProvider {
         },
       };
     });
+  }
+
+  #startsLikeLabel(label, query) {
+    const firstWord = query.trim().split(/\s+/)[0].toLowerCase();
+    return !!firstWord && label.toLowerCase().startsWith(firstWord);
   }
 
   async #getExtensionActions(window) {
@@ -419,7 +425,9 @@ export class ZenUrlbarProviderGlobalActions extends UrlbarProvider {
 
       const shouldBePrioritized =
         zenUrlbarResultsLearner.shouldPrioritize(action.commandId) &&
-        !isPrefixed;
+        !isPrefixed &&
+        (!action.promoteOnlyByLabel ||
+          this.#startsLikeLabel(action.label, queryContext.searchString));
       let result = new lazy.UrlbarResult({
         type: UrlbarShared.RESULT_TYPE.DYNAMIC,
         source: isWorkspaceSearch

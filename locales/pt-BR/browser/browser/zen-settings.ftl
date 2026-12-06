@@ -56,7 +56,7 @@ zen-settings-window-update-history-button = Mostrar…
 ## Appearance
 
 zen-settings-window-layout-header = Layout
-zen-settings-window-layout = Layout da barra de ferramentas
+zen-settings-window-layout = Layout da Barra Lateral
 zen-settings-window-layout-single = Barra lateral única
 zen-settings-window-layout-multiple = Múltiplas Barras
 zen-settings-window-layout-collapsed = Barra Lateral colapsada
@@ -259,3 +259,5 @@ zen-settings-window-drag-from-content = Arraste a janela a partir do topo da pá
 zen-settings-window-compact-flash-popup = Mostrar brevemente a barra de ferramentas ao alternar abas no modo compacto
 zen-settings-window-performance-header = Desempenho
 zen-settings-window-more-settings = Mais Configurações…
+zen-settings-window-local-developer-mode = Local Developer Mode
+zen-settings-window-local-developer-mode-description = Show a developer toolbar above pages served from localhost.

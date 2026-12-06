@@ -94,9 +94,6 @@ export class ZenSpacesSwipe {
   }
 
   handleEvent(event) {
-    // Gesture events are not composed, so the ones starting inside a space's
-    // scrollbox shadow tree, such as on its overflow padding, never reach
-    // gNavToolbox. A shadow root only handles those; the rest got there first.
     if (
       ShadowRoot.isInstance(event.currentTarget) &&
       event.target.getRootNode() !== event.currentTarget

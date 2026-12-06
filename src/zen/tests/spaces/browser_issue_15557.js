@@ -27,6 +27,62 @@ async function swipeChangesSpace(element, x, y) {
   );
 }
 
+async function checkSwipeFromPadding(spaceId, label, addedTabs) {
+  await gZenWorkspaces.changeWorkspaceWithID(spaceId);
+  const scrollbox = gZenWorkspaces.activeScrollbox;
+  scrollbox.smoothScroll = false;
+  const tabs = [];
+  while (!scrollbox.overflowing || tabs.length < 3) {
+    tabs.push(
+      await BrowserTestUtils.openNewForegroundTab(
+        gBrowser,
+        "https://example.com/",
+        true
+      )
+    );
+  }
+  addedTabs.push(...tabs);
+  const inner = scrollbox.scrollbox;
+
+  const scrollToEnd = async () => {
+    await gZenWorkspaces.changeWorkspaceWithID(spaceId);
+    await TestUtils.waitForCondition(() => {
+      inner.scrollTop = inner.scrollTopMax;
+      return inner.scrollTop >= inner.scrollTopMax - 1;
+    }, "Waiting for the tab list to stay scrolled to the end");
+    await new Promise(resolve => requestAnimationFrame(resolve));
+    const lastTab = tabs.reduce((a, b) =>
+      a.getBoundingClientRect().bottom > b.getBoundingClientRect().bottom
+        ? a
+        : b
+    );
+    return {
+      lastTab,
+      boxRect: inner.getBoundingClientRect(),
+      tabRect: lastTab.getBoundingClientRect(),
+    };
+  };
+
+  let { lastTab, boxRect, tabRect } = await scrollToEnd();
+  const x = boxRect.width / 2;
+  ok(
+    await swipeChangesSpace(lastTab, x, tabRect.height / 2),
+    `Swiping over the last tab changes space (${label})`
+  );
+
+  ({ boxRect, tabRect } = await scrollToEnd());
+  Assert.greater(
+    boxRect.bottom - tabRect.bottom,
+    20,
+    `There is padding below the last tab (${label})`
+  );
+  const paddingY = (tabRect.bottom + boxRect.bottom) / 2 - boxRect.top;
+  ok(
+    await swipeChangesSpace(inner, x, paddingY),
+    `Swiping over the padding below the last tab changes space (${label})`
+  );
+}
+
 add_setup(async function () {
   await SpecialPowers.pushPrefEnv({
     set: [
@@ -44,63 +100,21 @@ add_task(async function test_swipe_from_overflow_padding() {
   const addedSpaces = [];
   const addedTabs = [];
   try {
-    while (gZenWorkspaces.getWorkspaces().length < 3) {
-      const space = await gZenWorkspaces.createAndSaveWorkspace("Swipe test");
-      addedSpaces.push(space.uuid);
+    const before = await gZenWorkspaces.createAndSaveWorkspace(
+      "Swipe test",
+      undefined,
+      false,
+      0,
+      { insertBeforeId: originalWorkspace }
+    );
+    addedSpaces.push(before.uuid);
+    for (let i = 0; i < 2; i++) {
+      const after = await gZenWorkspaces.createAndSaveWorkspace("Swipe test");
+      addedSpaces.push(after.uuid);
     }
-    const middle = gZenWorkspaces.getWorkspaces()[1].uuid;
-    await gZenWorkspaces.changeWorkspaceWithID(middle);
 
-    const scrollbox = gZenWorkspaces.activeScrollbox;
-    scrollbox.smoothScroll = false;
-    while (!scrollbox.overflowing || addedTabs.length < 3) {
-      addedTabs.push(
-        await BrowserTestUtils.openNewForegroundTab(
-          gBrowser,
-          "https://example.com/",
-          true
-        )
-      );
-    }
-    const inner = scrollbox.scrollbox;
-
-    const scrollToEnd = async () => {
-      await gZenWorkspaces.changeWorkspaceWithID(middle);
-      await TestUtils.waitForCondition(() => {
-        inner.scrollTop = inner.scrollTopMax;
-        return inner.scrollTop >= inner.scrollTopMax - 1;
-      }, "Waiting for the tab list to stay scrolled to the end");
-      await new Promise(resolve => requestAnimationFrame(resolve));
-      const lastTab = addedTabs.reduce((a, b) =>
-        a.getBoundingClientRect().bottom > b.getBoundingClientRect().bottom
-          ? a
-          : b
-      );
-      return {
-        lastTab,
-        boxRect: inner.getBoundingClientRect(),
-        tabRect: lastTab.getBoundingClientRect(),
-      };
-    };
-
-    let { lastTab, boxRect, tabRect } = await scrollToEnd();
-    const x = boxRect.width / 2;
-    ok(
-      await swipeChangesSpace(lastTab, x, tabRect.height / 2),
-      "Swiping over the last tab changes space"
-    );
-
-    ({ boxRect, tabRect } = await scrollToEnd());
-    Assert.greater(
-      boxRect.bottom - tabRect.bottom,
-      20,
-      "There is padding below the last tab"
-    );
-    const paddingY = (tabRect.bottom + boxRect.bottom) / 2 - boxRect.top;
-    ok(
-      await swipeChangesSpace(inner, x, paddingY),
-      "Swiping over the padding below the last tab changes space"
-    );
+    await checkSwipeFromPadding(originalWorkspace, "startup space", addedTabs);
+    await checkSwipeFromPadding(addedSpaces[1], "new space", addedTabs);
   } finally {
     await gZenWorkspaces.changeWorkspaceWithID(originalWorkspace);
     for (const tab of addedTabs) {

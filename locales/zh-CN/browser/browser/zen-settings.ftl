@@ -261,5 +261,5 @@ zen-settings-window-drag-from-content = 在页面顶部拖动窗口
 zen-settings-window-compact-flash-popup = 在紧凑模式下切换标签页时，短暂显示工具栏
 zen-settings-window-performance-header = 性能
 zen-settings-window-more-settings = 更多设置…
-zen-settings-window-local-developer-mode = Local Developer Mode
-zen-settings-window-local-developer-mode-description = 在本地主机的页面上显示开发者工具栏。
+zen-settings-window-local-developer-mode = 本地开发者模式
+zen-settings-window-local-developer-mode-description = 在来自 localhost 的页面上显示开发者工具栏。

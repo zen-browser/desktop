@@ -51,6 +51,11 @@ export class ZenSpacesSwipe {
 
   constructor() {
     this.attachWorkspaceSwipeGestures(gNavToolbox);
+    for (const space of document.querySelectorAll("zen-workspace")) {
+      if (space.scrollbox) {
+        this.attachWorkspaceSwipeGestures(space.scrollbox.shadowRoot);
+      }
+    }
   }
 
   /**
@@ -89,6 +94,12 @@ export class ZenSpacesSwipe {
   }
 
   handleEvent(event) {
+    if (
+      ShadowRoot.isInstance(event.currentTarget) &&
+      event.target.getRootNode() !== event.currentTarget
+    ) {
+      return;
+    }
     switch (event.type) {
       case "MozSwipeGestureMayStart":
         this.#handleSwipeMayStart(event);

@@ -32,6 +32,8 @@ support-files = [
 
 ["browser_folder_owner_tabs.js"]
 
+["browser_folder_pin_to_folder.js"]
+
 ["browser_folder_reset_button.js"]
 
 ["browser_folder_subfolder.js"]

@@ -98,7 +98,11 @@ zen-workspaces-close-all-unpinned-tabs-title =
 zen-tidy-tabs-button =
     .label = Tidy
     .tooltiptext = Sort unpinned tabs into domain sections
-zen-tidy-tabs-toast = Tidied { $tabs } tabs into { $sections } sections
+zen-tidy-tabs-toast =
+    { $sections ->
+        [one] Tidied { $tabs } tabs into { $sections } section
+       *[other] Tidied { $tabs } tabs into { $sections } sections
+    }
 zen-tidy-tabs-nothing-toast = Nothing to tidy yet
 
 zen-panel-ui-workspaces-change-forward =

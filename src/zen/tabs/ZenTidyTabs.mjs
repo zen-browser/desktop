@@ -6,7 +6,7 @@ import { nsZenDOMOperatedFeature } from "chrome://browser/content/zen-components
 
 const lazy = {};
 
-ChromeUtils.defineLazyPreferenceGetter(
+XPCOMUtils.defineLazyPreferenceGetter(
   lazy,
   "closeDuplicates",
   "zen.tidy.close-duplicates",
@@ -21,13 +21,6 @@ const GROUP_ATTR = "zen-tidy-group";
 const HEADER_ATTR = "zen-tidy-header";
 const GROUP_KEY = "zenTidyGroup";
 
-/**
- * Offline Arc-style Tidy for Zen spaces.
- *
- * Sorts unpinned tabs into domain sections with lightweight headings.
- * Tabs stay unpinned and are never moved into folders. v1 is domain-only:
- * no local models and no keyword heuristics.
- */
 class nsZenTidyTabs extends nsZenDOMOperatedFeature {
   #busy = false;
   #applying = false;
@@ -58,7 +51,7 @@ class nsZenTidyTabs extends nsZenDOMOperatedFeature {
         return;
       }
 
-      const groups = this.#sanitise(this.#groupByDomain(tabs), tabs);
+      const groups = this.#sanitize(this.#groupByDomain(tabs), tabs);
       if (!groups.length) {
         gZenUIManager.showToast("zen-tidy-tabs-nothing-toast");
         return;
@@ -147,18 +140,13 @@ class nsZenTidyTabs extends nsZenDOMOperatedFeature {
     const groups = [];
     for (const [site, siteTabs] of bySite) {
       if (siteTabs.length >= MIN_TABS_PER_SECTION) {
-        groups.push({ label: this.#prettySite(site), tabs: siteTabs });
+        groups.push({ label: site, tabs: siteTabs });
       }
     }
     return groups;
   }
 
-  #prettySite(site) {
-    // Keep the registrable domain so example.com and example.org stay distinct.
-    return site;
-  }
-
-  #sanitise(groups, tabs) {
+  #sanitize(groups, tabs) {
     const allowed = new Set(tabs);
     const used = new Set();
     const clean = [];

@@ -138,10 +138,11 @@
   &::before {
     content: attr(zen-tidy-header);
     display: block;
-    padding: 12px 10px 4px;
+    padding: var(--zen-space-12) var(--zen-space-10) var(--zen-space-4);
+    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- relative to the inherited font size */
     font-size: 0.85em;
-    font-weight: 600;
-    opacity: 0.55;
+    font-weight: var(--font-weight-semibold);
+    opacity: var(--zen-opacity-50);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;

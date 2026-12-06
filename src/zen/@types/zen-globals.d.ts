@@ -16,6 +16,7 @@ declare var gZenVerticalTabsManager: any;
 declare var gZenFolders: any;
 declare var gZenGlanceManager: any;
 declare var gZenPinnedTabManager: any;
+declare var gZenTidyTabs: any;
 declare var gZenViewSplitter: any;
 declare var gZenCompactModeManager: any;
 declare var gZenThemePicker: any;

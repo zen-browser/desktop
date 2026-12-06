@@ -44,6 +44,28 @@
 
   &:not([zen-little-window-urlbar-only]) {
     --zen-toolbar-height: calc(34px + 2 * var(--zen-space-6));
+
+    /* Make the toolbar a usable window grab area (same idea as urlbar-only). */
+    #nav-bar,
+    #urlbar-container,
+    #urlbar,
+    #urlbar > .urlbar-background,
+    #identity-icon-box {
+      -moz-window-dragging: drag;
+    }
+
+    /* The address field covers the urlbar; allow drag until the user focuses it. */
+    #urlbar:not([focused]) .urlbar-input {
+      -moz-window-dragging: drag;
+    }
+
+    #urlbar[focused] .urlbar-input,
+    #urlbar :is(.urlbarView, .urlbar-page-action, toolbarbutton),
+    #back-button,
+    #zen-little-window-urlbar-close,
+    #zen-little-window-container {
+      -moz-window-dragging: no-drag;
+    }
   }
 
   &:not([zen-window-buttons-reversed]) #nav-bar {

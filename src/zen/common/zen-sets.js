@@ -61,6 +61,7 @@
     cmd_zenManageWorkspaces: () => lazy.ZenLibrary.toggle("spaces"),
     cmd_zenOpenWorkspaceCreation: () => gZenWorkspaces.openWorkspaceCreation(),
     cmd_zenCloseUnpinnedTabs: () => gZenWorkspaces.closeAllUnpinnedTabs(),
+    cmd_zenTidyTabs: () => gZenTidyTabs.tidy(),
     cmd_zenUnloadWorkspace: () => gZenWorkspaces.unloadWorkspace(),
     cmd_zenUnloadAllOtherWorkspace: () =>
       gZenWorkspaces.unloadAllOtherWorkspaces(),

@@ -487,6 +487,29 @@
   }
 }
 
+.zen-workspace-tidy-tabs-button {
+  list-style-image: url("wand-sparkle.svg");
+
+  @media not (prefers-reduced-motion: reduce) {
+    &[tidying] .toolbarbutton-icon {
+      animation: zen-tidy-pulse 0.9s ease-in-out infinite alternate;
+    }
+  }
+
+  @media -moz-pref("zen.view.show-tidy-tabs-button", false) {
+    display: none;
+  }
+}
+
+@keyframes zen-tidy-pulse {
+  from {
+    opacity: var(--zen-opacity-35);
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 .zen-workspace-actions-reorder-icon,
 .zen-tab-rearrange-button {
   list-style-image: url("drag-indicator.svg") !important;

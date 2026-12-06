@@ -2390,6 +2390,81 @@ class nsZenFolders extends nsZenDOMOperatedFeature {
     return Array.from(root.querySelectorAll("zen-folder"));
   }
 
+  #splitOrTab(tab) {
+    return tab.group?.hasAttribute("split-view-group") ? tab.group : tab;
+  }
+
+  /**
+   * Folders, across every space, that a tab can be pinned into: not live,
+   * not already holding it, in an unlocked space sharing the tab's container.
+   *
+   * @param {MozTabbrowserTab} aTab
+   * @returns {Array<ZenFolder>}
+   */
+  getPinTargetsForTab(aTab) {
+    const tab = gZenGlanceManager.getTabOrGlanceParent(aTab);
+    if (!this.#foldersEnabled || tab.hasAttribute("zen-empty-tab")) {
+      return [];
+    }
+    const currentFolder = this.#splitOrTab(tab).group;
+    return Array.from(
+      gBrowser.tabContainer.querySelectorAll("zen-folder")
+    ).filter(folder => {
+      if (folder.isLiveFolder || folder === currentFolder) {
+        return false;
+      }
+      const spaceId = folder.getAttribute("zen-workspace-id");
+      const space = gZenWorkspaces.getWorkspaceFromId(spaceId);
+      return (
+        !!space &&
+        !gZenWorkspaces.isSpaceLocked(spaceId) &&
+        (space.containerTabId ?? 0) === tab.userContextId
+      );
+    });
+  }
+
+  /**
+   * @param {ZenFolder} folder
+   * @returns {string} The folder's path from its outermost folder, followed by
+   *   its space's name, e.g. "Client X / Research (Work)".
+   */
+  getPinTargetLabel(folder) {
+    const names = [];
+    for (let current = folder; current?.isZenFolder; current = current.group) {
+      names.unshift(current.label);
+    }
+    const path = names.join(" / ");
+    const space = gZenWorkspaces.getWorkspaceFromId(
+      folder.getAttribute("zen-workspace-id")
+    );
+    return space ? `${path} (${space.name})` : path;
+  }
+
+  /**
+   * Pins a tab, or the split view holding it, into a folder, moving it to the
+   * folder's space and switching there. A glance pins its parent tab.
+   *
+   * @param {MozTabbrowserTab} aTab
+   * @param {ZenFolder} folder
+   */
+  async pinTabToFolder(aTab, folder) {
+    const tab = gZenGlanceManager.getTabOrGlanceParent(aTab);
+    if (tab.hasAttribute("zen-essential")) {
+      gZenPinnedTabManager.removeEssentials(tab, false);
+    }
+    const spaceId = folder.getAttribute("zen-workspace-id");
+    const changesSpace = tab.getAttribute("zen-workspace-id") !== spaceId;
+    if (changesSpace) {
+      gZenWorkspaces.moveTabToWorkspace(tab, spaceId);
+    }
+    gBrowser.pinTab(tab);
+    folder.addTabs([this.#splitOrTab(tab)]);
+    if (changesSpace) {
+      gZenWorkspaces.lastSelectedWorkspaceTabs[spaceId] = tab;
+      await gZenWorkspaces.changeWorkspaceWithID(spaceId);
+    }
+  }
+
   /**
    * Collapses every folder of the active space.
    */

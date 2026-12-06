@@ -203,6 +203,32 @@ export class ZenUrlbarProviderGlobalActions extends UrlbarProvider {
     return actions;
   }
 
+  #getFolderActions(window) {
+    const tab = window.gBrowser.selectedTab;
+    const folders = window.gZenFolders?.getPinTargetsForTab(tab) ?? [];
+    const label = labelFor("zen-action-pin-to-folder");
+    return folders.map(folder => {
+      const prettyName = window.gZenFolders.getPinTargetLabel(folder);
+      return {
+        label,
+        searchText: `${label} ${prettyName}`,
+        promoteOnlyByLabel: true,
+        commandId: `zen:folder-${folder.id}`,
+        icon: "chrome://browser/skin/zen-icons/folder.svg",
+        extraPayload: {
+          folderId: folder.id,
+          prettyName,
+          prettyIcon: folder.iconURL || undefined,
+        },
+      };
+    });
+  }
+
+  #startsLikeLabel(label, query) {
+    const firstWord = query.trim().split(/\s+/)[0].toLowerCase();
+    return !!firstWord && label.toLowerCase().startsWith(firstWord);
+  }
+
   async #getExtensionActions(window) {
     const addons = await lazy.AddonManager.getAddonsByTypes(["extension"]);
     if (window.gBrowser.selectedTab.hasAttribute("zen-empty-tab")) {
@@ -240,6 +266,7 @@ export class ZenUrlbarProviderGlobalActions extends UrlbarProvider {
     return globalActions
       .filter(a => a.isAvailable(window))
       .concat(this.#getWorkspaceActions(window))
+      .concat(this.#getFolderActions(window))
       .concat(await this.#getExtensionActions(window));
   }
 
@@ -261,7 +288,8 @@ export class ZenUrlbarProviderGlobalActions extends UrlbarProvider {
         results.push({ action, score: 100 });
         continue;
       }
-      const label = action.extraPayload?.prettyName || action.label;
+      const label =
+        action.searchText ?? (action.extraPayload?.prettyName || action.label);
       const score = this.#calculateFuzzyScore(label, query);
       if (
         score >
@@ -397,7 +425,9 @@ export class ZenUrlbarProviderGlobalActions extends UrlbarProvider {
 
       const shouldBePrioritized =
         zenUrlbarResultsLearner.shouldPrioritize(action.commandId) &&
-        !isPrefixed;
+        !isPrefixed &&
+        (!action.promoteOnlyByLabel ||
+          this.#startsLikeLabel(action.label, queryContext.searchString));
       let result = new lazy.UrlbarResult({
         type: UrlbarShared.RESULT_TYPE.DYNAMIC,
         source: isWorkspaceSearch
@@ -570,6 +600,18 @@ export class ZenUrlbarProviderGlobalActions extends UrlbarProvider {
     // Switch workspace if theres a workspaceId in the payload.
     if (payload.workspaceId) {
       ownerGlobal.gZenWorkspaces.changeWorkspaceWithID(payload.workspaceId);
+      return;
+    }
+    if (payload.folderId) {
+      const folder = ownerGlobal.gBrowser.tabGroups.find(
+        group => group.id === payload.folderId
+      );
+      if (folder) {
+        ownerGlobal.gZenFolders.pinTabToFolder(
+          ownerGlobal.gBrowser.selectedTab,
+          folder
+        );
+      }
       return;
     }
     if (payload.extensionId) {

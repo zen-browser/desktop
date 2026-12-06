@@ -3866,6 +3866,14 @@ class nsZenWorkspaces {
       if (pinnedContainer) {
         pinnedContainer.insertBefore(tab, pinnedContainer.lastChild);
       }
+    } else if (tab.parentElement === this.pinnedTabsContainer) {
+      // An unpinned tab must not remain in the pinned section when the visible
+      // pin count no longer matches the DOM (for example, after a Glance expansion).
+      const tabsContainer = this.activeWorkspaceStrip;
+      if (tabsContainer) {
+        tabsContainer.appendChild(tab);
+        gBrowser.tabContainer?._invalidateCachedTabs?.();
+      }
     }
   }
 

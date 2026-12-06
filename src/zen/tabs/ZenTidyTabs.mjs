@@ -23,15 +23,25 @@ const HEADER_CLASS = "zen-tidy-section-header";
 const WEB_URL_PREFIXES = ["http://", "https://"];
 
 /**
- * Tidy: groups normal tabs by base domain with pretty section headings.
+ * Tidy is a one-shot “organize now” for normal tabs — not live folders.
  *
- * Membership is `zen-tidy-group` on tabs. Headings are separate strip elements
- * (`.zen-tidy-section-header`), not tied to the first tab — so dragging that
- * tab does not take the label with it.
+ * Think in two layers:
+ * 1. Membership — which section a tab belongs to (`zen-tidy-group` on the tab,
+ *    mirrored in SessionStore as `zenTidyGroup` so restart can restore it).
+ * 2. Headings — pretty labels drawn as sibling strip nodes
+ *    (`.zen-tidy-section-header`). They are not painted on the first tab, so
+ *    dragging that tab does not take the section name with it.
  *
- * Pipeline: candidates → optional close-duplicates → domain buckets
- * (sections A→Z, tabs within a section by URL) → reorder strip + labels +
- * headings. After that, drag freely; only the next Tidy regroups.
+ * Between Tidys the user may drag freely. We do not adopt, eject, or rewrite
+ * groups on TabMove/TabOpen. Stale labels are fine until the next Tidy.
+ *
+ * One pass (see {@link nsZenTidyTabs#tidy}):
+ * candidates → optional close-duplicates → domain buckets (sections A→Z,
+ * tabs within a section by URL) → reorder strip + labels + headings → toast.
+ *
+ * During a pass, `#workspaceId` and `#tabs` act like Python `self`: helpers
+ * read that shared state instead of threading the same args everywhere. Both
+ * are cleared in `finally` so nothing leaks outside the pass.
  */
 class nsZenTidyTabs extends nsZenDOMOperatedFeature {
   #busy = false;
@@ -47,10 +57,20 @@ class nsZenTidyTabs extends nsZenDOMOperatedFeature {
   }
 
   /**
-   * Runs one Tidy pass on a workspace.
+   * Run one organize pass on a workspace.
    *
-   * Flow: load #tabs → (optional) close duplicates → group by domain →
-   * write labels / reorder strip → toast.
+   * Steps:
+   * 1. `#loadTabs` — normal http(s) tabs in this space (not pinned / essential /
+   *    empty / glance / folder / split).
+   * 2. Optional `#closeDuplicates` — same URL without hash collapses; the
+   *    selected tab is never closed; `#tabs` is reloaded if anything closed.
+   * 3. Bail if fewer than MIN_TABS_TO_TIDY candidates or no domain section
+   *    reaches MIN_TABS_PER_SECTION.
+   * 4. `#groupByDomain` → `#applyGroupsToStrip` (clear labels, set membership,
+   *    A→Z order, park splits above sections, refresh headings).
+   * 5. Toast how many tabs / sections moved.
+   *
+   * @param {string} [workspaceId=gZenWorkspaces.activeWorkspace]
    */
   async tidy(workspaceId = gZenWorkspaces.activeWorkspace) {
     if (this.#busy) {
@@ -186,13 +206,7 @@ class nsZenTidyTabs extends nsZenDOMOperatedFeature {
     return groups.slice(0, MAX_SECTIONS);
   }
 
-  /**
-   * Turns domain buckets into strip layout.
-   *
-   * Flow: clear every strip label → set labels from groups → reorder
-   * (ungrouped singletons, then sections) → park splits above sections →
-   * refresh headings.
-   */
+  /** Clear labels → set membership → reorder (singletons, then A→Z sections) → park splits → headings. */
   #applyGroupsToStrip(groups) {
     const grouped = new Set(groups.flatMap(g => g.tabs));
     const order = [

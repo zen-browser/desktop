@@ -86,6 +86,7 @@ class nsZenTidyTabs extends nsZenDOMOperatedFeature {
     }
   }
 
+  /** Simple http(s) tabs. */
   #loadTabs() {
     this.#tabs = Array.from(gZenWorkspaces.allStoredTabs).filter(
       tab =>

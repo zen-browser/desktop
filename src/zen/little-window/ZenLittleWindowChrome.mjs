@@ -33,7 +33,6 @@ const URLBAR_NAVIGATION_TOPIC = "urlbar-user-start-navigation";
 const URLBAR_ONLY_WIDTH_PROPERTY = "--zen-little-window-urlbar-width";
 const URLBAR_ONLY_HEIGHT_PROPERTY = "--zen-little-window-urlbar-height";
 const URLBAR_ONLY_CENTERED_HEIGHT = 320;
-const TOOLBAR_DRAG_THRESHOLD_PX = 4;
 
 const UNSUPPORTED_COMMANDS = [
   "cmd_CustomizeToolbars",
@@ -105,7 +104,6 @@ class nsZenLittleWindow extends nsZenDOMOperatedFeature {
     this.#buildContainerPill();
     this.#buildUrlbarCloseButton();
     this.#centerAddressBetweenButtons();
-    this.#watchToolbarMove();
     if (this.#urlbarOnly) {
       this.#initUrlbarOnly();
     }
@@ -129,81 +127,6 @@ class nsZenLittleWindow extends nsZenDOMOperatedFeature {
         this.#maybeShowIntro();
       }
     });
-  }
-
-  // A click still focuses the address. Holding and moving past a few
-  // pixels hands the gesture to the OS.
-  #watchToolbarMove() {
-    const navBar = document.getElementById("nav-bar");
-    navBar?.addEventListener(
-      "mousedown",
-      event => this.#onToolbarMouseDown(event),
-      true
-    );
-  }
-
-  #onToolbarMouseDown(event) {
-    if (
-      event.button !== 0 ||
-      event.detail !== 1 ||
-      !event.target.closest?.(".urlbar-input")
-    ) {
-      return;
-    }
-    // The address covers the bar. Stopping the press keeps a drag from
-    // selecting the URL; a release without movement still focuses it.
-    event.preventDefault();
-    const startX = event.screenX;
-    const startY = event.screenY;
-    const clickX = event.clientX;
-    const clickY = event.clientY;
-    let dragged = false;
-    const stop = () => {
-      window.removeEventListener("mousemove", onMove, true);
-      window.removeEventListener("mouseup", onUp, true);
-    };
-    const onMove = moveEvent => {
-      if (!(moveEvent.buttons & 1)) {
-        stop();
-        return;
-      }
-      const distance = Math.hypot(
-        moveEvent.screenX - startX,
-        moveEvent.screenY - startY
-      );
-      if (distance < TOOLBAR_DRAG_THRESHOLD_PX) {
-        return;
-      }
-      dragged = true;
-      stop();
-      const field = gURLBar.inputField;
-      field.setSelectionRange(field.selectionStart, field.selectionStart);
-      try {
-        Cc["@mozilla.org/zen/drag-and-drop;1"]
-          .getService(Ci.nsIZenDragAndDrop)
-          .beginNativeWindowMove(window);
-      } catch (error) {
-        console.error(error);
-      }
-    };
-    const onUp = () => {
-      stop();
-      if (!dragged) {
-        this.#focusAddressAt(clickX, clickY);
-      }
-    };
-    window.addEventListener("mousemove", onMove, true);
-    window.addEventListener("mouseup", onUp, true);
-  }
-
-  #focusAddressAt(clientX, clientY) {
-    const field = gURLBar.inputField;
-    field.focus();
-    const point = document.caretPositionFromPoint(clientX, clientY);
-    const node = point?.offsetNode;
-    if (node == field || field.contains(node)) {
-      field.setSelectionRange(point.offset, point.offset);
-    }
   }
 
   #centerAddressBetweenButtons() {

@@ -21,4 +21,4 @@ zen-menubar-appearance-dark =
 zen-menubar-new-blank-window = 
     .label = Neues leeres Fenster
 zen-menubar-new-little-window = 
-    .label = New Little Window
+    .label = Neues Little-Zen-Fenster

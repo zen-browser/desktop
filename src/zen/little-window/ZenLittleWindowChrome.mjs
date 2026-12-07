@@ -26,6 +26,13 @@ ChromeUtils.defineLazyGetter(
 
 ChromeUtils.defineLazyGetter(lazy, "graphemes", () => new Intl.Segmenter());
 
+ChromeUtils.defineLazyServiceGetter(
+  lazy,
+  "zenDragAndDrop",
+  "@mozilla.org/zen/drag-and-drop;1",
+  Ci.nsIZenDragAndDrop
+);
+
 const DEFAULT_CONTAINER_L10N_ID = "zen-workspace-default-profile";
 const INTRO_DISMISSED_PREF = "zen.little-window.intro-dismissed";
 const URLBAR_ONLY_ATTRIBUTE = "zen-little-window-urlbar-only";
@@ -33,6 +40,7 @@ const URLBAR_NAVIGATION_TOPIC = "urlbar-user-start-navigation";
 const URLBAR_ONLY_WIDTH_PROPERTY = "--zen-little-window-urlbar-width";
 const URLBAR_ONLY_HEIGHT_PROPERTY = "--zen-little-window-urlbar-height";
 const URLBAR_ONLY_CENTERED_HEIGHT = 320;
+const TOOLBAR_DRAG_THRESHOLD_PX = 4;
 
 const UNSUPPORTED_COMMANDS = [
   "cmd_CustomizeToolbars",
@@ -104,6 +112,7 @@ class nsZenLittleWindow extends nsZenDOMOperatedFeature {
     this.#buildContainerPill();
     this.#buildUrlbarCloseButton();
     this.#centerAddressBetweenButtons();
+    this.#watchToolbarMove();
     if (this.#urlbarOnly) {
       this.#initUrlbarOnly();
     }
@@ -127,6 +136,51 @@ class nsZenLittleWindow extends nsZenDOMOperatedFeature {
         this.#maybeShowIntro();
       }
     });
+  }
+
+  // A click still focuses the address. Holding and moving past a few
+  // pixels hands the gesture to the OS.
+  #watchToolbarMove() {
+    const navBar = document.getElementById("nav-bar");
+    navBar?.addEventListener(
+      "mousedown",
+      event => this.#onToolbarMouseDown(event),
+      true
+    );
+  }
+
+  #onToolbarMouseDown(event) {
+    if (
+      event.button !== 0 ||
+      event.detail !== 1 ||
+      gURLBar.focused ||
+      !event.target.closest?.(".urlbar-input")
+    ) {
+      return;
+    }
+    const startX = event.screenX;
+    const startY = event.screenY;
+    const stop = () => {
+      window.removeEventListener("mousemove", onMove, true);
+      window.removeEventListener("mouseup", stop, true);
+    };
+    const onMove = moveEvent => {
+      if (!(moveEvent.buttons & 1)) {
+        stop();
+        return;
+      }
+      const distance = Math.hypot(
+        moveEvent.screenX - startX,
+        moveEvent.screenY - startY
+      );
+      if (distance < TOOLBAR_DRAG_THRESHOLD_PX) {
+        return;
+      }
+      stop();
+      lazy.zenDragAndDrop.beginNativeWindowMove(window);
+    };
+    window.addEventListener("mousemove", onMove, true);
+    window.addEventListener("mouseup", stop, true);
   }
 
   #centerAddressBetweenButtons() {

@@ -44,6 +44,19 @@
 
   &:not([zen-little-window-urlbar-only]) {
     --zen-toolbar-height: calc(34px + 2 * var(--zen-space-6));
+
+    #urlbar,
+    #urlbar > .urlbar-background {
+      -moz-window-dragging: drag;
+    }
+
+    #urlbar .urlbar-input,
+    #urlbar :is(.urlbarView, .urlbar-page-action, toolbarbutton),
+    #identity-icon-box,
+    #zen-little-window-urlbar-close,
+    #zen-little-window-container {
+      -moz-window-dragging: no-drag;
+    }
   }
 
   &:not([zen-window-buttons-reversed]) #nav-bar {

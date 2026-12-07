@@ -2148,10 +2148,11 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
   }
 
   removeSplitters() {
-    [...this.overlay.children]
-      .filter(c => c.classList.contains("zen-split-view-splitter"))
-      .forEach(s => s.remove());
+    this.overlay.replaceChildren();
     this._splitNodeToSplitters.clear();
+    if (this.#actionsContainer) {
+      this.actionsPanel.hidePopup();
+    }
   }
 
   /**

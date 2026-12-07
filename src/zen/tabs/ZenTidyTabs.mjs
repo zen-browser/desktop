@@ -38,8 +38,7 @@ class nsZenTidyTabs extends nsZenDOMOperatedFeature {
   /**
    * Run one organize pass on a workspace.
    *
-   * 1. `#loadTabs` — candidates for the rest of the pass (http(s), unpinned,
-   *    not essential / empty / glance / folder / split).
+   * 1. `#loadTabs` — simple http(s) tabs for the rest of the pass.
    * 2. `#closeDuplicates` — optional; pref `zen.tidy.close-duplicates`
    *    (default true). Same URL without hash collapses; selected tab is kept.
    * 3. `#groupByDomain` — sections need ≥ `MIN_TABS_PER_SECTION`; pass needs

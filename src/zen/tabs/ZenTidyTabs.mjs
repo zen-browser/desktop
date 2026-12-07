@@ -22,27 +22,6 @@ const GROUP_KEY = "zenTidyGroup";
 const HEADER_CLASS = "zen-tidy-section-header";
 const WEB_URL_PREFIXES = ["http://", "https://"];
 
-/**
- * Tidy is a one-shot “organize now” for normal tabs — not live folders.
- *
- * Think in two layers:
- * 1. Membership — which section a tab belongs to (`zen-tidy-group` on the tab,
- *    mirrored in SessionStore as `zenTidyGroup` so restart can restore it).
- * 2. Headings — pretty labels drawn as sibling strip nodes
- *    (`.zen-tidy-section-header`). They are not painted on the first tab, so
- *    dragging that tab does not take the section name with it.
- *
- * Between Tidys the user may drag freely. We do not adopt, eject, or rewrite
- * groups on TabMove/TabOpen. Stale labels are fine until the next Tidy.
- *
- * One pass (see {@link nsZenTidyTabs#tidy}):
- * candidates → optional close-duplicates → domain buckets (sections A→Z,
- * tabs within a section by URL) → reorder strip + labels + headings → toast.
- *
- * During a pass, `#workspaceId` and `#tabs` act like Python `self`: helpers
- * read that shared state instead of threading the same args everywhere. Both
- * are cleared in `finally` so nothing leaks outside the pass.
- */
 class nsZenTidyTabs extends nsZenDOMOperatedFeature {
   #busy = false;
   #workspaceId = "";
@@ -59,16 +38,13 @@ class nsZenTidyTabs extends nsZenDOMOperatedFeature {
   /**
    * Run one organize pass on a workspace.
    *
-   * Steps:
-   * 1. `#loadTabs` — normal http(s) tabs in this space (not pinned / essential /
-   *    empty / glance / folder / split).
-   * 2. Optional `#closeDuplicates` — same URL without hash collapses; the
-   *    selected tab is never closed; `#tabs` is reloaded if anything closed.
-   * 3. Bail if fewer than MIN_TABS_TO_TIDY candidates or no domain section
-   *    reaches MIN_TABS_PER_SECTION.
-   * 4. `#groupByDomain` → `#applyGroupsToStrip` (clear labels, set membership,
-   *    A→Z order, park splits above sections, refresh headings).
-   * 5. Toast how many tabs / sections moved.
+   * 1. `#loadTabs` — candidates for the rest of the pass (http(s), unpinned,
+   *    not essential / empty / glance / folder / split).
+   * 2. `#closeDuplicates` — optional; pref `zen.tidy.close-duplicates`
+   *    (default true). Same URL without hash collapses; selected tab is kept.
+   * 3. `#groupByDomain` — sections need ≥ `MIN_TABS_PER_SECTION`; pass needs
+   *    ≥ `MIN_TABS_TO_TIDY`. Sections A→Z; tabs within a section by URL.
+   * 4. `#applyGroupsToStrip` — labels, reorder, park splits, headings → toast.
    *
    * @param {string} [workspaceId=gZenWorkspaces.activeWorkspace]
    */

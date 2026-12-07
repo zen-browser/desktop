@@ -4,6 +4,11 @@
 
 import { ZenUIComponent } from "resource:///modules/zen/ui/ZenUIComponent.sys.mjs";
 
+const lazy = {};
+ChromeUtils.defineLazyGetter(lazy, "boosts", () =>
+  Cc["@mozilla.org/zen/boosts-backend;1"].getService(Ci.nsIZenBoostsBackend)
+);
+
 const ENABLED_PREF = "zen.browser-toolbar.enabled";
 const TINT_PREF = "zen.browser-toolbar.tint-from-page";
 const DEVELOPER_PREF = "zen.developer-mode.enabled";
@@ -35,13 +40,13 @@ export class ZenBrowserToolbar extends ZenUIComponent {
 
   init() {
     this.window.gZenBrowserToolbar = this;
-    this.listenBrowserTabsProgress();
-    this.addEventListener("TabSelect");
+    this.listenBrowserProgress();
     this.addEventListener("EndSwapDocShells", { capture: true });
     Services.prefs.addObserver(ENABLED_PREF, this);
     Services.prefs.addObserver(TINT_PREF, this);
     Services.prefs.addObserver(DEVELOPER_PREF, this);
     Services.prefs.addObserver(POLICY_DISABLED_PREF, this);
+    Services.obs.addObserver(this, "zen-boosts-update");
     for (const tab of this.window.gBrowser.tabs) {
       const browser = tab.linkedBrowser;
       if (
@@ -59,6 +64,7 @@ export class ZenBrowserToolbar extends ZenUIComponent {
     Services.prefs.removeObserver(TINT_PREF, this);
     Services.prefs.removeObserver(DEVELOPER_PREF, this);
     Services.prefs.removeObserver(POLICY_DISABLED_PREF, this);
+    Services.obs.removeObserver(this, "zen-boosts-update");
   }
 
   /**
@@ -74,7 +80,12 @@ export class ZenBrowserToolbar extends ZenUIComponent {
       if (!active) {
         return;
       }
-      entry = { reasons: new Set(), toolbar: null, sampled: false };
+      entry = {
+        reasons: new Set(),
+        toolbar: null,
+        sampled: false,
+        sampledColor: null,
+      };
       this.#entries.set(browser, entry);
     }
     entry.reasons[active ? "add" : "delete"](reason);
@@ -92,6 +103,17 @@ export class ZenBrowserToolbar extends ZenUIComponent {
   }
 
   /**
+   * Whether a browser's toolbar follows the colour of its page, so every new
+   * document in it has to be sampled.
+   *
+   * @param {XULBrowserElement} browser
+   * @returns {boolean}
+   */
+  isSampled(browser) {
+    return !!this.#entries.get(browser)?.sampled;
+  }
+
+  /**
    * Paints the toolbar of a browser with the colour sampled from the top of
    * its page, or restores the default surface.
    *
@@ -99,39 +121,60 @@ export class ZenBrowserToolbar extends ZenUIComponent {
    * @param {number[] | null} rgb
    */
   setColor(browser, rgb) {
-    const toolbar = this.#entries.get(browser)?.toolbar;
+    const entry = this.#entries.get(browser);
+    const toolbar = entry?.toolbar;
     if (!toolbar || toolbar.hasAttribute("developer")) {
       return;
     }
+    entry.sampledColor = rgb;
     if (!rgb) {
       toolbar.style.removeProperty("--zen-browser-toolbar-background");
       toolbar.style.removeProperty("color-scheme");
       return;
     }
+    const [r, g, b] = rgb;
+    const boosted = lazy.boosts.resolveColor(
+      browser.browsingContext,
+      (0xff000000 | (b << 16) | (g << 8) | r) >>> 0
+    );
+    const shown = [
+      boosted & 0xff,
+      (boosted >>> 8) & 0xff,
+      (boosted >>> 16) & 0xff,
+    ];
     toolbar.style.setProperty(
       "--zen-browser-toolbar-background",
-      `rgb(${rgb})`
+      `rgb(${shown})`
     );
     toolbar.style.colorScheme =
-      relativeLuminance(rgb) > 0.179 ? "light" : "dark";
+      relativeLuminance(shown) > 0.179 ? "light" : "dark";
   }
 
-  onLocationChange(browser, webProgress, request, location) {
+  onLocationChange(webProgress, request, location) {
     if (!webProgress.isTopLevel) {
       return;
     }
+    const browser = this.window.gBrowser.selectedBrowser;
     this.#updateDeveloperMode(browser, location);
     const entry = this.#entries.get(browser);
     if (entry?.toolbar) {
       this.#setAddress(entry.toolbar, location);
-      if (entry.sampled) {
-        this.#observePage(browser, true);
-      }
+      this.#setHistoryState(entry.toolbar, browser);
     }
+    this.#updateNavigationOwner();
   }
 
   on_focus(event) {
     this.#openUrlbarFor(event.target);
+  }
+
+  on_command(event) {
+    const { classList } = event.target;
+    if (classList.contains("zen-browser-toolbar-back")) {
+      this.#browserOf(event.target).goBack();
+    } else if (classList.contains("zen-browser-toolbar-forward")) {
+      this.#browserOf(event.target).goForward();
+    }
   }
 
   on_EndSwapDocShells(event) {
@@ -139,7 +182,16 @@ export class ZenBrowserToolbar extends ZenUIComponent {
     this.#updateDeveloperMode(browser, browser.currentURI);
   }
 
-  observe() {
+  observe(subject, topic) {
+    if (topic === "zen-boosts-update") {
+      for (const tab of this.window.gBrowser.tabs) {
+        const entry = this.#entries.get(tab.linkedBrowser);
+        if (entry?.sampled) {
+          this.setColor(tab.linkedBrowser, entry.sampledColor);
+        }
+      }
+      return;
+    }
     this.refresh();
     for (const tab of this.window.gBrowser.tabs) {
       this.#updateDeveloperMode(
@@ -162,7 +214,11 @@ export class ZenBrowserToolbar extends ZenUIComponent {
 
   #update(browser, entry) {
     const stack = browser.closest(".browserStack");
-    const enabled = Services.prefs.getBoolPref(ENABLED_PREF, false);
+    const enabled =
+      Services.prefs.getBoolPref(ENABLED_PREF, false) &&
+      !this.window.gBrowser
+        .getTabForBrowser(browser)
+        ?.hasAttribute("zen-empty-tab");
     const active = {
       developer: enabled && entry.reasons.has("developer"),
       split:
@@ -193,6 +249,7 @@ export class ZenBrowserToolbar extends ZenUIComponent {
       ).firstElementChild;
       const input = entry.toolbar.querySelector(".zen-browser-toolbar-input");
       input.addEventListener("focus", this);
+      entry.toolbar.addEventListener("command", this);
       stack.prepend(entry.toolbar);
     }
     for (const reason of REASONS) {
@@ -203,6 +260,7 @@ export class ZenBrowserToolbar extends ZenUIComponent {
       active.developer ? "developer" : ""
     );
     this.#setAddress(entry.toolbar, browser.currentURI);
+    this.#setHistoryState(entry.toolbar, browser);
     const sampled =
       !active.developer && Services.prefs.getBoolPref(TINT_PREF, true);
     if (sampled !== entry.sampled) {
@@ -243,6 +301,15 @@ export class ZenBrowserToolbar extends ZenUIComponent {
           ? exposable.displayHost.replace(/^www\./, "")
           : spec
       );
+  }
+
+  #setHistoryState(toolbar, browser) {
+    toolbar
+      .querySelector(".zen-browser-toolbar-back")
+      .toggleAttribute("disabled", !browser.canGoBack);
+    toolbar
+      .querySelector(".zen-browser-toolbar-forward")
+      .toggleAttribute("disabled", !browser.canGoForward);
   }
 
   #browserOf(element) {

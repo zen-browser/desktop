@@ -5,8 +5,8 @@
 <html:template id="zen-browser-toolbar-template">
   <hbox class="zen-browser-toolbar" role="group" align="center" data-l10n-id="zen-browser-toolbar">
     <hbox class="zen-browser-toolbar-navigation" align="center">
-      <toolbarbutton class="toolbarbutton-1 zen-browser-toolbar-back" command="Browser:Back" tooltip="back-button-tooltip" />
-      <toolbarbutton class="toolbarbutton-1 zen-browser-toolbar-forward" command="Browser:Forward" tooltip="forward-button-tooltip" />
+      <toolbarbutton class="toolbarbutton-1 zen-browser-toolbar-back" tooltip="back-button-tooltip" />
+      <toolbarbutton class="toolbarbutton-1 zen-browser-toolbar-forward" tooltip="forward-button-tooltip" />
       <toolbarbutton class="toolbarbutton-1 zen-browser-toolbar-reload" command="Browser:Reload" data-l10n-id="toolbar-button-reload-2" tooltip="dynamic-shortcut-tooltip" zen-shortcut-tooltip-id="reload-button" />
     </hbox>
     <toolbarbutton class="toolbarbutton-1 zen-browser-toolbar-developer-mark" command="cmd_zenToggleSiteDataPanel" data-l10n-id="zen-browser-toolbar-site-info" />
@@ -28,7 +28,7 @@
     </hbox>
     <hbox class="zen-browser-toolbar-split" align="center">
       <toolbarbutton class="toolbarbutton-1 zen-browser-toolbar-site-info" command="cmd_zenToggleSiteDataPanel" data-l10n-id="zen-browser-toolbar-site-info" />
-      <toolbarbutton class="toolbarbutton-1 zen-browser-toolbar-rearrange" data-l10n-id="zen-browser-toolbar-rearrange" />
+      <toolbarbutton class="toolbarbutton-1 zen-browser-toolbar-layout" popup="zen-split-view-layout-menu" data-l10n-id="zen-browser-toolbar-layout" />
       <toolbarbutton class="toolbarbutton-1 zen-browser-toolbar-unsplit" command="cmd_zenSplitViewRemoveTab" data-l10n-id="zen-browser-toolbar-unsplit" />
     </hbox>
   </hbox>

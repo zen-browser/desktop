@@ -134,6 +134,7 @@ export class ZenLibraryHistorySection extends ZenLibrarySearchSection {
 
   static properties = {
     visits: { state: true },
+    selection: { state: true },
   };
 
   #placesQuery = null;
@@ -142,11 +143,14 @@ export class ZenLibraryHistorySection extends ZenLibrarySearchSection {
   #exhausted = false;
   #menu = null;
   #menuVisit = null;
+  #menuVisits = [];
   #menuRow = null;
+  #selectionAnchor = null;
 
   constructor() {
     super();
     this.visits = null;
+    this.selection = new Set();
     this.activeFilters.add("sort:date");
     this.activeFilters.add(
       Services.prefs.getBoolPref(CLOSED_TABS_PREF, false)
@@ -163,6 +167,13 @@ export class ZenLibraryHistorySection extends ZenLibrarySearchSection {
     this.#fetch();
   }
 
+  firstUpdated() {
+    super.firstUpdated();
+    const results = this.querySelector(".zen-library-search-results");
+    results.tabIndex = -1;
+    results.addEventListener("keydown", event => this.#onListKeyDown(event));
+  }
+
   disconnectedCallback() {
     super.disconnectedCallback();
     Services.obs.removeObserver(this.#closedObserver, CLOSED_OBJECTS_TOPIC);
@@ -172,6 +183,7 @@ export class ZenLibraryHistorySection extends ZenLibrarySearchSection {
     this.#menu?.remove();
     this.#menu = null;
     this.#menuVisit = null;
+    this.#menuVisits = [];
     this.#menuRow = null;
   }
 
@@ -189,12 +201,17 @@ export class ZenLibraryHistorySection extends ZenLibrarySearchSection {
       if (!visit) {
         return;
       }
+      const visits = this.#menuVisits;
       switch (event.target.dataset.action) {
         case "open":
-          this.#openVisit(visit, null);
+          if (visits.length > 1) {
+            this.#openVisits(visits);
+          } else {
+            this.#openVisit(visit, null);
+          }
           break;
         case "forget":
-          this.#forgetVisit(visit);
+          this.#forgetVisits(visits);
           break;
         case "forget-site":
           this.#forgetSite(visit).catch(console.error);
@@ -206,6 +223,7 @@ export class ZenLibraryHistorySection extends ZenLibrarySearchSection {
       this.#menuRow?.removeAttribute("menu-open");
       this.#menuRow = null;
       this.#menuVisit = null;
+      this.#menuVisits = [];
     });
     menu.hidden = true;
     document.getElementById("mainPopupSet").appendChild(menu);
@@ -214,13 +232,34 @@ export class ZenLibraryHistorySection extends ZenLibrarySearchSection {
 
   #openMenu(visit, row, event) {
     this.#menu ??= this.#buildMenu();
+    if (!this.selection.has(visitKey(visit))) {
+      this.#clearSelection();
+    }
+    const visits = this.selection.size ? this.#selectedVisits : [visit];
+    const multiple = visits.length > 1;
+    const args = { count: visits.length };
+    document.l10n.setAttributes(
+      this.#menu.querySelector('[data-action="open"]'),
+      multiple
+        ? "library-history-menu-open-selected"
+        : "library-history-menu-open",
+      args
+    );
+    document.l10n.setAttributes(
+      this.#menu.querySelector('[data-action="forget"]'),
+      multiple
+        ? "library-history-menu-forget-selected"
+        : "library-history-menu-forget",
+      args
+    );
     const forgetSite = this.#menu.querySelector('[data-action="forget-site"]');
-    forgetSite.hidden = this.#showingClosed;
+    forgetSite.hidden = this.#showingClosed || multiple;
     forgetSite.disabled = !this.#hostOf(visit);
     this.#menu.hidden = false;
     this.#menuRow?.removeAttribute("menu-open");
     this.#menuRow = row;
     this.#menuVisit = visit;
+    this.#menuVisits = visits;
     row.setAttribute("menu-open", "true");
     this.#menu.openPopupAtScreen(event.screenX, event.screenY, true, event);
   }
@@ -359,6 +398,7 @@ export class ZenLibraryHistorySection extends ZenLibrarySearchSection {
   #resetAndFetch() {
     this.#limit = PAGE_SIZE;
     this.#exhausted = false;
+    this.#clearSelection();
     this.#fetch();
   }
 
@@ -460,6 +500,7 @@ export class ZenLibraryHistorySection extends ZenLibrarySearchSection {
       this.#fetchGeneration++;
       this.#exhausted = true;
       this.visits = this.#closedTabs();
+      this.#pruneSelection();
       this.requestUpdate();
       return;
     }
@@ -493,6 +534,7 @@ export class ZenLibraryHistorySection extends ZenLibrarySearchSection {
       visits = visits.filter(visit => visit.date.getTime() >= cutoff);
     }
     this.visits = visits;
+    this.#pruneSelection();
     // The cached Map is mutated in place, so its identity may not change.
     this.requestUpdate();
   }
@@ -588,39 +630,160 @@ export class ZenLibraryHistorySection extends ZenLibrarySearchSection {
     ];
   }
 
-  #forgetVisit(visit) {
-    if (visit.closedId !== undefined) {
-      lazy.SessionStore.forgetClosedTabById(visit.closedId);
-      this.visits = this.#withoutClosedId(this.visits, visit.closedId);
+  get #flatVisits() {
+    if (!this.visits) {
+      return [];
+    }
+    return Array.isArray(this.visits)
+      ? this.visits
+      : [...this.visits.values()].flat();
+  }
+
+  get #selectedVisits() {
+    return this.#flatVisits.filter(visit =>
+      this.selection.has(visitKey(visit))
+    );
+  }
+
+  #clearSelection() {
+    this.#selectionAnchor = null;
+    if (this.selection.size) {
+      this.selection = new Set();
+    }
+  }
+
+  #pruneSelection() {
+    if (!this.selection.size) {
       return;
     }
-    lazy.PlacesUtils.history.remove(visit.url);
-    this.visits = this.#withoutUrl(this.visits, visit.url);
+    const shown = new Set(this.#flatVisits.map(visitKey));
+    const kept = [...this.selection].filter(key => shown.has(key));
+    if (kept.length !== this.selection.size) {
+      this.selection = new Set(kept);
+    }
+    if (!shown.has(this.#selectionAnchor)) {
+      this.#selectionAnchor = null;
+    }
   }
 
-  #withoutClosedId(container, closedId) {
-    const remaining = new Map();
-    for (const [day, tabs] of container) {
-      const left = tabs.filter(tab => tab.closedId !== closedId);
-      if (left.length) {
-        remaining.set(day, left);
-      }
+  #toggleSelected(visit) {
+    const key = visitKey(visit);
+    const selection = new Set(this.selection);
+    if (!selection.delete(key)) {
+      selection.add(key);
     }
-    return remaining;
+    this.selection = selection;
+    this.#selectionAnchor = key;
   }
 
-  #withoutUrl(container, url) {
-    if (Array.isArray(container)) {
-      return container.filter(visit => visit.url !== url);
+  /**
+   * @param {object} visit - The row the range ends on
+   * @param {boolean} extend - Whether to keep what was already selected
+   */
+  #selectRange(visit, extend) {
+    const visits = this.#flatVisits;
+    const keys = visits.map(visitKey);
+    const from = keys.indexOf(this.#selectionAnchor);
+    if (from === -1) {
+      this.#toggleSelected(visit);
+      return;
     }
-    const remaining = new Map();
-    for (const [key, groupVisits] of container) {
-      const filtered = groupVisits.filter(visit => visit.url !== url);
-      if (filtered.length) {
-        remaining.set(key, filtered);
+    const to = keys.indexOf(visitKey(visit));
+    const selection = extend ? new Set(this.selection) : new Set();
+    for (const key of keys.slice(Math.min(from, to), Math.max(from, to) + 1)) {
+      selection.add(key);
+    }
+    this.selection = selection;
+  }
+
+  #onRowClick(event, visit) {
+    if (event.shiftKey) {
+      this.#selectRange(visit, event.getModifierState("Accel"));
+    } else if (event.getModifierState("Accel")) {
+      this.#toggleSelected(visit);
+    } else {
+      this.#clearSelection();
+      this.#openVisit(visit, event);
+      return;
+    }
+    this.querySelector(".zen-library-search-results").focus({
+      preventScroll: true,
+    });
+  }
+
+  #onListKeyDown(event) {
+    const accel = event.getModifierState("Accel");
+    if (
+      accel &&
+      event.key.toLowerCase() === "a" &&
+      !event.shiftKey &&
+      !event.altKey
+    ) {
+      event.preventDefault();
+      this.selection = new Set(this.#flatVisits.map(visitKey));
+    } else if (
+      (event.key === "Delete" || event.key === "Backspace") &&
+      this.selection.size
+    ) {
+      event.preventDefault();
+      this.#forgetVisits(this.#selectedVisits);
+    }
+  }
+
+  onEscape() {
+    if (super.onEscape()) {
+      return true;
+    }
+    if (!this.selection.size) {
+      return false;
+    }
+    this.#clearSelection();
+    return true;
+  }
+
+  #openVisits(visits) {
+    this.library.keepOpenWhile(() => {
+      for (const visit of visits) {
+        if (visit.closedId === undefined) {
+          window.openTrustedLinkIn(visit.url, "tab", { inBackground: true });
+        } else {
+          this.#restoreTab(visit, true);
+        }
+      }
+    });
+    this.#clearSelection();
+    gZenUIManager.showToast("library-history-opened-in-background");
+  }
+
+  #forgetVisits(visits) {
+    const urls = new Set();
+    const closedIds = new Set();
+    for (const visit of visits) {
+      if (visit.closedId === undefined) {
+        urls.add(visit.url);
+      } else {
+        closedIds.add(visit.closedId);
+        lazy.SessionStore.forgetClosedTabById(visit.closedId);
       }
     }
-    return remaining;
+    if (urls.size) {
+      lazy.PlacesUtils.history.remove([...urls]).catch(console.error);
+    }
+    const isGone = visit =>
+      urls.has(visit.url) || closedIds.has(visit.closedId);
+    if (Array.isArray(this.visits)) {
+      this.visits = this.visits.filter(visit => !isGone(visit));
+    } else {
+      const remaining = new Map();
+      for (const [key, groupVisits] of this.visits) {
+        const left = groupVisits.filter(visit => !isGone(visit));
+        if (left.length) {
+          remaining.set(key, left);
+        }
+      }
+      this.visits = remaining;
+    }
+    this.#pruneSelection();
   }
 
   #formatDay(day) {
@@ -662,7 +825,14 @@ export class ZenLibraryHistorySection extends ZenLibrarySearchSection {
       <div
         class="zen-library-row"
         draggable="true"
-        @click=${event => this.#openVisit(visit, event)}
+        ?selected=${this.selection.has(visitKey(visit))}
+        @mousedown=${event => {
+          // Keep Shift+click from selecting the text between two rows.
+          if (event.shiftKey) {
+            event.preventDefault();
+          }
+        }}
+        @click=${event => this.#onRowClick(event, visit)}
         @auxclick=${event => {
           if (event.button === 1) {
             event.preventDefault();
@@ -701,7 +871,7 @@ export class ZenLibraryHistorySection extends ZenLibrarySearchSection {
             data-l10n-id="library-history-forget-button"
             @click=${event => {
               event.stopPropagation();
-              this.#forgetVisit(visit);
+              this.#forgetVisits([visit]);
             }}
           >
             <img
@@ -752,6 +922,31 @@ export class ZenLibraryHistorySection extends ZenLibrarySearchSection {
             : "library-history-empty"
         }
       ></div>
+    `;
+  }
+
+  renderFooter() {
+    if (!this.selection.size) {
+      return null;
+    }
+    return html`
+      <div class="zen-library-selection-bar">
+        <span
+          class="zen-library-selection-count"
+          data-l10n-id="library-history-selection-count"
+          data-l10n-args=${JSON.stringify({ count: this.selection.size })}
+        ></span>
+        <button
+          class="zen-library-selection-cancel"
+          data-l10n-id="library-history-selection-cancel"
+          @click=${() => this.#clearSelection()}
+        ></button>
+        <button
+          class="zen-library-selection-forget"
+          data-l10n-id="library-history-selection-forget"
+          @click=${() => this.#forgetVisits(this.#selectedVisits)}
+        ></button>
+      </div>
     `;
   }
 

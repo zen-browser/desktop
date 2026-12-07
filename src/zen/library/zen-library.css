@@ -914,11 +914,17 @@ zen-library:not([open]) :is(.zen-library-search-header, .zen-library-filter-head
   }
 
   & .zen-library-selection-forget {
-    background: var(--zen-primary-color);
-    color: var(--button-text-color-primary, white);
+    background: var(--button-background-color-primary);
+    color: var(--button-text-color-primary);
 
     &:hover {
-      background: color-mix(in srgb, var(--zen-primary-color) 85%, black);
+      background: var(--button-background-color-primary-hover);
+      color: var(--button-text-color-primary-hover);
+    }
+
+    &:hover:active {
+      background: var(--button-background-color-primary-active);
+      color: var(--button-text-color-primary-active);
     }
   }
 }
@@ -1109,12 +1115,8 @@ zen-library-history-section {
     outline: none;
   }
 
-  & .zen-library-row[selected] {
-    background: color-mix(in srgb, var(--zen-primary-color) 22%, transparent);
-
-    &:hover {
-      background: color-mix(in srgb, var(--zen-primary-color) 30%, transparent);
-    }
+  & .zen-library-row[selected] .zen-library-row-icon {
+    content: url("chrome://browser/skin/zen-icons/check.svg");
   }
 
   & .zen-library-visit-date {

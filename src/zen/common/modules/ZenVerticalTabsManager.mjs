@@ -534,6 +534,7 @@ window.gZenVerticalTabsManager = {
           titlebar.parentNode.moveBefore(navBar, titlebar);
         }
         document.documentElement.setAttribute("zen-single-toolbar", true);
+        window.gZenBrowserToolbar?.refresh();
       } else if (this._hasSetSingleToolbar) {
         this._hasSetSingleToolbar = false;
         // Do the opposite
@@ -548,6 +549,7 @@ window.gZenVerticalTabsManager = {
         }
         this._topButtonsSeparatorElement.remove();
         document.documentElement.removeAttribute("zen-single-toolbar");
+        window.gZenBrowserToolbar?.refresh();
         const panelUIButton = document.getElementById("PanelUI-button");
         navBar.appendChild(panelUIButton);
         panelUIButton.removeAttribute("overflows");

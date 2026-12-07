@@ -258,6 +258,14 @@ nsZenBoostsBackend::RemoveAllBoosts() {
 }
 
 NS_IMETHODIMP
+nsZenBoostsBackend::ResolveColor(BrowsingContext* aBrowsingContext,
+                                 uint32_t aColor, uint32_t* aResult) {
+  NS_ENSURE_ARG(aBrowsingContext);
+  *aResult = ResolveColorForBrowsingContext(aColor, aBrowsingContext);
+  return NS_OK;
+}
+
+NS_IMETHODIMP
 nsZenBoostsBackend::SetWorkspaceAccent(BrowsingContext* aChromeBrowsingContext,
                                        uint8_t aRed, uint8_t aGreen,
                                        uint8_t aBlue) {

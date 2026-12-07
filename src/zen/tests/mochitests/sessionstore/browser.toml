@@ -38,6 +38,7 @@ prefs = [
   "gfx.font_rendering.fallback.async=false",
   "browser.sessionstore.closedTabsFromAllWindows=true",
   "browser.sessionstore.closedTabsFromClosedWindows=true",
+  "browser.sessionstore.debug.validate_state=true",
   # Override the test default, allowing the session restore infobar to be shown if necessary
   "browser.startup.couldRestoreSession.count=0",
 ]
@@ -400,6 +401,9 @@ disabled="Disabled by import_external_tests.py"
 
 ["browser_tab_groups_undo.js"]
 disabled="Disabled by import_external_tests.py"
+skip-if = [
+  "macos_vm", # Bug 2088997 - fails only on the macOS tart VMs
+]
 
 ["browser_tab_label_during_restore.js"]
 disabled="Disabled by import_external_tests.py"

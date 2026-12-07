@@ -1,8 +1,8 @@
 diff --git a/browser/base/content/main-popupset.inc.xhtml b/browser/base/content/main-popupset.inc.xhtml
-index ded45fd53f0fd7f0a48283d61cffdda20f79137e..7fc34d89146b723cb01a1432bc1d1fe97e5d2eba 100644
+index 6a85fbd76634702aaf9f362281b2c9c6e35feccd..38285964fb309473ffe6142d6f0d2d09d29918cc 100644
 --- a/browser/base/content/main-popupset.inc.xhtml
 +++ b/browser/base/content/main-popupset.inc.xhtml
-@@ -234,6 +234,10 @@
+@@ -394,6 +394,10 @@
             hidden="true"
             tabspecific="true"
             aria-labelledby="editBookmarkPanelTitle">
@@ -13,15 +13,15 @@ index ded45fd53f0fd7f0a48283d61cffdda20f79137e..7fc34d89146b723cb01a1432bc1d1fe9
        <box class="panel-header">
          <html:h1>
            <html:span id="editBookmarkPanelTitle"/>
-@@ -259,6 +263,7 @@
-                   class="footer-button"/>
+@@ -421,6 +425,7 @@
+           ></html:moz-button>
          </html:moz-button-group>
        </vbox>
 +    </vbox>
      </panel>
    </html:template>
  
-@@ -765,6 +770,8 @@
+@@ -1001,6 +1006,8 @@
  
  #include popup-notifications.inc.xhtml
  

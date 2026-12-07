@@ -1,8 +1,8 @@
 diff --git a/browser/components/tabbrowser/content/tabs.mjs b/browser/components/tabbrowser/content/tabs.mjs
-index beb9947ea7d0b73d63813ee71c10e737a2d109d7..86d59244806d44e03ce7697bb4ab79c5b5ae5261 100644
+index 8eb1b924c40b5d6e23bbaee8ff3551e66eb3a18b..9847afe81b99ce03fa47c2b18c7d292429b315e1 100644
 --- a/browser/components/tabbrowser/content/tabs.mjs
 +++ b/browser/components/tabbrowser/content/tabs.mjs
-@@ -217,8 +217,12 @@ export class MozTabbrowserTabs extends MozElements.TabsBase {
+@@ -225,8 +225,12 @@ export class MozTabbrowserTabs extends MozElements.TabsBase {
      XPCOMUtils.defineLazyPreferenceGetter(
        this,
        "_sidebarPositionStart",
@@ -17,16 +17,16 @@ index beb9947ea7d0b73d63813ee71c10e737a2d109d7..86d59244806d44e03ce7697bb4ab79c5
      );
  
      if (gMultiProcessBrowser) {
-@@ -227,7 +231,7 @@ export class MozTabbrowserTabs extends MozElements.TabsBase {
+@@ -235,7 +239,7 @@ export class MozTabbrowserTabs extends MozElements.TabsBase {
  
      this.tooltip = "tabbrowser-tab-tooltip";
  
--    this.tabDragAndDrop = new window.TabDragAndDrop(this);
+-    this.tabDragAndDrop = new TabDragAndDrop(this);
 +      this.tabDragAndDrop = new window.ZenDragAndDrop(this);
      this.tabDragAndDrop.init();
    }
  
-@@ -454,7 +458,7 @@ export class MozTabbrowserTabs extends MozElements.TabsBase {
+@@ -545,7 +549,7 @@ export class MozTabbrowserTabs extends MozElements.TabsBase {
      // and we're not hitting the scroll buttons.
      if (
        event.button != 0 ||
@@ -35,7 +35,7 @@ index beb9947ea7d0b73d63813ee71c10e737a2d109d7..86d59244806d44e03ce7697bb4ab79c5
        event.composedTarget.localName == "toolbarbutton"
      ) {
        return;
-@@ -539,7 +543,6 @@ export class MozTabbrowserTabs extends MozElements.TabsBase {
+@@ -630,7 +634,6 @@ export class MozTabbrowserTabs extends MozElements.TabsBase {
            });
          }
        } else if (isTabGroupLabel(event.target)) {
@@ -43,7 +43,7 @@ index beb9947ea7d0b73d63813ee71c10e737a2d109d7..86d59244806d44e03ce7697bb4ab79c5
        } else if (
          event.originalTarget.closest("scrollbox") &&
          !Services.prefs.getBoolPref(
-@@ -575,6 +578,9 @@ export class MozTabbrowserTabs extends MozElements.TabsBase {
+@@ -666,6 +669,9 @@ export class MozTabbrowserTabs extends MozElements.TabsBase {
    }
  
    on_keydown(event) {
@@ -53,7 +53,7 @@ index beb9947ea7d0b73d63813ee71c10e737a2d109d7..86d59244806d44e03ce7697bb4ab79c5
      let { altKey, shiftKey } = event;
      let [accel, nonAccel] =
        lazy.AppConstants.platform == "macosx"
-@@ -857,7 +863,7 @@ export class MozTabbrowserTabs extends MozElements.TabsBase {
+@@ -948,7 +954,7 @@ export class MozTabbrowserTabs extends MozElements.TabsBase {
    }
  
    get newTabButton() {
@@ -62,7 +62,7 @@ index beb9947ea7d0b73d63813ee71c10e737a2d109d7..86d59244806d44e03ce7697bb4ab79c5
    }
  
    get verticalMode() {
-@@ -873,6 +879,7 @@ export class MozTabbrowserTabs extends MozElements.TabsBase {
+@@ -964,6 +970,7 @@ export class MozTabbrowserTabs extends MozElements.TabsBase {
    }
  
    get overflowing() {
@@ -70,7 +70,7 @@ index beb9947ea7d0b73d63813ee71c10e737a2d109d7..86d59244806d44e03ce7697bb4ab79c5
      return this.hasAttribute("overflow");
    }
  
-@@ -886,29 +893,55 @@ export class MozTabbrowserTabs extends MozElements.TabsBase {
+@@ -977,29 +984,55 @@ export class MozTabbrowserTabs extends MozElements.TabsBase {
      if (pinnedChildren?.at(-1)?.id == "pinned-tabs-container-periphery") {
        pinnedChildren.pop();
      }
@@ -98,7 +98,7 @@ index beb9947ea7d0b73d63813ee71c10e737a2d109d7..86d59244806d44e03ce7697bb4ab79c5
 +        } else if (!isTab(tab)) {
 +          tabs.splice(i, 1);
 +        }
-       }
++      }
 +    };
 +    expandTabs(pinnedTabs);
 +    expandTabs(unpinnedChildren);
@@ -119,7 +119,7 @@ index beb9947ea7d0b73d63813ee71c10e737a2d109d7..86d59244806d44e03ce7697bb4ab79c5
 +        // remove the separator from the list
 +        allTabs.splice(i, 1);
 +        i--;
-+      }
+       }
 +      i++;
      }
 -
@@ -137,7 +137,7 @@ index beb9947ea7d0b73d63813ee71c10e737a2d109d7..86d59244806d44e03ce7697bb4ab79c5
    }
  
    get allSplitViews() {
-@@ -997,28 +1030,35 @@ export class MozTabbrowserTabs extends MozElements.TabsBase {
+@@ -1088,28 +1121,35 @@ export class MozTabbrowserTabs extends MozElements.TabsBase {
        return this.#focusableItems;
      }
  
@@ -184,7 +184,7 @@ index beb9947ea7d0b73d63813ee71c10e737a2d109d7..86d59244806d44e03ce7697bb4ab79c5
  
      this.#focusableItems = focusableItems;
  
-@@ -1033,6 +1073,7 @@ export class MozTabbrowserTabs extends MozElements.TabsBase {
+@@ -1124,6 +1164,7 @@ export class MozTabbrowserTabs extends MozElements.TabsBase {
     * @returns {DragAndDropElement[]}
     */
    get dragAndDropElements() {
@@ -192,7 +192,7 @@ index beb9947ea7d0b73d63813ee71c10e737a2d109d7..86d59244806d44e03ce7697bb4ab79c5
      if (this.#dragAndDropElements) {
        return this.#dragAndDropElements;
      }
-@@ -1106,6 +1147,7 @@ export class MozTabbrowserTabs extends MozElements.TabsBase {
+@@ -1197,6 +1238,7 @@ export class MozTabbrowserTabs extends MozElements.TabsBase {
    _invalidateCachedTabs() {
      this.#allTabs = null;
      this._invalidateCachedVisibleTabs();
@@ -200,7 +200,7 @@ index beb9947ea7d0b73d63813ee71c10e737a2d109d7..86d59244806d44e03ce7697bb4ab79c5
    }
  
    _invalidateCachedVisibleTabs() {
-@@ -1125,7 +1167,8 @@ export class MozTabbrowserTabs extends MozElements.TabsBase {
+@@ -1216,7 +1258,8 @@ export class MozTabbrowserTabs extends MozElements.TabsBase {
  
    isContainerVerticalPinnedGrid(tab) {
      return (
@@ -210,7 +210,7 @@ index beb9947ea7d0b73d63813ee71c10e737a2d109d7..86d59244806d44e03ce7697bb4ab79c5
        this.verticalMode &&
        this.hasAttribute("expanded") &&
        !this.expandOnHover
-@@ -1258,7 +1301,7 @@ export class MozTabbrowserTabs extends MozElements.TabsBase {
+@@ -1349,7 +1392,7 @@ export class MozTabbrowserTabs extends MozElements.TabsBase {
  
      if (node == null) {
        // We have a container for non-tab elements at the end of the scrollbox.
@@ -219,7 +219,17 @@ index beb9947ea7d0b73d63813ee71c10e737a2d109d7..86d59244806d44e03ce7697bb4ab79c5
      }
  
      /** @type {Element} */ (node).before(tab);
-@@ -1303,7 +1346,7 @@ export class MozTabbrowserTabs extends MozElements.TabsBase {
+@@ -1371,6 +1414,9 @@ export class MozTabbrowserTabs extends MozElements.TabsBase {
+   // potentially interrupt keyboard tab switching when sharing the
+   // window or screen.
+   _selectNewTab(aNewTab, aFallbackDir, aWrap) {
++    if (gZenWorkspaces.shouldBlockTabSelection(aNewTab)) {
++      return;
++    }
+     if (!gSharedTabWarning.willShowSharedTabWarning(aNewTab)) {
+       super._selectNewTab(aNewTab, aFallbackDir, aWrap);
+     }
+@@ -1394,7 +1440,7 @@ export class MozTabbrowserTabs extends MozElements.TabsBase {
          // There are separate "new tab" buttons for horizontal tabs toolbar, vertical tabs and
          // for when the tab strip is overflowed (which is shared by vertical and horizontal tabs);
          // Attach the long click popup to all of them.
@@ -228,7 +238,7 @@ index beb9947ea7d0b73d63813ee71c10e737a2d109d7..86d59244806d44e03ce7697bb4ab79c5
          const newTab2 = this.newTabButton;
          const newTabVertical = document.getElementById(
            "vertical-tabs-newtab-button"
-@@ -1418,7 +1461,10 @@ export class MozTabbrowserTabs extends MozElements.TabsBase {
+@@ -1509,7 +1555,10 @@ export class MozTabbrowserTabs extends MozElements.TabsBase {
        return;
      }
      let selectedTab = /** @type {MozTabbrowserTab} */ (this.selectedItem);
@@ -239,7 +249,7 @@ index beb9947ea7d0b73d63813ee71c10e737a2d109d7..86d59244806d44e03ce7697bb4ab79c5
    }
  
    /**
-@@ -1555,7 +1601,7 @@ export class MozTabbrowserTabs extends MozElements.TabsBase {
+@@ -1646,7 +1695,7 @@ export class MozTabbrowserTabs extends MozElements.TabsBase {
    }
  
    _notifyBackgroundTab(aTab) {

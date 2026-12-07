@@ -120,6 +120,25 @@
     background: transparent;
   }
 
+  @media (-moz-gtk-csd-transparency-available) {
+    background: transparent;
+
+    & > #zen-settings-root {
+      background: var(--zen-settings-background);
+    }
+
+    &:not([sizemode="maximized"], [sizemode="fullscreen"], [tiled]) {
+      -moz-default-appearance: -moz-window-decorations;
+      appearance: auto;
+
+      & > #zen-settings-root,
+      & dialog::backdrop {
+        /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
+        border-radius: env(-moz-gtk-csd-titlebar-radius);
+      }
+    }
+  }
+
   @media (-moz-platform: linux) {
     --zen-settings-font-size-title: 1.154rem;
     --zen-settings-font-size-heading: 1.077rem;
@@ -157,7 +176,6 @@
   box-shadow: var(--zen-settings-sidebar-tint-shadow);
 
   @media (-moz-platform: macos) {
-    padding-top: var(--zen-space-50);
     appearance: auto;
     -moz-default-appearance: -moz-sidebar;
     background: none;
@@ -172,10 +190,16 @@
   }
 }
 
-#zen-settings-sidebar > .titlebar-buttonbox-container {
-  position: absolute;
-  top: var(--zen-space-18);
-  inset-inline-start: var(--zen-space-8);
+@media (-moz-platform: macos) or (-moz-gtk-csd-reversed-placement) {
+  #zen-settings-sidebar {
+    padding-top: var(--zen-space-50);
+  }
+
+  .titlebar-buttonbox-container {
+    position: fixed;
+    top: var(--zen-space-18);
+    inset-inline-start: var(--zen-space-8);
+  }
 }
 
 #zen-settings-filter-box {
@@ -417,7 +441,7 @@
   box-sizing: border-box;
 
   /* An inset separator between rows, which a border can't draw. */
-  &:not(:first-child)::before {
+  :not([hidden]) ~ &::before {
     content: "";
     position: absolute;
     inset: 0 var(--zen-space-12) auto;
@@ -977,8 +1001,17 @@
 }
 
 #zen-settings-shortcuts-actions {
+  align-self: stretch;
   display: flex;
+  align-items: center;
   gap: var(--zen-space-6);
+  margin-inline-end: calc(-1 * var(--zen-space-18));
+}
+
+#zen-settings-shortcuts-reset {
+  flex: 0 1 auto;
+  min-width: 0;
+  padding-block: var(--zen-space-6);
 }
 
 #zen-settings-shortcuts-more {
@@ -1122,7 +1155,7 @@
     min-height: var(--zen-size-52);
     padding: var(--zen-space-10) var(--zen-space-16);
 
-    &:not(:first-child)::before {
+    :not([hidden]) ~ &::before {
       inset-inline: 0;
       background: var(--zen-settings-win-card-border);
     }

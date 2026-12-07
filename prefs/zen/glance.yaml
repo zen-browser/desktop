@@ -8,7 +8,7 @@
 - name: zen.glance.open-essential-external-links
   value: true
 
-- name: zen.glance.activation-method
+- name: zen.glance.activation-modifiers
   value: "shift" # none, ctrl, alt, shift, meta, accel, or several joined with "+"
 
 - name: zen.glance.animation-duration

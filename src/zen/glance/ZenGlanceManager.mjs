@@ -389,10 +389,12 @@ class nsZenGlanceManager extends nsZenDOMOperatedFeature {
       newTab.setAttribute("zenDefaultUserContextId", true);
     }
 
-    currentTab.querySelector(".tab-content").appendChild(newTab);
     newTab.setAttribute("zen-glance-tab", true);
+    currentTab.querySelector(".tab-content").appendChild(newTab);
     newTab.setAttribute("glance-id", glanceId);
     currentTab.setAttribute("glance-id", glanceId);
+
+    gZenWorkspaces.updateTabsContainers({ target: currentTab });
   }
 
   /**
@@ -1486,6 +1488,9 @@ class nsZenGlanceManager extends nsZenDOMOperatedFeature {
     parentBrowserContainer.classList.add("zen-glance-background");
     parentBrowserContainer.classList.remove("zen-glance-overlay");
     parentBrowserContainer.classList.add("deck-selected");
+    // A deck-selected panel stays in the accessibility tree, so without this
+    // the obscured parent is what assistive technology targets.
+    parentBrowserContainer.inert = true;
 
     this.overlay.classList.add("deck-selected");
     this.overlay.classList.add("zen-glance-overlay");
@@ -1549,6 +1554,7 @@ class nsZenGlanceManager extends nsZenDOMOperatedFeature {
   #removeParentBackground(parentHasBrowser, browserContainer) {
     if (parentHasBrowser) {
       browserContainer.classList.remove("zen-glance-background");
+      browserContainer.inert = false;
     }
   }
 
@@ -1898,9 +1904,11 @@ class nsZenGlanceManager extends nsZenDOMOperatedFeature {
     this.#currentParentTab.removeAttribute("glance-id");
     gBrowser.selectedTab = this.#currentTab;
 
-    this.#currentParentTab.linkedBrowser
-      .closest(".browserSidebarContainer")
-      .classList.remove("zen-glance-background");
+    const parentBrowserContainer = this.#currentParentTab.linkedBrowser.closest(
+      ".browserSidebarContainer"
+    );
+    parentBrowserContainer.classList.remove("zen-glance-background");
+    parentBrowserContainer.inert = false;
     this.#currentParentTab._visuallySelected = false;
     gBrowser.TabStateFlusher.flush(this.#currentTab.linkedBrowser);
   }
@@ -1938,7 +1946,7 @@ class nsZenGlanceManager extends nsZenDOMOperatedFeature {
    */
   openGlanceForBookmark(event) {
     const activationMethod = Services.prefs.getStringPref(
-      "zen.glance.activation-method",
+      "zen.glance.activation-modifiers",
       "shift"
     );
 

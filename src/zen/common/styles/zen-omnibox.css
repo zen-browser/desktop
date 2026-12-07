@@ -6,7 +6,7 @@
 /* URL and tool bars */
 
 #urlbar-container {
-  padding-block: 0 !important;
+  padding-block: 0;
 }
 
 :root[zen-single-toolbar="true"] {
@@ -20,15 +20,15 @@
   --urlbarview-separator-color: color-mix(in srgb, currentColor, transparent 93%);
   --urlbarview-background-color-hover: var(--toolbarbutton-background-color-hover);
   border-radius: calc(var(--toolbarbutton-border-radius) - 2px);
-  --urlbarview-results-padding: 12px !important;
-  --urlbar-container-height: 48px !important;
+  --urlbarview-results-padding: 12px;
+  --urlbar-container-height: 48px;
   --urlbar-input-container-border: none;
 
   --urlbar-margin-inline: 5px;
   --urlbar-container-padding: 4px;
 
-  --urlbar-icon-border-radius: 8px !important;
-  --urlbar-inner-border-radius: 8px !important;
+  --urlbar-icon-border-radius: 8px;
+  --urlbar-inner-border-radius: 8px;
 
   --urlbarview-row-min-height: 45px;
 
@@ -75,7 +75,7 @@
   }
 
   border: none !important;
-  box-shadow: none !important;
+  box-shadow: none;
 }
 
 #urlbar[focused="true"]:not([suppress-focus-border]) > .urlbar-background,
@@ -86,6 +86,11 @@
 #urlbar:not([breakout-extend]) {
   &:hover .urlbar-background {
     background-color: var(--zen-toolbar-element-bg-hover) !important;
+  }
+  --toolbar-field-text-color: var(--toolbar-color);
+
+  .urlbar-input {
+    color: var(--toolbar-field-text-color);
   }
 }
 
@@ -110,22 +115,14 @@
 #identity-icon-box,
 #identity-permission-box {
   margin-top: auto;
-  outline: none !important;
+  outline: none;
 
   margin-bottom: auto;
-  padding: var(--zen-space-6) !important;
+  padding: var(--zen-space-6);
 }
 
 #urlbar .urlbar-input {
-  border-radius: 0 !important;
-}
-
-#urlbar:not([breakout-extend]) {
-  --toolbar-field-text-color: var(--toolbar-color);
-
-  .urlbar-input {
-    color: var(--toolbar-field-text-color);
-  }
+  border-radius: 0;
 }
 
 #urlbar .urlbar-input-box {
@@ -135,12 +132,6 @@
 :root[zen-single-toolbar="true"] #urlbar:not([breakout-extend]) {
   & #urlbar-input {
     cursor: default;
-  }
-
-  /* Page actions shown on hover can fill a narrow sidebar. Keep part of the URL
-     visible and clickable, and let the extra icons overflow instead (gh-15941). */
-  & .urlbar-input-box {
-    min-width: 30%;
   }
 
   & #identity-box {
@@ -212,32 +203,32 @@
 
 @media -moz-pref("zen.urlbar.single-toolbar-show-copy-url", false) {
   :root[zen-single-toolbar="true"] #zen-copy-url-button {
-    display: none !important;
+    display: none;
   }
 }
 
 @media not -moz-pref("zen.urlbar.show-pip-button") {
   #picture-in-picture-button {
-    display: none !important;
+    display: none;
   }
 }
 
 .urlbar-page-action,
 #tracking-protection-icon-container {
-  padding: 0 !important;
-  justify-content: center !important;
-  align-items: center !important;
+  padding: 0;
+  justify-content: center;
+  align-items: center;
   margin: 0;
 
   :root[zen-single-toolbar="true"] & {
-    padding: var(--zen-space-5) !important;
-    width: unset !important;
+    padding: var(--zen-space-5);
+    width: unset;
     height: unset !important;
   }
 }
 
 #tracking-protection-icon-container {
-  margin: 0 0 0 var(--zen-space-2) !important;
+  margin: 0 0 0 var(--zen-space-2);
 }
 
 .urlbar-page-action,
@@ -246,8 +237,8 @@
 .urlbarView-title-separator,
 .urlbarView-action,
 .urlbarView-url {
-  margin-top: auto !important;
-  margin-bottom: auto !important;
+  margin-top: auto;
+  margin-bottom: auto;
   font-weight: var(--zen-font-weight-medium);
 }
 
@@ -324,7 +315,7 @@
 
   @media not -moz-pref("zen.urlbar.single-toolbar-show-zoom-button") {
     #urlbar-zoom-button {
-      display: none !important;
+      display: none;
     }
   }
 
@@ -338,15 +329,15 @@
   #notification-popup-box {
     align-items: center;
     justify-content: center;
-    height: unset !important;
-    background: transparent !important;
+    height: unset;
+    background: transparent;
 
     & > image {
       margin-top: auto;
       margin-bottom: auto;
       height: var(--size-item-medium); /* double 12px */
       width: var(--size-item-medium);
-      padding: var(--zen-space-4) !important;
+      padding: var(--zen-space-4);
 
       &:hover {
         background: var(--toolbarbutton-background-color-hover);
@@ -358,12 +349,12 @@
 }
 
 :root:not([zen-single-toolbar="true"]) {
-  --urlbar-icon-border-radius: 6px !important;
+  --urlbar-icon-border-radius: 6px;
 
   #notification-popup-box {
-    margin: 0 var(--zen-space-4) 0 0 !important;
+    margin: 0 var(--zen-space-4) 0 0;
     justify-content: center;
-    height: unset !important;
+    height: unset;
     gap: var(--zen-space-8);
     background: transparent;
 
@@ -381,13 +372,13 @@
 }
 
 .popup-notification-dropmarker {
-  border-top-left-radius: 0 !important;
-  border-bottom-left-radius: 0 !important;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
 }
 
 .searchbar-engine-one-off-item {
   max-width: var(--zen-size-28);
-  min-width: var(--zen-size-28) !important;
+  min-width: var(--zen-size-28);
   transition: background 0s;
   justify-content: center;
 }
@@ -408,7 +399,7 @@
 }
 
 #notification-popup-box {
-  border-radius: calc(var(--zen-border-radius-10) * var(--zen-squircle-value)) !important;
+  border-radius: calc(var(--zen-border-radius-10) * var(--zen-squircle-value));
 }
 
 /* Border radius on hover */
@@ -421,9 +412,9 @@
 
 #nav-bar,
 #zen-sidebar-top-buttons {
-  min-height: var(--zen-toolbar-height) !important;
-  height: var(--zen-toolbar-height) !important;
-  max-height: var(--zen-toolbar-height) !important;
+  min-height: var(--zen-toolbar-height);
+  height: var(--zen-toolbar-height);
+  max-height: var(--zen-toolbar-height);
   display: flex;
   align-items: center;
 }
@@ -515,29 +506,29 @@
 
 @media not -moz-pref("zen.urlbar.show-protections-icon") {
   #tracking-protection-icon-container {
-    display: none !important;
+    display: none;
   }
 }
 
 .urlbarView-title {
-  font-size: var(--zen-font-size-14) !important;
+  font-size: var(--zen-font-size-14);
 }
 
 .urlbarView-url,
 .urlbarView-title-separator::before {
-  font-size: var(--zen-font-size-14) !important;
-  color: var(--zen-urlbar-view-url-color) !important;
+  font-size: var(--zen-font-size-14);
+  color: var(--zen-urlbar-view-url-color);
 }
 
 .urlbarView-favicon {
-  margin-left: 0 !important;
-  margin-right: var(--zen-space-12) !important;
-  padding: var(--zen-space-4) !important;
-  border-radius: var(--zen-border-radius-4) !important;
+  margin-left: 0;
+  margin-right: var(--zen-space-12);
+  padding: var(--zen-space-4);
+  border-radius: var(--zen-border-radius-4);
 }
 
 .urlbarView-userContext {
-  border-top: none !important;
+  border-top: none;
 }
 
 .urlbarView-shortcutContent {
@@ -550,29 +541,29 @@
   margin-right: var(--zen-space-2);
 
   &:empty {
-    display: none !important;
+    display: none;
   }
 }
 
 .urlbarView-prettyName,
 .urlbarView-tabGroup,
 .urlbarView-shortcutContent {
-  border-radius: var(--zen-border-radius-4) !important;
+  border-radius: var(--zen-border-radius-4);
   font-weight: var(--font-weight-semibold);
-  margin-top: auto !important;
-  margin-bottom: auto !important;
+  margin-top: auto;
+  margin-bottom: auto;
 }
 
 .urlbarView-prettyName,
 .urlbarView-tabGroup {
-  padding: var(--zen-space-4) var(--zen-space-6) !important;
-  background-color: color-mix(in srgb, var(--zen-branding-bg-reverse), transparent 90%) !important;
-  margin-left: var(--zen-space-6) !important;
+  padding: var(--zen-space-4) var(--zen-space-6);
+  background-color: color-mix(in srgb, var(--zen-branding-bg-reverse), transparent 90%);
+  margin-left: var(--zen-space-6);
   font-size: var(--zen-font-size-12);
   align-items: center;
   gap: var(--zen-space-6);
   display: flex;
-  color: color-mix(in srgb, var(--zen-primary-color), currentColor 95%) !important;
+  color: color-mix(in srgb, var(--zen-primary-color), currentColor 95%);
 
   & img {
     -moz-context-properties: fill;
@@ -582,7 +573,7 @@
   }
 
   &[hidden] {
-    display: none !important;
+    display: none;
   }
 }
 
@@ -632,7 +623,7 @@
 }
 
 .urlbarView-no-wrap {
-  align-items: center !important;
+  align-items: center;
   position: relative;
 }
 
@@ -652,7 +643,7 @@
   --urlbarview-row-gutter: 0px;
 
   border-block: 2px solid transparent;
-  color: var(--zen-color-contrast-70) !important;
+  color: var(--zen-color-contrast-70);
 
   &:hover,
   &:hover .urlbarView-favicon,
@@ -697,7 +688,7 @@
   overflow-y: auto;
   scrollbar-width: none;
   margin-block-end: calc(var(--urlbarview-results-padding) - 2px);
-  padding-block-end: 0 !important;
+  padding-block-end: 0;
 
   & .action-contextualidentity {
     display: none;
@@ -746,6 +737,73 @@
 
 @media not -moz-pref("zen.urlbar.show-contextual-id") {
   #userContext-icons {
-    display: none !important;
+    display: none;
   }
+}
+
+#urlbar[zen-urlbar-notification][noresults]::after {
+  content: "";
+  display: block;
+  height: var(--zen-urlbar-notification-height);
+}
+
+#zen-urlbar-notification {
+  position: absolute;
+  inset: auto 0 0;
+  height: var(--zen-urlbar-notification-height);
+  gap: var(--zen-space-12);
+  padding-inline: var(--zen-space-16);
+  background-color: var(--zen-dialog-background);
+  background-image: linear-gradient(color-mix(in srgb, black 25%, transparent) 0 0);
+  font-size: var(--zen-font-size-13);
+  translate: 0 100%;
+  opacity: 0;
+  transition:
+    translate 0.3s cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 0.3s ease-out;
+
+  &[shown] {
+    translate: 0 0;
+    opacity: 1;
+  }
+
+  button {
+    appearance: none;
+    margin: 0;
+    padding: var(--zen-space-6) var(--zen-space-14) !important;
+    border: none;
+    border-radius: var(--zen-border-radius-8);
+    background-color: color-mix(in srgb, currentColor 10%, transparent);
+    color: inherit;
+    font-weight: var(--zen-font-weight-medium);
+    -moz-window-dragging: no-drag;
+
+    &:hover {
+      background-color: color-mix(in srgb, currentColor 16%, transparent);
+    }
+
+    &:focus-visible {
+      outline: var(--focus-outline);
+      outline-offset: var(--focus-outline-offset);
+    }
+  }
+}
+
+#zen-urlbar-notification-icon {
+  width: var(--icon-size);
+  height: var(--icon-size);
+  list-style-image: url("chrome://global/skin/icons/info.svg");
+  -moz-context-properties: fill;
+  fill: currentColor;
+  opacity: var(--zen-opacity-60);
+}
+
+#zen-urlbar-notification-title {
+  margin: 0;
+  font-weight: var(--font-weight-semibold);
+}
+
+#zen-urlbar-notification-description {
+  margin: 0;
+  opacity: var(--zen-opacity-60);
 }

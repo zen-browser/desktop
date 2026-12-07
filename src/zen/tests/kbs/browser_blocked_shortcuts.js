@@ -142,6 +142,49 @@ add_task(async function test_page_blocking_keypress() {
   await testRepeatRunsCommand(KEYPRESS);
 });
 
+add_task(async function test_typing_between_presses_starts_over() {
+  commandCount = 0;
+  removeToasts();
+  await BrowserTestUtils.withNewTab(pageThatBlocks(KEYDOWN), async browser => {
+    let notified = BrowserTestUtils.waitForEvent(window, "ZenShortcutBlocked");
+    await pressInPage(browser, 1);
+    await notified;
+    await TestUtils.waitForCondition(blockedToast, "A toast says so");
+
+    EventUtils.synthesizeKey("a");
+    await TestUtils.waitForCondition(
+      () => !blockedToast(),
+      "Typing puts the toast away",
+      100,
+      10
+    );
+
+    notified = BrowserTestUtils.waitForEvent(window, "ZenShortcutBlocked");
+    await pressInPage(browser, 2);
+    await notified;
+    is(commandCount, 0, "A press after typing is a first press again");
+    await TestUtils.waitForCondition(blockedToast, "The toast asks again");
+  });
+});
+
+add_task(async function test_editing_shortcuts_prefer_the_website() {
+  for (const id of [
+    "viewBookmarksSidebarKb",
+    "addBookmarkAsKb",
+    "key_search",
+    "key_search2",
+    "key_viewInfo",
+    "key_viewSource",
+    "printKb",
+  ]) {
+    is(
+      ZenKeyboardShortcuts.getDefaultConflict(id),
+      "website",
+      `${id} leaves the key to pages by default`
+    );
+  }
+});
+
 add_task(async function test_pref_off() {
   commandCount = 0;
   removeToasts();
@@ -215,5 +258,57 @@ add_task(async function test_page_not_blocking() {
       "The shortcut runs right away"
     );
   });
+  ok(!blockedToast(), "No toast is shown");
+});
+
+add_task(async function test_zoom_aliases_follow_their_named_key() {
+  removeToasts();
+  is(
+    document
+      .getElementById("key_fullZoomEnlarge")
+      .getAttribute("zen-website-conflict-default"),
+    "website",
+    "Zoom in prefers the website by default"
+  );
+  const page =
+    "data:text/html," +
+    encodeURIComponent(`<title>blocked 0</title><script>
+      let blocked = 0;
+      addEventListener("keydown", event => {
+        if ((event.metaKey || event.ctrlKey) && "=+-".includes(event.key)) {
+          event.preventDefault();
+          document.title = "blocked " + ++blocked;
+        }
+      });
+    </script>`);
+  let notifiedCount = 0;
+  const onBlocked = () => notifiedCount++;
+  window.addEventListener("ZenShortcutBlocked", onBlocked);
+  await BrowserTestUtils.withNewTab(page, async browser => {
+    const zoom = ZoomManager.getZoomForBrowser(browser);
+    let expected = 0;
+    for (const [key, shiftKey] of [
+      ["=", false],
+      ["=", false],
+      ["+", true],
+      ["-", false],
+      ["-", false],
+    ]) {
+      await SimpleTest.promiseFocus(browser);
+      EventUtils.synthesizeKey(key, { accelKey: true, shiftKey });
+      expected++;
+      await TestUtils.waitForCondition(
+        () => browser.contentTitle == `blocked ${expected}`,
+        `The page handled accel+${key}`
+      );
+    }
+    is(
+      ZoomManager.getZoomForBrowser(browser),
+      zoom,
+      "The page keeps zoom in and zoom out"
+    );
+  });
+  window.removeEventListener("ZenShortcutBlocked", onBlocked);
+  is(notifiedCount, 0, "Zen never claims a zoom key the page handled");
   ok(!blockedToast(), "No toast is shown");
 });

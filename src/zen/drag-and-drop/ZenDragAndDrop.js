@@ -60,7 +60,11 @@
     throw new Error(`Element "${element.tagName}" is not expected to move`);
   };
 
-  window.ZenDragAndDrop = class extends window.TabDragAndDrop {
+  const { TabDragAndDrop } = ChromeUtils.importESModule(
+    "chrome://browser/content/tabbrowser/drag-and-drop.mjs",
+    { global: "current" }
+  );
+  window.ZenDragAndDrop = class extends TabDragAndDrop {
     #dragOverBackground = null;
     #lastDropTarget = null;
     originalDragImageArgs = [];

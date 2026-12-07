@@ -1,8 +1,8 @@
 diff --git a/browser/components/preferences/dialogs/syncChooseWhatToSync.xhtml b/browser/components/preferences/dialogs/syncChooseWhatToSync.xhtml
-index a893c5ec3d007820d98f5d92dd039640faa2c181..9cbd00102e44ccf98b37845474d92d57bac0842d 100644
+index 8e4858743b401a8a6b942781532b2298a1195958..0ec82f310914e91c126931b591f96d3edcb4fd94 100644
 --- a/browser/components/preferences/dialogs/syncChooseWhatToSync.xhtml
 +++ b/browser/components/preferences/dialogs/syncChooseWhatToSync.xhtml
-@@ -26,6 +26,10 @@
+@@ -27,6 +27,10 @@
          rel="localization"
          href="browser/preferences/preferences.ftl"
        />
@@ -10,10 +10,10 @@ index a893c5ec3d007820d98f5d92dd039640faa2c181..9cbd00102e44ccf98b37845474d92d57
 +        rel="localization"
 +        href="browser/preferences/zen-preferences.ftl"
 +      />
+       <html:link rel="localization" href="toolkit/global/mozSupportLink.ftl" />
      </linkset>
      <script src="chrome://global/content/preferencesBindings.js" />
-     <script src="chrome://browser/content/preferences/dialogs/syncChooseWhatToSync.js" />
-@@ -86,6 +90,12 @@
+@@ -88,6 +92,12 @@
            preference="services.sync.engine.prefs"
          />
        </html:div>
@@ -24,5 +24,5 @@ index a893c5ec3d007820d98f5d92dd039640faa2c181..9cbd00102e44ccf98b37845474d92d57
 +        />
 +      </html:div>
      </html:div>
-   </dialog>
- </window>
+     <html:div id="syncCwtsMigrationNotificationContainer">
+       <html:moz-message-bar

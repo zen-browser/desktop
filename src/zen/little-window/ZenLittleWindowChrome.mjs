@@ -14,6 +14,8 @@ ChromeUtils.defineESModuleGetters(lazy, {
   ShortcutUtils: "resource://gre/modules/ShortcutUtils.sys.mjs",
   ZenLittleWindow:
     "resource:///modules/zen/littlewindow/ZenLittleWindow.sys.mjs",
+  ZenKeyboardShortcuts:
+    "resource:///modules/zen/kbs/ZenKeyboardShortcuts.sys.mjs",
 });
 
 ChromeUtils.defineLazyGetter(
@@ -30,6 +32,7 @@ const URLBAR_ONLY_ATTRIBUTE = "zen-little-window-urlbar-only";
 const URLBAR_NAVIGATION_TOPIC = "urlbar-user-start-navigation";
 const URLBAR_ONLY_WIDTH_PROPERTY = "--zen-little-window-urlbar-width";
 const URLBAR_ONLY_HEIGHT_PROPERTY = "--zen-little-window-urlbar-height";
+const URLBAR_ONLY_CENTERED_HEIGHT = 320;
 
 const UNSUPPORTED_COMMANDS = [
   "cmd_CustomizeToolbars",
@@ -100,6 +103,7 @@ class nsZenLittleWindow extends nsZenDOMOperatedFeature {
     this.#openInSpaceInsteadOfFullscreen();
     this.#buildContainerPill();
     this.#buildUrlbarCloseButton();
+    this.#centerAddressBetweenButtons();
     if (this.#urlbarOnly) {
       this.#initUrlbarOnly();
     }
@@ -123,6 +127,20 @@ class nsZenLittleWindow extends nsZenDOMOperatedFeature {
         this.#maybeShowIntro();
       }
     });
+  }
+
+  #centerAddressBetweenButtons() {
+    const inputBox = gURLBar.inputField.parentElement;
+    const container = inputBox.parentElement;
+    new ResizeObserver(() => {
+      const box = inputBox.getBoundingClientRect();
+      const bar = container.getBoundingClientRect();
+      const widestSide = Math.max(box.left - bar.left, bar.right - box.right);
+      container.style.setProperty(
+        "--zen-little-window-address-inset",
+        `${Math.ceil(widestSide)}px`
+      );
+    }).observe(inputBox);
   }
 
   async #watchDownloads() {
@@ -220,7 +238,10 @@ class nsZenLittleWindow extends nsZenDOMOperatedFeature {
     const statusLabel = card.querySelector(
       ".zen-little-window-download-status"
     );
-    const hasFailed = download.stopped && !download.succeeded;
+    const hasFailed =
+      download.stopped &&
+      !download.succeeded &&
+      (!!download.error || download.canceled);
     card.toggleAttribute("failed", hasFailed);
     if (hasFailed) {
       statusLabel.value = this.#failureText(download);
@@ -410,6 +431,7 @@ class nsZenLittleWindow extends nsZenDOMOperatedFeature {
         return;
       }
       gBrowser.addTabsProgressListener(this.#urlbarOnlyProgressListener);
+      this.#keepResultsOpenWhileNavigating();
       gURLBar.controller.addListener(this);
       gURLBar.inputField.addEventListener("blur", this.#urlbarBlurListener);
     });
@@ -501,7 +523,11 @@ class nsZenLittleWindow extends nsZenDOMOperatedFeature {
     if (window.closed) {
       return;
     }
-    const height = this.#fitToUrlbar() ?? window.outerHeight;
+    this.#maybeShowShortcutNotice();
+    const height = Math.max(
+      this.#fitToUrlbar() ?? window.outerHeight,
+      URLBAR_ONLY_CENTERED_HEIGHT
+    );
     this.#shownHeight = height;
     const { availLeft, availTop, availWidth, availHeight } = window.screen;
     window.moveTo(
@@ -511,6 +537,61 @@ class nsZenLittleWindow extends nsZenDOMOperatedFeature {
     this.#isWaitingToShow = false;
     this.#baseWindow.visibility = true;
     window.focus();
+  }
+
+  /**
+   * Tells someone who opened the URL bar from another application that the
+   * shortcut works everywhere and lets them turn that off, until they dismiss
+   * it.
+   */
+  #maybeShowShortcutNotice() {
+    if (
+      !window._zenReturnsToPreviousApplication ||
+      !Services.prefs.getBoolPref(
+        "zen.keyboard.global-shortcuts.enabled",
+        false
+      ) ||
+      Services.prefs.getBoolPref(
+        "zen.little-window.global-shortcut-notice-dismissed",
+        false
+      )
+    ) {
+      return;
+    }
+    const shortcut = lazy.ZenKeyboardShortcuts.getShortcutDisplayFromCommand(
+      window,
+      "cmd_zenNewLittleWindow"
+    );
+    const dismiss = () =>
+      Services.prefs.setBoolPref(
+        "zen.little-window.global-shortcut-notice-dismissed",
+        true
+      );
+    gZenUIManager.showUrlbarNotification({
+      title: {
+        id: shortcut
+          ? "zen-little-window-shortcut-notice-title-key"
+          : "zen-little-window-shortcut-notice-title",
+        args: { shortcut },
+      },
+      description: { id: "zen-little-window-shortcut-notice-description" },
+      buttons: [
+        {
+          l10nId: "zen-little-window-shortcut-notice-turn-off",
+          command: () => {
+            Services.prefs.setBoolPref(
+              "zen.keyboard.global-shortcuts.enabled",
+              false
+            );
+            dismiss();
+          },
+        },
+        {
+          l10nId: "zen-little-window-shortcut-notice-dismiss",
+          command: dismiss,
+        },
+      ],
+    });
   }
 
   async #urlbarPlaceholderSettled() {
@@ -575,14 +656,54 @@ class nsZenLittleWindow extends nsZenDOMOperatedFeature {
     return height;
   }
 
+  #keepResultsOpenWhileNavigating() {
+    const { view } = gURLBar;
+    const closeView = view.close;
+    view.close = (...args) => {
+      if (!this.#urlbarOnly || !this.#isNavigating) {
+        closeView.apply(view, args);
+      }
+    };
+  }
+
+  #replaceWithRegularWindow(aURI) {
+    gBrowser.removeTabsProgressListener(this.#urlbarOnlyProgressListener);
+    this.#urlbarOnlyProgressListener = null;
+    gBrowser.selectedBrowser.stop();
+    const win = lazy.ZenLittleWindow.open({
+      openerWindow: window,
+      url: aURI.spec,
+      atPointer: false,
+    });
+    win._zenReturnsToPreviousApplication =
+      window._zenReturnsToPreviousApplication;
+    delete window._zenReturnsToPreviousApplication;
+    win.addEventListener(
+      "MozBeforeInitialXULLayout",
+      () => win.gZenStartup.promiseInitialized.then(() => window.close()),
+      { once: true }
+    );
+  }
+
   #maybeLeaveUrlbarOnly(aURI) {
     if (!this.#urlbarOnly || !aURI || window.isBlankPageURL(aURI.spec)) {
+      return;
+    }
+    if (
+      Services.prefs.getBoolPref(
+        "zen.little-window.urlbar-opens-new-window",
+        false
+      )
+    ) {
+      this.#replaceWithRegularWindow(aURI);
       return;
     }
     this.#urlbarOnly = false;
     this.#urlbarOnlyObserver.disconnect();
     this.#urlbarOnlyObserver = null;
     this.#stopWatchingUrlbar();
+    gZenUIManager.removeUrlbarNotification();
+    gURLBar.view.close();
     gBrowser.removeTabsProgressListener(this.#urlbarOnlyProgressListener);
     this.#urlbarOnlyProgressListener = null;
     const root = document.documentElement;
@@ -727,7 +848,7 @@ class nsZenLittleWindow extends nsZenDOMOperatedFeature {
    * ends stay readable. Segmented by grapheme so an emoji is never cut apart.
    *
    * @param {string} aName The space's full name.
-   * @returns {string} The name, at most 16 long.
+   * @returns {string} The name, at most 12 long.
    */
   #shortenSpaceName(aName) {
     let units;
@@ -736,10 +857,10 @@ class nsZenLittleWindow extends nsZenDOMOperatedFeature {
     } catch {
       units = Array.from(aName);
     }
-    if (units.length <= 16) {
+    if (units.length <= 12) {
       return aName;
     }
-    const kept = 16 - 1;
+    const kept = 12 - 1;
     const head = Math.ceil(kept / 2);
     return (
       units.slice(0, head).join("") +

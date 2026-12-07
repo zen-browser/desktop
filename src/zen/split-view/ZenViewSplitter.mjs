@@ -78,8 +78,15 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
   overlay = null;
   _splitNodeToSplitters = new Map();
   _tabToSplitNode = new WeakMap();
-  dropZone;
-  _edgeHoverSize;
+  #draggedContainer = null;
+  #draggedInset = null;
+  #swappedContainer = null;
+  #swappedInset = null;
+  #actionsContainer = null;
+  #actionsCloseTimer = 0;
+  #actionsClosing = null;
+  #actionsSize = null;
+  #menuContainer = null;
   minResizeWidth;
 
   _lastOpenedTab = null;
@@ -93,22 +100,27 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
       this,
       "minResizeWidth",
       "zen.splitView.min-resize-width",
-      7
+      10
     );
-    XPCOMUtils.defineLazyPreferenceGetter(
-      this,
-      "_edgeHoverSize",
-      "zen.splitView.rearrange-edge-hover-size",
-      24
-    );
-
     ChromeUtils.defineLazyGetter(this, "overlay", () =>
       document.getElementById("zen-splitview-overlay")
     );
 
-    ChromeUtils.defineLazyGetter(this, "dropZone", () =>
-      document.getElementById("zen-splitview-dropzone")
-    );
+    ChromeUtils.defineLazyGetter(this, "actionsPanel", () => {
+      const panel = document.getElementById("zen-split-view-actions");
+      for (const type of [
+        "popupshowing",
+        "popupshown",
+        "popuphidden",
+        "mouseover",
+        "mouseout",
+      ]) {
+        panel.addEventListener(type, this.#onActionsPanelEvent);
+      }
+      panel.addEventListener("dragstart", this.onBrowserDragStart);
+      panel.addEventListener("dragend", this.onBrowserDragEnd);
+      return panel;
+    });
 
     window.addEventListener("TabClose", this.handleTabClose.bind(this));
     window.addEventListener(
@@ -117,6 +129,9 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
     );
     window.addEventListener("TabSelect", this.onTabSelect.bind(this));
     this.initializeContextMenu();
+    document
+      .getElementById("zen-split-view-layout-menu")
+      .addEventListener("popupshowing", this.#onLayoutMenuShowing);
 
     window.addEventListener(
       "AfterWorkspacesSessionRestore",
@@ -724,7 +739,6 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
     );
     browsers.forEach(b => {
       b.style.pointerEvents = "none";
-      b.style.opacity = ".85";
     });
     if (!tabDrag) {
       this.tabBrowserPanel.addEventListener(
@@ -798,16 +812,24 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
     let browser;
     let isSplitHeaderDrag = false;
 
-    const container = event.target.closest(
-      ".browserSidebarContainer[zen-split]"
-    );
-    if (container && event.target.closest(".zen-tab-rearrange-button")) {
+    const container =
+      event.target.closest(".browserSidebarContainer[zen-split]") ??
+      this.#actionsContainer;
+    if (
+      container &&
+      event.target.closest(
+        ".zen-tab-rearrange-button, .zen-split-view-actions-rearrange"
+      )
+    ) {
       // Split tab header drag case
       const containerRect = container.getBoundingClientRect();
       const clickX = event.clientX - containerRect.left;
 
       // Only allow drag if click is NOT in right 20px (close button area)
-      if (clickX > containerRect.width - 22) {
+      if (
+        event.target.closest(".zen-tab-rearrange-button") &&
+        clickX > containerRect.width - 22
+      ) {
         return;
       }
 
@@ -844,6 +866,13 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
       browser.closest(".browserSidebarContainer").id
     );
     this._draggingTab = tab;
+    this.#draggedContainer = browser.closest(".browserSidebarContainer");
+    this.#draggedInset = this.#draggedContainer.style.inset;
+    this.#draggedContainer.setAttribute("zen-split-dragging", "true");
+    this.#dotsFor(this.#draggedContainer)?.setAttribute("dragging", "true");
+    if (this.#actionsContainer) {
+      window.setTimeout(() => this.actionsPanel.hidePopup());
+    }
 
     // Canvas setup for drag image
     let scale = window.devicePixelRatio;
@@ -916,54 +945,88 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
 
   onBrowserDragOver = event => {
     event.preventDefault();
-    const browser = event.target.querySelector("browser");
-    if (!browser) {
-      return;
-    }
-    const tab = gBrowser.getTabForBrowser(browser);
-    if (tab === this._draggingTab) {
-      if (this.dropZone.hasAttribute("enabled")) {
-        this.dropZone.removeAttribute("enabled");
-      }
-      return;
-    }
-    if (!this.dropZone.hasAttribute("enabled")) {
-      this.dropZone.setAttribute("enabled", true);
-    }
-    const splitNode = this.getSplitNodeFromTab(tab);
-    if (!splitNode) {
-      return;
-    }
-
-    const posToRoot = { ...splitNode.positionToRoot };
-    const browserRect = browser.getBoundingClientRect();
-    const hoverSide = this.calculateHoverSide(
-      event.clientX,
-      event.clientY,
-      browserRect
+    const target = event.target.closest?.(
+      ".browserSidebarContainer[zen-split]"
     );
-
-    if (hoverSide !== "center") {
-      const isVertical = hoverSide === "top" || hoverSide === "bottom";
-      const browserSize =
-        100 -
-        (isVertical
-          ? posToRoot.top + posToRoot.bottom
-          : posToRoot.right + posToRoot.left);
-      const reduce = browserSize * 0.5;
-
-      posToRoot[this._oppositeSide(hoverSide)] += reduce;
+    if (
+      !target ||
+      target === this.#draggedContainer ||
+      !this.getSplitNodeFromTab(
+        gBrowser.getTabForBrowser(target.querySelector("browser"))
+      )
+    ) {
+      return;
     }
-    const newInset = `${posToRoot.top}% ${posToRoot.right}% ${posToRoot.bottom}% ${posToRoot.left}%`;
-    if (this.dropZone.style.inset !== newInset) {
-      window.requestAnimationFrame(
-        () => (this.dropZone.style.inset = newInset)
-      );
+    const swapped = this.#swappedContainer;
+    const rect = this.#slotRect(
+      target === swapped ? this.#draggedInset : target.style.inset
+    );
+    const dragged = this.#slotRect(
+      swapped ? this.#swappedInset : this.#draggedInset
+    );
+    const horizontal =
+      Math.abs(dragged.left - rect.left) > Math.abs(dragged.top - rect.top);
+    const progress = horizontal
+      ? (event.clientX - rect.left) / rect.width
+      : (event.clientY - rect.top) / rect.height;
+    const enteredFromStart = horizontal
+      ? dragged.left < rect.left
+      : dragged.top < rect.top;
+    if (enteredFromStart ? progress < 0.4 : progress > 0.6) {
+      return;
     }
+    this.#unswapContainers();
+    if (target !== swapped) {
+      this.#swappedContainer = target;
+      this.#swappedInset = target.style.inset;
+      target.style.inset = this.#draggedInset;
+      this.#draggedContainer.style.inset = this.#swappedInset;
+      this.#syncDots(target);
+    }
+    // eslint-disable-next-line mozilla/valid-services
+    Services.zen.playHapticFeedback();
   };
 
+  #slotRect(inset) {
+    const panel = this.tabBrowserPanel.getBoundingClientRect();
+    const [t, r = t, b = t, l = r] = inset.split(" ").map(parseFloat);
+    return {
+      left: panel.left + (panel.width * l) / 100,
+      top: panel.top + (panel.height * t) / 100,
+      width: (panel.width * (100 - l - r)) / 100,
+      height: (panel.height * (100 - t - b)) / 100,
+    };
+  }
+
+  #unswapContainers() {
+    if (!this.#swappedContainer) {
+      return;
+    }
+    this.#swappedContainer.style.inset = this.#swappedInset;
+    this.#draggedContainer.style.inset = this.#draggedInset;
+    this.#syncDots(this.#swappedContainer);
+    this.#swappedContainer = null;
+    this.#swappedInset = null;
+  }
+
+  #releaseDraggedContainer(restoreInset) {
+    const container = this.#draggedContainer;
+    if (!container) {
+      return;
+    }
+    container.removeAttribute("zen-split-dragging");
+    this.#dotsFor(container)?.removeAttribute("dragging");
+    if (restoreInset) {
+      this.#unswapContainers();
+    }
+    this.#swappedContainer = null;
+    this.#swappedInset = null;
+    this.#draggedContainer = null;
+    this.#draggedInset = null;
+  }
+
   onBrowserDragEnd = event => {
-    this.dropZone?.removeAttribute("enabled");
+    this.#releaseDraggedContainer(true);
 
     // If we don't have drag state, just clean up what we can
     if (!this._dragState) {
@@ -974,7 +1037,7 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
     const { browser, isSplitHeaderDrag } = this._dragState;
 
     if (browser) {
-      browser.style.opacity = isSplitHeaderDrag ? "1" : ".85";
+      browser.style.opacity = "";
     }
 
     // Handle split view specific cleanup
@@ -987,69 +1050,21 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
     this._dragState = null;
   };
 
-  _oppositeSide(side) {
-    const OPPOSITE_SIDES = {
-      top: "bottom",
-      bottom: "top",
-      left: "right",
-      right: "left",
-    };
-
-    return OPPOSITE_SIDES[side];
-  }
-
-  calculateHoverSide(x, y, elementRect) {
-    const hPixelHoverSize =
-      ((elementRect.right - elementRect.left) * this._edgeHoverSize) / 100;
-    const vPixelHoverSize =
-      ((elementRect.bottom - elementRect.top) * this._edgeHoverSize) / 100;
-    if (x <= elementRect.left + hPixelHoverSize) {
-      return "left";
-    }
-    if (x > elementRect.right - hPixelHoverSize) {
-      return "right";
-    }
-    if (y <= elementRect.top + vPixelHoverSize) {
-      return "top";
-    }
-    if (y > elementRect.bottom - vPixelHoverSize) {
-      return "bottom";
-    }
-    return "center";
-  }
-
-  onBrowserDrop = event => {
-    const browserDroppedOn = event.target.querySelector("browser");
-    if (!browserDroppedOn) {
-      return;
-    }
-
+  onBrowserDrop = () => {
     const droppedTab = this._draggingTab;
-    if (!droppedTab) {
+    const swapped = this.#swappedContainer;
+    if (!droppedTab || !swapped) {
       return;
     }
     const droppedOnTab = gBrowser.getTabForBrowser(
-      event.target.querySelector("browser")
+      swapped.querySelector("browser")
     );
-    if (droppedTab === droppedOnTab) {
-      return;
-    }
-
-    const hoverSide = this.calculateHoverSide(
-      event.clientX,
-      event.clientY,
-      browserDroppedOn.getBoundingClientRect()
+    this.#releaseDraggedContainer(false);
+    this.swapNodes(
+      this.getSplitNodeFromTab(droppedTab),
+      this.getSplitNodeFromTab(droppedOnTab)
     );
-    const droppedSplitNode = this.getSplitNodeFromTab(droppedTab);
-    const droppedOnSplitNode = this.getSplitNodeFromTab(droppedOnTab);
-    if (hoverSide === "center") {
-      this.swapNodes(droppedSplitNode, droppedOnSplitNode);
-      this.applyGridLayout(this._data[this.currentView].layoutTree);
-      return;
-    }
-    this.removeNode(droppedSplitNode);
-    this.splitIntoNode(droppedOnSplitNode, droppedSplitNode, hoverSide, 0.5);
-    this.activateSplitView(this._data[this.currentView], true);
+    this.applyGridLayout(this._data[this.currentView].layoutTree);
   };
 
   /**
@@ -1129,6 +1144,7 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
     container.style.inset = "";
     this._removeHeader(container);
     this.resetContainerStyle(container);
+    window.gZenBrowserToolbar?.toggle(tab.linkedBrowser, "split", false);
     container.removeEventListener("mousedown", this.handleTabEvent);
     if (!forUnsplit) {
       tab.linkedBrowser.docShellIsActive = false;
@@ -1388,8 +1404,7 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
     }
     this._maybeRemoveFakeBrowser();
     {
-      const shouldDisableEmptySplits =
-        tab.hasAttribute("zen-empty-tab") || tab.splitView;
+      const shouldDisableEmptySplits = tab.hasAttribute("zen-empty-tab");
       const command = document.getElementById("cmd_zenNewEmptySplit");
       if (shouldDisableEmptySplits) {
         command.setAttribute("disabled", "true");
@@ -1723,6 +1738,10 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
         const header = this._createHeader(container);
         container.insertBefore(header, container.firstChild);
       }
+      if (!this.#dotsFor(container)) {
+        this.overlay.appendChild(this.#createDots(container));
+      }
+      window.gZenBrowserToolbar?.toggle(tab.linkedBrowser, "split", true);
       this.styleContainer(container);
     });
   }
@@ -1753,12 +1772,273 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
   }
 
   _removeHeader(container) {
-    const header = container.querySelector(
-      ".zen-view-splitter-header-container"
+    container.querySelector(".zen-view-splitter-header-container")?.remove();
+  }
+
+  #dotsFor(container) {
+    return this.overlay.querySelector(
+      `.zen-split-view-dots[zen-split-container="${container.id}"]`
     );
-    if (header) {
-      header.remove();
+  }
+
+  #createDots(container) {
+    const dots = document.createElement("div");
+    dots.classList.add("zen-split-view-dots");
+    dots.setAttribute("zen-split-container", container.id);
+    dots.addEventListener("mouseover", () => this.#showActions(container));
+    dots.addEventListener("mouseout", () => this.#hideActionsSoon());
+    return dots;
+  }
+
+  #syncDots(container) {
+    const dots = this.#dotsFor(container);
+    if (!dots) {
+      return;
     }
+    const [t, r = t] = container.style.inset.split(" ");
+    dots.style.top = `calc(${t} + 2 * var(--zen-split-column-gap))`;
+    dots.style.right = r;
+  }
+
+  #showActions(container) {
+    window.clearTimeout(this.#actionsCloseTimer);
+    if (this.#actionsContainer === container) {
+      if (this.#actionsClosing) {
+        this.#actionsClosing = null;
+        const content = this.actionsPanel.firstElementChild;
+        content.getAnimations().forEach(animation => animation.cancel());
+        content.style.transform = "";
+      }
+      return;
+    }
+    this.#actionsClosing = null;
+    this.actionsPanel.hidePopup();
+    this.#openActions(container);
+  }
+
+  #openActions(container) {
+    this.#actionsContainer = container;
+    const dots = this.#dotsFor(container);
+    dots.setAttribute("zen-split-actions", "true");
+    const size = this.#actionsSize;
+    if (!size) {
+      this.actionsPanel.openPopup(dots, "overlap");
+      return;
+    }
+    const separation = parseFloat(
+      window
+        .getComputedStyle(this.tabBrowserPanel)
+        .getPropertyValue("--zen-element-separation")
+    );
+    const dotsRect = dots.getBoundingClientRect();
+    this.actionsPanel.openPopup(
+      dots,
+      "overlap",
+      (dotsRect.width - size.width) / 2 - size.frameX,
+      container.getBoundingClientRect().top -
+        dotsRect.top -
+        separation / 2 -
+        size.frameY
+    );
+  }
+
+  #hideActionsSoon() {
+    window.clearTimeout(this.#actionsCloseTimer);
+    this.#actionsCloseTimer = window.setTimeout(
+      () => this.#closeActions(),
+      150
+    );
+  }
+
+  #closeActions() {
+    if (
+      this.#actionsClosing ||
+      this.actionsPanel.state !== "open" ||
+      Services.prefs.getBoolPref("ui.popup.disable_autohide", false)
+    ) {
+      return;
+    }
+    const content = this.actionsPanel.firstElementChild;
+    const closing = {};
+    this.#actionsClosing = closing;
+    content.style.transform = "scaleX(0)";
+    gZenUIManager
+      .elementAnimate(
+        content,
+        { scaleX: [1, 0] },
+        { duration: 100, easing: "ease-in" }
+      )
+      .then(() => {
+        if (this.#actionsClosing === closing) {
+          this.#actionsClosing = null;
+          this.actionsPanel.hidePopup();
+        }
+      });
+  }
+
+  #onActionsPanelEvent = event => {
+    const panel = this.actionsPanel;
+    const content = panel.firstElementChild;
+    switch (event.type) {
+      case "popupshowing":
+        content.style.transform = "scaleX(0)";
+        break;
+      case "popupshown": {
+        if (!this.#actionsSize) {
+          const box = panel.getBoundingClientRect();
+          const rect = content.getBoundingClientRect();
+          this.#actionsSize = {
+            width: rect.width,
+            height: rect.height,
+            frameX: rect.left - box.left,
+            frameY: rect.top - box.top,
+          };
+          const container = this.#actionsContainer;
+          panel.hidePopup();
+          window.setTimeout(() => this.#openActions(container));
+          break;
+        }
+        content.style.transform = "";
+        gZenUIManager.elementAnimate(
+          content,
+          { scaleX: [0, 1] },
+          { duration: 120, easing: "ease-out" }
+        );
+        break;
+      }
+      case "popuphidden":
+        this.#actionsClosing = null;
+        content.style.transform = "";
+        if (this.#actionsContainer) {
+          this.#dotsFor(this.#actionsContainer)?.removeAttribute(
+            "zen-split-actions"
+          );
+          this.#actionsContainer = null;
+        }
+        break;
+      case "mouseover":
+        window.clearTimeout(this.#actionsCloseTimer);
+        break;
+      case "mouseout":
+        this.#hideActionsSoon();
+        break;
+    }
+  };
+
+  /**
+   * Resolves the pane a split action targets.
+   *
+   * @param {Event} event - The command event
+   * @returns {Element|null} The pane's sidebar container
+   */
+  containerForCommand(event) {
+    const container =
+      event.sourceEvent?.target.closest(".browserSidebarContainer") ??
+      this.#actionsContainer ??
+      this.#menuContainer;
+    this.actionsPanel.hidePopup();
+    return container;
+  }
+
+  #onLayoutMenuShowing = event => {
+    const menu = event.target;
+    const container = menu.triggerNode?.closest(".browserSidebarContainer");
+    this.#menuContainer = container;
+    const node = this.#splitNodeOf(container);
+    if (!node?.parent) {
+      event.preventDefault();
+      return;
+    }
+    const siblings = node.parent.children;
+    const index = siblings.indexOf(node);
+    const row = node.parent.direction === "row";
+    const labels = {
+      "move-before": row ? "move-left" : "move-up",
+      "move-after": row ? "move-right" : "move-down",
+      "add-before": row ? "add-left" : "add-above",
+      "add-after": row ? "add-right" : "add-below",
+      orientation: row ? "stack" : "side-by-side",
+    };
+    for (const [item, label] of Object.entries(labels)) {
+      document.l10n.setAttributes(
+        menu.querySelector(`.zen-split-view-menu-${item}`),
+        `zen-split-view-menu-${label}`
+      );
+    }
+    document
+      .getElementById("cmd_zenSplitViewMovePaneBefore")
+      .toggleAttribute("disabled", index === 0);
+    document
+      .getElementById("cmd_zenSplitViewMovePaneAfter")
+      .toggleAttribute("disabled", index === siblings.length - 1);
+  };
+
+  #splitNodeOf(container) {
+    const browser = container?.querySelector("browser");
+    return (
+      browser && this.getSplitNodeFromTab(gBrowser.getTabForBrowser(browser))
+    );
+  }
+
+  /**
+   * Swaps a pane with the neighbour before or after it in its row or column.
+   *
+   * @param {Element} container - The pane's sidebar container
+   * @param {number} delta - -1 for the previous neighbour, 1 for the next
+   */
+  moveSplitPane(container, delta) {
+    const node = this.#splitNodeOf(container);
+    const sibling =
+      node?.parent?.children[node.parent.children.indexOf(node) + delta];
+    if (!sibling) {
+      return;
+    }
+    this.swapNodes(node, sibling);
+    this.applyGridLayout(this._data[this.currentView].layoutTree);
+  }
+
+  /**
+   * Re-lays the pane's split view out in the other orientation.
+   *
+   * @param {Element} container - The pane's sidebar container
+   */
+  toggleSplitOrientation(container) {
+    const node = this.#splitNodeOf(container);
+    if (!node?.parent) {
+      return;
+    }
+    this.splitTabs(
+      this._data[this.currentView].tabs,
+      node.parent.direction === "row" ? "hsep" : "vsep"
+    );
+  }
+
+  /**
+   * Takes a pane out of the split view and shows its tab on its own.
+   *
+   * @param {Element} container - The pane's sidebar container
+   */
+  expandSplitPane(container) {
+    this.removeTabFromSplit({ shiftKey: false }, container);
+  }
+
+  /**
+   * Lets the user pick a tab from the URL bar and adds it to the pane's
+   * split view, next to the pane.
+   *
+   * @param {Element} container - The pane's sidebar container
+   * @param {string} position - "before" or "after" the pane in its row or
+   *   column
+   */
+  addSplitPane(container, position) {
+    const sides =
+      this.#splitNodeOf(container)?.parent?.direction === "column"
+        ? { before: "top", after: "bottom" }
+        : { before: "left", after: "right" };
+    gBrowser.selectedTab = gBrowser.getTabForBrowser(
+      container.querySelector("browser")
+    );
+    this.createEmptySplit(sides[position]);
   }
 
   /**
@@ -1776,6 +2056,7 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
         ".browserSidebarContainer"
       );
       browserContainer.style.inset = `${nodeRootPosition.top}% ${nodeRootPosition.right}% ${nodeRootPosition.bottom}% ${nodeRootPosition.left}%`;
+      this.#syncDots(browserContainer);
       this._tabToSplitNode.set(splitNode.tab, splitNode);
       return;
     }
@@ -2025,6 +2306,7 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
    */
   resetContainerStyle(container, removeDeckSelected = false) {
     container.removeAttribute("zen-split");
+    this.#dotsFor(container)?.remove();
     if (removeDeckSelected) {
       container.classList.remove("deck-selected");
     }
@@ -2128,6 +2410,20 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
     }
 
     this.splitTabs(selected_tabs, gridType);
+  }
+
+  /**
+   * Closes a pane's tab and keeps the remaining panes in front.
+   *
+   * @param {Element} container - The pane's sidebar container
+   */
+  removeSplitPane(container) {
+    const tab = gBrowser.getTabForBrowser(container.querySelector("browser"));
+    const remaining = this._data[this.currentView]?.tabs.find(t => t !== tab);
+    if (remaining) {
+      gBrowser.selectedTab = remaining;
+    }
+    gBrowser.removeTab(tab);
   }
 
   /**
@@ -2360,7 +2656,7 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
     }
 
     if (browserContainer) {
-      this.animateBrowserDrop(browserContainer, () => {
+      this.animateBrowserDrop(browserContainer).then(() => {
         this._maybeRemoveFakeBrowser(false);
         this._finishAllAnimatingPromise = null;
       });
@@ -2368,22 +2664,20 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
     return true;
   }
 
-  animateBrowserDrop(browserContainer, callback = () => {}) {
-    gZenUIManager.motion
-      .animate(
-        browserContainer,
-        {
-          scale: [0.97, 1],
-          opacity: [0, 1],
-        },
-        {
-          type: "spring",
-          bounce: 0.4,
-          duration: 0.2,
-          delay: 0.1,
-        }
-      )
-      .then(callback);
+  animateBrowserDrop(browserContainer) {
+    return gZenUIManager.motion.animate(
+      browserContainer,
+      {
+        scale: [0.97, 1],
+        opacity: [0, 1],
+      },
+      {
+        type: "spring",
+        bounce: 0.4,
+        duration: 0.2,
+        delay: 0.1,
+      }
+    );
   }
 
   handleTabDrop(event, urls, replace) {
@@ -2405,7 +2699,7 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
     }
     if (tab.splitView) {
       // Unsplit the tab and exit from the drag view
-      this.dropZone?.removeAttribute("enabled");
+      this.#releaseDraggedContainer(true);
       this.disableTabRearrangeView(event);
       this.removeTabFromSplit(event, browserContainer);
       return true;
@@ -2499,38 +2793,47 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
           return;
         }
 
+        const restoredTabs = new Set();
         const deserializeNode = nodeData => {
           if (nodeData.type === "leaf") {
             const tab = document.getElementById(nodeData.tabId);
-            if (!tab) {
+            if (!group.tabs.includes(tab) || restoredTabs.has(tab)) {
               return null;
             }
+            restoredTabs.add(tab);
             return new nsSplitLeafNode(tab, nodeData.sizeInParent);
           }
 
+          const children = nodeData.children
+            .map(childData => deserializeNode(childData))
+            .filter(Boolean);
+          if (!children.length) {
+            return null;
+          }
+          if (children.length === 1) {
+            children[0].sizeInParent = nodeData.sizeInParent;
+            return children[0];
+          }
+          const total = children.reduce((sum, c) => sum + c.sizeInParent, 0);
+          children.forEach(c => (c.sizeInParent *= 100 / total));
           const splitter = new nsSplitNode(
             nodeData.direction,
             nodeData.sizeInParent
           );
-          splitter._children = [];
-
-          for (const childData of nodeData.children) {
-            const childNode = deserializeNode(childData);
-            if (childNode) {
-              childNode.parent = splitter;
-              splitter._children.push(childNode);
-            }
-          }
-
+          splitter.children = children;
           return splitter;
         };
 
         const layout = deserializeNode(groupData.layoutTree);
         const splitData = this.splitTabs(group.tabs, groupData.gridType, -1);
-        if (splitData) {
-          splitData.layoutTree = layout;
-        } else {
+        if (!splitData) {
           gBrowser.removeTabGroup(group);
+        } else if (
+          layout?.children &&
+          restoredTabs.size === splitData.tabs.length &&
+          splitData.tabs.every(tab => restoredTabs.has(tab))
+        ) {
+          splitData.layoutTree = layout;
         }
       } catch (e) {
         console.error("Error restoring split view session data:", e);
@@ -2612,15 +2915,34 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
     const emptyTab = gZenWorkspaces._emptyTab;
     const gridType = side === "top" || side === "bottom" ? "hsep" : "vsep";
     const topOrLeft = side === "top" || side === "left";
-    let tabs = topOrLeft ? [emptyTab, selectedTab] : [selectedTab, emptyTab];
-    const data = {
-      tabs,
-      gridType,
-      layoutTree: this.calculateLayoutTree(tabs, gridType),
-    };
+    const existingNode = this.getSplitNodeFromTab(selectedTab);
+    let data = existingNode && this._data[this.currentView];
+    if (data?.tabs.length >= this.MAX_TABS) {
+      gZenUIManager.showToast("zen-split-view-limit-toast");
+      return;
+    }
     this.#withoutSplitViewTransition(() => {
-      this._data.push(data);
-      this.activateSplitView(data);
+      if (data) {
+        this.splitIntoNode(
+          existingNode,
+          new nsSplitLeafNode(emptyTab, 0),
+          side,
+          0.5
+        );
+        data.tabs.push(emptyTab);
+        this.activateSplitView(data, true);
+      } else {
+        const tabs = topOrLeft
+          ? [emptyTab, selectedTab]
+          : [selectedTab, emptyTab];
+        data = {
+          tabs,
+          gridType,
+          layoutTree: this.calculateLayoutTree(tabs, gridType),
+        };
+        this._data.push(data);
+        this.activateSplitView(data);
+      }
       gBrowser.selectedTab = emptyTab;
       setTimeout(() => {
         const closeToken = {};
@@ -2652,31 +2974,33 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
               group.tabs.includes(emptyTab)
             );
             const newSelectedTab = gBrowser.selectedTab;
-            if (onElementPicked) {
-              if (
-                newSelectedTab === emptyTab ||
-                newSelectedTab === selectedTab ||
-                selectedTab.getAttribute("zen-workspace-id") !==
-                  newSelectedTab.getAttribute("zen-workspace-id")
-              ) {
-                cleanup(onSwitch, groupIndex);
-                return;
-              }
-              this.removeTabFromGroup(emptyTab, groupIndex, {
-                forUnsplit: true,
-              });
-              gBrowser.selectedTab = selectedTab;
-              this.resetTabState(emptyTab, false);
-              this.splitTabs(
-                topOrLeft
-                  ? [newSelectedTab, selectedTab]
-                  : [selectedTab, newSelectedTab],
-                gridType,
-                topOrLeft ? 0 : 1
-              );
-            } else {
+            if (
+              !onElementPicked ||
+              newSelectedTab === emptyTab ||
+              newSelectedTab === selectedTab ||
+              newSelectedTab.splitView ||
+              selectedTab.getAttribute("zen-workspace-id") !==
+                newSelectedTab.getAttribute("zen-workspace-id")
+            ) {
               cleanup(onSwitch, groupIndex);
+              return;
             }
+            if (existingNode) {
+              this.#fillEmptySplitPane(data, emptyTab, newSelectedTab);
+              return;
+            }
+            this.removeTabFromGroup(emptyTab, groupIndex, {
+              forUnsplit: true,
+            });
+            gBrowser.selectedTab = selectedTab;
+            this.resetTabState(emptyTab, false);
+            this.splitTabs(
+              topOrLeft
+                ? [newSelectedTab, selectedTab]
+                : [selectedTab, newSelectedTab],
+              gridType,
+              topOrLeft ? 0 : 1
+            );
           },
           { signal: controller.signal }
         );
@@ -2689,6 +3013,30 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
         }
       });
     });
+  }
+
+  /**
+   * Puts a picked tab into the slot the empty tab was staged in.
+   *
+   * @param {object} data - The split group holding the empty tab
+   * @param {Tab} emptyTab - The staged empty tab
+   * @param {Tab} pickedTab - The tab taking its place
+   */
+  #fillEmptySplitPane(data, emptyTab, pickedTab) {
+    const tabs = [pickedTab];
+    this.#useTabsToSplit(tabs);
+    const [tab] = tabs;
+    const leaf = this.getSplitNodeFromTab(emptyTab);
+    leaf.tab = tab;
+    data.tabs[data.tabs.indexOf(emptyTab)] = tab;
+    this.resetTabState(emptyTab, false);
+    const tabGroup = data.tabs.find(t => t !== tab)?.group;
+    if (tabGroup?.hasAttribute("split-view-group") && tab.group !== tabGroup) {
+      gBrowser.moveTabToExistingGroup(tab, tabGroup);
+    }
+    gBrowser.selectedTab = tab;
+    this.activateSplitView(data, true);
+    this.#dispatchItemEvent("ZenSplitViewTabsSplit", tabGroup);
   }
 
   get splitViewBrowsers() {

@@ -639,6 +639,14 @@ class nsZenUIManager {
     this.#urlbar.enableCommandsMode(event);
   }
 
+  showUrlbarNotification(options) {
+    return this.#urlbar.showNotification(options);
+  }
+
+  removeUrlbarNotification() {
+    this.#urlbar.removeNotification();
+  }
+
   getOpenUILinkWhere(url, browser, openUILinkWhere) {
     return this.#urlbar.getOpenUILinkWhere(url, browser, openUILinkWhere);
   }
@@ -721,30 +729,29 @@ class nsZenUIManager {
   // Rotates the "create new" plus icon while its popup is open.
   #initCreateNewPopup() {
     const popup = document.getElementById("zenCreateNewPopup");
-    popup.addEventListener("popupshowing", () => {
-      const button = document.getElementById("zen-create-new-button");
-      if (!button) {
-        return;
-      }
+    const button = document.getElementById("zen-create-new-button");
+    const animateIcon = degrees => {
       const image = button.querySelector("image");
-      button.setAttribute("open", "true");
-      this.motion.animate(
+      const animation = this.motion.animate(
         image,
-        { transform: ["rotate(0deg)", "rotate(45deg)"] },
-        { duration: 0.2 }
+        { rotate: degrees },
+        { type: "spring", stiffness: 460, damping: 15, mass: 0.5 }
       );
-      popup.addEventListener(
-        "popuphidden",
-        () => {
-          button.removeAttribute("open");
-          this.motion.animate(
-            image,
-            { transform: ["rotate(45deg)", "rotate(0deg)"] },
-            { duration: 0.2 }
-          );
-        },
-        { once: true }
-      );
+      if (gReduceMotion) {
+        animation.complete();
+      }
+    };
+    popup.addEventListener("popupshowing", event => {
+      if (event.target === popup) {
+        button.setAttribute("open", "true");
+        animateIcon(45);
+      }
+    });
+    popup.addEventListener("popuphiding", event => {
+      if (event.target === popup) {
+        button.removeAttribute("open");
+        animateIcon(0);
+      }
     });
   }
 }

@@ -338,12 +338,32 @@ export class nsZenWorkspace extends MozXULElement {
   }
 
   set active(value) {
+    value = !!value;
+    if (this.active === value) {
+      return;
+    }
     if (value) {
       this.setAttribute("active", "true");
     } else {
       this.removeAttribute("active");
     }
+    this.inert = !value;
     this.#updateOverflow();
+  }
+
+  get locked() {
+    return this.hasAttribute("locked");
+  }
+
+  set locked(value) {
+    value = !!value;
+    if (this.locked === value) {
+      return;
+    }
+    this.toggleAttribute("locked", value);
+    if (this.scrollbox) {
+      this.scrollbox.inert = value;
+    }
   }
 
   get hasPinnedTabs() {

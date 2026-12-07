@@ -5,8 +5,8 @@
   "binaryName": "zen",
   "version": {
     "product": "firefox",
-    "version": "161.0",
-    "candidate": "161.0",
+    "version": "161.0.1",
+    "candidate": "162.0",
     "candidateBuild": 1
   },
   "buildOptions": {
@@ -20,7 +20,7 @@
       "brandShortName": "Zen",
       "brandFullName": "Zen Browser",
       "release": {
-        "displayVersion": "1.25b",
+        "displayVersion": "1.25.1b",
         "github": {
           "repo": "zen-browser/desktop"
         },

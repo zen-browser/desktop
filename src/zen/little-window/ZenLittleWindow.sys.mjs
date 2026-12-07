@@ -10,6 +10,10 @@ ChromeUtils.defineESModuleGetters(lazy, {
   BrowserWindowTracker: "resource:///modules/BrowserWindowTracker.sys.mjs",
   PictureInPicture:
     "moz-src:///toolkit/components/pictureinpicture/PictureInPicture.sys.mjs",
+  TabStateCache:
+    "moz-src:///browser/components/sessionstore/TabStateCache.sys.mjs",
+  TabStateFlusher:
+    "moz-src:///browser/components/sessionstore/TabStateFlusher.sys.mjs",
   ZenSessionStore: "resource:///modules/zen/ZenSessionManager.sys.mjs",
   ZenWindowSync: "resource:///modules/zen/ZenWindowSync.sys.mjs",
 });
@@ -277,17 +281,41 @@ class nsZenLittleWindowService {
       await workspaces.changeWorkspaceWithID(spaceId);
     }
 
+    await lazy.TabStateFlusher.flushWindow(aLittleWindow);
+    if (aLittleWindow.closed) {
+      return null;
+    }
+
     const spaceContainerId =
       workspaces.getWorkspaceFromId(spaceId)?.containerTabId;
     for (const tab of tabs) {
       if (!tab.isConnected || tab.closing) {
         continue;
       }
+      const isPending = tab.hasAttribute("pending");
+      const sourceBrowser = tab.linkedBrowser;
+      const cachedState = lazy.TabStateCache.get(sourceBrowser.permanentKey);
       const adopted = target.gBrowser.adoptTab(tab, {
         selectTab: tab === selectedTab || tabs.length == 1,
         spaceId,
       });
-      if (spaceContainerId && adopted?.userContextId == spaceContainerId) {
+      if (!adopted) {
+        continue;
+      }
+      if (!isPending) {
+        // swapDocShells binds the browsing context to the new browser's key
+        // before Tabbrowser swaps permanentKey, so keep that key on the adopted
+        // browser where future session updates will land.
+        const adoptedBrowser = adopted.linkedBrowser;
+        const adoptedKey = adoptedBrowser.permanentKey;
+        adoptedBrowser.permanentKey = sourceBrowser.permanentKey;
+        sourceBrowser.permanentKey = adoptedKey;
+        adoptedBrowser.frameLoader?.requestEpochUpdate(0);
+        if (cachedState) {
+          lazy.TabStateCache.update(adoptedBrowser.permanentKey, cachedState);
+        }
+      }
+      if (spaceContainerId && adopted.userContextId == spaceContainerId) {
         adopted.setAttribute("zenDefaultUserContextId", "true");
       }
     }

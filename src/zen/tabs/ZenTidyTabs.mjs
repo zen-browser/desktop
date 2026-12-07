@@ -38,7 +38,7 @@ class nsZenTidyTabs extends nsZenDOMOperatedFeature {
   /**
    * Run one organize pass on a workspace.
    *
-   * 1. `#loadTabs` — load normal space  tabs with http(s) url.
+   * 1. `#loadTabs` — load normal space tabs with http(s) url.
    * 2. `#closeDuplicates` — optional; pref `zen.tidy.close-duplicates`
    *    (default true). Same URL without hash collapses; selected tab is kept.
    * 3. `#groupByDomain` — sections need ≥ `MIN_TABS_PER_SECTION`; pass needs

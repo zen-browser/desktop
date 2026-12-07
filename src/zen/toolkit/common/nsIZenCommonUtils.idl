@@ -5,6 +5,8 @@
 #include "nsISupports.idl"
 #include "nsIURI.idl"
 
+interface mozIDOMWindowProxy;
+
 /**
  * @brief Common utility functions for Zen.
  */
@@ -32,4 +34,19 @@ interface nsIZenCommonUtils : nsISupports {
    * @brief Play a single haptic feedback note if supported.
    */
   void playHapticFeedback();
+  /*
+   * @brief Bring the application that was active before this one forward,
+   * when this one is active. Only on macOS.
+   */
+  void returnToPreviousApplication();
+  /*
+   * @brief Whether the Space on screen belongs to a fullscreen window. Only
+   * on macOS.
+   */
+  boolean isActiveSpaceFullScreen();
+  /*
+   * @brief Where the mouse pointer is, in desktop pixels. Returns false when
+   * it is not known, as on Wayland.
+   */
+  boolean getPointerPosition(out long x, out long y);
 };

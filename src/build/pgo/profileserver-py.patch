@@ -1,18 +1,18 @@
 diff --git a/build/pgo/profileserver.py b/build/pgo/profileserver.py
-index a23e879dfdc4994ff615fb389fad92f5234ef1fa..16da05a89407665ee8404edcfc9d0d09af9a9c12 100644
+index 6621ba8bf043952f9bb0e69363bdbffc5e198df5..d779b3a2a81eed9fa7e08aebf07e5438521d65b6 100755
 --- a/build/pgo/profileserver.py
 +++ b/build/pgo/profileserver.py
-@@ -6,6 +6,7 @@
- 
- import glob
+@@ -9,6 +9,7 @@ import glob
  import os
+ import re
+ import shutil
 +import socket
  import subprocess
  import sys
- 
-@@ -17,7 +18,14 @@ from mozprofile import FirefoxProfile, Preferences
- from mozprofile.permissions import ServerLocations
+ import tempfile
+@@ -24,7 +25,14 @@ from mozprofile.permissions import ServerLocations
  from mozrunner import CLI, FirefoxRunner
+ from pgo_metrics import record_marker, report_perfherder, stage, suite
  
 -PORT = 8888
 +
@@ -26,7 +26,7 @@ index a23e879dfdc4994ff615fb389fad92f5234ef1fa..16da05a89407665ee8404edcfc9d0d09
  
  PATH_MAPPINGS = {
      "/webkit/PerformanceTests": "third_party/webkit/PerformanceTests",
-@@ -233,6 +241,10 @@ if __name__ == "__main__":
+@@ -436,6 +444,10 @@ if __name__ == "__main__":
              "http://localhost:%d/index.html?extendedCorpus=%s"
              % (PORT, str(has_extended_corpus).lower())
          ]

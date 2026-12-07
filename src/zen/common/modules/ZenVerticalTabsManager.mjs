@@ -13,20 +13,6 @@ window.gZenVerticalTabsManager = {
     this._multiWindowFeature = new nsZenMultiWindowFeature();
     this._initWaitPromise();
 
-    ChromeUtils.defineLazyGetter(this, "isWindowsStyledButtons", () => {
-      return !(
-        window.AppConstants.platform === "macosx" ||
-        window.matchMedia("(-moz-gtk-csd-reversed-placement)").matches ||
-        Services.prefs.getBoolPref(
-          "zen.view.experimental-force-window-controls-left"
-        )
-      );
-    });
-
-    ChromeUtils.defineLazyGetter(this, "hidesTabsToolbar", () => {
-      return document.documentElement.hasAttribute("popup-window");
-    });
-
     this.initializePreferences(this._onPrefChange.bind(this));
     this._toolbarOriginalParent =
       document.getElementById("nav-bar").parentElement;
@@ -88,7 +74,6 @@ window.gZenVerticalTabsManager = {
       <menuseparator id="zen-toolbar-context-set-profile-separator"/>
     `);
     const menu = fragment.firstElementChild;
-    const separator = menu.nextElementSibling;
     menu.addEventListener("popupshowing", event =>
       gZenWorkspaces.updateWorkspaceActionsMenuContainer(event)
     );
@@ -99,11 +84,7 @@ window.gZenVerticalTabsManager = {
     const contextMenu = document.getElementById("toolbar-context-menu");
     contextMenu.addEventListener("popupshowing", event => {
       if (event.target === contextMenu) {
-        const hidden = !gZenWorkspaces.shouldShowContainers;
-        menu.hidden = hidden;
-        if (!separator.hidden) {
-          separator.hidden = hidden;
-        }
+        menu.hidden = !gZenWorkspaces.shouldShowContainers;
       }
     });
     document
@@ -339,11 +320,10 @@ window.gZenVerticalTabsManager = {
     }
   },
 
-  recalculateURLBarHeight(updateFormat = false) {
+  recalculateURLBarHeight() {
     if (gZenWorkspaces._processingResize) {
       return;
     }
-    this._pendingUrlbarFormatUpdate ||= updateFormat;
     if (this._urlbarHeightRecalcScheduled) {
       return;
     }
@@ -351,12 +331,11 @@ window.gZenVerticalTabsManager = {
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
         delete this._urlbarHeightRecalcScheduled;
-        const shouldUpdateFormat = this._pendingUrlbarFormatUpdate;
-        delete this._pendingUrlbarFormatUpdate;
         gURLBar.removeAttribute("--urlbar-height");
         let height;
         if (!this._hasSetSingleToolbar) {
-          height = AppConstants.platform == "macosx" ? 34 : 32;
+          height =
+            AppConstants.platform == "macosx" || this.isLittleWindow ? 34 : 32;
         } else if (!gURLBar.hasAttribute("breakout-extend")) {
           height = 38;
         }
@@ -367,9 +346,6 @@ window.gZenVerticalTabsManager = {
           "--urlbar-width",
           `${window.windowUtils.getBoundsWithoutFlushing(document.getElementById("urlbar-container")).width}px`
         );
-        if (shouldUpdateFormat) {
-          gURLBar.zenFormatURLValue();
-        }
       });
     });
   },
@@ -412,16 +388,22 @@ window.gZenVerticalTabsManager = {
       }
 
       const topButtons = document.getElementById("zen-sidebar-top-buttons");
+      const isLittleWindow = this.isLittleWindow;
       const isCompactMode =
-        gZenCompactModeManager.preference && !forCustomizableMode;
+        gZenCompactModeManager.preference &&
+        !forCustomizableMode &&
+        !isLittleWindow;
       const isVerticalTabs = this._prefsVerticalTabs || forCustomizableMode;
-      const isSidebarExpanded = this._prefsSidebarExpanded || !isVerticalTabs;
-      const isRightSide = this._prefsRightSide && isVerticalTabs;
+      const isSidebarExpanded =
+        (this._prefsSidebarExpanded || !isVerticalTabs) && !isLittleWindow;
+      const isRightSide =
+        this._prefsRightSide && isVerticalTabs && !isLittleWindow;
       const isSingleToolbar =
         ((this._prefsUseSingleToolbar && isVerticalTabs && isSidebarExpanded) ||
           !isVerticalTabs) &&
         !forCustomizableMode &&
-        !this.hidesTabsToolbar;
+        !this.hidesTabsToolbar &&
+        !isLittleWindow;
       const titlebar = document.getElementById("titlebar");
 
       gBrowser.tabContainer.setAttribute(
@@ -552,6 +534,7 @@ window.gZenVerticalTabsManager = {
           titlebar.parentNode.moveBefore(navBar, titlebar);
         }
         document.documentElement.setAttribute("zen-single-toolbar", true);
+        window.gZenBrowserToolbar?.refresh();
       } else if (this._hasSetSingleToolbar) {
         this._hasSetSingleToolbar = false;
         // Do the opposite
@@ -566,6 +549,7 @@ window.gZenVerticalTabsManager = {
         }
         this._topButtonsSeparatorElement.remove();
         document.documentElement.removeAttribute("zen-single-toolbar");
+        window.gZenBrowserToolbar?.refresh();
         const panelUIButton = document.getElementById("PanelUI-button");
         navBar.appendChild(panelUIButton);
         panelUIButton.removeAttribute("overflows");
@@ -755,6 +739,31 @@ window.gZenVerticalTabsManager = {
     }
   },
 };
+
+ChromeUtils.defineLazyGetter(gZenVerticalTabsManager, "isLittleWindow", () =>
+  document.documentElement.hasAttribute("zen-little-window")
+);
+
+ChromeUtils.defineLazyGetter(
+  gZenVerticalTabsManager,
+  "hidesTabsToolbar",
+  () =>
+    document.documentElement.hasAttribute("popup-window") ||
+    gZenVerticalTabsManager.isLittleWindow
+);
+
+ChromeUtils.defineLazyGetter(
+  gZenVerticalTabsManager,
+  "isWindowsStyledButtons",
+  () =>
+    !(
+      window.AppConstants.platform === "macosx" ||
+      window.matchMedia("(-moz-gtk-csd-reversed-placement)").matches ||
+      Services.prefs.getBoolPref(
+        "zen.view.experimental-force-window-controls-left"
+      )
+    )
+);
 
 XPCOMUtils.defineLazyPreferenceGetter(
   gZenVerticalTabsManager,

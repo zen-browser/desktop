@@ -121,6 +121,11 @@ const globalActionsTemplate = [
     icon: "chrome://browser/skin/zen-icons/window.svg",
   },
   {
+    l10nId: "zen-action-new-little-window",
+    command: "cmd_zenNewLittleWindow",
+    icon: "chrome://browser/skin/zen-icons/window.svg",
+  },
+  {
     l10nId: "zen-action-pin-tab",
     command: "cmd_zenTogglePinTab",
     icon: "chrome://browser/skin/zen-icons/pin.svg",
@@ -257,6 +262,11 @@ const globalActionsTemplate = [
     l10nId: "zen-action-previous-tab",
     command: "Browser:PrevTab",
     icon: "chrome://browser/skin/zen-icons/back.svg",
+  },
+  {
+    l10nId: "zen-action-reset-zoom",
+    command: "cmd_fullZoomReset",
+    icon: "chrome://browser/skin/zen-icons/search-glass.svg",
   },
   {
     l10nId: "zen-action-capture-screenshot",

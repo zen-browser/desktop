@@ -148,7 +148,7 @@ class nsZenGlanceManager extends nsZenDOMOperatedFeature {
     wrapper.setAttribute("animate", true);
     await gZenUIManager.elementAnimate(
       wrapper,
-      this.#createGlanceArcSequence(startPoint, "opening", null, hostRect),
+      this.#createGlanceArcSequence(startPoint, "opening", hostRect),
       {
         duration: gZenUIManager.testingEnabled
           ? 0
@@ -189,7 +189,6 @@ class nsZenGlanceManager extends nsZenDOMOperatedFeature {
         this.#createGlanceArcSequence(
           detached.startPoint,
           "closing",
-          null,
           host.getBoundingClientRect()
         ),
         {
@@ -250,7 +249,6 @@ class nsZenGlanceManager extends nsZenDOMOperatedFeature {
         this.#detached
           ? this.closeDetachedGlance()
           : this.closeGlance({ onTabClose: true }),
-      cmd_zenGlanceExpand: () => this.fullyOpenGlance(),
       cmd_zenGlanceSplit: () => this.splitGlance(),
     };
 
@@ -324,12 +322,14 @@ class nsZenGlanceManager extends nsZenDOMOperatedFeature {
       // The window is really going now, so stop listening. A quit request can
       // still be canceled, so that path leaves the observer in place.
       Services.obs.removeObserver(this, "quit-application-requested");
+      this.#glances.clear();
     } else {
+      // A vetoed close leaves the Glance live, and successful closes remove
+      // their own entries when they finish.
       for (const [, glance] of this.#glances) {
         gBrowser.removeTab(glance.tab, { animate: false });
       }
     }
-    this.#glances.clear();
   }
 
   /**
@@ -389,10 +389,12 @@ class nsZenGlanceManager extends nsZenDOMOperatedFeature {
       newTab.setAttribute("zenDefaultUserContextId", true);
     }
 
-    currentTab.querySelector(".tab-content").appendChild(newTab);
     newTab.setAttribute("zen-glance-tab", true);
+    currentTab.querySelector(".tab-content").appendChild(newTab);
     newTab.setAttribute("glance-id", glanceId);
     currentTab.setAttribute("glance-id", glanceId);
+
+    gZenWorkspaces.updateTabsContainers({ target: currentTab });
   }
 
   /**
@@ -542,6 +544,21 @@ class nsZenGlanceManager extends nsZenDOMOperatedFeature {
    * @param {Tab} ownerTab - The tab that owns this glance
    */
   openGlance(data, existingTab = null, ownerTab = null) {
+    if (gZenVerticalTabsManager.hidesTabsToolbar) {
+      if (!existingTab && this.#isGlanceLoadAllowed(data)) {
+        const params = { triggeringPrincipal: data.triggeringPrincipal };
+        if (window.gZenLittleWindow) {
+          return ChromeUtils.importESModule(
+            "resource:///modules/zen/littlewindow/ZenLittleWindow.sys.mjs"
+          )
+            .ZenLittleWindow.openInRegularWindow(data.url, params)
+            .then(() => null);
+        }
+        window.openLinkIn(data.url, "tab", params);
+      }
+      return Promise.resolve(null);
+    }
+
     if (this.#currentBrowser) {
       return Promise.resolve(this.#currentTab);
     }
@@ -724,11 +741,7 @@ class nsZenGlanceManager extends nsZenDOMOperatedFeature {
 
     // Create the curved animation sequence. The transform origin is handled
     // separately (for example via CSS on the wrapper).
-    const arcSequence = this.#createGlanceArcSequence(
-      data,
-      "opening",
-      imageDataElement
-    );
+    const arcSequence = this.#createGlanceArcSequence(data, "opening");
 
     // Only animate if there is element data, so we can apply a
     // nice fade-in effect to the content. But if it doesn't exist,
@@ -778,18 +791,12 @@ class nsZenGlanceManager extends nsZenDOMOperatedFeature {
    *
    * @param {object} data - Glance data with position and dimensions
    * @param {string} direction - 'opening' or 'closing'
-   * @param {Element|null} imageDataElement - The image data element for preview (optional)
    * @param {DOMRect|null} referenceRect - Bounds the glance opens within;
    *   defaults to the tab panels
    * @returns {object} Animation sequence object
    */
-  #createGlanceArcSequence(
-    data,
-    direction,
-    imageDataElement = null,
-    referenceRect = null
-  ) {
-    let { clientX, clientY, width, height } = data;
+  #createGlanceArcSequence(data, direction, referenceRect = null) {
+    const { clientX, clientY, width, height } = data;
 
     const tabPanelsRect =
       referenceRect ??
@@ -798,33 +805,6 @@ class nsZenGlanceManager extends nsZenDOMOperatedFeature {
     const widthPercent = 0.8;
     const refWidth = tabPanelsRect.width * widthPercent;
     const refHeight = tabPanelsRect.height;
-
-    if (imageDataElement?.parentElement) {
-      // Since we are animating scale transforms on the wrapper, we need to
-      // adjust the width/height to match the scaled size of the element preview,
-      // so the image preview properly matches the size of the animating browser
-      // during the animation.
-      // For example:
-      // +-- wrapper --------------------------+
-      // |                                     |
-      // | +--- element preview -------------+ |
-      // | |                                 | |
-      // | +---------------------------------+ |
-      // |                                     |
-      // +-------------------------------------+
-      // We are scaling the wrapper while having only the element preview size
-      // in mind, so we need to adjust the width/height to match the size of the
-      // element preview. The preview fills the wrapper, so its size is the
-      // reference size; using it avoids a sync reflow right before the
-      // animation starts.
-      const aspectRatio = width / height;
-      const heightRatio = refHeight / (refWidth / aspectRatio);
-      const originalHeight = height;
-      if (heightRatio > 1) {
-        height *= heightRatio;
-        clientY -= (height - originalHeight) / 2;
-      }
-    }
 
     // Calculate start and end positions based on direction
     let startPosition, endPosition;
@@ -939,10 +919,61 @@ class nsZenGlanceManager extends nsZenDOMOperatedFeature {
    * @returns {{progress: number[], duration: number}}
    */
   #openingSpring() {
-    return gZenUIManager.springProgress(
+    const spring = gZenUIManager.springProgress(
       this.#openingVisualDuration,
       GLANCE_OPEN_BOUNCE
     );
+    return {
+      progress: this.#softenSettle(spring.progress),
+      duration: spring.duration,
+    };
+  }
+
+  /**
+   * Replays a spring so it rises as fast as before but takes
+   * several times longer over a smaller overshoot once it
+   * reaches the target, without changing how long the whole motion lasts.
+   *
+   * @param {number[]} progress Evenly spaced samples of the spring.
+   * @returns {number[]} The same number of samples.
+   */
+  #softenSettle(progress) {
+    const settleStretch = 2.2;
+    const settleOvershoot = 0.5;
+    const settleBlend = 0.35;
+    const last = progress.length - 1;
+    const arrival = progress.findIndex(value => value >= 1);
+    if (arrival <= 0 || arrival >= last) {
+      return progress;
+    }
+    const blend = Math.max(1, arrival * settleBlend);
+    const settling = position => {
+      const t = Math.min(
+        1,
+        Math.max(0, (position - (arrival - blend)) / (2 * blend))
+      );
+      return t * t * (3 - 2 * t);
+    };
+    const positions = [0];
+    while (positions.at(-1) < last) {
+      const position = positions.at(-1);
+      const rate = 1 + (1 / settleStretch - 1) * settling(position);
+      positions.push(Math.min(last, position + rate));
+    }
+    const sampleAt = (values, index) => {
+      const low = Math.floor(index);
+      const high = Math.min(values.length - 1, low + 1);
+      return values[low] + (values[high] - values[low]) * (index - low);
+    };
+    const softened = [];
+    for (let i = 0; i <= last; i++) {
+      const position = sampleAt(positions, (i / last) * (positions.length - 1));
+      const value = sampleAt(progress, position);
+      const overshoot = 1 + (settleOvershoot - 1) * settling(position);
+      softened.push(value > 1 ? 1 + (value - 1) * overshoot : value);
+    }
+    softened[last] = 1;
+    return softened;
   }
 
   /**
@@ -1271,16 +1302,12 @@ class nsZenGlanceManager extends nsZenDOMOperatedFeature {
         this.#currentGlanceID
       ).elementImageData;
 
-      const imageDataElement = this.#addElementPreview(elementImageData);
+      this.#addElementPreview(elementImageData);
 
       // Create curved closing animation sequence
       const closingData =
         this.#createClosingDataFromOriginalPosition(originalPosition);
-      const arcSequence = this.#createGlanceArcSequence(
-        closingData,
-        "closing",
-        imageDataElement
-      );
+      const arcSequence = this.#createGlanceArcSequence(closingData, "closing");
 
       // Batch style writes before starting animation to avoid layout thrashing
       this.browserWrapper.style.width = "";
@@ -1461,6 +1488,9 @@ class nsZenGlanceManager extends nsZenDOMOperatedFeature {
     parentBrowserContainer.classList.add("zen-glance-background");
     parentBrowserContainer.classList.remove("zen-glance-overlay");
     parentBrowserContainer.classList.add("deck-selected");
+    // A deck-selected panel stays in the accessibility tree, so without this
+    // the obscured parent is what assistive technology targets.
+    parentBrowserContainer.inert = true;
 
     this.overlay.classList.add("deck-selected");
     this.overlay.classList.add("zen-glance-overlay");
@@ -1524,6 +1554,7 @@ class nsZenGlanceManager extends nsZenDOMOperatedFeature {
   #removeParentBackground(parentHasBrowser, browserContainer) {
     if (parentHasBrowser) {
       browserContainer.classList.remove("zen-glance-background");
+      browserContainer.inert = false;
     }
   }
 
@@ -1742,8 +1773,7 @@ class nsZenGlanceManager extends nsZenDOMOperatedFeature {
       !owner.hasAttribute("glance-id") &&
       this._lazyPref.SHOULD_OPEN_EXTERNAL_TABS_IN_GLANCE &&
       owner.linkedBrowser?.browsingContext?.isAppTab &&
-      this.tabDomainsDiffer(owner, uri) &&
-      Services.prefs.getBoolPref("zen.glance.enabled", true)
+      this.tabDomainsDiffer(owner, uri)
     );
   }
 
@@ -1874,9 +1904,11 @@ class nsZenGlanceManager extends nsZenDOMOperatedFeature {
     this.#currentParentTab.removeAttribute("glance-id");
     gBrowser.selectedTab = this.#currentTab;
 
-    this.#currentParentTab.linkedBrowser
-      .closest(".browserSidebarContainer")
-      .classList.remove("zen-glance-background");
+    const parentBrowserContainer = this.#currentParentTab.linkedBrowser.closest(
+      ".browserSidebarContainer"
+    );
+    parentBrowserContainer.classList.remove("zen-glance-background");
+    parentBrowserContainer.inert = false;
     this.#currentParentTab._visuallySelected = false;
     gBrowser.TabStateFlusher.flush(this.#currentTab.linkedBrowser);
   }
@@ -1914,8 +1946,8 @@ class nsZenGlanceManager extends nsZenDOMOperatedFeature {
    */
   openGlanceForBookmark(event) {
     const activationMethod = Services.prefs.getStringPref(
-      "zen.glance.activation-method",
-      "ctrl"
+      "zen.glance.activation-modifiers",
+      "shift"
     );
 
     if (!this.#isActivationKeyPressed(event, activationMethod)) {
@@ -1937,14 +1969,18 @@ class nsZenGlanceManager extends nsZenDOMOperatedFeature {
    * @returns {boolean} True if key is pressed
    */
   #isActivationKeyPressed(event, activationMethod) {
-    const keyMap = {
-      ctrl: event.ctrlKey,
-      alt: event.altKey,
-      shift: event.shiftKey,
-      meta: event.metaKey,
-    };
-
-    return keyMap[activationMethod] || false;
+    const accel = AppConstants.platform == "macosx" ? "meta" : "ctrl";
+    const wanted = new Set(
+      activationMethod
+        .split("+")
+        .map(key => key.trim().toLowerCase())
+        .map(key => (key == "accel" ? accel : key))
+    );
+    const modifiers = ["ctrl", "alt", "shift", "meta"];
+    if ([...wanted].some(key => !modifiers.includes(key))) {
+      return false;
+    }
+    return modifiers.every(key => event[`${key}Key`] == wanted.has(key));
   }
 
   /**
@@ -2122,9 +2158,9 @@ class nsZenGlanceManager extends nsZenDOMOperatedFeature {
    * @returns {boolean} True if enabled
    */
   #isGlanceEnabledForSearch() {
-    return (
-      Services.prefs.getBoolPref("zen.glance.enabled", false) &&
-      Services.prefs.getBoolPref("zen.glance.enable-contextmenu-search", true)
+    return Services.prefs.getBoolPref(
+      "zen.glance.enable-contextmenu-search",
+      true
     );
   }
 

@@ -89,6 +89,12 @@ export class ZenSpacesSwipe {
   }
 
   handleEvent(event) {
+    if (
+      ShadowRoot.isInstance(event.currentTarget) &&
+      event.target.getRootNode() !== event.currentTarget
+    ) {
+      return;
+    }
     switch (event.type) {
       case "MozSwipeGestureMayStart":
         this.#handleSwipeMayStart(event);
@@ -113,7 +119,7 @@ export class ZenSpacesSwipe {
   #handleSwipeMayStart(event) {
     const ws = gZenWorkspaces;
 
-    if (ws.privateWindowOrDisabled || ws.isChangingWorkspace) {
+    if (ws.privateWindowOrDisabled) {
       return;
     }
 
@@ -160,6 +166,8 @@ export class ZenSpacesSwipe {
     }
 
     gZenFolders.cancelPopupTimer();
+    // The strip can't follow the fingers while the last switch still animates it.
+    ws.finishSwitchAnimations();
 
     this.#toggleSwipeGestureAttr(true);
     document.addEventListener("popupshown", this, { once: true });

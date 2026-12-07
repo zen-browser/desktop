@@ -1,8 +1,8 @@
 diff --git a/browser/components/preferences/preferences.js b/browser/components/preferences/preferences.js
-index 8b3acf475ad7be98c51eac0ddf65affb3c35846e..eeb0c711fdf4bb7e1bfcbd4a76500da707d37822 100644
+index 3d1fb3e7de7a0e8e42155cc12170c8c8fbe141f5..0ff5de30e83b35c80e604efab8d1e972c8b955c0 100644
 --- a/browser/components/preferences/preferences.js
 +++ b/browser/components/preferences/preferences.js
-@@ -131,6 +131,7 @@ ChromeUtils.defineLazyGetter(this, "gSubDialog", function () {
+@@ -125,6 +125,7 @@ ChromeUtils.defineLazyGetter(this, "gSubDialog", function () {
        styleSheets: [
          "chrome://browser/skin/preferences/dialog.css",
          "chrome://browser/skin/preferences/preferences.css",
@@ -10,7 +10,7 @@ index 8b3acf475ad7be98c51eac0ddf65affb3c35846e..eeb0c711fdf4bb7e1bfcbd4a76500da7
        ],
        resizeCallback: async ({ title, frame }) => {
          // Search within main document and highlight matched keyword.
-@@ -470,6 +471,8 @@ const CONFIG_PANES = Object.freeze({
+@@ -493,6 +494,8 @@ const CONFIG_PANES = Object.freeze({
    tabsBrowsing: {
      l10nId: "tabs-browsing-section",
      groupIds: [
@@ -19,7 +19,7 @@ index 8b3acf475ad7be98c51eac0ddf65affb3c35846e..eeb0c711fdf4bb7e1bfcbd4a76500da7
        "browserLayout",
        "tabs",
        "pageNavigation",
-@@ -523,7 +526,7 @@ function register_module(categoryName, categoryObject) {
+@@ -545,7 +548,7 @@ function register_module(categoryName, categoryObject) {
        }
        this._initted = true;
        let template = document.getElementById("template-" + categoryName);
@@ -28,12 +28,10 @@ index 8b3acf475ad7be98c51eac0ddf65affb3c35846e..eeb0c711fdf4bb7e1bfcbd4a76500da7
          // Replace the template element with the nodes inside of it.
          template.replaceWith(template.content);
  
-@@ -566,6 +569,9 @@ function init_all() {
+@@ -586,6 +589,7 @@ function init_all() {
+     document.getElementById("category-general").hidden = false;
+     document.getElementById("nav-separator").hidden = true;
    }
-   register_module("paneSearch", gSearchPane);
-   register_module("panePrivacy", gPrivacyPane);
-+  register_module("paneZenLooks", gZenLooksAndFeel);
-+  register_module("paneZenTabManagement", gZenWorkspacesSettings);
 +  register_module("paneZenMarketplace", gZenMarketplaceManager);
  
    // Restore the cached Firefox Labs nav button visibility so it shows

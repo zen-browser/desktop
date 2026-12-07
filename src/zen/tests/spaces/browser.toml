@@ -26,7 +26,16 @@ support-files = [
 
 ["browser_issue_14948_startup_tab.js"]
 
+["browser_issue_15557.js"]
+run-if = ["os == 'mac'"]
+support-files = [
+  "!/gfx/layers/apz/test/mochitest/apz_test_native_event_utils.js",
+  "!/gfx/layers/apz/test/mochitest/apz_test_utils.js",
+]
+
 ["browser_issue_15725.js"]
+
+["browser_issue_16573.js"]
 
 ["browser_issue_8699.js"]
 
@@ -41,6 +50,12 @@ support-files = [
 ["browser_private_mode_startup.js"]
 
 ["browser_select_tab_switches_space.js"]
+
+["browser_space_lock.js"]
+run-if = [
+  "os == 'mac'",
+  "os == 'win'",
+]
 
 ["browser_theme_algorithm.js"]
 

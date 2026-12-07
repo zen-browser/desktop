@@ -1,8 +1,8 @@
 diff --git a/browser/components/migration/MigrationUtils.sys.mjs b/browser/components/migration/MigrationUtils.sys.mjs
-index 1289865805d2d6cbb7813da5fabf000284d7ac4c..af374fd0f194c3ba270a1dfa4e52eef4aac519a6 100644
+index de0a21244ae34e06905a49a3170d8c89b341e159..d6d3187d9f8355b0cad0c55bb2012733dee5788a 100644
 --- a/browser/components/migration/MigrationUtils.sys.mjs
 +++ b/browser/components/migration/MigrationUtils.sys.mjs
-@@ -16,6 +16,7 @@ ChromeUtils.defineESModuleGetters(lazy, {
+@@ -17,6 +17,7 @@ ChromeUtils.defineESModuleGetters(lazy, {
    setTimeout: "resource://gre/modules/Timer.sys.mjs",
    MigrationWizardConstants:
      "chrome://browser/content/migration/migration-wizard-constants.mjs",
@@ -10,19 +10,29 @@ index 1289865805d2d6cbb7813da5fabf000284d7ac4c..af374fd0f194c3ba270a1dfa4e52eef4
  });
  
  ChromeUtils.defineLazyGetter(
-@@ -133,6 +134,11 @@ const MIGRATOR_MODULES = Object.freeze({
+@@ -74,8 +75,7 @@ const MIGRATOR_MODULES = Object.freeze({
+   // The following migrators are all variants of the ChromeProfileMigrator
+ 
+   ArcProfileMigrator: {
+-    moduleURI:
+-      "moz-src:///browser/components/migration/ChromeProfileMigrator.sys.mjs",
++    moduleURI: "resource:///modules/zen/ZenProfileMigrators.sys.mjs",
+     platforms: ["macosx", "win"],
+   },
+   BraveProfileMigrator: {
+@@ -139,6 +139,11 @@ const MIGRATOR_MODULES = Object.freeze({
      platforms: ["macosx", "win"],
    },
  
 +  DiaProfileMigrator: {
 +    moduleURI: "resource:///modules/zen/ZenProfileMigrators.sys.mjs",
-+    platforms: ["macosx"],
++    platforms: ["macosx", "win"],
 +  },
 +
    InternalTestingProfileMigrator: {
      moduleURI:
        "moz-src:///browser/components/migration/InternalTestingProfileMigrator.sys.mjs",
-@@ -226,6 +232,7 @@ class MigrationUtils {
+@@ -232,6 +237,7 @@ class MigrationUtils {
      SESSION: 0x0080,
      PAYMENT_METHODS: 0x0100,
      EXTENSIONS: 0x0200,
@@ -30,7 +40,7 @@ index 1289865805d2d6cbb7813da5fabf000284d7ac4c..af374fd0f194c3ba270a1dfa4e52eef4
    });
  
    /**
-@@ -538,6 +545,8 @@ class MigrationUtils {
+@@ -544,6 +550,8 @@ class MigrationUtils {
        "Google Chrome": "chrome", // Windows, Linux
        Chrome: "chrome", // OS X
        Chromium: "chromium", // Windows, OS X
@@ -39,7 +49,7 @@ index 1289865805d2d6cbb7813da5fabf000284d7ac4c..af374fd0f194c3ba270a1dfa4e52eef4
        "Chromium Web Browser": "chromium", // Linux
        "360\u5b89\u5168\u6d4f\u89c8\u5668": "chromium-360se",
      };
-@@ -850,6 +859,7 @@ class MigrationUtils {
+@@ -925,6 +933,7 @@ class MigrationUtils {
              true /* aForceVisible */
            ).catch(console.error);
          }

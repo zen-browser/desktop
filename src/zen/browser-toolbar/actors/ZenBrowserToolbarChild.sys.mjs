@@ -1,0 +1,191 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+const SAMPLE_COLUMNS = 5;
+const OPAQUE_THRESHOLD = 0.01;
+const SCROLL_OPTIONS = { capture: true, passive: true };
+const SAMPLE_DEADLINE_MS = 200;
+
+function parseColor(value) {
+  const match = /^rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)$/.exec(value);
+  if (!match) {
+    return null;
+  }
+  return [
+    +match[1],
+    +match[2],
+    +match[3],
+    match[4] === undefined ? 1 : +match[4],
+  ];
+}
+
+function canvasColor(document, window) {
+  const rootStyle = window.getComputedStyle(document.documentElement);
+  for (const element of [document.documentElement, document.body]) {
+    const layer =
+      element && parseColor(window.getComputedStyle(element).backgroundColor);
+    if (layer?.[3] >= 1 - OPAQUE_THRESHOLD) {
+      return layer;
+    }
+  }
+  const scheme = rootStyle.colorScheme;
+  const dark =
+    scheme.includes("dark") &&
+    (!scheme.includes("light") ||
+      window.matchMedia("(prefers-color-scheme: dark)").matches);
+  return dark ? [28, 27, 34, 1] : [255, 255, 255, 1];
+}
+
+function layerOf(element, window, layers) {
+  let layer = layers.get(element);
+  if (layer === undefined) {
+    const style = window.getComputedStyle(element);
+    const color = parseColor(style.backgroundColor);
+    layer = color &&
+      (color[3] >= 1 || style.backgroundImage === "none") && [
+        color[0],
+        color[1],
+        color[2],
+        color[3] * parseFloat(style.opacity),
+      ];
+    layers.set(element, layer);
+  }
+  return layer;
+}
+
+function flatColorAtPoint(document, window, x, y, layers) {
+  let [r, g, b] = [0, 0, 0];
+  let remaining = 1;
+  for (const element of document.elementsFromPoint(x, y)) {
+    const layer = layerOf(element, window, layers);
+    if (!layer) {
+      return null;
+    }
+    const alpha = layer[3] * remaining;
+    r += layer[0] * alpha;
+    g += layer[1] * alpha;
+    b += layer[2] * alpha;
+    remaining -= alpha;
+    if (remaining <= OPAQUE_THRESHOLD) {
+      break;
+    }
+  }
+  if (remaining > OPAQUE_THRESHOLD) {
+    const canvas = canvasColor(document, window);
+    r += canvas[0] * remaining;
+    g += canvas[1] * remaining;
+    b += canvas[2] * remaining;
+  }
+  return [Math.round(r), Math.round(g), Math.round(b)];
+}
+
+export function sampleTopEdgeColor(document, window) {
+  const width = document.documentElement?.clientWidth;
+  if (!width) {
+    return null;
+  }
+  const counts = new Map();
+  const layers = new Map();
+  let best = null;
+  let bestCount = 0;
+  for (let column = 0; column < SAMPLE_COLUMNS; column++) {
+    const x = (width * (2 * column + 1)) / (2 * SAMPLE_COLUMNS);
+    const color = flatColorAtPoint(document, window, x, 1, layers);
+    if (!color) {
+      continue;
+    }
+    const count = (counts.get(color.join()) ?? 0) + 1;
+    counts.set(color.join(), count);
+    if (count > bestCount) {
+      best = color;
+      bestCount = count;
+    }
+  }
+  return best;
+}
+
+export class ZenBrowserToolbarChild extends JSWindowActorChild {
+  #observing = false;
+  #idle = 0;
+  #lastColor = null;
+
+  receiveMessage({ name }) {
+    if (name === "ZenBrowserToolbar:Observe") {
+      this.#observe();
+    } else if (name === "ZenBrowserToolbar:Stop") {
+      this.#stop();
+    }
+  }
+
+  handleEvent(event) {
+    if (this.#observing) {
+      this.#scheduleSample();
+    } else if (event.type === "DOMContentLoaded") {
+      this.sendAsyncMessage("ZenBrowserToolbar:Loaded");
+    }
+  }
+
+  didDestroy() {
+    this.#cancelSample();
+  }
+
+  #observe() {
+    if (this.#observing) {
+      return;
+    }
+    this.#observing = true;
+    const window = this.contentWindow;
+    for (const type of ["pageshow", "resize"]) {
+      window.addEventListener(type, this);
+    }
+    window.addEventListener("scroll", this, SCROLL_OPTIONS);
+    if (this.document.readyState !== "loading") {
+      this.#scheduleSample();
+    }
+  }
+
+  #stop() {
+    if (!this.#observing) {
+      return;
+    }
+    this.#observing = false;
+    const window = this.contentWindow;
+    for (const type of ["pageshow", "resize"]) {
+      window.removeEventListener(type, this);
+    }
+    window.removeEventListener("scroll", this, SCROLL_OPTIONS);
+    this.#cancelSample();
+    this.#lastColor = null;
+  }
+
+  #scheduleSample() {
+    if (this.#idle) {
+      return;
+    }
+    this.#idle = this.contentWindow.requestIdleCallback(
+      () => {
+        this.#idle = 0;
+        this.#sample();
+      },
+      { timeout: SAMPLE_DEADLINE_MS }
+    );
+  }
+
+  #cancelSample() {
+    if (this.#idle) {
+      this.contentWindow?.cancelIdleCallback(this.#idle);
+      this.#idle = 0;
+    }
+  }
+
+  #sample() {
+    const color = sampleTopEdgeColor(this.document, this.contentWindow);
+    const key = color?.join() ?? "";
+    if (key === this.#lastColor) {
+      return;
+    }
+    this.#lastColor = key;
+    this.sendAsyncMessage("ZenBrowserToolbar:Color", color);
+  }
+}

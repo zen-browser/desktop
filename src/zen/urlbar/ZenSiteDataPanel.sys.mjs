@@ -867,13 +867,7 @@ export class nsZenSiteDataPanel {
         break;
       }
       case "zen-site-data-icon-button": {
-        this.window.gUnifiedExtensions.togglePanel(
-          event,
-          null,
-          this.unifiedPanel,
-          this.unifiedPanelView,
-          this.anchor
-        );
+        this.togglePanel(event);
         break;
       }
       default: {
@@ -890,6 +884,22 @@ export class nsZenSiteDataPanel {
         break;
       }
     }
+  }
+
+  /**
+   * Opens or closes the site data panel anchored to any element.
+   *
+   * @param {Event} event
+   * @param {Element} anchor
+   */
+  togglePanel(event, anchor = this.anchor) {
+    this.window.gUnifiedExtensions.togglePanel(
+      event,
+      null,
+      this.unifiedPanel,
+      this.unifiedPanelView,
+      anchor
+    );
   }
 
   handleEvent(event) {

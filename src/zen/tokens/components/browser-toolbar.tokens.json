@@ -1,0 +1,39 @@
+{
+  "text-color": {
+    "--zen-browser-toolbar-text-color": {
+      "value": {
+        "light": "#15141a",
+        "dark": "#f7f6fb"
+      }
+    }
+  },
+  "space": {
+    "--zen-browser-toolbar-height": {
+      "value": "34px",
+      "also": ["size"]
+    },
+    "--zen-browser-toolbar-developer-height": {
+      "value": "40px",
+      "also": ["size"]
+    },
+    "--zen-inline-urlbar-left": {
+      "external": true
+    },
+    "--zen-inline-urlbar-top": {
+      "external": true
+    }
+  },
+  "size": {
+    "--zen-inline-urlbar-width": {
+      "external": true
+    }
+  },
+  "border-color": {
+    "--zen-developer-tab-outline-color": {
+      "value": {
+        "light": "#e49c00",
+        "dark": "#ffd567"
+      }
+    }
+  }
+}

@@ -74,6 +74,40 @@
     cmd_zenSplitViewVertical: () => gZenViewSplitter.toggleShortcut("vsep"),
     cmd_zenSplitViewHorizontal: () => gZenViewSplitter.toggleShortcut("hsep"),
     cmd_zenSplitViewUnsplit: () => gZenViewSplitter.toggleShortcut("unsplit"),
+    cmd_zenToggleSiteDataPanel: event =>
+      window.gZenSiteDataPanel.togglePanel(event, event.sourceEvent.target),
+    cmd_zenSplitViewRemoveTab: event =>
+      gZenViewSplitter.removeSplitPane(
+        gZenViewSplitter.containerForCommand(event)
+      ),
+    cmd_zenSplitViewExpandTab: event =>
+      gZenViewSplitter.expandSplitPane(
+        gZenViewSplitter.containerForCommand(event)
+      ),
+    cmd_zenSplitViewAddPaneBefore: event =>
+      gZenViewSplitter.addSplitPane(
+        gZenViewSplitter.containerForCommand(event),
+        "before"
+      ),
+    cmd_zenSplitViewAddPaneAfter: event =>
+      gZenViewSplitter.addSplitPane(
+        gZenViewSplitter.containerForCommand(event),
+        "after"
+      ),
+    cmd_zenSplitViewMovePaneBefore: event =>
+      gZenViewSplitter.moveSplitPane(
+        gZenViewSplitter.containerForCommand(event),
+        -1
+      ),
+    cmd_zenSplitViewMovePaneAfter: event =>
+      gZenViewSplitter.moveSplitPane(
+        gZenViewSplitter.containerForCommand(event),
+        1
+      ),
+    cmd_zenSplitViewToggleOrientation: event =>
+      gZenViewSplitter.toggleSplitOrientation(
+        gZenViewSplitter.containerForCommand(event)
+      ),
     cmd_zenSplitViewContextMenu: () => gZenViewSplitter.contextSplitTabs(),
     cmd_zenCtxShareSplitView: () => gZenViewSplitter.contextShareSplitView(),
     cmd_zenSplitViewLinkInNewTab: () => gZenViewSplitter.splitLinkInNewTab(),

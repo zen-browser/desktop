@@ -94,6 +94,7 @@
   --zen-border-radius-24: 24px;
   --zen-border-radius-30: 30px;
   --zen-border-radius-round: 50%;
+  --zen-border-radius-pill: 999px;
 
   /** base: font-size **/
   --zen-font-size-8: 8px;
@@ -203,6 +204,16 @@
 
   /** components/branding: font-size **/
   --zen-branding-title-font-size: 6rem;
+
+  /** components/browser-toolbar: text-color **/
+  --zen-browser-toolbar-text-color: light-dark(#15141a, #f7f6fb);
+
+  /** components/browser-toolbar: space **/
+  --zen-browser-toolbar-height: 34px;
+  --zen-browser-toolbar-developer-height: 40px;
+
+  /** components/browser-toolbar: border-color **/
+  --zen-developer-tab-outline-color: light-dark(#e49c00, #ffd567);
 
   /** components/browser: background-color **/
   --zen-browser-content-background: light-dark(#ffffff, #202020);

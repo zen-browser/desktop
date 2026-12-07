@@ -56,6 +56,19 @@ let JSWINDOWACTORS = {
     remoteTypes: ["web", "file"],
     safeForUntrustedWebProcess: true,
   },
+  ZenBrowserToolbar: {
+    parent: {
+      esModuleURI: "resource:///actors/ZenBrowserToolbarParent.sys.mjs",
+    },
+    child: {
+      esModuleURI: "resource:///actors/ZenBrowserToolbarChild.sys.mjs",
+      events: {
+        DOMContentLoaded: {},
+      },
+    },
+    messageManagerGroups: ["browsers"],
+    safeForUntrustedWebProcess: true,
+  },
   ZenWindowDrag: {
     parent: {
       esModuleURI: "resource:///actors/ZenWindowDragParent.sys.mjs",

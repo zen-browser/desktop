@@ -86,7 +86,6 @@ window.gZenVerticalTabsManager = {
       <menuseparator id="zen-toolbar-context-set-profile-separator"/>
     `);
     const menu = fragment.firstElementChild;
-    const separator = menu.nextElementSibling;
     menu.addEventListener("popupshowing", event =>
       gZenWorkspaces.updateWorkspaceActionsMenuContainer(event)
     );
@@ -97,11 +96,7 @@ window.gZenVerticalTabsManager = {
     const contextMenu = document.getElementById("toolbar-context-menu");
     contextMenu.addEventListener("popupshowing", event => {
       if (event.target === contextMenu) {
-        const hidden = !gZenWorkspaces.shouldShowContainers;
-        menu.hidden = hidden;
-        if (!separator.hidden) {
-          separator.hidden = hidden;
-        }
+        menu.hidden = !gZenWorkspaces.shouldShowContainers;
       }
     });
     document
@@ -337,11 +332,10 @@ window.gZenVerticalTabsManager = {
     }
   },
 
-  recalculateURLBarHeight(updateFormat = false) {
+  recalculateURLBarHeight() {
     if (gZenWorkspaces._processingResize) {
       return;
     }
-    this._pendingUrlbarFormatUpdate ||= updateFormat;
     if (this._urlbarHeightRecalcScheduled) {
       return;
     }
@@ -349,12 +343,11 @@ window.gZenVerticalTabsManager = {
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
         delete this._urlbarHeightRecalcScheduled;
-        const shouldUpdateFormat = this._pendingUrlbarFormatUpdate;
-        delete this._pendingUrlbarFormatUpdate;
         gURLBar.removeAttribute("--urlbar-height");
         let height;
         if (!this._hasSetSingleToolbar) {
-          height = AppConstants.platform == "macosx" ? 34 : 32;
+          height =
+            AppConstants.platform == "macosx" || this.isLittleWindow ? 34 : 32;
         } else if (!gURLBar.hasAttribute("breakout-extend")) {
           height = 38;
         }
@@ -365,9 +358,6 @@ window.gZenVerticalTabsManager = {
           "--urlbar-width",
           `${window.windowUtils.getBoundsWithoutFlushing(document.getElementById("urlbar-container")).width}px`
         );
-        if (shouldUpdateFormat) {
-          gURLBar.zenFormatURLValue();
-        }
       });
     });
   },
@@ -556,6 +546,7 @@ window.gZenVerticalTabsManager = {
           titlebar.parentNode.moveBefore(navBar, titlebar);
         }
         document.documentElement.setAttribute("zen-single-toolbar", true);
+        window.gZenBrowserToolbar?.refresh();
       } else if (this._hasSetSingleToolbar) {
         this._hasSetSingleToolbar = false;
         // Do the opposite
@@ -570,6 +561,7 @@ window.gZenVerticalTabsManager = {
         }
         this._topButtonsSeparatorElement.remove();
         document.documentElement.removeAttribute("zen-single-toolbar");
+        window.gZenBrowserToolbar?.refresh();
         const panelUIButton = document.getElementById("PanelUI-button");
         navBar.appendChild(panelUIButton);
         panelUIButton.removeAttribute("overflows");

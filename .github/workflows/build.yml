@@ -725,11 +725,29 @@ jobs:
 
           cp -a ../macos_update_manifest/.  updates/
 
+      - name: Record the manifests being replaced
+        id: updates-base
+        if: ${{ inputs.create_release || inputs.update_branch == 'twilight' }}
+        run: echo "sha=$(git -C updates-server rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
       - name: Commit
         uses: stefanzweifel/git-auto-commit-action@v5
         if: ${{ inputs.create_release || inputs.update_branch == 'twilight' }}
         with:
-          commit_message: 🚀 Update update manifests
+          commit_message: |
+            [automated]: Publish ${{ inputs.update_branch }} manifests for ${{ needs.build-data.outputs.version }}
+
+            Version:    ${{ needs.build-data.outputs.version }}
+            Built:      ${{ needs.build-data.outputs.build_date }} ${{ needs.build-data.outputs.build_time }} UTC
+            Built from: ${{ github.server_url }}/${{ github.repository }}/commit/${{ github.sha }}
+            Workflow:   ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+            To stop this build being offered, revert this commit, which puts the
+            previous manifests back.
+
+            The manifests that were live until it landed:
+            ${{ github.server_url }}/zen-browser/updates-server/tree/${{ steps.updates-base.outputs.sha }}/updates
+          commit_author: Zen Browser Robot <zen-browser-auto@users.noreply.github.com>
           commit_user_name: Zen Browser Robot
           commit_user_email: zen-browser-auto@users.noreply.github.com
           repository: ./updates-server

@@ -12,11 +12,11 @@
  * in 2024-12-28 21:05 KST
  */
 
-/// <reference types="../lib.gecko.xpcom.d.ts" />
-/// <reference types="../lib.gecko.services.d.ts" />
-/// <reference types="../lib.gecko.dom.d.ts" />
-/// <reference types="../lib.gecko.tweaks.d.ts" />
-/// <reference types="../lib.gecko.nsresult.d.ts" />
+/// <reference types="./generated/lib.gecko.xpcom.d.ts" />
+/// <reference types="./generated/lib.gecko.services.d.ts" />
+/// <reference types="./generated/lib.gecko.dom.d.ts" />
+/// <reference types="./lib.gecko.tweaks.d.ts" />
+/// <reference types="./generated/lib.gecko.nsresult.d.ts" />
 
 declare let window: Window;
 declare let Components: nsIXPCComponents;

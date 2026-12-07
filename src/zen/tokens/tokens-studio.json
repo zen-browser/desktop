@@ -121,6 +121,14 @@
         "value": "100px",
         "type": "spacing"
       },
+      "zen-browser-toolbar-height": {
+        "value": "34px",
+        "type": "spacing"
+      },
+      "zen-browser-toolbar-developer-height": {
+        "value": "40px",
+        "type": "spacing"
+      },
       "zen-toolbar-button-inner-padding": {
         "value": "6px",
         "type": "spacing"
@@ -423,6 +431,10 @@
         "value": "244px",
         "type": "sizing"
       },
+      "zen-urlbar-notification-height": {
+        "value": "56px",
+        "type": "sizing"
+      },
       "zen-welcome-window-min-width": {
         "value": "875px",
         "type": "sizing"
@@ -519,6 +531,10 @@
       },
       "zen-border-radius-30": {
         "value": "30px",
+        "type": "borderRadius"
+      },
+      "zen-border-radius-pill": {
+        "value": "999px",
         "type": "borderRadius"
       },
       "zen-welcome-pages-border-radius": {
@@ -1231,8 +1247,20 @@
         "value": "#ffffff",
         "type": "color"
       },
+      "zen-little-window-open-background": {
+        "value": "#fdfdff",
+        "type": "color"
+      },
+      "zen-little-window-open-shortcut-background": {
+        "value": "#eaeaec",
+        "type": "color"
+      },
       "zen-bookmark-panel-favicon-container-background": {
         "value": "#ffffff",
+        "type": "color"
+      },
+      "zen-panel-translucent-background": {
+        "value": "#fcfcfca6",
         "type": "color"
       },
       "zen-toast-shortcut-background": {
@@ -1301,6 +1329,10 @@
         "value": "#4f5c3a",
         "type": "color"
       },
+      "zen-browser-toolbar-text-color": {
+        "value": "#15141a",
+        "type": "color"
+      },
       "zen-button-accept-shortcut-color": {
         "value": "#ffffffcc",
         "type": "color"
@@ -1311,6 +1343,22 @@
       },
       "zen-library-media-preview-header-color": {
         "value": "#1c1c1c",
+        "type": "color"
+      },
+      "zen-little-window-open-color": {
+        "value": "#000000",
+        "type": "color"
+      },
+      "zen-little-window-open-muted-color": {
+        "value": "#7e7e7f",
+        "type": "color"
+      },
+      "zen-little-window-open-shortcut-color": {
+        "value": "#757576",
+        "type": "color"
+      },
+      "zen-little-window-open-space-color": {
+        "value": "#924400",
         "type": "color"
       },
       "zen-spaces-theme-picker-button-color": {
@@ -1331,6 +1379,10 @@
       }
     },
     "border-color": {
+      "zen-developer-tab-outline-color": {
+        "value": "#e49c00",
+        "type": "color"
+      },
       "zen-library-media-preview-stage-border-color": {
         "value": "#00000014",
         "type": "color"
@@ -1475,8 +1527,20 @@
         "value": "#ffffff1f",
         "type": "color"
       },
+      "zen-little-window-open-background": {
+        "value": "#050627",
+        "type": "color"
+      },
+      "zen-little-window-open-shortcut-background": {
+        "value": "#171834",
+        "type": "color"
+      },
       "zen-bookmark-panel-favicon-container-background": {
         "value": "#ffffff1a",
+        "type": "color"
+      },
+      "zen-panel-translucent-background": {
+        "value": "#101010a6",
         "type": "color"
       },
       "zen-toast-shortcut-background": {
@@ -1496,7 +1560,7 @@
         "type": "color"
       },
       "zen-settings-background": {
-        "value": "#1e1e1f",
+        "value": "#1e1e1e",
         "type": "color"
       },
       "zen-share-badge-background": {
@@ -1545,6 +1609,10 @@
         "value": "#b9c9a0",
         "type": "color"
       },
+      "zen-browser-toolbar-text-color": {
+        "value": "#f7f6fb",
+        "type": "color"
+      },
       "zen-button-accept-shortcut-color": {
         "value": "#00000099",
         "type": "color"
@@ -1555,6 +1623,22 @@
       },
       "zen-library-media-preview-header-color": {
         "value": "#e9e9e9",
+        "type": "color"
+      },
+      "zen-little-window-open-color": {
+        "value": "#ffffff",
+        "type": "color"
+      },
+      "zen-little-window-open-muted-color": {
+        "value": "#828393",
+        "type": "color"
+      },
+      "zen-little-window-open-shortcut-color": {
+        "value": "#8b8c9a",
+        "type": "color"
+      },
+      "zen-little-window-open-space-color": {
+        "value": "#ffead1",
         "type": "color"
       },
       "zen-spaces-theme-picker-button-color": {
@@ -1575,6 +1659,10 @@
       }
     },
     "border-color": {
+      "zen-developer-tab-outline-color": {
+        "value": "#ffd567",
+        "type": "color"
+      },
       "zen-library-media-preview-stage-border-color": {
         "value": "#ffffff14",
         "type": "color"

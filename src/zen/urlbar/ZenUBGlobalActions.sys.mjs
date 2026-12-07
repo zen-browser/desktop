@@ -20,13 +20,6 @@ XPCOMUtils.defineLazyPreferenceGetter(
   true
 );
 
-XPCOMUtils.defineLazyPreferenceGetter(
-  lazy,
-  "littleWindowEnabled",
-  "zen.little-window.enabled",
-  false
-);
-
 ChromeUtils.defineLazyGetter(lazy, "l10n", () => {
   return new Localization(["browser/zen-command-palette.ftl"], true);
 });
@@ -131,7 +124,6 @@ const globalActionsTemplate = [
     l10nId: "zen-action-new-little-window",
     command: "cmd_zenNewLittleWindow",
     icon: "chrome://browser/skin/zen-icons/window.svg",
-    isAvailable: () => lazy.littleWindowEnabled,
   },
   {
     l10nId: "zen-action-pin-tab",
@@ -270,6 +262,11 @@ const globalActionsTemplate = [
     l10nId: "zen-action-previous-tab",
     command: "Browser:PrevTab",
     icon: "chrome://browser/skin/zen-icons/back.svg",
+  },
+  {
+    l10nId: "zen-action-reset-zoom",
+    command: "cmd_fullZoomReset",
+    icon: "chrome://browser/skin/zen-icons/search-glass.svg",
   },
   {
     l10nId: "zen-action-capture-screenshot",

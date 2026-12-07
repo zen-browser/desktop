@@ -2,7 +2,9 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
+import { ZenSettingsAdvanced } from "./sections/ZenSettingsAdvanced.mjs";
 import { ZenSettingsAppearance } from "./sections/ZenSettingsAppearance.mjs";
+import { ZenSettingsFilter } from "./sections/ZenSettingsFilter.mjs";
 import { ZenSettingsContainers } from "./sections/ZenSettingsContainers.mjs";
 import { ZenSettingsGeneral } from "./sections/ZenSettingsGeneral.mjs";
 import { ZenSettingsLanguage } from "./sections/ZenSettingsLanguage.mjs";
@@ -13,12 +15,12 @@ import { ZenSettingsShortcuts } from "./sections/ZenSettingsShortcuts.mjs";
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
-  Sanitizer: "resource:///modules/Sanitizer.sys.mjs",
+  AppConstants: "resource://gre/modules/AppConstants.sys.mjs",
   SubDialogManager: "resource://gre/modules/SubDialog.sys.mjs",
 });
 
 const kDefaultPane = "general";
-const kSchemePref = "zen.view.window.scheme";
+const kDonateURL = "https://www.zen-browser.app/donate";
 const kSubDialogStyleSheets = [
   "chrome://browser/skin/preferences/dialog.css",
   "chrome://browser/skin/preferences/preferences.css",
@@ -52,7 +54,10 @@ class ZenSettingsPref {
   set value(value) {
     switch (this.type) {
       case Services.prefs.PREF_BOOL:
-        Services.prefs.setBoolPref(this.name, !!value);
+        Services.prefs.setBoolPref(
+          this.name,
+          value === true || value == "true"
+        );
         break;
       case Services.prefs.PREF_INT:
         Services.prefs.setIntPref(this.name, parseInt(value, 10));
@@ -112,11 +117,11 @@ class nsZenSettingsWindow {
   };
 
   constructor() {
-    this.#initColorScheme();
     this.#initWindowControls();
     this.#initNavigation();
     this.#initPrefs();
     this.#initToggleRows();
+    this.#initSharedLabels();
     this.#initDependencies();
 
     this.sections = {
@@ -127,13 +132,16 @@ class nsZenSettingsWindow {
       search: new ZenSettingsSearch(this),
       language: new ZenSettingsLanguage(this),
       shortcuts: new ZenSettingsShortcuts(this),
+      advanced: new ZenSettingsAdvanced(this),
     };
     this.#initActions();
+    this.filter = new ZenSettingsFilter(this);
 
     window.addEventListener("unload", () => this.destroy(), { once: true });
 
     const pane = window.arguments?.[0];
     this.showPane(typeof pane == "string" ? pane : kDefaultPane);
+    this.filter.focus();
   }
 
   destroy() {
@@ -196,14 +204,6 @@ class nsZenSettingsWindow {
       ?.addEventListener("command", () => window.close());
   }
 
-  #initColorScheme() {
-    this.watchPrefs([kSchemePref], () => {
-      const scheme = Services.prefs.getIntPref(kSchemePref, 2);
-      const value = { 0: "dark", 1: "light" }[scheme];
-      document.documentElement.style.colorScheme = value ?? "";
-    });
-  }
-
   /* Navigation */
 
   get #categories() {
@@ -243,6 +243,7 @@ class nsZenSettingsWindow {
    *   with an unknown or hidden one, the first pane is shown.
    */
   showPane(pane) {
+    this.filter?.clear();
     let selected = null;
     for (const category of this.#categories) {
       if (category.dataset.pane == pane && !category.hidden) {
@@ -255,7 +256,6 @@ class nsZenSettingsWindow {
     for (const category of this.#categories) {
       const isSelected = category == selected;
       category.setAttribute("aria-selected", isSelected);
-      category.tabIndex = isSelected ? 0 : -1;
     }
     for (const section of document.querySelectorAll(".zen-settings-pane")) {
       section.hidden = section.dataset.pane != pane;
@@ -319,6 +319,18 @@ class nsZenSettingsWindow {
     }
   }
 
+  async #initSharedLabels() {
+    const elements = [...document.querySelectorAll("[data-label-from]")];
+    const messages = await document.l10n.formatMessages(
+      elements.map(element => ({ id: element.dataset.labelFrom }))
+    );
+    for (const [index, element] of elements.entries()) {
+      element.textContent =
+        messages[index]?.attributes?.find(attr => attr.name == "label")
+          ?.value ?? "";
+    }
+  }
+
   /* Helpers shared with the sections */
 
   createIconButton(icon, l10nId) {
@@ -362,21 +374,56 @@ class nsZenSettingsWindow {
     );
   }
 
+  #openAboutAsChild() {
+    for (const about of Services.wm.getEnumerator("Browser:About")) {
+      if (about.closed) {
+        continue;
+      }
+      if (about.opener == window) {
+        about.focus();
+        return;
+      }
+      about.close();
+    }
+    const features =
+      lazy.AppConstants.platform == "macosx"
+        ? "chrome,centerscreen,resizable=no,minimizable=no"
+        : "chrome,centerscreen,dependent";
+    window.openDialog(
+      "chrome://browser/content/zen-components/windows/zen-about.xhtml",
+      "",
+      features
+    );
+  }
+
   /* Actions */
 
   #initActions() {
-    const leaveFor = pane => {
-      window.openPreferences(pane);
-      window.close();
+    const preferencesPanes = {
+      "open-mods": "paneZenMarketplace",
+      "open-more-settings": "paneGeneral",
+      "open-privacy-settings": "panePrivacy",
+      "open-search-settings": "paneSearch",
+      "open-passwords-settings": "panePasswordsAutofill",
+      "open-permissions-settings": "panePermissionsData",
+      "open-accessibility-settings": "paneAccessibility",
     };
     const actions = {
-      "open-mods": () => leaveFor("paneZenMarketplace"),
-      "open-more-settings": () => leaveFor("paneGeneral"),
-      "open-about": () => window.openAboutDialog(),
-      "open-privacy-settings": () => window.openPreferences("panePrivacy"),
+      "open-about": () => this.#openAboutAsChild(),
+      "open-donate": () => window.openTrustedLinkIn(kDonateURL, "tab"),
       "open-sync-settings": () => window.openPreferences("paneSync"),
-      "clear-data": () => lazy.Sanitizer.showUI(window),
     };
+    for (const [action, pane] of Object.entries(preferencesPanes)) {
+      actions[action] = () => {
+        window.openPreferences(pane);
+        window.close();
+      };
+      for (const button of document.querySelectorAll(
+        `[data-action="${action}"]`
+      )) {
+        button.toggleAttribute("data-opens-preferences", true);
+      }
+    }
     for (const section of Object.values(this.sections)) {
       Object.assign(actions, section.actions);
     }

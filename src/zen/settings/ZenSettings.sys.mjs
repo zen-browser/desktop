@@ -62,9 +62,7 @@ class nsZenSettings {
       return existing;
     }
 
-    // The window has one size: it can't be resized, which also rules out
-    // maximizing it, nor minimized.
-    const features = "chrome,centerscreen,dialog=no,resizable,minimizable=no";
+    const features = "chrome,centerscreen,dialog,resizable=no";
     const args = Cc["@mozilla.org/array;1"].createInstance(Ci.nsIMutableArray);
     if (pane) {
       const paneArg = Cc["@mozilla.org/supports-string;1"].createInstance(
@@ -80,6 +78,37 @@ class nsZenSettings {
       features,
       args
     );
+  }
+
+  /**
+   * Opens the Firefox settings page with a search already running in it.
+   *
+   * @param {string} query What to search for.
+   */
+  async searchFirefoxSettings(query) {
+    const win = lazy.BrowserWindowTracker.getTopWindow();
+    if (!win) {
+      return;
+    }
+    await win.openPreferences("paneGeneral");
+    win.focus();
+    const browser = win.gBrowser.selectedBrowser;
+    if (
+      browser.contentDocument?.readyState != "complete" ||
+      !browser.contentWindow.gSearchResultsPane?.inited
+    ) {
+      await new Promise(resolve => {
+        browser.addEventListener("Initialized", resolve, {
+          capture: true,
+          once: true,
+        });
+      });
+    }
+    const { gSearchResultsPane } = browser.contentWindow;
+    gSearchResultsPane.searchInput.value = query;
+    await gSearchResultsPane.searchFunction({
+      target: gSearchResultsPane.searchInput,
+    });
   }
 }
 

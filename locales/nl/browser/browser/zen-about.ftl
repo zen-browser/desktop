@@ -10,18 +10,18 @@ zen-about-app-name = { -brand-full-name }
 # Variables:
 #   $version (String): Zen version, e.g. 1.24b
 #   $arch (String): CPU architecture, e.g. 64-bit or aarch64
-zen-about-version = Versie { $version } ({ $arch})
+zen-about-version = Versie { $version } ({ $arch })
 # Variables:
 #   $version (String): Zen version, e.g. 1.25t
 #   $isodate (String): build date in ISO format, e.g. 2026-10-29
 #   $arch (String): CPU architecture, e.g. 64-bit or aarch64
-zen-about-version-twilight = Versie { $version } ({ $isodate }) ({ $arch})
+zen-about-version-twilight = Versie { $version } ({ $isodate }) ({ $arch })
 zen-about-version-button = 
     .title = Kopieer build informatie
 zen-about-copied = Gekopieerd
 # Variables:
 #   $firefoxVersion (String): engine version this build is based on, e.g. 159.0
-zen-about-firefox-version = Op basis van { -zen-engine-name } { $firefoxVersion}
+zen-about-firefox-version = Op basis van { -zen-engine-name } { $firefoxVersion }
 
 ## Update status
 

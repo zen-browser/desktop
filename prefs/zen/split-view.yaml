@@ -9,7 +9,7 @@
   value: true
 
 - name: zen.splitView.min-resize-width
-  value: 7
+  value: 10
 
 - name: zen.splitView.rearrange-hover-size
   value: 24
@@ -22,3 +22,6 @@
 
 - name: zen.splitView.drag-over-split-threshold
   value: 40
+
+- name: zen.splitView.link-activation-method
+  value: "alt"

@@ -153,3 +153,51 @@ add_task(async function test_Split_View_Empty_Cancelled_With_Urlbar_Open() {
     ok(!originalTab.splitView, "The original tab should not be in split view");
   });
 });
+
+add_task(async function test_Empty_Split_Inside_Existing_Split() {
+  const first = await addTabTo(gBrowser, getUrlForNthTab(1));
+  const second = await addTabTo(gBrowser, getUrlForNthTab(2));
+  await createSplitView([first, second], "vsep");
+  gBrowser.selectedTab = first;
+  const emptyTab = gZenWorkspaces._emptyTab;
+  const staged = BrowserTestUtils.waitForEvent(
+    window,
+    "ZenViewSplitter:SplitViewActivated"
+  );
+  gZenViewSplitter.addSplitPane(
+    first.linkedBrowser.closest(".browserSidebarContainer"),
+    "after"
+  );
+  await staged;
+  await UrlbarTestUtils.promisePopupOpen(window, () => {});
+  const group = gZenViewSplitter._data[gZenViewSplitter.currentView];
+  Assert.deepEqual(
+    group.layoutTree.children.map(node => node.tab),
+    [first, emptyTab, second],
+    "The empty pane is staged right after the pane"
+  );
+
+  await UrlbarTestUtils.promiseAutocompleteResultPopup({
+    window,
+    waitForFocus,
+    value: "https://example.com",
+  });
+  const activated = BrowserTestUtils.waitForEvent(
+    window,
+    "ZenViewSplitter:SplitViewActivated"
+  );
+  const result = await UrlbarTestUtils.getDetailsOfResultAt(window, 0);
+  EventUtils.synthesizeMouseAtCenter(result.element.row, {});
+  await activated;
+  const picked = gBrowser.selectedTab;
+  Assert.deepEqual(
+    group.layoutTree.children.map(node => node.tab),
+    [first, picked, second],
+    "The picked tab takes the empty pane's slot"
+  );
+  ok(picked.splitView, "The picked tab is part of the split");
+  ok(!emptyTab.splitView && !emptyTab.group, "The empty tab is released");
+  for (const tab of [picked, second, first]) {
+    await BrowserTestUtils.removeTab(tab);
+  }
+});

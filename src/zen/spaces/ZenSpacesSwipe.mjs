@@ -89,6 +89,12 @@ export class ZenSpacesSwipe {
   }
 
   handleEvent(event) {
+    if (
+      ShadowRoot.isInstance(event.currentTarget) &&
+      event.target.getRootNode() !== event.currentTarget
+    ) {
+      return;
+    }
     switch (event.type) {
       case "MozSwipeGestureMayStart":
         this.#handleSwipeMayStart(event);

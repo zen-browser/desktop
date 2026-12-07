@@ -280,6 +280,75 @@
   list-style-image: url("developer.svg") !important;
 }
 
+.zen-browser-toolbar-url {
+  list-style-image: url("link.svg");
+}
+
+.zen-browser-toolbar-developer-mark {
+  list-style-image: url("info.svg");
+}
+
+.zen-browser-toolbar-back {
+  list-style-image: url("back.svg");
+}
+
+.zen-browser-toolbar-forward {
+  list-style-image: url("forward.svg");
+}
+
+.zen-browser-toolbar-reload {
+  list-style-image: url("reload.svg");
+}
+
+.zen-browser-toolbar-copy,
+.zen-browser-toolbar-copy-domain {
+  list-style-image: url("link.svg");
+}
+
+.zen-browser-toolbar-screenshot {
+  list-style-image: url("camera.svg");
+}
+
+.zen-browser-toolbar-console {
+  list-style-image: url("console.svg");
+}
+
+.zen-browser-toolbar-network {
+  list-style-image: url("network.svg");
+}
+
+.zen-browser-toolbar-inspector {
+  list-style-image: url("inspector.svg");
+}
+
+.zen-browser-toolbar-site-info {
+  list-style-image: url("permissions.svg");
+}
+
+.zen-browser-toolbar-layout {
+  list-style-image: url("split-layout.svg");
+}
+
+.zen-browser-toolbar-unsplit {
+  list-style-image: url("close.svg");
+}
+
+.zen-split-view-actions-expand {
+  list-style-image: url("fullscreen.svg");
+}
+
+.zen-split-view-actions-remove {
+  list-style-image: url("close.svg");
+}
+
+.zen-split-view-actions-add {
+  list-style-image: url("plus.svg");
+}
+
+.zen-split-view-actions-rearrange {
+  list-style-image: url("move-cursor.svg");
+}
+
 #new-window-button,
 #appMenu-new-window-button2,
 #appMenu-new-zen-unsynced-window-button,
@@ -314,6 +383,7 @@
 }
 
 #toggle_toolbar-menubar,
+#appMenu-tab-groups-button,
 #appMenu_menu_openHelp {
   display: none;
 }
@@ -512,6 +582,7 @@
 #identity-permission-box,
 :root:not([zen-has-empty-tab="true"]) #urlbar:not([breakout-extend]) #identity-icon-box:not([open]),
 :root[zen-has-empty-tab="true"] #zen-site-data-icon-button,
+:root[zen-browser-toolbar-navigation] #zen-site-data-icon-button,
 #urlbar[breakout-extend] #zen-site-data-icon-button {
   display: none !important;
 }

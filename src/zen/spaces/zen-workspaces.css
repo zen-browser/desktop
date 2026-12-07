@@ -397,13 +397,17 @@ zen-workspace {
 
   --tab-background-color-selected: light-dark(
     color-mix(in srgb, rgba(255, 255, 255, 0.8) 98%, var(--zen-primary-color)),
-    color-mix(in srgb, rgba(255, 255, 255, 0.18) 95%, var(--zen-primary-color))
+    color-mix(in srgb, rgba(255, 255, 255, 0.15) 95%, var(--zen-primary-color))
   ) !important;
   --tab-box-shadow-selected: 0 0.8px 1.5px 0px light-dark(rgba(0, 0, 0, 0.15), rgba(0, 0, 0, 0.05)) !important;
   --tab-text-color-selected: var(--tab-text-colorr) !important;
 
   @media not (prefers-reduced-motion: reduce) {
     transition: padding-top 0.1s;
+  }
+
+  &[swipe-gesture] {
+    will-change: transform;
   }
 
   :root:not([zen-sidebar-expanded='true']) & {
@@ -535,4 +539,10 @@ zen-workspace {
   zen-workspace[collapsedpinnedtabs] .zen-current-workspace-indicator-chevron {
     transform: rotate(0deg);
   }
+}
+
+zen-workspace[locked] .workspace-arrowscrollbox {
+  filter: blur(6px);
+  opacity: var(--zen-opacity-60);
+  pointer-events: none;
 }

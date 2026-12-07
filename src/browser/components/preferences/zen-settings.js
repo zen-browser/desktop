@@ -713,10 +713,16 @@ var gZenMarketplaceManager = {
   },
 };
 
-Preferences.addAll([
-  {
-    id: "zen.mods.auto-update",
-    type: "bool",
-    default: true,
-  },
-]);
+{
+  const zenSettingsButton = document.getElementById("category-zen-settings");
+  zenSettingsButton.addEventListener(
+    "click",
+    event => {
+      event.stopPropagation();
+      ChromeUtils.importESModule(
+        "resource:///modules/zen/settings/ZenSettings.sys.mjs"
+      ).ZenSettings.open();
+    },
+    true
+  );
+}

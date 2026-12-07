@@ -1,0 +1,263 @@
+diff --git a/browser/base/content/appmenu-viewcache.inc.xhtml b/browser/base/content/appmenu-viewcache.inc.xhtml
+--- a/browser/base/content/appmenu-viewcache.inc.xhtml
++++ b/browser/base/content/appmenu-viewcache.inc.xhtml
+@@ -204,14 +204,11 @@
+       </toolbaritem>
+       <toolbarseparator/>
+       <toolbarbutton id="appMenu-settings-button"
+                      class="subviewbutton"
+                      data-l10n-id="appmenuitem-settings"
+-#ifdef XP_MACOSX
+-                     key="key_preferencesCmdMac"
+-#endif
+-                     />
++                     key="key_preferences"/>
+       <toolbarbutton id="appMenu-more-button2"
+                      class="subviewbutton subviewbutton-nav"
+                      data-l10n-id="appmenuitem-more-tools"
+                      closemenu="none"
+                      />
+diff --git a/browser/base/content/browser-menubar.inc.xhtml b/browser/base/content/browser-menubar.inc.xhtml
+--- a/browser/base/content/browser-menubar.inc.xhtml
++++ b/browser/base/content/browser-menubar.inc.xhtml
+@@ -119,11 +119,13 @@
+                 command="cmd_switchTextDirection"
+                 key="key_switchTextDirection"
+                 hidden="true" data-l10n-id="menu-edit-bidi-switch-text-direction"/>
+ #if defined(XP_UNIX) && !defined(XP_MACOSX)
+       <menuseparator/>
+-      <menuitem id="menu_preferences" data-l10n-id="menu-settings" />
++      <menuitem id="menu_preferences"
++                key="key_preferences"
++                data-l10n-id="menu-settings" />
+ #endif
+     </menupopup>
+   </menu>
+ 
+   <menu id="view-menu" data-l10n-id="menu-view">
+@@ -406,10 +408,11 @@
+                 key="key_viewInfo"
+                 command="View:PageInfo" data-l10n-id="menu-tools-page-info"/>
+ #ifndef XP_UNIX
+       <menuseparator id="prefSep"/>
+       <menuitem id="menu_preferences"
++                key="key_preferences"
+                 data-l10n-id="menu-settings"/>
+ #endif
+ #ifdef MOZ_DEBUG
+       <menuitem id="menu_layout_debugger"
+                 data-l10n-id="menu-tools-layout-debugger"/>
+@@ -485,14 +488,14 @@
+ <!-- nsMenuBarX hides these and uses them to build the Application menu. -->
+ <!-- macOS 13 changed "Preferences" to "Settings" so one of these gets picked. -->
+   <box id="mac-application-menu-items" hidden="true">
+     <menuitem id="menu_preferences"
+               data-l10n-id="menu-application-preferences"
+-              key="key_preferencesCmdMac"/>
++              key="key_preferences"/>
+     <menuitem id="menu_settings"
+               data-l10n-id="menu-application-settings"
+-              key="key_preferencesCmdMac"/>
++              key="key_preferences"/>
+     <menuitem id="menu_setAsDefault"
+               data-l10n-id="menu-application-set-as-default"/>
+     <menuitem id="menu_referralsPage"
+               image="chrome://browser/content/logos/share-firefox.svg"
+               data-l10n-id="menu-application-referrals2"/>
+diff --git a/browser/base/content/browser-sets.inc.xhtml b/browser/base/content/browser-sets.inc.xhtml
+--- a/browser/base/content/browser-sets.inc.xhtml
++++ b/browser/base/content/browser-sets.inc.xhtml
+@@ -416,21 +416,28 @@
+ #else
+     key="$" modifiers="control"
+ #endif
+     command="windowRecordingCmd"/>
+ #endif
++# On macOS, this builds the Application menu and is handled natively. It has no
++# default shortcut on Linux, but can be assigned in about:keyboard.
++    <key id="key_preferences"
++#if defined(XP_MACOSX) || defined(XP_WIN) || defined(XP_UNIX)
++         data-l10n-id="preferences-shortcut"
++         modifiers="accel"
++#endif
++#ifdef XP_MACOSX
++         internal="true"
++#endif
++         />
+ #ifdef XP_MACOSX
+     <key id="key_minimizeWindow"
+          command="cmd_minimizeWindow"
+          data-l10n-id="window-minimize-shortcut"
+          modifiers="accel"
+          internal="true"/>
+     <!-- These are used to build the Application menu -->
+-    <key id="key_preferencesCmdMac"
+-         data-l10n-id="preferences-shortcut"
+-         modifiers="accel"
+-         internal="true"/>
+     <key id="key_hideThisAppCmdMac"
+          data-l10n-id="hide-app-shortcut"
+          modifiers="accel"
+          internal="true"/>
+     <key id="key_hideOtherAppsCmdMac"
+diff --git a/browser/base/content/browser-sets.js b/browser/base/content/browser-sets.js
+--- a/browser/base/content/browser-sets.js
++++ b/browser/base/content/browser-sets.js
+@@ -458,10 +458,14 @@
+         }
+ 
+         case "key_openHelpMac":
+           openHelpLink("firefox-osxkey");
+           break;
++
++        case "key_preferences":
++          openPreferences(undefined);
++          break;
+       }
+     });
+   },
+   { once: true }
+ );
+diff --git a/browser/components/customizableui/CustomizableWidgets.sys.mjs b/browser/components/customizableui/CustomizableWidgets.sys.mjs
+--- a/browser/components/customizableui/CustomizableWidgets.sys.mjs
++++ b/browser/components/customizableui/CustomizableWidgets.sys.mjs
+@@ -721,19 +721,18 @@
+   });
+ }
+ 
+ let preferencesButton = {
+   id: "preferences-button",
+-  l10nId: "toolbar-settings-button",
++  l10nId: "toolbar-settings-button2",
++  l10nIdWithoutShortcut: "toolbar-settings-button-without-shortcut",
++  shortcutId: "key_preferences",
+   onCommand(aEvent) {
+     let win = aEvent.target.documentGlobal;
+     win.openPreferences(undefined);
+   },
+ };
+-if (AppConstants.platform == "macosx") {
+-  preferencesButton.shortcutId = "key_preferencesCmdMac";
+-}
+ CustomizableWidgets.push(preferencesButton);
+ 
+ if (Services.prefs.getBoolPref("privacy.panicButton.enabled")) {
+   CustomizableWidgets.push({
+     id: "panic-button",
+diff --git a/browser/locales/en-US/browser/browser.ftl b/browser/locales/en-US/browser/browser.ftl
+--- a/browser/locales/en-US/browser/browser.ftl
++++ b/browser/locales/en-US/browser/browser.ftl
+@@ -1211,17 +1211,14 @@
+   .tooltiptext = Guess correct text encoding from page content
+ 
+ ## Customize Toolbar Buttons
+ 
+ # Variables:
+-#  $shortcut (String): keyboard shortcut to open settings (only on macOS)
+-toolbar-settings-button =
++#  $shortcut (String): keyboard shortcut to open settings
++toolbar-settings-button2 =
+   .label = Settings
+-  .tooltiptext = { PLATFORM() ->
+-      [macos] Open settings ({ $shortcut })
+-     *[other] Open settings
+-  }
++  .tooltiptext = Open settings ({ $shortcut })
+ 
+ toolbar-overflow-customize-button =
+   .label = Customize toolbar…
+   .accesskey = C
+ 
+@@ -1376,10 +1373,14 @@
+ 
+ toolbar-button-paste =
+   .label = Paste
+   .tooltiptext = Paste ({ $shortcut })
+ 
++toolbar-settings-button-without-shortcut =
++  .label = Settings
++  .tooltiptext = Open settings
++
+ ## EME notification panel
+ 
+ eme-notifications-drm-content-playing = Some audio or video on this site uses DRM software, which may limit what { -brand-short-name } can let you do with it.
+ eme-notifications-drm-content-playing-manage = Manage settings
+ eme-notifications-drm-content-playing-manage-accesskey = M
+diff --git a/python/l10n/fluent_migrations/bug_2101316_settings_button_shortcut.py b/python/l10n/fluent_migrations/bug_2101316_settings_button_shortcut.py
+new file mode 100644
+--- /dev/null
++++ b/python/l10n/fluent_migrations/bug_2101316_settings_button_shortcut.py
+@@ -0,0 +1,72 @@
++# Any copyright is dedicated to the Public Domain.
++# http://creativecommons.org/publicdomain/zero/1.0/
++
++import fluent.syntax.ast as FTL
++from fluent.migrate.transforms import COPY_PATTERN, TransformPattern
++
++
++class PLATFORM_VARIANT(TransformPattern):
++    """Reuse the variant named `variant` of a translation that selects on
++    PLATFORM(), or the default variant if it has none by that name. A
++    translation without such a selector is reused as is."""
++
++    def __init__(self, path, key, variant):
++        super().__init__(path, key)
++        self.variant = variant
++
++    def visit_Pattern(self, node):
++        node = super().visit_Pattern(node)
++        if len(node.elements) != 1 or not isinstance(node.elements[0], FTL.Placeable):
++            return node
++        select = node.elements[0].expression
++        if not isinstance(select, FTL.SelectExpression):
++            return node
++        for variant in select.variants:
++            if getattr(variant.key, "name", None) == self.variant:
++                return variant.value
++        for variant in select.variants:
++            if variant.default:
++                return variant.value
++        return node
++
++
++def migrate(ctx):
++    """Bug 2101316 - Show the settings shortcut in the toolbar button tooltip on all platforms, part {index}."""
++
++    path = "browser/browser/browser.ftl"
++    ctx.add_transforms(
++        path,
++        path,
++        [
++            FTL.Message(
++                id=FTL.Identifier("toolbar-settings-button2"),
++                attributes=[
++                    FTL.Attribute(
++                        FTL.Identifier("label"),
++                        COPY_PATTERN(path, "toolbar-settings-button.label"),
++                    ),
++                    FTL.Attribute(
++                        FTL.Identifier("tooltiptext"),
++                        PLATFORM_VARIANT(
++                            path, "toolbar-settings-button.tooltiptext", "macos"
++                        ),
++                    ),
++                ],
++            ),
++            FTL.Message(
++                id=FTL.Identifier("toolbar-settings-button-without-shortcut"),
++                attributes=[
++                    FTL.Attribute(
++                        FTL.Identifier("label"),
++                        COPY_PATTERN(path, "toolbar-settings-button.label"),
++                    ),
++                    FTL.Attribute(
++                        FTL.Identifier("tooltiptext"),
++                        PLATFORM_VARIANT(
++                            path, "toolbar-settings-button.tooltiptext", "other"
++                        ),
++                    ),
++                ],
++            ),
++        ],
++    )
+

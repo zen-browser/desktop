@@ -925,8 +925,8 @@ zen-library {
   display: none !important;
 }
 
-:root[zen-right-side="true"] #navigator-toolbox {
-  order: 10;
+#navigator-toolbox[zen-right-side="true"] {
+  order: 10 !important;
 }
 
 #tabbrowser-tabs {

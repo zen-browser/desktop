@@ -45,22 +45,18 @@
   &:not([zen-little-window-urlbar-only]) {
     --zen-toolbar-height: calc(34px + 2 * var(--zen-space-6));
 
-    /* Make the toolbar a usable window grab area (same idea as urlbar-only). */
+    /* Chrome around the address is an immediate grab. The address text itself
+       stays clickable; holding it starts the move from script. */
     #nav-bar,
     #urlbar-container,
     #urlbar,
-    #urlbar > .urlbar-background,
-    #identity-icon-box {
+    #urlbar > .urlbar-background {
       -moz-window-dragging: drag;
     }
 
-    /* The address field covers the urlbar; allow drag until the user focuses it. */
-    #urlbar:not([focused]) .urlbar-input {
-      -moz-window-dragging: drag;
-    }
-
-    #urlbar[focused] .urlbar-input,
+    #urlbar .urlbar-input,
     #urlbar :is(.urlbarView, .urlbar-page-action, toolbarbutton),
+    #identity-icon-box,
     #back-button,
     #zen-little-window-urlbar-close,
     #zen-little-window-container {
@@ -73,6 +69,10 @@
     margin-left: 0 !important;
     gap: var(--zen-space-2);
     padding-inline: var(--zen-space-6) 0;
+  }
+
+  &:not([zen-little-window-urlbar-only]) #nav-bar {
+    padding-inline: var(--zen-space-6);
   }
 
   #urlbar-container {

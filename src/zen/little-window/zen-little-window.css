@@ -28,6 +28,14 @@
     order: -2;
   }
 
+  &:not([zen-little-window-urlbar-only]):not([zen-window-buttons-reversed]) #urlbar-container {
+    margin-inline-start: var(--zen-space-6) !important;
+  }
+
+  &:not([zen-little-window-urlbar-only])[zen-window-buttons-reversed] #urlbar-container {
+    margin-inline-end: var(--zen-space-6) !important;
+  }
+
   &:not([zen-little-window-urlbar-only]) #urlbar:not([breakout-extend]) #zen-little-window-urlbar-close {
     display: none;
   }
@@ -43,8 +51,10 @@
   }
 
   &:not([zen-little-window-urlbar-only]) {
-    --zen-toolbar-height: calc(34px + 2 * var(--zen-space-6));
+    --zen-toolbar-height: calc(34px + 2 * var(--zen-space-12));
 
+    #nav-bar,
+    #urlbar-container,
     #urlbar,
     #urlbar > .urlbar-background {
       -moz-window-dragging: drag;
@@ -53,8 +63,10 @@
     #urlbar .urlbar-input,
     #urlbar :is(.urlbarView, .urlbar-page-action, toolbarbutton),
     #identity-icon-box,
+    #back-button,
     #zen-little-window-urlbar-close,
-    #zen-little-window-container {
+    #zen-little-window-container,
+    #zen-little-window-open-in-space {
       -moz-window-dragging: no-drag;
     }
   }

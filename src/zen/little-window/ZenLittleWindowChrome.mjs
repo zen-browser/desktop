@@ -26,13 +26,6 @@ ChromeUtils.defineLazyGetter(
 
 ChromeUtils.defineLazyGetter(lazy, "graphemes", () => new Intl.Segmenter());
 
-ChromeUtils.defineLazyServiceGetter(
-  lazy,
-  "zenDragAndDrop",
-  "@mozilla.org/zen/drag-and-drop;1",
-  Ci.nsIZenDragAndDrop
-);
-
 const DEFAULT_CONTAINER_L10N_ID = "zen-workspace-default-profile";
 const INTRO_DISMISSED_PREF = "zen.little-window.intro-dismissed";
 const URLBAR_ONLY_ATTRIBUTE = "zen-little-window-urlbar-only";
@@ -153,16 +146,21 @@ class nsZenLittleWindow extends nsZenDOMOperatedFeature {
     if (
       event.button !== 0 ||
       event.detail !== 1 ||
-      gURLBar.focused ||
       !event.target.closest?.(".urlbar-input")
     ) {
       return;
     }
+    // The address covers the bar. Stopping the press keeps a drag from
+    // selecting the URL; a release without movement still focuses it.
+    event.preventDefault();
     const startX = event.screenX;
     const startY = event.screenY;
+    const clickX = event.clientX;
+    const clickY = event.clientY;
+    let dragged = false;
     const stop = () => {
       window.removeEventListener("mousemove", onMove, true);
-      window.removeEventListener("mouseup", stop, true);
+      window.removeEventListener("mouseup", onUp, true);
     };
     const onMove = moveEvent => {
       if (!(moveEvent.buttons & 1)) {
@@ -176,11 +174,36 @@ class nsZenLittleWindow extends nsZenDOMOperatedFeature {
       if (distance < TOOLBAR_DRAG_THRESHOLD_PX) {
         return;
       }
+      dragged = true;
       stop();
-      lazy.zenDragAndDrop.beginNativeWindowMove(window);
+      const field = gURLBar.inputField;
+      field.setSelectionRange(field.selectionStart, field.selectionStart);
+      try {
+        Cc["@mozilla.org/zen/drag-and-drop;1"]
+          .getService(Ci.nsIZenDragAndDrop)
+          .beginNativeWindowMove(window);
+      } catch (error) {
+        console.error(error);
+      }
+    };
+    const onUp = () => {
+      stop();
+      if (!dragged) {
+        this.#focusAddressAt(clickX, clickY);
+      }
     };
     window.addEventListener("mousemove", onMove, true);
-    window.addEventListener("mouseup", stop, true);
+    window.addEventListener("mouseup", onUp, true);
+  }
+
+  #focusAddressAt(clientX, clientY) {
+    const field = gURLBar.inputField;
+    field.focus();
+    const point = document.caretPositionFromPoint(clientX, clientY);
+    const node = point?.offsetNode;
+    if (node == field || field.contains(node)) {
+      field.setSelectionRange(point.offset, point.offset);
+    }
   }
 
   #centerAddressBetweenButtons() {

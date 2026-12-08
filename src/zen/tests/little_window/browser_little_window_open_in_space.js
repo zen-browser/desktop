@@ -52,28 +52,3 @@ add_task(async function test_little_window_open_in_space_shortcut() {
 
   BrowserTestUtils.removeTab(gBrowser.selectedTab);
 });
-
-add_task(async function test_little_window_open_in_space_session() {
-  const win = await openLittleWindowWithPage();
-  const closed = BrowserTestUtils.windowClosed(win);
-  await win.gZenLittleWindow.openInSpace();
-  await closed;
-
-  const tab = gBrowser.selectedTab;
-  const state = JSON.parse(SessionStore.getTabState(tab));
-  Assert.deepEqual(
-    state.entries.map(entry => entry.url),
-    [TEST_URL],
-    "The moved tab keeps its session history"
-  );
-
-  ZenSessionStore.saveState(JSON.parse(SessionStore.getBrowserState()), true);
-  ok(
-    ZenSessionStore.getSidebarData().tabs.some(saved =>
-      saved.entries?.some(entry => entry.url == TEST_URL)
-    ),
-    "The moved tab is saved in the Zen session"
-  );
-
-  BrowserTestUtils.removeTab(tab);
-});

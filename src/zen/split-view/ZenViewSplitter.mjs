@@ -865,7 +865,7 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
     this.#draggedContainer.setAttribute("zen-split-dragging", "true");
     this.#dotsFor(this.#draggedContainer)?.setAttribute("dragging", "true");
     if (this.#actionsContainer) {
-      window.setTimeout(() => this.actionsPanel.hidePopup());
+      this.actionsPanel.setAttribute("zen-split-dragging", "true");
     }
 
     // Canvas setup for drag image
@@ -1088,6 +1088,10 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
 
   onBrowserDragEnd = event => {
     this.#releaseDraggedContainer(true);
+    if (this.actionsPanel.hasAttribute("zen-split-dragging")) {
+      this.actionsPanel.removeAttribute("zen-split-dragging");
+      this.actionsPanel.hidePopup();
+    }
 
     // If we don't have drag state, just clean up what we can
     if (!this._dragState) {
@@ -1904,6 +1908,7 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
     if (
       this.#actionsClosing ||
       this.actionsPanel.state !== "open" ||
+      this.actionsPanel.hasAttribute("zen-split-dragging") ||
       Services.prefs.getBoolPref("ui.popup.disable_autohide", false)
     ) {
       return;

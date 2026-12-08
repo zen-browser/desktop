@@ -160,6 +160,10 @@
     }
   }
 
+  &[zen-browser-toolbar] .browserContainer browser {
+    height: auto;
+  }
+
   &[fade-out="true"] {
     & .browserStack {
       transition: opacity 0.15s ease-in-out;

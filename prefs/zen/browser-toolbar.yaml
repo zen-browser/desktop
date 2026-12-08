@@ -8,5 +8,8 @@
 - name: zen.browser-toolbar.tint-from-page
   value: true
 
-- name: zen.developer-mode.enabled
-  value: true
+- name: zen.browser-toolbar.full-url
+  value: false
+
+- name: zen.developer-mode.unlocked
+  value: false

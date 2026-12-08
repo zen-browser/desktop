@@ -315,6 +315,10 @@
         "value": "100px",
         "type": "sizing"
       },
+      "zen-browser-toolbar-capture-width": {
+        "value": "280px",
+        "type": "sizing"
+      },
       "zen-browser-window-min-height": {
         "value": "495px",
         "type": "sizing"
@@ -777,6 +781,17 @@
         },
         "type": "boxShadow"
       },
+      "zen-browser-toolbar-capture-thumb-shadow": {
+        "value": {
+          "x": "0",
+          "y": "1.5px",
+          "blur": "4px",
+          "spread": "0",
+          "color": "#00000040",
+          "type": "dropShadow"
+        },
+        "type": "boxShadow"
+      },
       "zen-glance-button-shadow": {
         "value": {
           "x": "0",
@@ -872,17 +887,6 @@
           "blur": "8px",
           "spread": "0",
           "color": "#0000001a",
-          "type": "dropShadow"
-        },
-        "type": "boxShadow"
-      },
-      "zen-toast-button-shadow": {
-        "value": {
-          "x": "0",
-          "y": "0",
-          "blur": "1px",
-          "spread": "1px",
-          "color": "#0000000d",
           "type": "dropShadow"
         },
         "type": "boxShadow"
@@ -1045,6 +1049,18 @@
         "value": "#1c1c1c",
         "type": "color"
       },
+      "zen-browser-toolbar-developer-background": {
+        "value": "#1c1c1e",
+        "type": "color"
+      },
+      "zen-browser-toolbar-capture-plain-background": {
+        "value": "#1c1c1e",
+        "type": "color"
+      },
+      "zen-browser-toolbar-capture-thumb-background": {
+        "value": "#ffffff",
+        "type": "color"
+      },
       "zen-glance-close-button-background": {
         "value": "#dc3545",
         "type": "color"
@@ -1089,6 +1105,10 @@
       },
       "zen-boosts-zap-bar-button-color": {
         "value": "#1c1c1c",
+        "type": "color"
+      },
+      "zen-browser-toolbar-developer-text-color": {
+        "value": "#f7f6fb",
         "type": "color"
       },
       "zen-big-accent-button-primary-active-color": {
@@ -1267,10 +1287,6 @@
         "value": "#ffffff66",
         "type": "color"
       },
-      "zen-toast-button-background": {
-        "value": "#ffffff80",
-        "type": "color"
-      },
       "zen-preferences-button-background": {
         "value": "#f1f1f1",
         "type": "color"
@@ -1389,14 +1405,6 @@
       },
       "zen-dialog-border-color": {
         "value": "#00000014",
-        "type": "color"
-      },
-      "zen-toast-button-border-top-color": {
-        "value": "#00000000",
-        "type": "color"
-      },
-      "zen-toast-button-outline-color": {
-        "value": "#00000000",
         "type": "color"
       },
       "zen-statuspanel-border-color": {
@@ -1547,10 +1555,6 @@
         "value": "#ffffff1a",
         "type": "color"
       },
-      "zen-toast-button-background": {
-        "value": "#ffffff1a",
-        "type": "color"
-      },
       "zen-preferences-button-background": {
         "value": "#383838",
         "type": "color"
@@ -1669,14 +1673,6 @@
       },
       "zen-dialog-border-color": {
         "value": "#ffffff14",
-        "type": "color"
-      },
-      "zen-toast-button-border-top-color": {
-        "value": "#ffffff1a",
-        "type": "color"
-      },
-      "zen-toast-button-outline-color": {
-        "value": "#ffffff08",
         "type": "color"
       },
       "zen-statuspanel-border-color": {

@@ -48,7 +48,6 @@
     #urlbar-container,
     #urlbar,
     #urlbar .urlbar-input,
-    #urlbar toolbarbutton,
     #identity-icon-box {
       -moz-window-dragging: drag;
     }
@@ -62,6 +61,9 @@
       pointer-events: none;
     }
 
+    #urlbar:not([breakout-extend]) .urlbar-input-box {
+      cursor: default;
+    }
   }
 
   &:not([zen-window-buttons-reversed]) #nav-bar {

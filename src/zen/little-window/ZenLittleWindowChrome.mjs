@@ -141,6 +141,14 @@ class nsZenLittleWindow extends nsZenDOMOperatedFeature {
         `${Math.ceil(widestSide)}px`
       );
     }).observe(inputBox);
+    container.addEventListener("click", event => {
+      if (
+        event.button == 0 &&
+        (event.target == container || event.target == inputBox)
+      ) {
+        document.getElementById("Browser:OpenLocation").doCommand();
+      }
+    });
   }
 
   async #watchDownloads() {

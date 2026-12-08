@@ -339,6 +339,10 @@ zen-library {
     /* Firefox's vertical tabs make the tab a single-column grid, which would push the DnD split placeholder below .tab-stack. */
     display: flex !important;
 
+    &[glance-closing] {
+      display: none !important;
+    }
+
     @media not (prefers-reduced-motion: reduce) {
       &,
       & .tab-content > :is(image, .tab-close-button, .tab-reset-button) {
@@ -414,7 +418,7 @@ zen-library {
       & .tab-background {
         background: var(--zen-toolbar-element-bg);
         margin-block: 0;
-        margin-inline: 0;
+        margin-inline: 0 !important;
         box-shadow: none;
         border-radius: calc(var(--border-radius-medium) - 2px);
       }

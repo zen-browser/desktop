@@ -103,6 +103,46 @@ dialog::part(dialog-button) {
   }
 }
 
+.zen-raised-button {
+  position: relative;
+  appearance: none;
+  margin: 0;
+
+  &::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    will-change: transform;
+
+    @media (-moz-platform: macos) {
+      background: linear-gradient(to bottom, light-dark(rgb(255, 255, 255), rgb(34, 34, 34)), light-dark(rgb(246, 246, 246), rgb(21, 21, 21)));
+
+      box-shadow: var(--zen-site-data-header-button-shadow);
+      border-radius: var(--zen-border-radius-6);
+      corner-shape: superellipse(var(--zen-squircle-value));
+      border: 0.5px solid var(--zen-site-data-header-button-border-color);
+    }
+
+    @media not (-moz-platform: macos) {
+      border-radius: var(--zen-border-radius-4);
+      background-color: color-mix(in srgb, currentcolor 6%, transparent);
+    }
+
+    transition: transform 0.12s ease-in-out;
+    box-sizing: border-box;
+  }
+
+  &:hover::before {
+    transform: scale(1.03);
+  }
+
+  &:active:hover::before {
+    transform: scale(0.97);
+  }
+}
+
 :root {
   --zen-accent-button-color: light-dark(
     oklch(from var(--zen-primary-color) clamp(0.35, l, 0.6) c h),

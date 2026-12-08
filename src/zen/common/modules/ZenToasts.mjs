@@ -121,7 +121,7 @@ export class nsZenToastManager {
     const createButton = () => {
       const button = document.createXULElement("button");
       button.id = options.button.id;
-      button.classList.add("footer-button", "primary");
+      button.classList.add("zen-raised-button", "zen-squircle-before");
       button.addEventListener("command", options.button.command);
       return button;
     };

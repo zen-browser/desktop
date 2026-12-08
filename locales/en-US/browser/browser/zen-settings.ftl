@@ -102,6 +102,7 @@ zen-settings-window-pinned-separate-essentials = Keep separate Essentials for ea
 zen-settings-window-spaces-header = Spaces
 zen-settings-window-spaces-sync-pinned-only = Only sync pinned tabs between windows
 zen-settings-window-spaces-force-container = Switch to the space where a container is set as default when opening container tabs
+zen-settings-window-spaces-stay-when-moving-background-tabs = Stay in the current space when moving tabs you aren’t viewing to another space
 zen-settings-window-spaces-hide-default-container = Hide the container indicator for a space’s default container
 
 ## Containers

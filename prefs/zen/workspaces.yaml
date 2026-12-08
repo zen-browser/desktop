@@ -18,6 +18,9 @@
 - name: zen.workspaces.open-new-tab-if-last-unpinned-tab-is-closed
   value: false
 
+- name: zen.workspaces.stay-when-moving-background-tabs
+  value: false
+
 - name: zen.workspaces.swipe-actions
   value: true
 

@@ -154,6 +154,7 @@ export class nsZenLiveFolderProvider {
         Ci.nsILoadInfo.SEC_COOKIES_INCLUDE,
       triggeringPrincipal: principal,
     }).QueryInterface(Ci.nsIHttpChannel);
+    channel.loadFlags |= Ci.nsIRequest.LOAD_BYPASS_CACHE;
 
     for (const [name, value] of Object.entries(headers)) {
       channel.setRequestHeader(name, value, false);

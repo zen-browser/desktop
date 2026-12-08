@@ -8,6 +8,10 @@ ChromeUtils.defineESModuleGetters(this, {
   nsZenLiveFolderProvider: "resource:///modules/zen/ZenLiveFolder.sys.mjs",
 });
 
+const { HttpServer } = ChromeUtils.importESModule(
+  "resource://testing-common/httpd.sys.mjs"
+);
+
 function sleep(ms) {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
@@ -19,6 +23,42 @@ describe("Zen Live Folder Scheduling", () => {
   let instance;
   let sandbox;
   let mockManager;
+
+  it("should bypass cached responses when refreshing", async () => {
+    const server = new HttpServer();
+    let responseBody = "first";
+
+    server.registerPathHandler("/live-folder", (_request, response) => {
+      response.setHeader("Cache-Control", "max-age=3600");
+      response.setHeader("Content-Type", "text/plain");
+      response.write(responseBody);
+    });
+    server.start(-1);
+
+    try {
+      const provider = new nsZenLiveFolderProvider({
+        id: "test-cache",
+        manager: {
+          getFolderForLiveFolder: () => null,
+        },
+        state: {},
+      });
+      const url = `http://localhost:${server.identity.primaryPort}/live-folder`;
+
+      const firstResponse = await provider.fetch(url);
+      responseBody = "second";
+      const secondResponse = await provider.fetch(url);
+
+      Assert.equal(firstResponse.text, "first", "The first response is returned");
+      Assert.equal(
+        secondResponse.text,
+        "second",
+        "The refreshed response is returned"
+      );
+    } finally {
+      await new Promise(resolve => server.stop(resolve));
+    }
+  });
 
   function createInstance({ id, interval, lastFetched }) {
     instance = new nsZenLiveFolderProvider({

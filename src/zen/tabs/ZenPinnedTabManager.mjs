@@ -5,6 +5,7 @@
 import { nsZenDOMOperatedFeature } from "chrome://browser/content/zen-components/ZenCommonUtils.mjs";
 
 const lazy = {};
+const LOCAL_ICON_PROTOCOLS = ["chrome:", "about:", "resource:", "data:"];
 
 class ZenPinnedTabsObserver {
   static ALL_EVENTS = ["TabPinned", "TabUnpinned"];
@@ -102,6 +103,18 @@ class nsZenPinnedTabManager extends nsZenDOMOperatedFeature {
   }
 
   onTabIconChanged(tab, url = null) {
+    const resolvedUrl =
+      url && LOCAL_ICON_PROTOCOLS.some(protocol => url.startsWith(protocol))
+        ? url
+        : tab.getAttribute("image") || null;
+    if (
+      resolvedUrl &&
+      tab.pinned &&
+      tab._zenPinnedInitialState?.entry &&
+      !tab._zenPinnedInitialState.image
+    ) {
+      tab._zenPinnedInitialState.image = resolvedUrl;
+    }
     tab.dispatchEvent(
       new CustomEvent("ZenTabIconChanged", { bubbles: true, detail: { tab } })
     );
@@ -477,7 +490,21 @@ class nsZenPinnedTabManager extends nsZenDOMOperatedFeature {
       },
     ];
 
-    state.image = tab.zenStaticIcon || initialState.image;
+    const fallbackImage =
+      !tab.hasAttribute("zen-pinned-changed") &&
+      !tab.hasAttribute("had-zen-pinned-changed")
+        ? tab.getAttribute("image") || gBrowser.getIcon(tab) || state.image
+        : undefined;
+    const resolvedImage =
+      tab.zenStaticIcon || initialState.image || fallbackImage;
+    if (resolvedImage) {
+      state.image = resolvedImage;
+      if (!initialState.image && !tab.zenStaticIcon) {
+        initialState.image = resolvedImage;
+      }
+    } else {
+      delete state.image;
+    }
     state.index = 0;
 
     // See gh-13024, we need to remove the scroll position from the state,

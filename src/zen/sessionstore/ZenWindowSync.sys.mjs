@@ -1425,14 +1425,25 @@ class nsZenWindowSync {
    * @param {object} aTab - The tab to update the image for.
    */
   #maybeEditAllTabsEntryImage(aTab) {
-    if (!aTab?._zenPinnedInitialState || aTab._zenPinnedInitialState.image) {
+    if (!aTab?._zenPinnedInitialState) {
       return;
     }
-    let image =
-      aTab.getAttribute("image") || aTab.documentGlobal.gBrowser.getIcon(aTab);
+    const image =
+      aTab._zenPinnedInitialState.image ||
+      aTab.getAttribute("image") ||
+      aTab.documentGlobal?.gBrowser?.getIcon(aTab);
+    if (!image) {
+      return;
+    }
+    if (!aTab._zenPinnedInitialState.image) {
+      aTab._zenPinnedInitialState.image = image;
+    }
     this.#runOnAllWindows(null, win => {
       const targetTab = this.getItemFromWindow(win, aTab.id);
-      if (targetTab) {
+      if (
+        targetTab?._zenPinnedInitialState &&
+        !targetTab._zenPinnedInitialState.image
+      ) {
         targetTab._zenPinnedInitialState.image = image;
       }
     });

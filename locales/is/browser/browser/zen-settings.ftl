@@ -3,59 +3,59 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 zen-settings-window-title = 
-    .title = Settings
+    .title = Stillingar
 zen-settings-window-restart-note = Takes effect after restarting { -brand-short-name }
 
 ## Sidebar
 
-zen-settings-window-pane-general = General
-zen-settings-window-pane-appearance = Appearance
-zen-settings-window-pane-tabs = Tabs
+zen-settings-window-pane-general = Almennt
+zen-settings-window-pane-appearance = Útlit
+zen-settings-window-pane-tabs = Flipar
 zen-settings-window-pane-containers = Containers
-zen-settings-window-pane-links = Links
-zen-settings-window-pane-search = Search
-zen-settings-window-pane-language = Language
-zen-settings-window-pane-shortcuts = Shortcuts
+zen-settings-window-pane-links = Tenglar
+zen-settings-window-pane-search = Leita
+zen-settings-window-pane-language = Tungumál
+zen-settings-window-pane-shortcuts = Flýtileiðir
 zen-settings-window-pane-advanced = Advanced
 zen-settings-window-filter = 
-    .placeholder = Search
-zen-settings-window-filter-results = Search Results
+    .placeholder = Leita
+zen-settings-window-filter-results = Leitarniðurstöður
 zen-settings-window-filter-no-results = No settings match your search.
 zen-settings-window-filter-more = Search in More Settings
 zen-settings-window-link-privacy = Privacy & Security
 zen-settings-window-link-passwords = Passwords & Autofill
-zen-settings-window-link-permissions = Permissions
-zen-settings-window-link-accessibility = Accessibility
+zen-settings-window-link-permissions = Heimildir
+zen-settings-window-link-accessibility = Auðveldað aðgengi
 zen-settings-window-link-mods = Mods
 zen-settings-window-link-more = More Settings
-zen-settings-window-link-donate = Donate
-zen-settings-window-link-about = About { -brand-short-name }
+zen-settings-window-link-donate = Styrkja
+zen-settings-window-link-about = Um { -brand-short-name }
 
 ## General
 
 zen-settings-window-default-browser = { -brand-short-name } works best as your default browser
 zen-settings-window-default-browser-button = Set { -brand-short-name } as Default
-zen-settings-window-startup-header = Startup
+zen-settings-window-startup-header = Ræsing
 zen-settings-window-launch-on-login = Open { -brand-short-name } automatically when your computer starts up
 zen-settings-window-restore-session = Open previous windows and tabs
 zen-settings-window-continue-where-left-off = Continue where you left off
 zen-settings-window-check-default-browser = Always check if { -brand-short-name } is your default browser
-zen-settings-window-downloads-header = Downloads
-zen-settings-window-download-location = Download location
+zen-settings-window-downloads-header = Niðurhal
+zen-settings-window-download-location = Niðurhalsstaðsetning
 zen-settings-window-download-location-other = 
-    .label = Other…
+    .label = Annað…
 zen-settings-window-download-location-ask = 
-    .label = Ask every time
+    .label = Spyrja í hvert skipti
 zen-settings-window-download-location-picker = Choose Download Folder
-zen-settings-window-updates-header = Updates
-zen-settings-window-update-version = Version { $version }
-zen-settings-window-update-check = Check for Updates…
-zen-settings-window-update-history = Update history
+zen-settings-window-updates-header = Uppfærslur
+zen-settings-window-update-version = Útgáfa { $version }
+zen-settings-window-update-check = Athuga með uppfærslur…
+zen-settings-window-update-history = Uppfærsluferill
 zen-settings-window-update-history-button = Show…
 
 ## Appearance
 
-zen-settings-window-layout-header = Layout
+zen-settings-window-layout-header = Framsetning
 zen-settings-window-layout = Toolbar layout
 zen-settings-window-layout-single = Single toolbar
 zen-settings-window-layout-multiple = Multiple toolbars
@@ -63,8 +63,10 @@ zen-settings-window-layout-collapsed = Collapsed sidebar
 zen-settings-window-tabs-right = Show tabs on the right
 zen-settings-window-newtab-button = Show the new tab button in the tab list
 zen-settings-window-newtab-button-top = Keep the new tab button above the tabs
-zen-settings-window-backdrop-header = Window
-zen-settings-window-backdrop = Window backdrop
+zen-settings-window-toolbar-tint = Tint pane toolbars with the page color
+zen-settings-window-toolbar-tint-description = In split view, each pane’s toolbar takes the color of its page.
+zen-settings-window-backdrop-header = Gluggi
+zen-settings-window-backdrop = Bakgrunnur glugga
 zen-settings-window-backdrop-description = The material Windows draws behind { -brand-short-name }’s windows
 zen-settings-window-backdrop-mica = 
     .label = Mica
@@ -75,7 +77,7 @@ zen-settings-window-backdrop-acrylic =
 
 ## Tabs
 
-zen-settings-window-tabs-header = Behavior
+zen-settings-window-tabs-header = Hegðun
 zen-settings-window-tabs-links-in-tabs = Open links in tabs instead of new windows
 zen-settings-window-tabs-switch-to-new = When opening links or media in a new tab, switch to it immediately
 zen-settings-window-tabs-app-links-next-to-active = Open links from apps next to your active tab
@@ -105,9 +107,9 @@ zen-settings-window-spaces-hide-default-container = Hide the container indicator
 zen-settings-window-containers-description = Containers keep cookies and logins separate. Drag to reorder them.
 zen-settings-window-containers-add = Add Container…
 zen-settings-window-containers-edit = 
-    .title = Edit
+    .title = Breyta
 zen-settings-window-containers-remove = 
-    .title = Remove
+    .title = Fjarlægja
 zen-settings-window-containers-remove-title = Remove this container?
 # Variables:
 #   $count (Number): number of tabs that will be closed
@@ -116,8 +118,8 @@ zen-settings-window-containers-remove-body =
         [one] Removing this container closes { $count } container tab.
        *[other] Removing this container closes { $count } container tabs.
     }
-zen-settings-window-containers-remove-confirm = Remove
-zen-settings-window-containers-remove-cancel = Cancel
+zen-settings-window-containers-remove-confirm = Fjarlægja
+zen-settings-window-containers-remove-cancel = Hætta við
 
 ## Links
 
@@ -141,15 +143,15 @@ zen-settings-window-space-routing-button = Space Routing…
 zen-settings-window-search-engine = Default search engine
 zen-settings-window-search-suggestions = Show search suggestions
 zen-settings-window-search-suggestions-private = Show search suggestions in private windows
-zen-settings-window-search-engines-header = Search Engines
+zen-settings-window-search-engines-header = Leitarvélar
 zen-settings-window-search-engines-description = Type an engine’s keyword in the address bar to search with it. Turn an engine off to hide it from search.
 zen-settings-window-search-keyword = 
-    .placeholder = Keyword
-    .aria-label = Keyword
+    .placeholder = Stikkorð
+    .aria-label = Stikkorð
 zen-settings-window-search-engine-remove = 
-    .title = Remove
+    .title = Fjarlægja
 zen-settings-window-search-add = Add Search Engine…
-zen-settings-window-search-restore = Restore Defaults
+zen-settings-window-search-restore = Endurheimta sjálfgefið
 
 ## Language
 
@@ -158,8 +160,8 @@ zen-settings-window-language-note = Changing it could make it easier for website
 zen-settings-window-language-more = 
     .label = More Languages…
 zen-settings-window-website-languages = Preferred languages for websites
-zen-settings-window-website-languages-button = Choose…
-zen-settings-window-translations-header = Translations
+zen-settings-window-website-languages-button = Velja…
+zen-settings-window-translations-header = Þýðingar
 zen-settings-window-translations-enabled = Translate web pages
 zen-settings-window-translations-offer = Offer to translate pages in other languages
 zen-settings-window-translations-languages = Languages to always or never translate
@@ -257,5 +259,7 @@ zen-settings-window-window-header = Window
 zen-settings-window-haptic-feedback = Haptic feedback when reordering tabs
 zen-settings-window-drag-from-content = Drag the window from the top of the page
 zen-settings-window-compact-flash-popup = Briefly show the toolbar when switching tabs in compact mode
-zen-settings-window-performance-header = Performance
+zen-settings-window-performance-header = Afköst
 zen-settings-window-more-settings = More Settings…
+zen-settings-window-local-developer-mode = Local Developer Mode
+zen-settings-window-local-developer-mode-description = Show a developer toolbar above pages served from localhost.

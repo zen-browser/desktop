@@ -3,20 +3,20 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 zen-settings-window-title = 
-    .title = Settings
-zen-settings-window-restart-note = Takes effect after restarting { -brand-short-name }
+    .title = Налаштування
+zen-settings-window-restart-note = Набуває чинності після перезапуску { -brand-short-name }
 
 ## Sidebar
 
-zen-settings-window-pane-general = General
-zen-settings-window-pane-appearance = Appearance
-zen-settings-window-pane-tabs = Tabs
-zen-settings-window-pane-containers = Containers
-zen-settings-window-pane-links = Links
-zen-settings-window-pane-search = Search
-zen-settings-window-pane-language = Language
-zen-settings-window-pane-shortcuts = Shortcuts
-zen-settings-window-pane-advanced = Advanced
+zen-settings-window-pane-general = Загальні
+zen-settings-window-pane-appearance = Вигляд
+zen-settings-window-pane-tabs = Вкладки
+zen-settings-window-pane-containers = Контейнери
+zen-settings-window-pane-links = Посилання
+zen-settings-window-pane-search = Пошук
+zen-settings-window-pane-language = Мова
+zen-settings-window-pane-shortcuts = Комбінації клавіш
+zen-settings-window-pane-advanced = Розширені
 zen-settings-window-filter = 
     .placeholder = Search
 zen-settings-window-filter-results = Search Results
@@ -63,6 +63,8 @@ zen-settings-window-layout-collapsed = Collapsed sidebar
 zen-settings-window-tabs-right = Show tabs on the right
 zen-settings-window-newtab-button = Show the new tab button in the tab list
 zen-settings-window-newtab-button-top = Keep the new tab button above the tabs
+zen-settings-window-toolbar-tint = Tint pane toolbars with the page color
+zen-settings-window-toolbar-tint-description = In split view, each pane’s toolbar takes the color of its page.
 zen-settings-window-backdrop-header = Window
 zen-settings-window-backdrop = Window backdrop
 zen-settings-window-backdrop-description = The material Windows draws behind { -brand-short-name }’s windows
@@ -259,3 +261,5 @@ zen-settings-window-drag-from-content = Drag the window from the top of the page
 zen-settings-window-compact-flash-popup = Briefly show the toolbar when switching tabs in compact mode
 zen-settings-window-performance-header = Performance
 zen-settings-window-more-settings = More Settings…
+zen-settings-window-local-developer-mode = Local Developer Mode
+zen-settings-window-local-developer-mode-description = Show a developer toolbar above pages served from localhost.

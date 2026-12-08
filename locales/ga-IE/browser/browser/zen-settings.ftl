@@ -63,6 +63,8 @@ zen-settings-window-layout-collapsed = Barra taoibh fillte
 zen-settings-window-tabs-right = Taispeáin cluaisíní ar dheis
 zen-settings-window-newtab-button = Taispeáin an cnaipe cluaisín nua sa liosta cluaisíní
 zen-settings-window-newtab-button-top = Coinnigh an cnaipe cluaisín nua os cionn na gcluaisíní
+zen-settings-window-toolbar-tint = Dathaigh barraí uirlisí na bpainéal le dath an leathanaigh
+zen-settings-window-toolbar-tint-description = Sa radharc scoilte, glacann barra uirlisí gach páinéil dath a leathanaigh féin.
 zen-settings-window-backdrop-header = Fuinneog
 zen-settings-window-backdrop = Cúlra fuinneoige
 zen-settings-window-backdrop-description = An t-ábhar a tharraingíonn Windows taobh thiar d’fhuinneoga { -brand-short-name }
@@ -121,12 +123,12 @@ zen-settings-window-containers-remove-cancel = Cealaigh
 
 ## Links
 
-zen-settings-window-little-header = Little { -brand-short-name }
-zen-settings-window-little-description = Little { -brand-short-name } is a smaller, simpler { -brand-short-name } window, perfect for links from other apps or temporary links you don’t want in the main { -brand-short-name } window.
-zen-settings-window-little-global-shortcut = Open Little { -brand-short-name } with its shortcut from any app
+zen-settings-window-little-header = Beag { -brand-short-name }
+zen-settings-window-little-description = Is fuinneog bheag, níos lú agus níos simplí í { -brand-short-name } bheag, foirfe le haghaidh naisc ó aipeanna eile nó naisc shealadacha nach dteastaíonn uait a bheith sa phríomhfhuinneog { -brand-short-name }.
+zen-settings-window-little-global-shortcut = Oscail Beag { -brand-short-name } lena aicearra ó aon aip
 # Variables:
 #   $shortcut (String): the keyboard shortcut, e.g. ⌥⌘N
-zen-settings-window-little-global-shortcut-key = Open Little { -brand-short-name } when I press { $shortcut } in any app
+zen-settings-window-little-global-shortcut-key = Oscail Beag { -brand-short-name } nuair a bhrúim { $shortcut } in aon aip
 zen-settings-window-little-external-links = Osclaítear naisc ó aipeanna eile i Little { -brand-short-name }
 zen-settings-window-glance-header = Glance
 zen-settings-window-glance-description = Osclaíonn Glance nasc i réamhamharc os cionn an chluaisín reatha. Tá sé foirfe chun rudaí a sheiceáil go tapa.
@@ -259,3 +261,5 @@ zen-settings-window-drag-from-content = Tarraing an fhuinneog ó bharr an leatha
 zen-settings-window-compact-flash-popup = Taispeáin an barra uirlisí go hachomair agus cluaisíní á n-athrú sa mhód dhlúth
 zen-settings-window-performance-header = Feidhmíocht
 zen-settings-window-more-settings = Tuilleadh Socruithe…
+zen-settings-window-local-developer-mode = Mód Forbróra Áitiúil
+zen-settings-window-local-developer-mode-description = Taispeáin barra uirlisí forbróra os cionn leathanach a sheachadtar ó localhost.

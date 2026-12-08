@@ -179,14 +179,6 @@ zen-browser-toolbar-menu-copy-url =
     .label = Copy URL
     .accesskey = C
 
-zen-browser-toolbar-menu-capture =
-    .label = Capture…
-    .accesskey = a
-
-zen-browser-toolbar-menu-capture-full-page =
-    .label = Capture Full Page
-    .accesskey = F
-
 zen-browser-toolbar-menu-manage-extensions =
     .label = Manage Extensions…
     .accesskey = M

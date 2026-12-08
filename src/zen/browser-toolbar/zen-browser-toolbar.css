@@ -66,7 +66,8 @@
   }
 
   .browserSidebarContainer:not(.deck-selected) & {
-    & :is(.zen-browser-toolbar-reload, .zen-browser-toolbar-site-info, .zen-browser-toolbar-layout) {
+    & :is(.zen-browser-toolbar-reload, .zen-browser-toolbar-site-info),
+    &:not([developer]) .zen-browser-toolbar-layout {
       visibility: hidden;
     }
   }
@@ -93,12 +94,19 @@
   }
 
   @container (width < 480px) {
-    & > .zen-browser-toolbar-developer {
+    & > .zen-browser-toolbar-developer > :is(.zen-browser-toolbar-portrait, .zen-browser-toolbar-screenshot, .zen-browser-toolbar-screenshot + toolbarseparator) {
+      display: none;
+    }
+  }
+
+  @container (width < 400px) {
+    & > .zen-browser-toolbar-developer > :is(.zen-browser-toolbar-copy, .zen-browser-toolbar-copy + toolbarseparator, .zen-browser-toolbar-network, .zen-browser-toolbar-inspector) {
       display: none;
     }
   }
 
   @container (width < 320px) {
+    & > .zen-browser-toolbar-developer,
     & .zen-browser-toolbar-layout,
     & .zen-browser-toolbar-copy-domain,
     & .zen-browser-toolbar-reload {

@@ -359,8 +359,7 @@
 #restore-button,
 #fullscreen-button,
 .zen-glance-sidebar-open,
-#appMenu-fullscreen-button2,
-.zen-tab-unsplit-button {
+#appMenu-fullscreen-button2 {
   list-style-image: url("fullscreen.svg") !important;
 }
 
@@ -487,8 +486,7 @@
   }
 }
 
-.zen-workspace-actions-reorder-icon,
-.zen-tab-rearrange-button {
+.zen-workspace-actions-reorder-icon {
   list-style-image: url("drag-indicator.svg") !important;
 }
 
@@ -792,6 +790,9 @@
 }
 .zen-permission-cookie-icon {
   list-style-image: url("cookies-fill.svg");
+}
+.zen-permission-developer-icon {
+  list-style-image: url("developer.svg");
 }
 
 /* tab sound icons */

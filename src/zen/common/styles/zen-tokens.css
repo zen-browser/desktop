@@ -486,6 +486,7 @@
   /** theme: box-shadow **/
   --zen-big-shadow: rgba(0, 0, 0, 0.24) 0px 3px 8px;
   --zen-sidebar-notification-shadow: 0 0 6px light-dark(rgba(0, 0, 0, 0.1), rgba(0, 0, 0, 0.3));
+  --zen-split-active-shadow: 0 0 12px 1px light-dark(transparent, rgba(255, 255, 255, 0.45));
 
   /** theme: background-color **/
   --zen-toolbar-element-bg-hover: light-dark(rgba(0, 0, 0, 0.08), var(--color-white-alpha-10));

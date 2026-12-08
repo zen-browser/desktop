@@ -21,14 +21,19 @@
   gap: var(--zen-space-4);
   min-width: 0;
   min-height: var(--zen-browser-toolbar-height);
-  padding: var(--zen-space-4) var(--zen-space-8);
+  padding: var(--zen-space-4);
   color: var(--zen-browser-toolbar-text-color);
   background-color: var(--zen-browser-toolbar-background, var(--zen-browser-content-background));
   transition: background-color 0.2s ease;
+  -moz-window-dragging: drag;
+
+  & :is(toolbarbutton, .zen-browser-toolbar-input) {
+    -moz-window-dragging: no-drag;
+  }
 
   &[developer] {
     min-height: var(--zen-browser-toolbar-developer-height);
-    padding-block: var(--zen-space-6);
+    padding: var(--zen-space-6);
     color-scheme: var(--toolbar-color-scheme);
     background-color: color-mix(in srgb, var(--zen-primary-color) 85%, var(--zen-browser-content-background));
     background-image: repeating-linear-gradient(
@@ -70,8 +75,8 @@
   }
 
   & > hbox {
+    flex: none;
     gap: var(--zen-space-4);
-    min-width: 0;
   }
 
   @container (width < 480px) {
@@ -80,7 +85,7 @@
     }
   }
 
-  @container (width < 360px) {
+  @container (width < 320px) {
     & .zen-browser-toolbar-layout,
     & .zen-browser-toolbar-copy-domain,
     & .zen-browser-toolbar-reload {
@@ -89,7 +94,10 @@
   }
 
   & > .zen-browser-toolbar-address-box {
+    flex: 1;
+    justify-content: center;
     gap: 0;
+    min-width: 12ch;
   }
 
   & toolbarbutton {
@@ -155,15 +163,6 @@
   cursor: text;
 }
 
-.zen-browser-toolbar-address-box {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  translate: -50% -50%;
-  max-width: 50%;
-  min-width: 0;
-}
-
 .zen-browser-toolbar-copy-domain {
   flex: none;
   padding: var(--zen-space-4) !important;
@@ -186,10 +185,6 @@
     direction: ltr;
     opacity: var(--zen-opacity-70);
   }
-}
-
-.zen-browser-toolbar-split {
-  margin-inline-start: auto;
 }
 
 :root[zen-browser-toolbar-navigation] :is(#back-button, #forward-button, #reload-button) {

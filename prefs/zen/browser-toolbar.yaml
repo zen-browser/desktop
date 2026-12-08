@@ -3,10 +3,10 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 - name: zen.browser-toolbar.enabled
-  value: "@IS_TWILIGHT@"
+  value: true
 
 - name: zen.browser-toolbar.tint-from-page
   value: true
 
 - name: zen.developer-mode.enabled
-  value: "@IS_TWILIGHT@"
+  value: true

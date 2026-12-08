@@ -121,11 +121,11 @@ tab-group[split-view-group] {
     }
 
     /* stylelint-disable-next-line stylelint-plugin-mozilla/no-has-selector -- must not scale while a tab icon inside is being pressed */
-    &:active:not(:has(.tab-content > :is(image, .tab-close-button, .tab-reset-button):active)) {
+    &:active:not(:has(.tab-content > image:active)) {
       scale: var(--zen-active-tab-scale);
     }
 
-    &:hover {
+    tab-group[split-view-group]:hover & {
       background-color: var(--zen-toolbar-element-bg);
     }
 
@@ -134,8 +134,7 @@ tab-group[split-view-group] {
       display: none !important;
     }
 
-    :root[zen-sidebar-expanded='true'] & > .tabbrowser-tab:not([pinned]:not([pending])) .tab-close-button,
-    :root[zen-sidebar-expanded='true'] & > .tabbrowser-tab[pinned]:not([pending], [zen-essential]):last-child .tab-reset-button {
+    :root[zen-sidebar-expanded='true'] & > .tabbrowser-tab:not([pinned]:not([pending])) .tab-close-button {
       display: block !important;
       visibility: collapse !important;
 
@@ -144,20 +143,8 @@ tab-group[split-view-group] {
     }
 
     @container browser-tab (min-width: 70px) {
-      :root[zen-sidebar-expanded='true'] &:hover > .tabbrowser-tab:not([pinned]:not([pending])) .tab-close-button,
-      :root[zen-sidebar-expanded='true'] &:hover > .tabbrowser-tab[pinned]:not([pending], [zen-essential]):last-child .tab-reset-button {
+      :root[zen-sidebar-expanded='true'] &:hover > .tabbrowser-tab:not([pinned]:not([pending])) .tab-close-button {
         visibility: visible !important;
-      }
-
-      /* Unloading acts on the whole split, so one button sits at the end of the group, outside the last tab's background */
-      :root[zen-sidebar-expanded='true'] &:hover > .tabbrowser-tab[pinned]:not([pending], [zen-essential]):last-child {
-        & .tab-background {
-          margin-inline-end: calc(var(--size-item-medium) + 8px) !important;
-        }
-
-        & .tab-reset-button {
-          margin-inline-start: 4px;
-        }
       }
     }
 
@@ -186,11 +173,10 @@ tab-group[split-view-group] .tabbrowser-tab {
 
 tab-group[split-view-group] .tab-group-label-container {
   position: absolute;
-  width: -moz-available;
-  height: var(--zen-size-36);
+  inset: 0;
   visibility: hidden;
   padding: 0 !important;
-  margin: var(--zen-space-2) 0 0 0 !important;
+  margin: 0 !important;
 }
 
 tab-group[split-view-group] .tab-close-button {
@@ -201,4 +187,22 @@ tab-group[split-view-group] .tab-close-button {
 tab-group[split-view-group] .tab-group-line {
   display: none;
   background: transparent;
+}
+
+tab-group[split-view-group] .tab-group-label-container > .tab-reset-button {
+  visibility: visible;
+  position: absolute;
+  inset-inline-end: var(--zen-space-8);
+  top: 50%;
+  translate: 0 -50%;
+}
+
+:root[zen-sidebar-expanded='true'] tab-group[split-view-group][has-active]:hover {
+  & > .tab-group-container {
+    padding-inline-end: calc(var(--size-item-medium) + var(--zen-space-8));
+  }
+
+  & .tab-group-label-container > .tab-reset-button {
+    display: flex;
+  }
 }

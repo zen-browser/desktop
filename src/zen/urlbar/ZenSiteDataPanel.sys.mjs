@@ -9,17 +9,22 @@ const ADDONS_BUTTONS_HIDDEN = Services.prefs.getBoolPref(
   true
 );
 
+const DEVELOPER_MODE_PREF = "zen.developer-mode.enabled";
+
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
   FeatureCallout: "resource:///modules/asrouter/FeatureCallout.sys.mjs",
   gZenBoostsManager: "resource:///modules/zen/boosts/ZenBoostsManager.sys.mjs",
+  isLocalDevelopmentURI:
+    "resource:///modules/zen/browsertoolbar/ZenBrowserToolbar.sys.mjs",
 });
 
 export class nsZenSiteDataPanel {
   #iconMap = {
     install: "extension",
     "site-protection": "shield",
+    "developer-mode": "developer",
   };
 
   constructor(window) {
@@ -598,6 +603,19 @@ export class nsZenSiteDataPanel {
       });
     }
 
+    if (
+      Services.prefs.getBoolPref("zen.browser-toolbar.enabled", false) &&
+      lazy.isLocalDevelopmentURI(gBrowser.currentURI)
+    ) {
+      permissions.push({
+        id: "developer-mode",
+        state: Services.prefs.getBoolPref(DEVELOPER_MODE_PREF, true)
+          ? SitePermissions.ALLOW
+          : SitePermissions.BLOCK,
+        scope: SitePermissions.SCOPE_PERSISTENT,
+      });
+    }
+
     for (let permission of permissions) {
       let [id] = permission.id.split(SitePermissions.PERM_KEY_DELIMITER);
 
@@ -623,13 +641,13 @@ export class nsZenSiteDataPanel {
     switch (permission.state) {
       // There should only be these types being displayed in the panel.
       case SitePermissions.ALLOW:
-        if (permission.id === "site-protection") {
+        if (["site-protection", "developer-mode"].includes(permission.id)) {
           return "zen-site-data-protections-enabled";
         }
         return "zen-site-data-setting-allow";
       case SitePermissions.BLOCK:
       case SitePermissions.AUTOPLAY_BLOCKED_ALL:
-        if (permission.id === "site-protection") {
+        if (["site-protection", "developer-mode"].includes(permission.id)) {
           return "zen-site-data-protections-disabled";
         }
         return "zen-site-data-setting-block";
@@ -797,6 +815,11 @@ export class nsZenSiteDataPanel {
       } else {
         gProtectionsHandler.enableForCurrentPage();
       }
+    } else if (permission.id === "developer-mode") {
+      Services.prefs.setBoolPref(
+        DEVELOPER_MODE_PREF,
+        newState === SitePermissions.ALLOW
+      );
     } else {
       SitePermissions.setForPrincipal(
         gBrowser.contentPrincipal,
@@ -893,6 +916,10 @@ export class nsZenSiteDataPanel {
    * @param {Element} anchor
    */
   togglePanel(event, anchor = this.anchor) {
+    if (this.unifiedPanel.state !== "closed") {
+      this.unifiedPanel.hidePopup();
+      return;
+    }
     this.window.gUnifiedExtensions.togglePanel(
       event,
       null,

@@ -505,7 +505,7 @@
   /* stylelint-disable-next-line stylelint-plugin-mozilla/no-has-selector */
   .permission-popup-permission-item:hover &::before,
   .permission-popup-boost-item:hover:not(:has(.zen-permission-popup-boost-editor-button:hover)) &::before {
-    transform: scale(1.05);
+    transform: scale(1.02);
   }
 
   /* stylelint-disable-next-line stylelint-plugin-mozilla/no-has-selector */

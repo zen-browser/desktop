@@ -20,6 +20,7 @@ export class ZenBrowserToolbarParent extends JSWindowActorParent {
       return;
     }
     if (name === "ZenBrowserToolbar:Loaded") {
+      toolbar.onPageLoaded(top.embedderElement);
       if (toolbar.isSampled(top.embedderElement)) {
         this.sendAsyncMessage("ZenBrowserToolbar:Observe");
       }

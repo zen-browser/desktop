@@ -114,6 +114,20 @@ export class ZenBrowserToolbar extends ZenUIComponent {
   }
 
   /**
+   * Refreshes the address and history buttons of a browser's toolbar once a
+   * new document has loaded in it, which is the only navigation signal a
+   * background pane sends.
+   *
+   * @param {XULBrowserElement} browser
+   */
+  onPageLoaded(browser) {
+    const entry = this.#entries.get(browser);
+    if (entry?.toolbar) {
+      this.#setNavigation(entry.toolbar, browser, browser.currentURI);
+    }
+  }
+
+  /**
    * Paints the toolbar of a browser with the colour sampled from the top of
    * its page, or restores the default surface.
    *
@@ -158,8 +172,7 @@ export class ZenBrowserToolbar extends ZenUIComponent {
     this.#updateDeveloperMode(browser, location);
     const entry = this.#entries.get(browser);
     if (entry?.toolbar) {
-      this.#setAddress(entry.toolbar, location);
-      this.#setHistoryState(entry.toolbar, browser);
+      this.#setNavigation(entry.toolbar, browser, location);
     }
     this.#updateNavigationOwner();
   }
@@ -203,6 +216,7 @@ export class ZenBrowserToolbar extends ZenUIComponent {
 
   #updateDeveloperMode(browser, uri) {
     const active =
+      Services.prefs.getBoolPref(ENABLED_PREF, false) &&
       Services.prefs.getBoolPref(DEVELOPER_PREF, true) &&
       !Services.prefs.getBoolPref(POLICY_DISABLED_PREF, false) &&
       isLocalDevelopmentURI(uri);
@@ -259,8 +273,7 @@ export class ZenBrowserToolbar extends ZenUIComponent {
       "zen-browser-toolbar",
       active.developer ? "developer" : ""
     );
-    this.#setAddress(entry.toolbar, browser.currentURI);
-    this.#setHistoryState(entry.toolbar, browser);
+    this.#setNavigation(entry.toolbar, browser, browser.currentURI);
     const sampled =
       !active.developer && Services.prefs.getBoolPref(TINT_PREF, true);
     if (sampled !== entry.sampled) {
@@ -289,7 +302,7 @@ export class ZenBrowserToolbar extends ZenUIComponent {
     }
   }
 
-  #setAddress(toolbar, uri) {
+  #setNavigation(toolbar, browser, uri) {
     const exposable = uri && Services.io.createExposableURI(uri);
     const spec = exposable?.displaySpec ?? "";
     toolbar.querySelector(".zen-browser-toolbar-input").value = spec;
@@ -301,9 +314,6 @@ export class ZenBrowserToolbar extends ZenUIComponent {
           ? exposable.displayHost.replace(/^www\./, "")
           : spec
       );
-  }
-
-  #setHistoryState(toolbar, browser) {
     toolbar
       .querySelector(".zen-browser-toolbar-back")
       .toggleAttribute("disabled", !browser.canGoBack);

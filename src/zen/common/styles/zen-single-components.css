@@ -497,21 +497,22 @@
     background: var(--zen-sidebar-themed-icon-fill);
     opacity: var(--zen-opacity-60);
     transition:
-      transform 0.12s ease-in-out,
-      opacity 0.12s ease-in-out;
-    will-change: transform;
+      transform 0.2s ease-in-out,
+      opacity 0.2s ease-in-out;
+    will-change: transform, opacity;
   }
 
   /* stylelint-disable-next-line stylelint-plugin-mozilla/no-has-selector */
   .permission-popup-permission-item:hover &::before,
   .permission-popup-boost-item:hover:not(:has(.zen-permission-popup-boost-editor-button:hover)) &::before {
-    transform: scale(1.02);
+    transform: scale(1.1);
+    opacity: var(--zen-opacity-85);
   }
 
   /* stylelint-disable-next-line stylelint-plugin-mozilla/no-has-selector */
   .permission-popup-permission-item:active:hover &::before,
   .permission-popup-boost-item:active:hover:not(:has(.zen-permission-popup-boost-editor-button:hover)) &::before {
-    transform: scale(0.95);
+    transform: scale(0.94);
   }
 
   .permission-popup-permission-item[state="allow"] &::before,

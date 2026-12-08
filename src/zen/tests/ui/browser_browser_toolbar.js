@@ -796,16 +796,6 @@ add_task(async function test_split_pane_context_menu() {
   );
   ok(true, "Copy URL copies the pane's address");
 
-  await open();
-  const panel = document.getElementById("zen-browser-toolbar-capture");
-  const captureShown = BrowserTestUtils.waitForPopupEvent(panel, "shown");
-  await activate(menu.querySelector(".zen-browser-toolbar-menu-capture"));
-  await captureShown;
-  is(panel.anchorNode, toolbar, "Capture opens the portrait panel on the pane");
-  const captureHidden = BrowserTestUtils.waitForPopupEvent(panel, "hidden");
-  panel.hidePopup();
-  await captureHidden;
-
   gZenViewSplitter.toggleShortcut("unsplit");
   await TestUtils.waitForCondition(
     () => !gBrowser.tabpanels.hasAttribute("zen-split-view"),

@@ -12,8 +12,6 @@ ChromeUtils.defineLazyGetter(lazy, "boosts", () =>
 
 ChromeUtils.defineESModuleGetters(lazy, {
   BrowserUIUtils: "resource:///modules/BrowserUIUtils.sys.mjs",
-  ScreenshotsUtils:
-    "moz-src:///browser/components/screenshots/ScreenshotsUtils.sys.mjs",
   SharingUtils: "moz-src:///browser/components/sharing/SharingUtils.sys.mjs",
   ZenPortraitCapture:
     "resource:///modules/zen/browsertoolbar/ZenPortraitCapture.sys.mjs",
@@ -309,14 +307,9 @@ export class ZenBrowserToolbar extends ZenUIComponent {
   }
 
   #onMenuCommand(classList) {
-    const { gBrowser, gZenCommonActions, BrowserAddonUI } = this.window;
-    const browser = gBrowser.selectedBrowser;
+    const { gZenCommonActions, BrowserAddonUI } = this.window;
     if (classList.contains("zen-browser-toolbar-menu-copy")) {
       gZenCommonActions.copyCurrentURLToClipboard();
-    } else if (classList.contains("zen-browser-toolbar-menu-capture")) {
-      this.#openCapture(this.#entries.get(browser)?.toolbar, browser);
-    } else if (classList.contains("zen-browser-toolbar-menu-full-page")) {
-      lazy.ScreenshotsUtils.takeScreenshot(browser, "FullPage");
     } else if (classList.contains("zen-browser-toolbar-menu-extensions")) {
       BrowserAddonUI.openAddonsMgr("addons://list/extension");
     } else if (classList.contains("zen-browser-toolbar-menu-full-url")) {

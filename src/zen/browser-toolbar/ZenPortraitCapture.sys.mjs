@@ -2,11 +2,6 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-const lazy = {};
-ChromeUtils.defineESModuleGetters(lazy, {
-  BrowserUtils: "resource://gre/modules/BrowserUtils.sys.mjs",
-});
-
 const IMAGE_SIGNATURES = [
   [[0x89, 0x50, 0x4e, 0x47], "image/png"],
   [[0x47, 0x49, 0x46], "image/gif"],
@@ -14,8 +9,8 @@ const IMAGE_SIGNATURES = [
   [[0x52, 0x49, 0x46, 0x46], "image/webp"],
 ];
 
-const HORIZONTAL_PADDING_RATIO = 0.18;
-const VERTICAL_PADDING_RATIO = 0.2;
+const HORIZONTAL_PADDING_RATIO = 0.1;
+const VERTICAL_PADDING_RATIO = 0.12;
 const GRADIENT_CORNERS = {
   topLeft: [80, 0.14, -30],
   topRight: [86, 0.12, 45],
@@ -24,6 +19,7 @@ const GRADIENT_CORNERS = {
 };
 const THUMBNAIL_SIZE = 64;
 const TRANSITION_MS = 250;
+const EXPORT_BLUR_SHRINK = 8;
 const HUE_TRANSITION_MS = 150;
 
 function hueColor(hue, lightness = 82, chroma = 0.13, alpha = 1) {
@@ -75,7 +71,7 @@ export class ZenPortraitCapture {
   constructor(window) {
     this.#window = window;
     this.panel.hidden = false;
-    for (const type of ["popupshown", "popuphidden", "command", "input"]) {
+    for (const type of ["popupshowing", "popuphidden", "command", "input"]) {
       this.panel.addEventListener(type, this);
     }
   }
@@ -133,7 +129,7 @@ export class ZenPortraitCapture {
 
   handleEvent(event) {
     switch (event.type) {
-      case "popupshown":
+      case "popupshowing":
         this.#paintPreview();
         break;
       case "popuphidden":
@@ -298,11 +294,15 @@ export class ZenPortraitCapture {
 
   #paintPreview(from = null, progress = 1) {
     const canvas = this.#select(".zen-browser-toolbar-capture-preview");
-    if (!this.#snapshot || !canvas.clientWidth) {
+    if (!this.#snapshot) {
+      return;
+    }
+    const cssWidth = canvas.clientWidth;
+    if (!cssWidth) {
       return;
     }
     const { width, height } = this.#layout();
-    const scale = (canvas.clientWidth * this.#window.devicePixelRatio) / width;
+    const scale = (cssWidth * this.#window.devicePixelRatio) / width;
     const pixelWidth = Math.round(width * scale);
     const pixelHeight = Math.round(height * scale);
     if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
@@ -357,8 +357,8 @@ export class ZenPortraitCapture {
   #paint(context, scale, from = null, progress = 1, preview = false) {
     const { width, height, cardX, cardY, cardWidth, cardHeight } =
       this.#layout();
-    const radius = cardY * 0.05;
-    const outline = Math.max(6 / scale, cardWidth * 0.015);
+    const radius = cardY * 0.14;
+    const outline = Math.max(5 / scale, cardWidth * 0.011);
     const blurRadius = outline * 2;
     const target = { mode: this.#mode, hue: this.#hue };
     const blend = from && progress < 1;
@@ -408,11 +408,19 @@ export class ZenPortraitCapture {
     );
     context.roundRect(cardX, cardY, cardWidth, cardHeight, radius);
     context.clip("evenodd");
-    if (!preview) {
-      context.filter = `blur(${blurRadius}px)`;
+    if (preview) {
+      background(true);
+    } else {
+      const small = new this.#window.OffscreenCanvas(
+        Math.ceil(width / EXPORT_BLUR_SHRINK),
+        Math.ceil(height / EXPORT_BLUR_SHRINK)
+      );
+      const smallContext = small.getContext("2d");
+      smallContext.scale(1 / EXPORT_BLUR_SHRINK, 1 / EXPORT_BLUR_SHRINK);
+      smallContext.filter = `blur(${blurRadius / EXPORT_BLUR_SHRINK}px)`;
+      this.#paintBackground(smallContext, width, height, target, false, null);
+      context.drawImage(small, 0, 0, width, height);
     }
-    background(true);
-    context.filter = "none";
     context.fillStyle = "rgba(255, 255, 255, 0.45)";
     context.fillRect(0, 0, width, height);
     context.restore();
@@ -490,11 +498,55 @@ export class ZenPortraitCapture {
     if (!this.#snapshot) {
       return;
     }
+    await new Promise(resolve => this.#window.requestAnimationFrame(resolve));
+    if (!this.#snapshot) {
+      return;
+    }
     const blob = await this.#render();
-    lazy.BrowserUtils.copyImageToClipboard(await blob.arrayBuffer());
     this.panel.hidePopup();
+    await this.#putOnClipboard(await blob.arrayBuffer());
     this.#window.gZenUIManager.showToast(
       "zen-browser-toolbar-capture-copied-toast"
+    );
+  }
+
+  /**
+   * Like BrowserUtils.copyImageToClipboard, but decodes the image on the
+   * decode pool instead of the main thread.
+   *
+   * @param {ArrayBuffer} buffer - PNG bytes.
+   */
+  async #putOnClipboard(buffer) {
+    const stream = Cc[
+      "@mozilla.org/io/arraybuffer-input-stream;1"
+    ].createInstance(Ci.nsIArrayBufferInputStream);
+    stream.setData(buffer, 0, buffer.byteLength);
+    const imageTools = Cc["@mozilla.org/image/tools;1"].getService(
+      Ci.imgITools
+    );
+    const image = await new Promise((resolve, reject) =>
+      imageTools.decodeImageAsync(
+        stream,
+        "image/png",
+        (decoded, status) =>
+          Components.isSuccessCode(status)
+            ? resolve(decoded)
+            : reject(
+                Components.Exception("Could not decode the capture", status)
+              ),
+        Services.tm.currentThread
+      )
+    );
+    const transferable = Cc[
+      "@mozilla.org/widget/transferable;1"
+    ].createInstance(Ci.nsITransferable);
+    transferable.init(null);
+    transferable.addDataFlavor("application/x-moz-nativeimage");
+    transferable.setTransferData("application/x-moz-nativeimage", image);
+    Services.clipboard.setData(
+      transferable,
+      null,
+      Services.clipboard.kGlobalClipboard
     );
   }
 }

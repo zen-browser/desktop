@@ -63,6 +63,8 @@ zen-settings-window-layout-collapsed = Barra lateral contraída
 zen-settings-window-tabs-right = Mostrar pestañas a la derecha
 zen-settings-window-newtab-button = Mostrar el botón de nueva pestaña en la lista de pestañas
 zen-settings-window-newtab-button-top = Mantener el botón de nueva pestaña por encima de las pestañas
+zen-settings-window-toolbar-tint = Teñir las barras de herramientas de panel con el color de la página
+zen-settings-window-toolbar-tint-description = En vista dividida, la barra de herramientas de cada panel toma el color de su página.
 zen-settings-window-backdrop-header = Ventana
 zen-settings-window-backdrop = Fondo de ventana
 zen-settings-window-backdrop-description = El material que Windows dibuja detrás de las ventanas de { -brand-short-name }
@@ -78,31 +80,31 @@ zen-settings-window-backdrop-acrylic =
 zen-settings-window-tabs-header = Comportamiento
 zen-settings-window-tabs-links-in-tabs = Abrir enlaces en pestañas en lugar de ventanas nuevas
 zen-settings-window-tabs-switch-to-new = Al abrir enlaces o multimedia en una nueva pestaña, cambiar a ella inmediatamente
-zen-settings-window-tabs-app-links-next-to-active = Open links from apps next to your active tab
-zen-settings-window-tabs-recently-used-on-close = Go to the most recently used tab when closing a tab
-zen-settings-window-tabs-close-on-back = Close a tab when going back with no history
+zen-settings-window-tabs-app-links-next-to-active = Abrir enlaces desde aplicaciones junto a la pestaña activa
+zen-settings-window-tabs-recently-used-on-close = Ir a la pestaña usada más recientemente al cerrar una pestaña
+zen-settings-window-tabs-close-on-back = Cerrar una pestaña al retroceder sin historial
 zen-settings-window-tabs-warn-on-close = Preguntar antes de cerrar múltiples pestañas
 zen-settings-window-tabs-warn-on-quit =
     { PLATFORM() ->
-        [macos] Warn before quitting with ⌘Q
-        [windows] Warn before quitting with Ctrl+Shift+Q
-       *[other] Warn before quitting with Ctrl+Q
+        [macos] Avisar antes de salir con ⌘Q
+        [windows] Avisar antes de salir con Ctrl+Shift+Q
+       *[other] Avisar antes de salir con Ctrl+Q
     }
 zen-settings-window-ctrl-tab-header = Ctrl+Tab
-zen-settings-window-tabs-ctrl-tab-recent = Cycle through tabs in recently used order
-zen-settings-window-tabs-ctrl-tab-ignore-pending = Skip tabs that aren’t loaded
-zen-settings-window-tabs-ctrl-tab-ignore-essentials = Skip Essentials
+zen-settings-window-tabs-ctrl-tab-recent = Alternar entre pestañas según el orden de uso reciente
+zen-settings-window-tabs-ctrl-tab-ignore-pending = Omitir las pestañas que no están cargadas
+zen-settings-window-tabs-ctrl-tab-ignore-essentials = Omitir esenciales
 zen-settings-window-pinned-header = Pestañas fijadas
-zen-settings-window-pinned-restore = Restore pinned tabs to their pinned page on startup
-zen-settings-window-pinned-separate-essentials = Keep separate Essentials for each container
+zen-settings-window-pinned-restore = Al iniciar, restaurar las pestañas fijadas a su página fijada
+zen-settings-window-pinned-separate-essentials = Mantener esenciales separados para cada contenedor
 zen-settings-window-spaces-header = Espacios
-zen-settings-window-spaces-sync-pinned-only = Only sync pinned tabs between windows
-zen-settings-window-spaces-force-container = Switch to the space where a container is set as default when opening container tabs
-zen-settings-window-spaces-hide-default-container = Hide the container indicator for a space’s default container
+zen-settings-window-spaces-sync-pinned-only = Sincronizar solo pestañas fijadas entre ventanas
+zen-settings-window-spaces-force-container = Cambiar al espacio donde un contenedor está establecido como predeterminado al abrir pestañas de contenedor
+zen-settings-window-spaces-hide-default-container = Ocultar el indicador de contenedor para el contenedor predeterminado de un espacio
 
 ## Containers
 
-zen-settings-window-containers-description = Containers keep cookies and logins separate. Drag to reorder them.
+zen-settings-window-containers-description = Los contenedores mantienen separadas las cookies y los inicios de sesión. Arrástrelos para reordenarlos.
 zen-settings-window-containers-add = Añadir contenedor…
 zen-settings-window-containers-edit = 
     .title = Editar
@@ -113,8 +115,8 @@ zen-settings-window-containers-remove-title = ¿Eliminar este contenedor?
 #   $count (Number): number of tabs that will be closed
 zen-settings-window-containers-remove-body =
     { $count ->
-        [one] Removing this container closes { $count } container tab.
-       *[other] Removing this container closes { $count } container tabs.
+        [one] Al eliminar este contenedor, se cierra { $count } pestaña de contenedor.
+       *[other] Al eliminar este contenedor, se cierran { $count } pestañas de contenedor.
     }
 zen-settings-window-containers-remove-confirm = Eliminar
 zen-settings-window-containers-remove-cancel = Cancelar
@@ -122,19 +124,19 @@ zen-settings-window-containers-remove-cancel = Cancelar
 ## Links
 
 zen-settings-window-little-header = Little { -brand-short-name }
-zen-settings-window-little-description = Little { -brand-short-name } is a smaller, simpler { -brand-short-name } window, perfect for links from other apps or temporary links you don’t want in the main { -brand-short-name } window.
-zen-settings-window-little-global-shortcut = Open Little { -brand-short-name } with its shortcut from any app
+zen-settings-window-little-description = Little { -brand-short-name } es una ventana de { -brand-short-name } más pequeña y sencilla, ideal para enlaces provenientes de otras aplicaciones o para enlaces temporales que no desee tener en la ventana principal de { -brand-short-name }.
+zen-settings-window-little-global-shortcut = Abrir Little { -brand-short-name } mediante su acceso directo desde cualquier aplicación
 # Variables:
 #   $shortcut (String): the keyboard shortcut, e.g. ⌥⌘N
-zen-settings-window-little-global-shortcut-key = Open Little { -brand-short-name } when I press { $shortcut } in any app
-zen-settings-window-little-external-links = Links from other apps open in Little { -brand-short-name }
+zen-settings-window-little-global-shortcut-key = Abrir Little { -brand-short-name } al pulsar { $shortcut } en cualquier aplicación
+zen-settings-window-little-external-links = Los enlaces de otras aplicaciones se abren en Little { -brand-short-name }
 zen-settings-window-glance-header = Glance
-zen-settings-window-glance-description = Glance opens a link in a preview on top of the current tab. It’s perfect for quick lookups.
-zen-settings-window-glance-trigger = Open Glance when clicking on links with { $shortcut } held
-zen-settings-window-glance-external-links = Open Glance when clicking on links to other sites
-zen-settings-window-glance-external-links-note = This only affects Essentials and pinned tabs
-zen-settings-window-space-routing = Choose where links open inside { -brand-short-name }.
-zen-settings-window-space-routing-button = Space Routing…
+zen-settings-window-glance-description = Glance abre un enlace en una vista previa sobre la pestaña actual. Es ideal para realizar consultas rápidas.
+zen-settings-window-glance-trigger = Abrir Glance al hacer clic en enlaces mientras se mantiene presionado { $shortcut }
+zen-settings-window-glance-external-links = Abrir Glance al hacer clic en enlaces a otros sitios
+zen-settings-window-glance-external-links-note = Esto solo afecta a esenciales y pestañas fijadas
+zen-settings-window-space-routing = Elegir donde se abren los enlaces dentro de { -brand-short-name }.
+zen-settings-window-space-routing-button = Enrutamiento del espacio…
 
 ## Search
 
@@ -172,23 +174,23 @@ zen-settings-window-dictionaries-download = Descargar diccionarios…
 ## Shortcuts
 
 zen-settings-window-shortcuts-search = 
-    .placeholder = Type a feature name or shortcut
+    .placeholder = Escribir el nombre de una función o un atajo
 zen-settings-window-shortcuts-header = Atajos de teclado
-zen-settings-window-shortcuts-description = Select a shortcut, then click its keys to record new ones. Press Delete to remove it or Escape to cancel.
+zen-settings-window-shortcuts-description = Seleccione un atajo y, a continuación, pulse sus teclas para registrar unas nuevas. Presione Suprimir para eliminarlo o Escape para cancelar.
 zen-settings-window-shortcuts-customized = Sus atajos
 zen-settings-window-shortcuts-conflict = 
-    .aria-label = When a website uses the same shortcut
+    .aria-label = Cuando un sitio web utiliza el mismo atajo
 zen-settings-window-shortcuts-conflict-both = 
     .label = Usar ambos
 zen-settings-window-shortcuts-conflict-zen = 
-    .label = Prefer { -brand-short-name }
+    .label = Preferir { -brand-short-name }
 zen-settings-window-shortcuts-conflict-website = 
-    .label = Prefer Website
-zen-settings-window-shortcuts-conflict-both-description = Press a shortcut once to use the website’s shortcut. Press it twice to use { -brand-short-name }’s shortcut.
-zen-settings-window-shortcuts-conflict-zen-description = When a website uses the same shortcut, { -brand-short-name }’s shortcut always runs.
-zen-settings-window-shortcuts-conflict-website-description = When a website uses the same shortcut, the website’s shortcut always runs.
-zen-settings-window-shortcuts-conflict-reserved-description = { -brand-short-name } always runs this shortcut, so websites can’t take it over.
-zen-settings-window-shortcuts-reset-one = Reset Shortcut to Default
+    .label = Preferir sitio web
+zen-settings-window-shortcuts-conflict-both-description = Pulse un atajo una vez para usar el atajo del sitio web. Púlselo dos veces para usar el atajo de { -brand-short-name }.
+zen-settings-window-shortcuts-conflict-zen-description = Cuando un sitio web utiliza el mismo atajo, siempre se ejecuta el atajo de { -brand-short-name }.
+zen-settings-window-shortcuts-conflict-website-description = Cuando un sitio web utiliza el mismo atajo, siempre se ejecuta el atajo de dicho sitio web.
+zen-settings-window-shortcuts-conflict-reserved-description = { -brand-short-name } siempre ejecuta este atajo, de modo que los sitios web no pueden tomar el control del mismo.
+zen-settings-window-shortcuts-reset-one = Restablecer atajo por defecto
 zen-settings-window-shortcuts-more = •••
     .title = Más
 zen-settings-window-shortcuts-menu-remove = 
@@ -196,22 +198,22 @@ zen-settings-window-shortcuts-menu-remove =
 zen-settings-window-shortcuts-menu-reset-all = 
     .label = Restablecer todos los atajos
 zen-settings-window-shortcuts-menu-extensions = 
-    .label = Extension Shortcuts…
+    .label = Atajos a las extensiones…
 zen-settings-window-shortcuts-unassigned = ---
-zen-settings-window-shortcuts-recording = Press keys…
-zen-settings-window-shortcuts-no-window = Open a { -brand-short-name } window to see and change its shortcuts.
-zen-settings-window-shortcuts-no-results = No shortcuts match your search.
+zen-settings-window-shortcuts-recording = Pulse las teclas…
+zen-settings-window-shortcuts-no-window = Abra una ventana de { -brand-short-name } para ver y modificar sus atajos.
+zen-settings-window-shortcuts-no-results = Ningún atajo coincide con su búsqueda.
 
 ## Sync
 
-zen-settings-window-sync-signed-out = Take { -brand-short-name } with you
-zen-settings-window-sync-signed-out-description = Sign in to sync your spaces, bookmarks, passwords and more across devices.
+zen-settings-window-sync-signed-out = Lleve { -brand-short-name } con usted
+zen-settings-window-sync-signed-out-description = Inicie sesión para sincronizar sus espacios, marcadores, contraseñas y más entre dispositivos.
 zen-settings-window-sync-sign-in = Iniciar sesión…
 zen-settings-window-sync-account-header = Cuenta
-zen-settings-window-sync-manage-account = Manage Account
-zen-settings-window-sync-not-verified = This account needs to be verified
-zen-settings-window-sync-login-failed = Sign in again to keep syncing
-zen-settings-window-sync-sign-in-again = Sign In Again…
+zen-settings-window-sync-manage-account = Gestionar cuenta
+zen-settings-window-sync-not-verified = Esta cuenta debe ser verificada
+zen-settings-window-sync-login-failed = Inicie sesión de nuevo para seguir sincronizando
+zen-settings-window-sync-sign-in-again = Iniciar sesión de nuevo…
 zen-settings-window-sync-header = Sincronización
 zen-settings-window-sync-settings = Ajustes de sincronización…
 zen-settings-window-dialog-done = Hecho
@@ -222,18 +224,18 @@ zen-settings-window-sync-off = La sincronización está desactivada
 zen-settings-window-sync-turn-on = Activar sincronización…
 zen-settings-window-sync-status = Estado
 zen-settings-window-sync-status-syncing = Sincronizando…
-zen-settings-window-sync-status-never = Not synced yet
-zen-settings-window-sync-status-just-now = Updated just now
+zen-settings-window-sync-status-never = Aún no sincronizado
+zen-settings-window-sync-status-just-now = Actualizado hace un momento
 # Variables:
 #   $date (Date): when the last sync finished
-zen-settings-window-sync-status-date = Updated { DATETIME($date, dateStyle: "medium", timeStyle: "short") }
+zen-settings-window-sync-status-date = Actualizado { DATETIME($date, dateStyle: "medium", timeStyle: "short") }
 zen-settings-window-sync-now = Sincronizar ahora
 zen-settings-window-sync-engine-spaces = Espacios
 zen-settings-window-sync-spaces-unpinned = Incluir pestañas no fijadas
-zen-settings-window-sync-spaces-unpinned-description = Also sync the regular tabs of each space, not just your pinned tabs and folders.
+zen-settings-window-sync-spaces-unpinned-description = Sincronice también las pestañas normales de cada espacio, no solo sus pestañas fijadas y carpetas.
 zen-settings-window-sync-engine-bookmarks = Marcadores
 zen-settings-window-sync-engine-history = Historial
-zen-settings-window-sync-engine-tabs = Open tabs
+zen-settings-window-sync-engine-tabs = Pestañas abiertas
 zen-settings-window-sync-engine-passwords = Contraseñas
 zen-settings-window-sync-engine-addons = Complementos
 zen-settings-window-sync-engine-prefs = Ajustes
@@ -244,18 +246,20 @@ zen-settings-window-sync-more = Más ajustes de sincronización…
 
 ## Advanced
 
-zen-settings-window-browsing-header = Browsing
+zen-settings-window-browsing-header = Navegación
 zen-settings-window-smooth-scroll = Usar desplazamiento suave
 zen-settings-window-autoscroll = Usar desplazamiento automático
 zen-settings-window-caret-browsing = Usar siempre las teclas de cursor para navegar por las páginas
 zen-settings-window-find-as-you-type = Buscar texto al empezar a escribir
 zen-settings-window-media-header = Multimedia
 zen-settings-window-drm = Reproducir contenido controlado por DRM
-zen-settings-window-pip-toggle = Show picture-in-picture video controls
-zen-settings-window-pip-auto = Enable picture-in-picture when you leave a video tab
+zen-settings-window-pip-toggle = Mostrar controles de vídeo de Picture-in-Picture
+zen-settings-window-pip-auto = Activar Picture-in-Picture al salir de una pestaña de vídeo
 zen-settings-window-window-header = Ventana
-zen-settings-window-haptic-feedback = Haptic feedback when reordering tabs
-zen-settings-window-drag-from-content = Drag the window from the top of the page
-zen-settings-window-compact-flash-popup = Briefly show the toolbar when switching tabs in compact mode
+zen-settings-window-haptic-feedback = Respuesta háptica al reordenar pestañas
+zen-settings-window-drag-from-content = Arrastrar la ventana desde la parte superior de la página
+zen-settings-window-compact-flash-popup = Mostrar brevemente la barra de herramientas al cambiar de pestaña en modo compacto
 zen-settings-window-performance-header = Rendimiento
 zen-settings-window-more-settings = Más ajustes…
+zen-settings-window-local-developer-mode = Modo desarrollador local
+zen-settings-window-local-developer-mode-description = Muestra una barra de herramientas para desarrolladores sobre las páginas servidas desde localhost.

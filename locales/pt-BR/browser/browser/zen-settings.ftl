@@ -56,13 +56,15 @@ zen-settings-window-update-history-button = Mostrar…
 ## Appearance
 
 zen-settings-window-layout-header = Layout
-zen-settings-window-layout = Layout da barra de ferramentas
+zen-settings-window-layout = Layout da Barra Lateral
 zen-settings-window-layout-single = Barra lateral única
 zen-settings-window-layout-multiple = Múltiplas Barras
 zen-settings-window-layout-collapsed = Barra Lateral colapsada
 zen-settings-window-tabs-right = Mostrar abas na direita
 zen-settings-window-newtab-button = Mostrar o botão de nova aba na lista de abas
 zen-settings-window-newtab-button-top = Manter o botão de nova acima das abas
+zen-settings-window-toolbar-tint = Tint pane toolbars with the page color
+zen-settings-window-toolbar-tint-description = In split view, each pane’s toolbar takes the color of its page.
 zen-settings-window-backdrop-header = Janela
 zen-settings-window-backdrop = Fundo da janela
 zen-settings-window-backdrop-description = O material que o Windows desenha atrás das janelas do { -brand-short-name }
@@ -259,3 +261,5 @@ zen-settings-window-drag-from-content = Arraste a janela a partir do topo da pá
 zen-settings-window-compact-flash-popup = Mostrar brevemente a barra de ferramentas ao alternar abas no modo compacto
 zen-settings-window-performance-header = Desempenho
 zen-settings-window-more-settings = Mais Configurações…
+zen-settings-window-local-developer-mode = Modo de Desenvolvedor Local
+zen-settings-window-local-developer-mode-description = Mostrar uma barra de ferramentas de desenvolvedor acima das páginas servidas a partir do host local.

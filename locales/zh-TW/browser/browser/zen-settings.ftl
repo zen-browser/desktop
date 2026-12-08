@@ -20,7 +20,7 @@ zen-settings-window-pane-advanced = 進階設定
 zen-settings-window-filter = 
     .placeholder = 搜尋
 zen-settings-window-filter-results = 搜尋結果
-zen-settings-window-filter-no-results = 找不到您搜尋的選項
+zen-settings-window-filter-no-results = 找不到符合您搜尋的選項
 zen-settings-window-filter-more = 在更多設定中搜尋
 zen-settings-window-link-privacy = 隱私權與安全性
 zen-settings-window-link-passwords = 密碼與自動填寫
@@ -33,17 +33,17 @@ zen-settings-window-link-about = 關於 { -brand-short-name }
 
 ## General
 
-zen-settings-window-default-browser = { -brand-short-name } 作為預設瀏覽器可獲得最佳發揮
-zen-settings-window-default-browser-button = 將{ -brand-short-name } 設成預設
+zen-settings-window-default-browser = 將 { -brand-short-name } 作為預設瀏覽器可獲得最佳發揮
+zen-settings-window-default-browser-button = 把 { -brand-short-name } 設成預設
 zen-settings-window-startup-header = 啟動
 zen-settings-window-launch-on-login = 系統啟動時自動開啟 { -brand-short-name }
 zen-settings-window-restore-session = 開啟先前的視窗與分頁
-zen-settings-window-continue-where-left-off = 從上次關閉程式前最後待著的分頁接續作業
+zen-settings-window-continue-where-left-off = 從上次關閉程式前最後瀏覽的分頁接續作業
 zen-settings-window-check-default-browser = 總是檢查 { -brand-short-name } 是否為您的預設瀏覽器
 zen-settings-window-downloads-header = 下載
 zen-settings-window-download-location = 儲存檔案到
 zen-settings-window-download-location-other = 
-    .label = 其它…
+    .label = 其它位置
 zen-settings-window-download-location-ask = 
     .label = 總是詢問
 zen-settings-window-download-location-picker = 選擇下載資料夾
@@ -63,6 +63,8 @@ zen-settings-window-layout-collapsed = 壓縮側邊欄
 zen-settings-window-tabs-right = 右側分頁列
 zen-settings-window-newtab-button = 在分頁列中顯示新增分頁按鈕
 zen-settings-window-newtab-button-top = 將新增分頁按鈕置於一般分頁頂端
+zen-settings-window-toolbar-tint = 分割畫面時，依網頁顏色為分頁工具列上色
+zen-settings-window-toolbar-tint-description = 在分割畫面內，各分頁的工具列將隨網頁顏色而變化
 zen-settings-window-backdrop-header = 程式視窗
 zen-settings-window-backdrop = 視窗背景
 zen-settings-window-backdrop-description = 用於{ -brand-short-name }視窗後層的視覺效果
@@ -94,7 +96,7 @@ zen-settings-window-tabs-ctrl-tab-ignore-pending = 忽略未載入的分頁
 zen-settings-window-tabs-ctrl-tab-ignore-essentials = 忽略Essential分頁
 zen-settings-window-pinned-header = 釘選分頁
 zen-settings-window-pinned-restore = 程式開啟時將釘選分頁還原至原釘選網址
-zen-settings-window-pinned-separate-essentials = 容器
+zen-settings-window-pinned-separate-essentials = 容器化的Essential分頁僅在已把該容器設為預設的工作區出現
 zen-settings-window-spaces-header = 工作區
 zen-settings-window-spaces-sync-pinned-only = 只對釘選分頁進行視窗間同步
 zen-settings-window-spaces-force-container = 將新容器分頁開啟於已把該容器設為預設的工作區，並切換過去
@@ -103,7 +105,7 @@ zen-settings-window-spaces-hide-default-container = 若該容器已成為工作�
 ## Containers
 
 zen-settings-window-containers-description = 容器可分隔cookies及登入狀態。您可以拖曳它們來重排順序
-zen-settings-window-containers-add = 新增容器…
+zen-settings-window-containers-add = 新增容器
 zen-settings-window-containers-edit = 
     .title = 設定
 zen-settings-window-containers-remove = 
@@ -122,19 +124,19 @@ zen-settings-window-containers-remove-cancel = 取消
 ## Links
 
 zen-settings-window-little-header = Little { -brand-short-name }
-zen-settings-window-little-description = Little { -brand-short-name } 是一個小型並簡化的 { -brand-short-name } 視窗，最適合顯示其它app傳來的鍵結或是您不想開啟在主視窗中的臨時頁面
-zen-settings-window-little-global-shortcut = 以快捷鍵在任何app中開啟Little { -brand-short-name }
+zen-settings-window-little-description = Little { -brand-short-name } 是一個小型並簡化的 { -brand-short-name } 視窗，最適合顯示其它程式傳來的鍵結或是您不想開啟在主視窗內的臨時頁面
+zen-settings-window-little-global-shortcut = 以快捷鍵在任何程式中開啟Little { -brand-short-name }
 # Variables:
 #   $shortcut (String): the keyboard shortcut, e.g. ⌥⌘N
-zen-settings-window-little-global-shortcut-key = 當我在任何app中使用 { $shortcut } 時，開啟Little { -brand-short-name }
-zen-settings-window-little-external-links = 用Little { -brand-short-name }開啟其它app傳來的鍵結
+zen-settings-window-little-global-shortcut-key = 在任何程式都可以使用 { $shortcut } 來開啟Little { -brand-short-name }
+zen-settings-window-little-external-links = 用Little { -brand-short-name }開啟其它程式傳來的鍵結
 zen-settings-window-glance-header = Glance
-zen-settings-window-glance-description = Glancei功能可讓您在當前頁面先行預覽鏈結，最適合用來快速確認頁面內容。
-zen-settings-window-glance-trigger = 按住{ $shortcut } 時點擊鏈結以使用Glance功能
+zen-settings-window-glance-description = Glance功能可讓您在當前頁面先行預覽鏈結，最適合用來快速確認頁面內容
+zen-settings-window-glance-trigger = 按住 { $shortcut } 的同時點擊鏈結以使用Glance功能
 zen-settings-window-glance-external-links = 以Glance開啟連向其它網站的鏈結
-zen-settings-window-glance-external-links-note = 此機制只在Essential分頁及釘選分頁上生效
+zen-settings-window-glance-external-links-note = 此功能只在Essential分頁及釘選分頁上生效
 zen-settings-window-space-routing = 選擇將鏈結開啟在 { -brand-short-name } 的哪個位置
-zen-settings-window-space-routing-button = 網址導向…
+zen-settings-window-space-routing-button = 網址導向設定
 
 ## Search
 
@@ -142,7 +144,7 @@ zen-settings-window-search-engine = 預設搜尋引擎
 zen-settings-window-search-suggestions = 顯示搜尋建議
 zen-settings-window-search-suggestions-private = 在隱私瀏覽視窗中顯示搜尋建議
 zen-settings-window-search-engines-header = 搜尋引擎
-zen-settings-window-search-engines-description = 在網址欄中輸入搜尋引擎的關鍵字可直接使用該引擎來搜尋。也可以關掉搜尋引擎而不使用。
+zen-settings-window-search-engines-description = 在網址欄中輸入搜尋引擎的關鍵字可直接使用該引擎來搜尋。也可以關掉搜尋引擎而不使用
 zen-settings-window-search-keyword = 
     .placeholder = 關鍵字
     .aria-label = 關鍵字
@@ -153,8 +155,8 @@ zen-settings-window-search-restore = 復原預設
 
 ## Language
 
-zen-settings-window-language = { -brand-short-name } 瀏覽器語言
-zen-settings-window-language-note = 這項改變可能會讓網站更容易追蹤你。
+zen-settings-window-language = { -brand-short-name } 介面語言
+zen-settings-window-language-note = 這項改動可能會讓網站更容易追蹤你
 zen-settings-window-language-more = 
     .label = 更多語言…
 zen-settings-window-website-languages = 偏好的網站語言
@@ -162,7 +164,7 @@ zen-settings-window-website-languages-button = 選擇…
 zen-settings-window-translations-header = 翻譯
 zen-settings-window-translations-enabled = 翻譯網頁
 zen-settings-window-translations-offer = 提供將網頁翻譯為其它語言
-zen-settings-window-translations-languages = 永不翻譯的語言
+zen-settings-window-translations-languages = 總是翻譯或永不翻譯的語言
 zen-settings-window-translations-button = 翻譯設定
 zen-settings-window-spelling-header = 拼字檢查
 zen-settings-window-spellcheck = 打字時即時檢查拼字
@@ -174,17 +176,17 @@ zen-settings-window-dictionaries-download = 下載字典套件
 zen-settings-window-shortcuts-search = 
     .placeholder = 輸入功能名稱或快捷鍵以搜尋
 zen-settings-window-shortcuts-header = 鍵盤快捷鍵
-zen-settings-window-shortcuts-description = 找一個功能並點擊快捷鍵欄位來錄製新快捷鍵。您可按下刪除鈕來移除它，或是使用Esc鍵來取消更動。
-zen-settings-window-shortcuts-customized = 您的快捷鍵
+zen-settings-window-shortcuts-description = 找一個功能並點擊快捷鍵欄位來錄製新快捷鍵。您可按下Delete鍵來移除它，或是使用Esc鍵來取消更動
+zen-settings-window-shortcuts-customized = 您的快捷鍵設定
 zen-settings-window-shortcuts-conflict = 
     .aria-label = 當網站也使用該快捷鍵時
 zen-settings-window-shortcuts-conflict-both = 
-    .label = 同時作用
+    .label = 兩者兼顧
 zen-settings-window-shortcuts-conflict-zen = 
     .label = { -brand-short-name } 優先
 zen-settings-window-shortcuts-conflict-website = 
     .label = 網站優先
-zen-settings-window-shortcuts-conflict-both-description = 使用快捷鍵一次可套用網站本身的功能，使用第二次時則套用 { -brand-short-name }的功能
+zen-settings-window-shortcuts-conflict-both-description = 使用快捷鍵一次將套用網站本身的功能，使用第二次時則套用 { -brand-short-name }的功能
 zen-settings-window-shortcuts-conflict-zen-description = 當網站也使用該快捷鍵時，總是套用{ -brand-short-name }的功能
 zen-settings-window-shortcuts-conflict-website-description = 當網站也使用該快捷鍵時，總是套用網站本身的功能
 zen-settings-window-shortcuts-conflict-reserved-description = 該快捷鍵永遠保留給{ -brand-short-name }，網站無法使用
@@ -205,7 +207,7 @@ zen-settings-window-shortcuts-no-results = 找不到符合您搜尋的快捷鍵
 ## Sync
 
 zen-settings-window-sync-signed-out = 讓 { -brand-short-name } 與您伴隨
-zen-settings-window-sync-signed-out-description = 請登入，好讓您的工作區、書籤、密碼以及其它在各裝置間保持同步
+zen-settings-window-sync-signed-out-description = 請登入，好讓您的工作區、書籤、密碼以及其它習慣在各裝置間保持同步
 zen-settings-window-sync-sign-in = 登入
 zen-settings-window-sync-account-header = 帳號
 zen-settings-window-sync-manage-account = 管理帳號
@@ -245,7 +247,7 @@ zen-settings-window-sync-more = 更多同步設定
 ## Advanced
 
 zen-settings-window-browsing-header = 瀏覽
-zen-settings-window-smooth-scroll = 用平滑捲動
+zen-settings-window-smooth-scroll = 使用平滑捲動
 zen-settings-window-autoscroll = 使用自動捲動
 zen-settings-window-caret-browsing = 總是使用鍵盤方向鍵瀏覽網頁（鍵盤瀏覽）
 zen-settings-window-find-as-you-type = 打字時直接搜尋頁面文字（隨打即找）
@@ -259,3 +261,5 @@ zen-settings-window-drag-from-content = 按住網頁上端來拖曳視窗
 zen-settings-window-compact-flash-popup = 在緊湊模式下切換分頁時，短暫顯示工具列
 zen-settings-window-performance-header = 效能
 zen-settings-window-more-settings = 更多設定
+zen-settings-window-local-developer-mode = 本地開發者模式
+zen-settings-window-local-developer-mode-description = 在本地伺服器頁面上方顯示開發者工具列

@@ -180,6 +180,7 @@ zen-urlbar-copy-url-button =
   .tooltiptext = Copy URL
 
 zen-site-data-setting-site-protection = Tracking Protection
+zen-site-data-setting-developer-mode = Developer Mode
 
 # Section: Feature callouts
 

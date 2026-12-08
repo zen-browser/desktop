@@ -2,4 +2,4 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
-<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="context-fill" fill-opacity="context-fill-opacity" viewBox="0 0 18 18"><path d="M13.25 1.5A2.75 2.75 0 0 1 16 4.25v9.5a2.75 2.75 0 0 1-2.75 2.75h-8.5A2.75 2.75 0 0 1 2 13.75v-9.5A2.75 2.75 0 0 1 4.75 1.5zM4.75 3c-.69 0-1.25.56-1.25 1.25v9.5c0 .69.56 1.25 1.25 1.25h3.5V3zm5 0v12h3.5c.69 0 1.25-.56 1.25-1.25v-9.5c0-.69-.56-1.25-1.25-1.25z"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="context-fill" fill-opacity="context-fill-opacity" viewBox="0 0 18 18"><path d="M13.25 1.5A2.75 2.75 0 0 1 16 4.25v9.5a2.75 2.75 0 0 1-2.75 2.75h-8.5A2.75 2.75 0 0 1 2 13.75v-9.5A2.75 2.75 0 0 1 4.75 1.5zM4.75 2.7c-.856 0-1.55.694-1.55 1.55v9.5c0 .856.694 1.55 1.55 1.55H8.4V2.7zM9.6 2.7v12.6h3.65c.856 0 1.55-.694 1.55-1.55v-9.5c0-.856-.694-1.55-1.55-1.55z"/></svg>

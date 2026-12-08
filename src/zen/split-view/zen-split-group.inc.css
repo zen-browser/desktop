@@ -125,7 +125,7 @@ tab-group[split-view-group] {
       scale: var(--zen-active-tab-scale);
     }
 
-    &:hover {
+    tab-group[split-view-group]:hover & {
       background-color: var(--zen-toolbar-element-bg);
     }
 
@@ -173,11 +173,10 @@ tab-group[split-view-group] .tabbrowser-tab {
 
 tab-group[split-view-group] .tab-group-label-container {
   position: absolute;
-  width: -moz-available;
-  height: var(--zen-size-36);
+  inset: 0;
   visibility: hidden;
   padding: 0 !important;
-  margin: var(--zen-space-2) 0 0 0 !important;
+  margin: 0 !important;
 }
 
 tab-group[split-view-group] .tab-close-button {
@@ -188,4 +187,22 @@ tab-group[split-view-group] .tab-close-button {
 tab-group[split-view-group] .tab-group-line {
   display: none;
   background: transparent;
+}
+
+tab-group[split-view-group] .tab-group-label-container > .tab-reset-button {
+  visibility: visible;
+  position: absolute;
+  inset-inline-end: var(--zen-space-8);
+  top: 50%;
+  translate: 0 -50%;
+}
+
+:root[zen-sidebar-expanded='true'] tab-group[split-view-group][has-active]:hover {
+  & > .tab-group-container {
+    padding-inline-end: calc(var(--size-item-medium) + var(--zen-space-8));
+  }
+
+  & .tab-group-label-container > .tab-reset-button {
+    display: flex;
+  }
 }

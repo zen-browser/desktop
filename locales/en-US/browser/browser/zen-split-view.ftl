@@ -23,6 +23,8 @@ zen-split-view-actions-expand =
     .tooltiptext = Expand this pane
 zen-split-view-actions-add =
     .tooltiptext = Add a pane next to this one
+zen-split-view-unload-tooltip =
+    .tooltiptext = Unload all tabs in this split view
 
 zen-split-view-menu-move-left =
     .label = Move Left

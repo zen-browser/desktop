@@ -44,6 +44,11 @@
   margin-bottom: 0;
   margin-left: 0;
 
+  :root[zen-right-side="true"] & {
+    margin-right: 0;
+    margin-left: var(--zen-split-row-gap);
+  }
+
   &.browserSidebarContainer:not([zen-split="true"]) {
     margin-top: 0;
     visibility: hidden;
@@ -51,7 +56,7 @@
 }
 
 #tabbrowser-tabpanels[zen-split-view="true"] > [zen-split="true"] {
-  --zen-active-split-outline-color: light-dark(hsl(from var(--zen-primary-color) h s calc(l - 20)), var(--button-background-color-primary));
+  --zen-active-split-outline-color: hsl(from var(--zen-primary-color) h s calc(l * 0.6));
 }
 
 #tabbrowser-tabpanels[zen-split-view="true"]:not(.zen-split-view-no-transition):not([zen-split-resizing]) > [zen-split="true"] {
@@ -61,16 +66,26 @@
   }
 }
 
+:root:not([inDOMFullscreen="true"], [popup-window]) #tabbrowser-tabbox #tabbrowser-tabpanels[zen-split-view="true"] .browserSidebarContainer[is-zen-split="true"][zen-split="true"]:not(.deck-selected):not([zen-split-dragging]) {
+  box-shadow: none;
+}
+
 :root:not([inDOMFullscreen="true"]) #tabbrowser-tabpanels[zen-split-view="true"] .browserSidebarContainer.deck-selected {
-  &:not(.zen-glance-overlay, [zen-split-dragging])::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: 2;
-    pointer-events: none;
-    border: 2px solid var(--zen-active-split-outline-color);
-    border-radius: inherit;
-    box-shadow: 0 0 var(--zen-space-8) light-dark(transparent, color-mix(in srgb, white 25%, transparent));
+  &:not(.zen-glance-overlay, [zen-split-dragging]) {
+    :root:not([zen-no-padding="true"], [popup-window]) #tabbrowser-tabbox &[zen-split="true"] {
+      box-shadow: var(--zen-big-shadow), var(--zen-split-active-shadow);
+    }
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      border: 2px solid var(--zen-active-split-outline-color);
+      border-radius: inherit;
+      corner-shape: inherit;
+    }
   }
 
   &.zen-glance-overlay {
@@ -90,6 +105,11 @@
     --zen-element-separation: 8px;
   }
   margin-right: calc(-1 * var(--zen-split-column-gap));
+
+  :root[zen-right-side="true"] & {
+    margin-right: 0;
+    margin-left: calc(-1 * var(--zen-split-column-gap));
+  }
 }
 
 :root:not([customizing]) #zen-splitview-overlay {
@@ -128,79 +148,6 @@
   cursor: ns-resize;
 }
 
-.zen-view-splitter-header-container {
-  position: absolute;
-  top: calc(var(--zen-split-column-gap) / -2);
-  left: 50%;
-  opacity: 0;
-  transition: opacity 0.1s;
-  z-index: 100;
-  transform: translateX(-50%);
-  pointer-events: none;
-}
-
-.zen-view-splitter-header {
-  display: flex;
-  align-items: center;
-  position: fixed;
-  padding: calc(0.4 * var(--space-large)) calc(0.6 * var(--space-large)) calc(0.2 * var(--space-large)) calc(0.6 * var(--space-large));
-  border-radius: var(--zen-border-radius-6);
-  background-color: var(--zen-active-split-outline-color);
-  gap: calc(0.8 * var(--space-large));
-  transform: translateX(-50%);
-  box-shadow: var(--zen-split-view-header-shadow);
-  border-top-left-radius: 0;
-  border-top-right-radius: 0;
-}
-
-@media -moz-pref("zen.browser-toolbar.enabled") {
-  :root[zen-single-toolbar="true"] .zen-view-splitter-header-container {
-    display: none;
-  }
-}
-
-:root:not([inDOMFullscreen="true"]) .browserSidebarContainer:hover .zen-view-splitter-header-container,
-.zen-view-splitter-header-container:hover {
-  pointer-events: all;
-  opacity: 1;
-  transition-delay: 0.1s;
-}
-
-.zen-view-splitter-header-container toolbarbutton {
-  display: flex;
-  -moz-context-properties: fill, fill-opacity;
-  border-radius: var(--tab-border-radius);
-  --zen-split-view-header-button-color: contrast-color(var(--zen-active-split-outline-color));
-  color: var(--zen-split-view-header-button-color);
-  opacity: var(--zen-opacity-80);
-  fill: currentColor;
-  width: var(--size-item-small);
-  height: var(--size-item-small);
-  cursor: pointer;
-  appearance: none;
-  outline: none;
-  border-top-left-radius: 0;
-  border-top-right-radius: 0;
-
-  & image {
-    width: var(--zen-size-14);
-    height: var(--zen-size-14);
-  }
-
-  &.zen-tab-unsplit-button image {
-    height: var(--zen-size-10);
-    width: var(--zen-size-10);
-  }
-
-  &.zen-tab-rearrange-button {
-    cursor: move;
-
-    & image {
-      transform: rotate(90deg);
-    }
-  }
-}
-
 .zen-split-view-dots {
   position: absolute;
   z-index: 3;
@@ -217,6 +164,10 @@
       transparent calc(var(--zen-size-3) / 2 + 0.5px)
     )
     center / 100% var(--zen-space-6) repeat-y content-box;
+
+  :root[zen-right-side="true"] & {
+    translate: calc(-1 * var(--zen-space-12)) calc(-1 * var(--zen-space-10));
+  }
 
   &[dragging] {
     visibility: hidden;
@@ -245,11 +196,9 @@
   overflow: hidden;
   padding: 0;
   border-radius: var(--zen-border-radius-pill);
-  background: linear-gradient(
-    to right,
-    color-mix(in srgb, var(--zen-primary-color) 88%, black),
-    color-mix(in srgb, var(--zen-primary-color) 88%, white)
-  );
+  background:
+    linear-gradient(to top right, transparent 40%, color-mix(in srgb, white 20%, transparent)),
+    var(--zen-primary-color);
   color: contrast-color(var(--zen-primary-color));
   box-shadow: var(--zen-split-view-header-shadow);
   transform-origin: center;

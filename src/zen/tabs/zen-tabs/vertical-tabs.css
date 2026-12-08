@@ -349,7 +349,7 @@ zen-library {
     }
 
     :root[zen-sidebar-expanded="true"] &:not([zen-glance-tab]) {
-      margin-inline-start: var(--zen-folder-indent);
+      margin-inline-start: var(--zen-folder-indent) !important;
     }
 
     &[zen-empty-tab] {

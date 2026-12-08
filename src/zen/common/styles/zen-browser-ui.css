@@ -372,6 +372,10 @@ body,
     margin-left: calc(var(--zen-element-separation) * -1 - 1px);
     height: unset;
     cursor: ew-resize;
+
+    :root[zen-right-side="true"] & {
+      margin-left: 0;
+    }
   }
 }
 

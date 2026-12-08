@@ -74,8 +74,14 @@
     cmd_zenSplitViewVertical: () => gZenViewSplitter.toggleShortcut("vsep"),
     cmd_zenSplitViewHorizontal: () => gZenViewSplitter.toggleShortcut("hsep"),
     cmd_zenSplitViewUnsplit: () => gZenViewSplitter.toggleShortcut("unsplit"),
-    cmd_zenToggleSiteDataPanel: event =>
-      window.gZenSiteDataPanel.togglePanel(event, event.sourceEvent.target),
+    cmd_zenToggleSiteDataPanel: event => {
+      const button = event.sourceEvent.target;
+      if (button.classList.contains("zen-browser-toolbar-developer-mark")) {
+        window.gZenSiteDataPanel.togglePanel(event);
+      } else {
+        window.gZenSiteDataPanel.togglePanel(event, button);
+      }
+    },
     cmd_zenSplitViewRemoveTab: event =>
       gZenViewSplitter.removeSplitPane(
         gZenViewSplitter.containerForCommand(event)

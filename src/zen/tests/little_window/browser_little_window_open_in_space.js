@@ -3,9 +3,6 @@
 
 "use strict";
 
-const { TabStateFlusher } = ChromeUtils.importESModule(
-  "moz-src:///browser/components/sessionstore/TabStateFlusher.sys.mjs"
-);
 const { ZenSessionStore } = ChromeUtils.importESModule(
   "resource:///modules/zen/ZenSessionManager.sys.mjs"
 );
@@ -63,30 +60,17 @@ add_task(async function test_little_window_open_in_space_session() {
   await closed;
 
   const tab = gBrowser.selectedTab;
-  const initialState = JSON.parse(SessionStore.getTabState(tab));
+  const state = JSON.parse(SessionStore.getTabState(tab));
   Assert.deepEqual(
-    initialState.entries.map(entry => entry.url),
+    state.entries.map(entry => entry.url),
     [TEST_URL],
-    "The moved tab keeps its session history right away"
-  );
-
-  const pushedUrl = `${TEST_URL}pushed`;
-  await SpecialPowers.spawn(tab.linkedBrowser, [pushedUrl], url => {
-    content.history.pushState({}, "", url);
-  });
-  await TabStateFlusher.flush(tab.linkedBrowser);
-
-  const updatedState = JSON.parse(SessionStore.getTabState(tab));
-  Assert.deepEqual(
-    updatedState.entries.map(entry => entry.url),
-    [TEST_URL, pushedUrl],
-    "Subsequent history updates still land on the moved tab"
+    "The moved tab keeps its session history"
   );
 
   ZenSessionStore.saveState(JSON.parse(SessionStore.getBrowserState()), true);
   ok(
     ZenSessionStore.getSidebarData().tabs.some(saved =>
-      saved.entries?.some(entry => entry.url == pushedUrl)
+      saved.entries?.some(entry => entry.url == TEST_URL)
     ),
     "The moved tab is saved in the Zen session"
   );

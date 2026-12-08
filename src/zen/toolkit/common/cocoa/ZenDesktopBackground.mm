@@ -34,17 +34,17 @@ bool ZenCommonUtils::GetDesktopBackgroundPathInternal(nsAString& aPath) {
                                MAX(image.size.width, image.size.height));
   NSInteger width = floor(image.size.width * scale);
   NSInteger height = floor(image.size.height * scale);
-  NSBitmapImageRep* bitmap =
-      [[[NSBitmapImageRep alloc] initWithBitmapDataPlanes:NULL
-                                               pixelsWide:width
-                                               pixelsHigh:height
-                                            bitsPerSample:8
-                                          samplesPerPixel:4
-                                                 hasAlpha:YES
-                                                 isPlanar:NO
-                                           colorSpaceName:NSCalibratedRGBColorSpace
-                                              bytesPerRow:0
-                                             bitsPerPixel:0] autorelease];
+  NSBitmapImageRep* bitmap = [[[NSBitmapImageRep alloc]
+      initWithBitmapDataPlanes:NULL
+                    pixelsWide:width
+                    pixelsHigh:height
+                 bitsPerSample:8
+               samplesPerPixel:4
+                      hasAlpha:YES
+                      isPlanar:NO
+                colorSpaceName:NSCalibratedRGBColorSpace
+                   bytesPerRow:0
+                  bitsPerPixel:0] autorelease];
   if (!bitmap) {
     return false;
   }

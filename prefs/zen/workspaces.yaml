@@ -62,7 +62,7 @@
   value: reset-unload-switch
 
 - name: zen.spaces.lock.enabled
-  value: "@IS_TWILIGHT@"
+  value: true
 
 - name: zen.spaces.lock.idle-minutes
   value: 5

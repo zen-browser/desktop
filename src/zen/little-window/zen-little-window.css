@@ -44,6 +44,26 @@
 
   &:not([zen-little-window-urlbar-only]) {
     --zen-toolbar-height: calc(34px + 2 * var(--zen-space-6));
+
+    #urlbar-container,
+    #urlbar,
+    #urlbar .urlbar-input,
+    #identity-icon-box {
+      -moz-window-dragging: drag;
+    }
+
+    #urlbar .urlbarView,
+    #urlbar[breakout-extend] :is(.urlbar-input, #urlbar-scheme) {
+      -moz-window-dragging: no-drag;
+    }
+
+    #urlbar:not([breakout-extend]) :is(.urlbar-input, #urlbar-scheme) {
+      pointer-events: none;
+    }
+
+    #urlbar:not([breakout-extend]) .urlbar-input-box {
+      cursor: default;
+    }
   }
 
   &:not([zen-window-buttons-reversed]) #nav-bar {

@@ -190,6 +190,10 @@
     border: none;
     box-shadow: none;
   }
+
+  &[zen-split-dragging] > .zen-split-view-actions {
+    display: none;
+  }
 }
 
 .zen-split-view-actions {

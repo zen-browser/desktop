@@ -4,12 +4,20 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 
-.browserStack[zen-browser-toolbar] > :not(.zen-browser-toolbar) {
-  margin-top: var(--zen-browser-toolbar-height);
-}
+[zen-browser-toolbar] {
+  --zen-browser-toolbar-inset: var(--zen-browser-toolbar-height);
 
-.browserStack[zen-browser-toolbar="developer"] > :not(.zen-browser-toolbar) {
-  margin-top: var(--zen-browser-toolbar-developer-height);
+  &[zen-browser-toolbar="developer"] {
+    --zen-browser-toolbar-inset: var(--zen-browser-toolbar-developer-height);
+  }
+
+  & .browserStack > :not(.zen-browser-toolbar) {
+    margin-top: var(--zen-browser-toolbar-inset);
+  }
+
+  & > .screenshotsPagePanel {
+    top: var(--zen-browser-toolbar-inset);
+  }
 }
 
 .zen-browser-toolbar {
@@ -23,9 +31,13 @@
   min-height: var(--zen-browser-toolbar-height);
   padding: var(--zen-space-4);
   color: var(--zen-browser-toolbar-text-color);
-  background-color: var(--zen-browser-toolbar-background, var(--zen-browser-content-background));
+  background-color: var(--zen-browser-content-background);
   transition: background-color 0.2s ease;
   -moz-window-dragging: drag;
+
+  &[streaming] {
+    transition: none;
+  }
 
   & :is(toolbarbutton, .zen-browser-toolbar-input) {
     -moz-window-dragging: no-drag;
@@ -34,12 +46,13 @@
   &[developer] {
     min-height: var(--zen-browser-toolbar-developer-height);
     padding: var(--zen-space-6);
-    color-scheme: var(--toolbar-color-scheme);
-    background-color: color-mix(in srgb, var(--zen-primary-color) 85%, var(--zen-browser-content-background));
+    color-scheme: dark;
+    color: color-mix(in srgb, var(--zen-primary-color) 30%, var(--zen-browser-toolbar-developer-text-color));
+    background-color: color-mix(in srgb, var(--zen-primary-color) 30%, var(--zen-browser-toolbar-developer-background));
     background-image: repeating-linear-gradient(
       135deg,
-      transparent 0 var(--zen-space-8),
-      color-mix(in srgb, currentColor 4%, transparent) var(--zen-space-8) var(--zen-space-16)
+      transparent 0 var(--zen-space-16),
+      color-mix(in srgb, currentColor 4%, transparent) var(--zen-space-16) var(--zen-space-32)
     );
     border-bottom: var(--border-width) solid color-mix(in srgb, currentColor 12%, transparent);
   }
@@ -202,4 +215,131 @@
   translate: none;
   min-width: 0 !important;
   width: var(--zen-inline-urlbar-width) !important;
+}
+
+#zen-browser-toolbar-capture {
+  width: var(--zen-browser-toolbar-capture-width);
+
+  &::part(content) {
+    display: flex;
+    flex-direction: column;
+    gap: var(--zen-space-8);
+    padding: var(--zen-space-8);
+  }
+}
+
+.zen-browser-toolbar-capture-copy {
+  height: var(--size-item-large);
+  color: var(--zen-color-contrast-80);
+  font-weight: var(--zen-font-weight-medium);
+
+  & > .toolbarbutton-icon {
+    display: none;
+  }
+
+  & > .toolbarbutton-text {
+    position: relative;
+    z-index: 1;
+    margin: 0;
+  }
+
+  &.zen-raised-button::before {
+    border-top-left-radius: calc(var(--panel-border-radius) - 2px);
+    border-top-right-radius: calc(var(--panel-border-radius) - 2px);
+  }
+}
+
+.zen-browser-toolbar-capture-preview {
+  width: 100%;
+  border-radius: var(--zen-border-radius-12);
+}
+
+.zen-browser-toolbar-capture-backgrounds {
+  gap: var(--zen-space-10);
+  padding-inline: var(--zen-space-4);
+
+  & > toolbarbutton {
+    appearance: none;
+    flex: none;
+    width: var(--zen-size-22);
+    height: var(--zen-size-22);
+    margin: 0;
+    padding: 0;
+    border-radius: var(--zen-border-radius-round);
+    background-color: var(--zen-browser-toolbar-capture-plain-background);
+    outline: var(--zen-browser-toolbar-capture-swatch-outline);
+    outline-offset: var(--zen-size-2);
+    overflow: hidden;
+
+    &[selected] {
+      outline-color: var(--zen-primary-color);
+    }
+
+    & > .toolbarbutton-text {
+      display: none;
+    }
+
+    & > .toolbarbutton-icon {
+      width: 100%;
+      height: 100%;
+      padding: 0;
+      object-fit: cover;
+    }
+  }
+}
+
+.zen-browser-toolbar-capture-hue-box {
+  --zen-browser-toolbar-capture-hue-position: 0;
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+  height: var(--zen-size-22);
+}
+
+.zen-browser-toolbar-capture-hue {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  background: transparent;
+
+  &::-moz-range-track {
+    height: var(--zen-size-13);
+    border-radius: var(--zen-border-radius-pill);
+    background: linear-gradient(
+      to right in oklch longer hue,
+      var(--zen-browser-toolbar-capture-hue-color),
+      var(--zen-browser-toolbar-capture-hue-color)
+    );
+  }
+
+  &::-moz-range-thumb {
+    width: var(--zen-size-22);
+    height: var(--zen-size-22);
+    border: none;
+    background: transparent;
+    opacity: 0;
+  }
+}
+
+.zen-browser-toolbar-capture-hue-thumb {
+  position: absolute;
+  top: 0;
+  left: calc((100% - var(--zen-size-22)) * var(--zen-browser-toolbar-capture-hue-position));
+  width: var(--zen-size-22);
+  height: var(--zen-size-22);
+  border-radius: var(--zen-border-radius-round);
+  background-color: var(--zen-browser-toolbar-capture-thumb-background);
+  box-shadow: var(--zen-browser-toolbar-capture-thumb-shadow);
+  pointer-events: none;
+  transition:
+    left 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+    scale 0.2s ease,
+    opacity 0.2s ease;
+
+  .zen-browser-toolbar-capture-hue-box:not([selected]) > & {
+    scale: 0.3;
+    opacity: var(--zen-opacity-30);
+  }
 }

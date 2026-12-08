@@ -152,8 +152,52 @@ zen-browser-toolbar-input =
     .aria-label = Address
     .placeholder = Enter an address
 
+zen-browser-toolbar-portrait =
+    .tooltiptext = Capture in Portrait Mode
+
 zen-browser-toolbar-screenshot =
     .tooltiptext = Take a screenshot
+
+zen-browser-toolbar-capture =
+    .aria-label = Portrait capture
+
+zen-browser-toolbar-capture-plain =
+    .tooltiptext = Plain background
+
+zen-browser-toolbar-capture-hue =
+    .aria-label = Background color
+
+zen-browser-toolbar-capture-desktop =
+    .tooltiptext = Desktop background
+
+zen-browser-toolbar-capture-copy =
+    .label = Capture in Portrait Mode
+
+zen-browser-toolbar-capture-copied-toast = Screenshot copied to the clipboard!
+
+zen-browser-toolbar-menu-copy-url =
+    .label = Copy URL
+    .accesskey = C
+
+zen-browser-toolbar-menu-capture =
+    .label = Capture…
+    .accesskey = a
+
+zen-browser-toolbar-menu-capture-full-page =
+    .label = Capture Full Page
+    .accesskey = F
+
+zen-browser-toolbar-menu-manage-extensions =
+    .label = Manage Extensions…
+    .accesskey = M
+
+zen-browser-toolbar-menu-show-full-url =
+    .label = Show Full URL
+    .accesskey = S
+
+zen-browser-toolbar-menu-hide-full-url =
+    .label = Hide Full URL
+    .accesskey = U
 
 zen-browser-toolbar-console =
     .tooltiptext = Open Web Console

@@ -5,7 +5,7 @@
   "binaryName": "zen",
   "version": {
     "product": "firefox",
-    "version": "161.0.1",
+    "version": "162.0",
     "candidate": "162.0",
     "candidateBuild": 1
   },

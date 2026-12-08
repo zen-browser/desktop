@@ -1,0 +1,16 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+<panel id="zen-browser-toolbar-capture" role="group" type="arrow" orient="vertical" hidden="true" data-l10n-id="zen-browser-toolbar-capture">
+  <toolbarbutton class="zen-browser-toolbar-capture-copy zen-raised-button zen-squircle-before" data-l10n-id="zen-browser-toolbar-capture-copy" />
+  <html:canvas class="zen-browser-toolbar-capture-preview" />
+  <hbox class="zen-browser-toolbar-capture-backgrounds" align="center">
+    <toolbarbutton class="zen-browser-toolbar-capture-plain" data-l10n-id="zen-browser-toolbar-capture-plain" />
+    <html:div class="zen-browser-toolbar-capture-hue-box">
+      <html:input class="zen-browser-toolbar-capture-hue" type="range" min="0" max="360" data-l10n-id="zen-browser-toolbar-capture-hue" />
+      <html:div class="zen-browser-toolbar-capture-hue-thumb" />
+    </html:div>
+    <toolbarbutton class="zen-browser-toolbar-capture-desktop" data-l10n-id="zen-browser-toolbar-capture-desktop" />
+  </hbox>
+</panel>

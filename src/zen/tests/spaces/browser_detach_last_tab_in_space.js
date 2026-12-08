@@ -7,12 +7,6 @@ const { PromiseTestUtils } = ChromeUtils.importESModule(
   "resource://testing-common/PromiseTestUtils.sys.mjs"
 );
 
-// A window that closes with its last tab selects its empty tab first, and the
-// extensions tab tracker can then reject on that tab.
-PromiseTestUtils.allowMatchingRejectionsGlobally(
-  /Cannot attach ID to a tab in a closed window/
-);
-
 add_setup(async function () {
   await SpecialPowers.pushPrefEnv({
     set: [["zen.window-sync.enabled", false]],
@@ -105,6 +99,12 @@ add_task(async function test_detach_only_tab_keeps_window() {
 // A window opened by a detach is unsynced, and unsynced windows close with
 // their last tab.
 add_task(async function test_move_only_tab_of_unsynced_window_closes_it() {
+  // The window selects its empty tab as it closes, and the extensions tab
+  // tracker can then reject on that tab.
+  PromiseTestUtils.allowMatchingRejectionsGlobally(
+    /Cannot attach ID to a tab in a closed window/
+  );
+
   const win = await BrowserTestUtils.openNewBrowserWindow();
   await win.gZenWorkspaces.promiseInitialized;
 

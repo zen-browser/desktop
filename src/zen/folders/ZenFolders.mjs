@@ -139,12 +139,14 @@ class nsZenFolders extends nsZenDOMOperatedFeature {
       for (const workspace of [...gZenWorkspaces.getWorkspaces()].reverse()) {
         const item = gZenWorkspaces.generateMenuItemForWorkspace(workspace);
         item.addEventListener("command", event => {
-          if (!this.#lastFolderContextMenu) {
+          const movingFolder = this.#lastFolderContextMenu;
+          if (!movingFolder) {
             return;
           }
           this.changeFolderToSpace(
-            this.#lastFolderContextMenu,
-            event.target.closest("menuitem").getAttribute("zen-workspace-id")
+            movingFolder,
+            event.target.closest("menuitem").getAttribute("zen-workspace-id"),
+            { stay: !gZenWorkspaces.shouldFollowMovedTabs(movingFolder.tabs) }
           );
         });
         changeFolderSpace.appendChild(item);
@@ -696,36 +698,68 @@ class nsZenFolders extends nsZenDOMOperatedFeature {
     }
   }
 
-  changeFolderToSpace(folder, workspaceId, { hasDndSwitch = false } = {}) {
+  changeFolderToSpace(
+    folder,
+    workspaceId,
+    { hasDndSwitch = false, stay = false } = {}
+  ) {
     if (folder.getAttribute("zen-workspace-id") == workspaceId) {
       return;
     }
 
     const workspaceElement = gZenWorkspaces.workspaceElement(workspaceId);
 
-    if (!hasDndSwitch) {
+    if (!hasDndSwitch && !stay) {
       const pinnedTabsContainer = workspaceElement.pinnedTabsContainer;
       pinnedTabsContainer.insertBefore(folder, pinnedTabsContainer.lastChild);
     }
 
     const { lastSelectedWorkspaceTabs } = gZenWorkspaces;
 
-    for (const tab of folder.tabs) {
-      // This sets the ID for the current folder and any sub-folder
-      // we may encounter
-      tab.setAttribute("zen-workspace-id", workspaceId);
-      tab.group.setAttribute("zen-workspace-id", workspaceId);
-      gBrowser.TabStateFlusher.flush(tab.linkedBrowser);
+    const setFolderSpace = () => {
+      for (const tab of folder.tabs) {
+        // This sets the ID for the current folder and any sub-folder
+        // we may encounter
+        tab.setAttribute("zen-workspace-id", workspaceId);
+        tab.group.setAttribute("zen-workspace-id", workspaceId);
+        gBrowser.TabStateFlusher.flush(tab.linkedBrowser);
 
-      if (lastSelectedWorkspaceTabs[workspaceId] === tab) {
-        // This tab is no longer the last selected tab in the previous workspace because it's being moved to a new workspace
-        delete lastSelectedWorkspaceTabs[workspaceId];
+        if (lastSelectedWorkspaceTabs[workspaceId] === tab) {
+          // This tab is no longer the last selected tab in the previous workspace because it's being moved to a new workspace
+          delete lastSelectedWorkspaceTabs[workspaceId];
+        }
       }
+
+      folder.dispatchEvent(
+        new CustomEvent("ZenFolderChangedWorkspace", { bubbles: true })
+      );
+    };
+
+    if (stay) {
+      // Put the folder first in the target's pinned tabs.
+      // The move doesn't change the first tab's index, so report the move to
+      // other windows here.
+      const pinnedTabsContainer = workspaceElement.pinnedTabsContainer;
+      const firstItem = [...pinnedTabsContainer.children].find(
+        item => gBrowser.isTab(item) || gBrowser.isTabGroup(item)
+      );
+      const start = pinnedTabsContainer.querySelector(
+        ":scope > .space-fake-collapsible-start"
+      );
+      gBrowser.zenHandleTabMove(folder, () => {
+        pinnedTabsContainer.insertBefore(
+          folder,
+          firstItem ?? start?.nextSibling ?? pinnedTabsContainer.lastChild
+        );
+        setFolderSpace();
+      });
+      folder.dispatchEvent(new CustomEvent("TabGroupMoved", { bubbles: true }));
+      gBrowser.clearMultiSelectedTabs();
+      gZenWorkspaces.updateTabsContainers();
+      return;
     }
 
-    folder.dispatchEvent(
-      new CustomEvent("ZenFolderChangedWorkspace", { bubbles: true })
-    );
+    setFolderSpace();
 
     if (!hasDndSwitch) {
       gZenWorkspaces.changeWorkspaceWithID(workspaceId).then(() => {

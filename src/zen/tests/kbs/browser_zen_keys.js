@@ -323,3 +323,96 @@ add_task(async function test_customized_copy_url_keys_copy() {
 
   await SpecialPowers.popPrefEnv();
 });
+
+add_task(function test_split_view_pane_keys_have_defaults() {
+  const keyset = document.getElementById("zenKeyset");
+
+  const zoomKey = document.getElementById("zen-split-view-pane-zoom");
+  ok(zoomKey, "The pane zoom key exists");
+  is(zoomKey.parentElement, keyset, "and is in the Zen keyset");
+  is(
+    zoomKey.getAttribute("command"),
+    "cmd_zenSplitViewPaneZoom",
+    "and runs the zoom command"
+  );
+  ok(isUnassigned(zoomKey), "Pane zoom is unbound by default");
+
+  const expected = {
+    "zen-split-view-pane-move-backward": {
+      key: "[",
+      command: "cmd_zenSplitViewPaneMoveBackward",
+    },
+    "zen-split-view-pane-move-forward": {
+      key: "]",
+      command: "cmd_zenSplitViewPaneMoveForward",
+    },
+  };
+  for (const [id, { key, command }] of Object.entries(expected)) {
+    const keyEl = document.getElementById(id);
+    ok(keyEl, `${id} exists`);
+    is(keyEl.parentElement, keyset, `${id} is in the Zen keyset`);
+    is(keyEl.getAttribute("key"), key, `${id} has key="${key}"`);
+    is(keyEl.getAttribute("modifiers"), "accel,alt", `${id} uses accel+alt`);
+    is(keyEl.getAttribute("command"), command, `${id} runs ${command}`);
+  }
+});
+
+add_task(async function test_split_view_pane_commands_run() {
+  const sandbox = sinon.createSandbox();
+  const move = sandbox.stub(gZenViewSplitter, "movePane");
+  const zoom = sandbox.stub(gZenViewSplitter, "togglePaneZoom");
+  try {
+    EventUtils.synthesizeKey("]", { accelKey: true, altKey: true }, window);
+    await TestUtils.waitForCondition(
+      () => move.calledOnce,
+      "the move forward key to run its command"
+    );
+    sinon.assert.calledWith(move, 1);
+
+    EventUtils.synthesizeKey("[", { accelKey: true, altKey: true }, window);
+    await TestUtils.waitForCondition(
+      () => move.calledTwice,
+      "the move backward key to run its command"
+    );
+    sinon.assert.calledWith(move.secondCall, -1);
+
+    // Zoom has no default key, so give it one the way a user would.
+    CustomKeys.changeKey("zen-split-view-pane-zoom", {
+      modifiers: UNUSED_MODIFIERS,
+      key: UNUSED_KEY,
+    });
+    EventUtils.synthesizeKey(UNUSED_KEY, UNUSED_OPTIONS, window);
+    await TestUtils.waitForCondition(
+      () => zoom.calledOnce,
+      "the customized zoom key to run its command"
+    );
+    sinon.assert.calledOnce(zoom);
+  } finally {
+    sandbox.restore();
+    CustomKeys.resetAll();
+  }
+});
+
+add_task(async function test_split_view_pane_keys_are_listed() {
+  const ids = [
+    "zen-split-view-pane-zoom",
+    "zen-split-view-pane-move-backward",
+    "zen-split-view-pane-move-forward",
+  ];
+  const actor = {
+    browsingContext: { topChromeWindow: window },
+    getKeyData: id => ({ id }),
+  };
+  const keys = await ZenKeyboardShortcuts.addKeys(actor, {});
+  const splitView = Object.values(keys).find(
+    entries => "zen-split-view-grid" in entries
+  );
+  ok(splitView, "The split view category is listed");
+  for (const id of ids) {
+    ok(splitView[id], `${id} is listed in the split view category`);
+    ok(
+      splitView[id].title && splitView[id].title !== id,
+      `${id} has a readable title`
+    );
+  }
+});

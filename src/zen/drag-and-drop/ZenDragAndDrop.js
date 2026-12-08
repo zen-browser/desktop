@@ -941,7 +941,9 @@
         !isTab(dropElement) ||
         dropElement.hasAttribute("zen-essential") ||
         dropElement.hasAttribute("zen-glance-tab") ||
-        dropElement?.group?.hasAttribute("split-view-group") ||
+        // A tab of a split takes another pane, as long as there is room.
+        (dropElement.group?.hasAttribute("split-view-group") &&
+          dropElement.group.tabs.length >= gZenViewSplitter.MAX_TABS) ||
         movingTabsSet.size > 1
       ) {
         this._clearDragOverSplit();
@@ -1308,6 +1310,16 @@
 
       // Clear any visuals and timer
       this._clearDragOverSplit();
+
+      if (droppedOnTab.group?.hasAttribute("split-view-group")) {
+        // The tab is part of a split already, so add the dragged tab to it.
+        return gZenViewSplitter.addPaneNextTo(
+          draggedTab,
+          droppedOnTab,
+          dropSide,
+          { activate }
+        );
+      }
 
       const isLeft = dropSide === "left";
       gZenViewSplitter.splitTabs(

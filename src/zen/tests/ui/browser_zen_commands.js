@@ -60,6 +60,51 @@ add_task(function test_expand_expands_a_glance() {
   sandbox.restore();
 });
 
+add_task(function test_expand_ejects_a_split_pane_without_a_glance() {
+  const eject = sandbox.stub(gZenViewSplitter, "ejectSelectedPane");
+  const expand = sandbox.stub(gZenGlanceManager, "fullyOpenGlance");
+
+  eject.returns(true);
+  runCommand("cmd_zenExpand");
+  sinon.assert.calledOnce(eject);
+  sinon.assert.notCalled(expand);
+
+  eject.returns(false);
+  runCommand("cmd_zenExpand");
+  sinon.assert.calledTwice(eject);
+  sinon.assert.calledOnce(expand);
+  sandbox.restore();
+});
+
+add_task(function test_expand_expands_a_glance_in_front_of_a_split() {
+  const eject = sandbox.stub(gZenViewSplitter, "ejectSelectedPane");
+  const expand = sandbox.stub(gZenGlanceManager, "fullyOpenGlance");
+  const tab = gBrowser.selectedTab;
+  tab.setAttribute("zen-glance-tab", "true");
+  try {
+    runCommand("cmd_zenExpand");
+  } finally {
+    tab.removeAttribute("zen-glance-tab");
+  }
+  sinon.assert.notCalled(eject);
+  sinon.assert.calledOnce(expand);
+  sandbox.restore();
+});
+
+add_task(function test_expand_in_a_little_window_does_not_eject() {
+  const eject = sandbox.stub(gZenViewSplitter, "ejectSelectedPane");
+  const openInSpace = sandbox.stub();
+  window.gZenLittleWindow = { openInSpace };
+  try {
+    runCommand("cmd_zenExpand");
+  } finally {
+    delete window.gZenLittleWindow;
+  }
+  sinon.assert.calledOnce(openInSpace);
+  sinon.assert.notCalled(eject);
+  sandbox.restore();
+});
+
 add_task(function test_glance_fallback() {
   const glance = sandbox.stub(gZenGlanceManager, "handleMainCommandSet");
   runCommand("cmd_zenGlanceClose");

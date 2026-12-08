@@ -6,6 +6,10 @@
 
 import { nsZenDOMOperatedFeature } from "chrome://browser/content/zen-components/ZenCommonUtils.mjs";
 
+// How long panes may animate after the zoom is toggled. A little longer than
+// the pane transition in zen-split-view.css (0.09s).
+const PANE_ZOOM_ANIMATION_MS = 200;
+
 class nsSplitLeafNode {
   /**
    * The percentage of the size of the parent the node takes up, dependent on parent direction this is either
@@ -274,6 +278,7 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
       }
     } else {
       group.tabs.splice(tabIndex, 1);
+      this.#setPaneZoom(group, false);
 
       this.resetTabState(tab, forUnsplit);
       if (tab.group && tab.group.hasAttribute("split-view-group")) {
@@ -738,6 +743,8 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
     }
     this.rearrangeViewEnabled = true;
     this.rearrangeViewView = this.currentView;
+    // All the panes need to be on screen to be rearranged.
+    this.#setPaneZoom(this._data[this.currentView], false);
     if (!this._thumnailCanvas) {
       this._thumnailCanvas = document.createElement("canvas");
       this._thumnailCanvas.width = 280 * devicePixelRatio;
@@ -1114,6 +1121,8 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
   onBrowserDrop = () => {
     if (this._draggingTab) {
       this.#releaseDraggedContainer(false);
+      // The pane may have a new place, so the tab bar needs to show it too.
+      this.#commitRearrangedPanes(this._data[this.currentView]);
     }
   };
 
@@ -1205,10 +1214,11 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
    *
    * @param {string} eventName - The name of the event to dispatch.
    * @param {HTMLElement} item - The item on which to dispatch the event.
+   * @param {object} [detail] - Extra data to include next to the item.
    */
-  #dispatchItemEvent(eventName, item) {
+  #dispatchItemEvent(eventName, item, detail = {}) {
     const event = new CustomEvent(eventName, {
-      detail: { item },
+      detail: { item, ...detail },
       bubbles: true,
       cancelable: false,
     });
@@ -1559,6 +1569,9 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
           gZenUIManager.showToast("zen-split-view-limit-toast");
           return;
         }
+        // Adding panes or choosing a new layout changes what the split looks
+        // like, so show it instead of staying zoomed in.
+        this.#setPaneZoom(group, false);
         this.#useTabsToSplit(tabs);
         this.#moveTabsToContainer(tabs, tabs[tabIndexToUse]);
         const gridTypeChange = gridType && group.gridType !== gridType;
@@ -1673,6 +1686,7 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
       this.resetContainerStyle(container, removeDeckSelected);
     }
     this.removeSplitters();
+    this.#renderPaneZoom(null);
     this.tabBrowserPanel.removeAttribute("zen-split-view");
     document
       .getElementById("tabbrowser-tabbox")
@@ -1728,6 +1742,7 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
       .setAttribute("zen-split-view", "true");
 
     this.applyGridLayout(splitData.layoutTree);
+    this.#renderPaneZoom(splitData);
     this.setTabsDocShellState(splitData.tabs, true);
     this.toggleWrapperDisplay(true);
     window.dispatchEvent(new CustomEvent("ZenViewSplitter:SplitViewActivated"));
@@ -2044,7 +2059,9 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
       return;
     }
     this.swapNodes(node, sibling);
-    this.applyGridLayout(this._data[this.currentView].layoutTree);
+    const group = this._data[this.currentView];
+    this.applyGridLayout(group.layoutTree);
+    this.#commitRearrangedPanes(group);
   }
 
   /**
@@ -2401,6 +2418,289 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
   }
 
   /**
+   * Lists the panes of a layout tree in visual order: left to right and
+   * top to bottom, following the tree.
+   *
+   * @param {nsSplitLeafNode} node - The root of the layout tree.
+   * @returns {nsSplitLeafNode[]} The leaf nodes, one per pane.
+   */
+  #getLeafNodes(node) {
+    if (!node.children) {
+      return [node];
+    }
+    return node.children.flatMap(child => this.#getLeafNodes(child));
+  }
+
+  /**
+   * Reorders the tabs of a split so the tab bar shows them in the same
+   * order as the panes are laid out.
+   *
+   * @param {object} group - The split view data.
+   */
+  #syncTabOrderToLayout(group) {
+    const visualOrder = this.#getLeafNodes(group.layoutTree).map(
+      leaf => leaf.tab
+    );
+    group.tabs = visualOrder;
+
+    const groupElement = visualOrder[0]?.group;
+    if (groupElement?.hasAttribute("split-view-group")) {
+      for (const tab of visualOrder) {
+        gBrowser.zenHandleTabMove(tab, () => groupElement.appendChild(tab));
+      }
+      return;
+    }
+    // Splits without a tab group (e.g. essentials) have loose tabs, so
+    // place them one after the other starting from the first one.
+    const members = new Set(visualOrder);
+    const firstIndex = gBrowser.tabs.findIndex(tab => members.has(tab));
+    if (firstIndex >= 0) {
+      visualOrder.forEach((tab, i) =>
+        gBrowser.moveTabTo(tab, { tabIndex: firstIndex + i })
+      );
+    }
+  }
+
+  /**
+   * Moves the selected pane of the current split one position backward or
+   * forward, wrapping around at the ends. The pane swaps places with its
+   * neighbor, so the shape of the layout and the pane sizes stay the same,
+   * and the tab bar is reordered to match.
+   *
+   * Does nothing when there is no active split, the selected tab isn't part
+   * of it, or the rearrange view is open.
+   *
+   * @param {number} direction - -1 to move backward, 1 to move forward.
+   */
+  movePane(direction) {
+    if (this.currentView < 0 || this.rearrangeViewEnabled) {
+      return;
+    }
+    const group = this._data[this.currentView];
+    const leaves = this.#getLeafNodes(group.layoutTree);
+    const index = leaves.findIndex(leaf => leaf.tab === gBrowser.selectedTab);
+    if (leaves.length < 2 || index < 0) {
+      return;
+    }
+    const target = (index + direction + leaves.length) % leaves.length;
+    [leaves[index].tab, leaves[target].tab] = [
+      leaves[target].tab,
+      leaves[index].tab,
+    ];
+    this.#syncTabOrderToLayout(group);
+    this.applyGridLayout(group.layoutTree);
+    this.#announcePaneOrder(group);
+  }
+
+  /**
+   * Lets other windows showing this split follow its new pane order.
+   *
+   * @param {object} group - The split view data.
+   */
+  #announcePaneOrder(group) {
+    const groupElement = group.tabs[0].group;
+    if (groupElement?.hasAttribute("split-view-group")) {
+      this.#dispatchItemEvent("ZenSplitViewLayoutChanged", groupElement, {
+        order: group.tabs.map(tab => tab.id),
+      });
+    }
+  }
+
+  /**
+   * Brings the tab bar, and the other windows, in line with the layout after
+   * panes were rearranged by hand, with the pane menu or by dragging them.
+   *
+   * @param {object} group - The split view data.
+   */
+  #commitRearrangedPanes(group) {
+    const order = this.#getLeafNodes(group.layoutTree).map(leaf => leaf.tab);
+    if (order.every((tab, i) => tab === group.tabs[i])) {
+      return;
+    }
+    this.#syncTabOrderToLayout(group);
+    this.#announcePaneOrder(group);
+  }
+
+  /**
+   * Whether the split that is on screen has its selected pane zoomed in.
+   *
+   * @returns {boolean}
+   */
+  get isPaneZoomed() {
+    return !!this._data[this.currentView]?.zoomed;
+  }
+
+  /**
+   * Zooms a split's selected pane to fill the view, or goes back. This is only
+   * a display state: the layout, the pane sizes and the tab group are left as
+   * they are, so un-zooming shows the exact same split. Which pane is zoomed
+   * is decided by CSS from the selected pane, so it follows the selection.
+   * The state lives in memory only and isn't saved with the session.
+   *
+   * @param {object} group - The split view data.
+   * @param {boolean} zoomed - Whether the split should be zoomed.
+   * @param {object} [options]
+   * @param {boolean} [options.announce=true] - Whether to tell other windows.
+   */
+  #setPaneZoom(group, zoomed, { announce = true } = {}) {
+    if (!!group.zoomed === zoomed) {
+      return;
+    }
+    group.zoomed = zoomed;
+    const groupElement = group.tabs[0]?.group;
+    const hasGroup = groupElement?.hasAttribute("split-view-group");
+    if (hasGroup) {
+      // Marks the split in the tab bar so it is clear something is zoomed.
+      groupElement.toggleAttribute("zen-pane-zoomed", zoomed);
+    }
+    if (this._data[this.currentView] === group) {
+      this.#allowPaneZoomTransition();
+      this.#renderPaneZoom(group);
+    }
+    if (announce && hasGroup) {
+      this.#dispatchItemEvent("ZenSplitViewZoomChanged", groupElement, {
+        zoomed,
+      });
+    }
+  }
+
+  /**
+   * Lets panes animate for a moment while the zoom is toggled. A zoomed split
+   * doesn't animate otherwise, so switching panes while zoomed is instant.
+   */
+  #allowPaneZoomTransition() {
+    const panels = this.tabBrowserPanel;
+    panels.setAttribute("zen-pane-zoom-animating", "true");
+    clearTimeout(this._paneZoomAnimationTimer);
+    this._paneZoomAnimationTimer = setTimeout(
+      () => panels.removeAttribute("zen-pane-zoom-animating"),
+      PANE_ZOOM_ANIMATION_MS
+    );
+  }
+
+  /**
+   * Shows or hides the zoom on the panels for the split that is on screen.
+   *
+   * @param {object} [group] - The split view data, if one is on screen.
+   */
+  #renderPaneZoom(group) {
+    const zoomed = !!group?.zoomed;
+    this.tabBrowserPanel.toggleAttribute("zen-pane-zoomed", zoomed);
+    // The splitters live in the overlay, outside of the panels.
+    this.overlay?.toggleAttribute("zen-pane-zoomed", zoomed);
+  }
+
+  /**
+   * Zooms the selected pane of the current split in, or back out.
+   * Does nothing when there is no active split or while the rearrange view
+   * is open.
+   */
+  togglePaneZoom() {
+    if (this.currentView < 0 || this.rearrangeViewEnabled) {
+      return;
+    }
+    const group = this._data[this.currentView];
+    this.#setPaneZoom(group, !group.zoomed);
+  }
+
+  /**
+   * Applies a zoom that was chosen in another window.
+   *
+   * @param {string} groupId - The id of the split's tab group.
+   * @param {boolean} zoomed - Whether the split is zoomed.
+   */
+  applySyncedPaneZoom(groupId, zoomed) {
+    const group = this._data.find(data => data.groupId === groupId);
+    if (group) {
+      this.#setPaneZoom(group, zoomed, { announce: false });
+    }
+  }
+
+  /**
+   * Applies a pane order that was chosen in another window. Only the order
+   * changes: this window keeps its own layout nodes and pane sizes. Ignored
+   * if this window's copy of the split doesn't have the same tabs.
+   *
+   * @param {string} groupId - The id of the split's tab group.
+   * @param {string[]} order - The tab ids in visual order.
+   */
+  applySyncedPaneOrder(groupId, order) {
+    const index = this._data.findIndex(group => group.groupId === groupId);
+    if (index < 0) {
+      return;
+    }
+    const group = this._data[index];
+    const leaves = this.#getLeafNodes(group.layoutTree);
+    const tabs = order.map(id => document.getElementById(id));
+    if (
+      tabs.length !== leaves.length ||
+      tabs.some(tab => !tab || !group.tabs.includes(tab))
+    ) {
+      return;
+    }
+    this.#applyPaneOrder(group, tabs);
+  }
+
+  /**
+   * Puts the panes of a split in the given order, without changing the shape
+   * of the layout or the pane sizes, and makes the tab bar match.
+   *
+   * @param {object} group - The split view data.
+   * @param {Tab[]} tabs - All the tabs of the split, in visual order.
+   */
+  #applyPaneOrder(group, tabs) {
+    const leaves = this.#getLeafNodes(group.layoutTree);
+    leaves.forEach((leaf, i) => (leaf.tab = tabs[i]));
+    this.#syncTabOrderToLayout(group);
+    if (this._data[this.currentView] === group) {
+      this.applyGridLayout(group.layoutTree);
+    }
+  }
+
+  /**
+   * Adds a tab to the split that another tab is in, as a pane next to the pane
+   * of that tab. This is what dropping a tab at the side of a tab of a split
+   * does.
+   *
+   * @param {Tab} tab - The tab to add.
+   * @param {Tab} target - The tab of a pane of the split to add it to.
+   * @param {string} side - "left" or "right" of the pane of the target.
+   * @param {object} [options]
+   * @param {boolean} [options.activate=true] - Whether to select the new pane.
+   * @returns {boolean} Whether the tab was added.
+   */
+  addPaneNextTo(tab, target, side, { activate = true } = {}) {
+    const group = this._data.find(data => data.tabs.includes(target));
+    if (
+      !group ||
+      group.tabs.includes(tab) ||
+      group.tabs.length >= this.MAX_TABS
+    ) {
+      return false;
+    }
+    const before = [...group.tabs];
+    // The target goes first, so the split keeps its own pinned state.
+    if (!this.splitTabs([target, tab], group.gridType, 0, { activate })) {
+      return false;
+    }
+    // The tab may have been replaced by a copy, so find what was added.
+    const added = group.tabs.find(t => !before.includes(t));
+    if (!added) {
+      return false;
+    }
+    const order = this.#getLeafNodes(group.layoutTree)
+      .map(leaf => leaf.tab)
+      .filter(t => t !== added);
+    order.splice(order.indexOf(target) + (side === "right" ? 1 : 0), 0, added);
+    this.#applyPaneOrder(group, order);
+    this.#announcePaneOrder(group);
+    if (activate) {
+      gBrowser.selectedTab = added;
+    }
+    return true;
+  }
+
+  /**
    * @description opens a new tab and switches to it.
    * @param {string} url - The url to open
    * @param {object} options - The options for the tab
@@ -2506,6 +2806,26 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
       }
     }
   };
+
+  /**
+   * Takes the selected pane out of the current split, so it is a tab of its
+   * own again. Does nothing when no split is active, while the rearrange view
+   * is open, or when the selected tab is not one of its panes (like a glance
+   * in front of the split).
+   *
+   * @returns {boolean} Whether a pane was ejected.
+   */
+  ejectSelectedPane() {
+    if (this.currentView < 0 || this.rearrangeViewEnabled) {
+      return false;
+    }
+    const tab = gBrowser.selectedTab;
+    if (!this._data[this.currentView].tabs.includes(tab)) {
+      return false;
+    }
+    this.expandSplitPane(tab.linkedBrowser.closest(".browserSidebarContainer"));
+    return true;
+  }
 
   _maybeRemoveFakeBrowser(select = true) {
     gBrowser.tabbox.removeAttribute("style");

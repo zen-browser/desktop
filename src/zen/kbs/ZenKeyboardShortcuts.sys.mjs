@@ -139,6 +139,15 @@ const ZEN_KEY_CATEGORIES = [
       ["zen-split-view-vertical", "zen-split-view-shortcut-vertical"],
       ["zen-split-view-horizontal", "zen-split-view-shortcut-horizontal"],
       ["zen-split-view-unsplit", "zen-split-view-shortcut-unsplit"],
+      ["zen-split-view-pane-zoom", "zen-split-view-shortcut-pane-zoom"],
+      [
+        "zen-split-view-pane-move-backward",
+        "zen-split-view-shortcut-pane-move-backward",
+      ],
+      [
+        "zen-split-view-pane-move-forward",
+        "zen-split-view-shortcut-pane-move-forward",
+      ],
       ["zen-new-empty-split-view", "zen-new-empty-split-view-shortcut"],
     ],
   },

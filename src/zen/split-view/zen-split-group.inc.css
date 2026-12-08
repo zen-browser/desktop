@@ -206,3 +206,36 @@ tab-group[split-view-group] .tab-group-label-container > .tab-reset-button {
     display: flex;
   }
 }
+
+/* Shows which pane of this split is zoomed in, by marking its tab. As the
+   selected pane is the zoomed one, the mark follows the selection. */
+tab-group[split-view-group][zen-pane-zoomed] .tabbrowser-tab[selected] .tab-content::after {
+  content: "";
+  flex: none;
+  width: var(--zen-size-13);
+  height: var(--zen-size-13);
+  background: currentColor;
+  mask: url("chrome://browser/skin/zen-icons/fullscreen.svg") no-repeat center /
+    contain;
+  opacity: var(--zen-opacity-50);
+  pointer-events: none;
+
+  /* Keep it between the name and the close button, which shows on hover. */
+  :root[zen-sidebar-expanded='true'] & {
+    margin-inline: var(--zen-space-2);
+  }
+
+  /* Only the icon is shown when the sidebar is collapsed, so put the mark on
+     its corner instead of beside it. */
+  :root:not([zen-sidebar-expanded='true']) & {
+    position: absolute;
+    inset-block-end: var(--zen-space-2);
+    inset-inline-end: var(--zen-space-2);
+    width: var(--zen-size-10);
+    height: var(--zen-size-10);
+  }
+}
+
+:root[zen-sidebar-expanded='true'] tab-group[split-view-group][zen-pane-zoomed] .tabbrowser-tab[selected] .tab-close-button {
+  order: 1;
+}

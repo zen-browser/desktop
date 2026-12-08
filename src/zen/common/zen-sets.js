@@ -114,6 +114,9 @@
       gZenViewSplitter.toggleSplitOrientation(
         gZenViewSplitter.containerForCommand(event)
       ),
+    cmd_zenSplitViewPaneZoom: () => gZenViewSplitter.togglePaneZoom(),
+    cmd_zenSplitViewPaneMoveBackward: () => gZenViewSplitter.movePane(-1),
+    cmd_zenSplitViewPaneMoveForward: () => gZenViewSplitter.movePane(1),
     cmd_zenSplitViewContextMenu: () => gZenViewSplitter.contextSplitTabs(),
     cmd_zenCtxShareSplitView: () => gZenViewSplitter.contextShareSplitView(),
     cmd_zenSplitViewLinkInNewTab: () => gZenViewSplitter.splitLinkInNewTab(),
@@ -169,9 +172,15 @@
     cmd_zenExpand: () => {
       if (window.gZenLittleWindow) {
         window.gZenLittleWindow.openInSpace();
-      } else {
-        gZenGlanceManager.fullyOpenGlance();
+        return;
       }
+      // Without a glance to expand, take the selected pane out of its split.
+      // A glance in front of a split is the one to expand.
+      const glanceInFront = gBrowser.selectedTab.hasAttribute("zen-glance-tab");
+      if (!glanceInFront && gZenViewSplitter.ejectSelectedPane()) {
+        return;
+      }
+      gZenGlanceManager.fullyOpenGlance();
     },
     cmd_zenToggleLibrary: () => lazy.ZenLibrary.toggle(),
   };

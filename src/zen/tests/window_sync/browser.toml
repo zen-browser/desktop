@@ -19,6 +19,10 @@ skip-if = ["os == 'mac'"] # macOS never marks closing windows for restore
 
 ["browser_sync_folder_space.js"]
 
+["browser_sync_split_pane_move.js"]
+
+["browser_sync_split_pane_zoom.js"]
+
 ["browser_sync_tab_label.js"]
 
 ["browser_sync_tab_open.js"]

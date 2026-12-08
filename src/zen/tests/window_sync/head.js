@@ -72,3 +72,46 @@ async function withNewTabAndWindow(action) {
   BrowserTestUtils.removeTab(newTab);
   await portalTabClosing;
 }
+
+async function openMirroredTabs(win, count) {
+  info(`Opening ${count} tabs`);
+  const tabs = [];
+  for (let i = 1; i <= count; i++) {
+    const tab = gBrowser.addTrustedTab(`data:text/plain,sync${i}`, {
+      inBackground: true,
+    });
+    await TestUtils.waitForCondition(
+      () => gZenWindowSync.getItemFromWindow(win, tab.id),
+      `tab ${i} is mirrored into the synced window`
+    );
+    tabs.push(tab);
+  }
+  return tabs;
+}
+
+async function splitAndWaitForMirror(win, tabs, type) {
+  info(`Splitting the tabs (${type})`);
+  gZenViewSplitter.splitTabs(tabs, type, 0);
+  const groupId = tabs[0].group.id;
+  await TestUtils.waitForCondition(
+    () =>
+      win.gZenViewSplitter._data.some(
+        g => g.groupId === groupId && g.tabs.length === tabs.length
+      ),
+    "the split is mirrored into the synced window"
+  );
+  return win.gZenViewSplitter._data.find(g => g.groupId === groupId);
+}
+
+function visualIds(splitData, win) {
+  const leaves = [];
+  const walk = node => {
+    if (node.children) {
+      node.children.forEach(walk);
+    } else {
+      leaves.push(node.tab.id);
+    }
+  };
+  walk(splitData.layoutTree);
+  return leaves;
+}

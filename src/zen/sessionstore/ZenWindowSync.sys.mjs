@@ -72,6 +72,8 @@ const EVENTS = [
 
   "ZenTabRemovedFromSplit",
   "ZenSplitViewTabsSplit",
+  "ZenSplitViewLayoutChanged",
+  "ZenSplitViewZoomChanged",
 
   ...INSTANT_EVENTS,
   ...UNSYNCED_WINDOW_EVENTS,
@@ -1765,6 +1767,24 @@ class nsZenWindowSync {
           changeTab: false,
         });
       }
+    });
+  }
+
+  on_ZenSplitViewLayoutChanged(aEvent) {
+    const tabGroup = aEvent.target;
+    const window = tabGroup.documentGlobal;
+    const order = aEvent.detail.order;
+    this.#runOnAllWindows(window, win => {
+      win.gZenViewSplitter?.applySyncedPaneOrder(tabGroup.id, order);
+    });
+  }
+
+  on_ZenSplitViewZoomChanged(aEvent) {
+    const tabGroup = aEvent.target;
+    const window = tabGroup.documentGlobal;
+    const zoomed = aEvent.detail.zoomed;
+    this.#runOnAllWindows(window, win => {
+      win.gZenViewSplitter?.applySyncedPaneZoom(tabGroup.id, zoomed);
     });
   }
 

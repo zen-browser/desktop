@@ -12,7 +12,19 @@ support-files = [
 
 ["browser_issue_16182.js"]
 
+["browser_pane_add.js"]
+
+["browser_pane_eject.js"]
+
+["browser_pane_move.js"]
+
+["browser_pane_rearrange.js"]
+
+["browser_pane_zoom.js"]
+
 ["browser_split_browser_duplication.js"]
+
+["browser_split_drag_onto_tab.js"]
 
 ["browser_split_groups.js"]
 

@@ -28,6 +28,7 @@ export default [
 
   "gZenPinnedTabManager",
   "gZenTabRenamer",
+  "gZenTabShortcutHints",
 
   "gZenEmojiPicker",
   "gZenSessionStore",

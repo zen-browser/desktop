@@ -1,0 +1,35 @@
+/*
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ */
+
+.zen-tab-shortcut-hint {
+  flex-shrink: 0;
+  margin-inline-start: var(--toolbarbutton-padding-inner);
+  padding: var(--space-xxsmall) var(--space-xsmall);
+  border-radius: var(--border-radius-small);
+  background: var(--zen-colors-tertiary);
+  border: 1px solid var(--zen-colors-border);
+  color: var(--toolbox-textcolor, currentColor);
+  font-size: var(--font-size-small);
+  line-height: 1.4;
+  white-space: nowrap;
+  pointer-events: none;
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: zen-tab-shortcut-hint-in 0.1s ease-out;
+  }
+}
+
+/* The badge takes the slot of the hover buttons, which vertical-tabs.css
+   shows with selectors more specific than this one. */
+.tabbrowser-tab[zen-shortcut-hint] :is(.tab-close-button, .tab-reset-button) {
+  display: none !important;
+}
+
+@keyframes zen-tab-shortcut-hint-in {
+  from {
+    opacity: 0;
+  }
+}

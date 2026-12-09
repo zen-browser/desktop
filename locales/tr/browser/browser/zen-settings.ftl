@@ -261,5 +261,3 @@ zen-settings-window-drag-from-content = Pencereyi sayfanın üst kısmından sü
 zen-settings-window-compact-flash-popup = Kompakt modda sekmeler arasında geçiş yaparken araç çubuğunu kısa süreliğine göster
 zen-settings-window-performance-header = Performans
 zen-settings-window-more-settings = Daha fazla ayar…
-zen-settings-window-local-developer-mode = Yerel Geliştirici Modu
-zen-settings-window-local-developer-mode-description = Localhost üzerinden sunulan sayfaların üzerinde geliştirici araç çubuğunu göster.

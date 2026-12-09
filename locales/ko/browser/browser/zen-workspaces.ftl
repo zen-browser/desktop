@@ -76,3 +76,25 @@ zen-panel-ui-workspaces-change-forward =
     .label = 다음 스페이스
 zen-panel-ui-workspaces-change-back = 
     .label = 이전 스페이스
+
+## Locking a space hides its tabs until the user verifies their identity with
+## their computer's sign-in (Touch ID or password on macOS, Windows Hello or
+## PIN on Windows).
+
+zen-space-lock-menu = 
+    .label = 스페이스 잠금
+# Disabled menu item that explains what locking does. It sits at the top of the "Lock Space" submenu.
+zen-space-lock-description = 
+    .label = 본인 확인이 될 때까지 스페이스가 숨겨짐
+zen-space-lock-toggle = 
+    .label = 이 스페이스 잠그기
+zen-space-lock-now = 
+    .label = 지금 잠그기
+# Title of the Windows authentication prompt when unlocking spaces.
+zen-space-lock-os-auth-caption = { -brand-full-name }
+# This message is shown in the Windows authentication prompt when unlocking spaces.
+zen-space-lock-os-auth-message-win = 잠긴 스페이스를 다시 열려면 윈도우 로그인 정보를 입력해 본인 확인을 완료하세요.
+# This message is shown in the macOS authentication prompt when unlocking spaces.
+# On macOS, only provide the reason that account verification is needed. Do not put a complete sentence here
+# (the system adds “Zen is trying to…” before it).
+zen-space-lock-os-auth-message-macosx = 잠긴 스페이스 잠금 해제

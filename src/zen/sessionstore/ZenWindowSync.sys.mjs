@@ -819,12 +819,15 @@ class nsZenWindowSync {
       }
       await this.#styleSwapedBrowsers(aOurTab, aOtherTab, () => {
         try {
-          this.#swapBrowserDocShellsInner(aOurTab, aOtherTab);
+          return this.#swapBrowserDocShellsInner(aOurTab, aOtherTab);
         } catch (e) {
           console.error(
             `Error swapping browsers for tabs ${aOurTab.id} and ${aOtherTab.id}:`,
             e
           );
+          // The flag is settled as soon as the swap call returns, so it still
+          // says where the page is if something threw after that.
+          return !!aOurTab._zenContentsVisible;
         }
       });
     });
@@ -835,6 +838,7 @@ class nsZenWindowSync {
    *
    * @param {object} aTab - The tab to restore the progress listener for.
    * @param {Function} callback - The callback function to execute while the listener is removed.
+   *   Returns false if it didn't swap the docshells.
    * @param {boolean} onClose - Indicates if the swap is done during a tab close operation.
    */
   #withRestoreTabProgressListener(aTab, callback, onClose = false) {
@@ -855,21 +859,25 @@ class nsZenWindowSync {
       /* ignore errors, we might have already removed them */
     }
 
+    let swapped = true;
     try {
-      callback();
+      swapped = callback() !== false;
     } catch (e) {
       console.error(e);
     }
 
-    // Restore the listeners for the swapped in tab.
+    // Restore the listeners for the swapped in tab. If nothing was swapped,
+    // the tab still has its page, so it gets its own listener back.
     if (!onClose && filter) {
-      tabListener = new otherTabBrowser.zenTabProgressListener(
-        aTab,
-        otherBrowser,
-        true,
-        false
-      );
-      otherTabBrowser.zenSetTabProgressListener(aTab, tabListener);
+      if (swapped || !tabListener) {
+        tabListener = new otherTabBrowser.zenTabProgressListener(
+          aTab,
+          otherBrowser,
+          true,
+          false
+        );
+        otherTabBrowser.zenSetTabProgressListener(aTab, tabListener);
+      }
 
       const notifyAll = Ci.nsIWebProgress.NOTIFY_ALL;
       filter.addProgressListener(tabListener, notifyAll);
@@ -915,13 +923,15 @@ class nsZenWindowSync {
   }
 
   /**
-   * Swaps the browser docshells between two tabs.
+   * Swaps the browser docshells between two tabs. Our tab only takes over
+   * showing the contents if the docshells were actually swapped.
    *
    * @param {object} aOurTab - The tab in the current window.
    * @param {object} aOtherTab - The tab in the other window.
    * @param {object} options - Options object.
    * @param {boolean} options.focus - Indicates if the tab should be focused after the swap.
    * @param {boolean} options.onClose - Indicates if the swap is done during a tab close operation.
+   * @returns {boolean} Whether the docshells were swapped.
    */
   #swapBrowserDocShellsInner(
     aOurTab,
@@ -933,17 +943,25 @@ class nsZenWindowSync {
       this.log(
         `Cannot swap browsers between tabs ${aOurTab.id} and ${aOtherTab.id} due to process mismatch`
       );
-      return;
+      return false;
     }
     // Running `swapBrowsersAndCloseOther` doesn't expect us to use the tab after
     // the operation, so it doesn't really care about cleaning up the other tab.
     // We need to make a new tab progress listener for the other tab after the swap.
+    let swapped = false;
     this.#withRestoreTabProgressListener(
       aOtherTab,
       () => {
         this.log(`Swapping docshells between windows for tab ${aOurTab.id}`);
+        const keyBeforeSwap = aOurTab.linkedBrowser.permanentKey;
+        const ourWasVisible = aOurTab._zenContentsVisible;
+        const otherWasVisible = aOtherTab._zenContentsVisible;
+        // Mark our tab as visible before swapping, so the title the swap sets
+        // on it isn't ignored.
+        aOurTab._zenContentsVisible = true;
+        delete aOtherTab._zenContentsVisible;
         try {
-          aOurTab.documentGlobal.gBrowser.swapBrowsersAndCloseOther(
+          swapped = aOurTab.documentGlobal.gBrowser.swapBrowsersAndCloseOther(
             aOurTab,
             aOtherTab,
             false
@@ -953,6 +971,21 @@ class nsZenWindowSync {
             `Error swapping browsers for tabs ${aOurTab.id} and ${aOtherTab.id}:`,
             e
           );
+          // Firefox swaps the permanent keys along with the docshells, so if
+          // they have changed hands, it threw after the docshells moved.
+          swapped = aOurTab.linkedBrowser.permanentKey !== keyBeforeSwap;
+        }
+        if (!swapped) {
+          // Nothing moved, so the other tab still has the page. Put the flags
+          // back the way they were.
+          this.log(`Swap refused for tab ${aOurTab.id}`);
+          if (!ourWasVisible) {
+            delete aOurTab._zenContentsVisible;
+          }
+          if (otherWasVisible) {
+            aOtherTab._zenContentsVisible = true;
+          }
+          return false;
         }
 
         // Swap permanent keys. A tab reads its own back off the browser, so
@@ -996,6 +1029,9 @@ class nsZenWindowSync {
       },
       onClose
     );
+    if (!swapped) {
+      return false;
+    }
     const kAttributesToRemove = [
       "muted",
       "soundplaying",
@@ -1015,6 +1051,7 @@ class nsZenWindowSync {
       aOurTab.documentGlobal.gBrowser._adjustFocusAfterTabSwitch(aOurTab);
       aOurTab.linkedBrowser.docShellIsActive = true;
     }
+    return true;
   }
 
   /**
@@ -1022,31 +1059,40 @@ class nsZenWindowSync {
    *
    * @param {object} aOurTab - The tab in the current window.
    * @param {object} aOtherTab - The tab in the other window.
-   * @param {Function|undefined} callback - The callback function to execute after styling.
+   * @param {Function|undefined} callback - Performs the swap. Returns whether
+   *   our tab now has the contents.
    */
-  #styleSwapedBrowsers(aOurTab, aOtherTab, callback = undefined) {
+  async #styleSwapedBrowsers(aOurTab, aOtherTab, callback = undefined) {
     const ourBrowser = aOurTab.linkedBrowser;
     const otherBrowser = aOtherTab.linkedBrowser;
-    // eslint-disable-next-line no-async-promise-executor
-    return new Promise(async resolve => {
-      if (callback) {
-        const mySrc = await this.#captureBrowserToURL(aOtherTab);
-
-        await this.#createPseudoImageForBrowser(otherBrowser, mySrc);
-        callback();
-        lazy.setTimeout(() => {
-          otherBrowser.setAttribute("zen-pseudo-hidden", "true");
-          ourBrowser.removeAttribute("zen-pseudo-hidden");
-          this.#maybeRemovePseudoImageForBrowser(ourBrowser);
-          ourBrowser.focus();
-          resolve();
-        });
-        return;
-      }
+    if (!callback) {
       ourBrowser.removeAttribute("zen-pseudo-hidden");
       this.#maybeRemovePseudoImageForBrowser(ourBrowser);
-      resolve();
-    });
+      return;
+    }
+    // The snapshot only stands in for the page, so failing to take one
+    // shouldn't stop the page from moving.
+    let mySrc = "";
+    try {
+      mySrc = await this.#captureBrowserToURL(aOtherTab);
+    } catch (e) {
+      console.error(
+        `Error capturing tab ${aOtherTab.id} for a placeholder:`,
+        e
+      );
+    }
+
+    await this.#createPseudoImageForBrowser(otherBrowser, mySrc);
+    if (!callback()) {
+      // The page stayed in the other window, so don't cover it up.
+      this.#maybeRemovePseudoImageForBrowser(otherBrowser);
+      return;
+    }
+    await new Promise(resolve => lazy.setTimeout(resolve));
+    otherBrowser.setAttribute("zen-pseudo-hidden", "true");
+    ourBrowser.removeAttribute("zen-pseudo-hidden");
+    this.#maybeRemovePseudoImageForBrowser(ourBrowser);
+    ourBrowser.focus();
   }
 
   /**
@@ -1211,6 +1257,10 @@ class nsZenWindowSync {
         ? aPreviousTab.group.tabs
         : [aPreviousTab];
       for (const tab of tabsToSwap) {
+        if (!tab._zenContentsVisible) {
+          // The contents aren't in this window, so there's nothing to hand over.
+          continue;
+        }
         const otherTabToShow = this.#getActiveTabFromOtherWindows(
           aWindow,
           tab.id,
@@ -1218,8 +1268,6 @@ class nsZenWindowSync {
             t?.splitView ? t.group.tabs.some(st => st.selected) : t?.selected
         );
         if (otherTabToShow) {
-          otherTabToShow._zenContentsVisible = true;
-          delete tab._zenContentsVisible;
           await this.#swapBrowserDocShellsAsync(otherTabToShow, tab);
         }
       }
@@ -1236,12 +1284,15 @@ class nsZenWindowSync {
         aWindow,
         selectedTab.id
       );
-      selectedTab._zenContentsVisible = true;
       if (otherSelectedTab) {
-        delete otherSelectedTab._zenContentsVisible;
+        // The swap moves the visible flag along with the docshell, so a swap
+        // that doesn't happen leaves both tabs as they were and the next
+        // focus or tab switch tries again.
         promises.push(
           this.#swapBrowserDocShellsAsync(selectedTab, otherSelectedTab)
         );
+      } else {
+        selectedTab._zenContentsVisible = true;
       }
     }
     await Promise.all(promises);

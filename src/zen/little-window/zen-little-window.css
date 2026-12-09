@@ -47,12 +47,12 @@
 
     #urlbar-container,
     #urlbar,
-    #urlbar .urlbar-input,
-    #identity-icon-box {
+    #urlbar .urlbar-input {
       -moz-window-dragging: drag;
     }
 
     #urlbar .urlbarView,
+    #urlbar .urlbar-input-container > :not(.urlbar-input-box),
     #urlbar[breakout-extend] :is(.urlbar-input, #urlbar-scheme) {
       -moz-window-dragging: no-drag;
     }

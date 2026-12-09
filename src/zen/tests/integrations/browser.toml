@@ -1,0 +1,25 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+[DEFAULT]
+prefs = [
+  "zen.integrations.enabled=true",
+  "zen.integrations.google-calendar.enabled=true",
+  "zen.integrations.google-calendar.prompted=true",
+  "zen.integrations.gmail.enabled=true",
+  "zen.integrations.gmail.prompted=true",
+  "zen.integrations.hover-delay=50",
+  "zen.integrations.poll-interval=600000",
+]
+support-files = [
+  "head.js",
+]
+
+["browser_integrations_calendar_agenda.js"]
+
+["browser_integrations_gmail.js"]
+
+["browser_integrations_google_calendar.js"]
+
+["browser_integrations_panel.js"]

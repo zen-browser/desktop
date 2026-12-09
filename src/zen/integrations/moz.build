@@ -1,0 +1,14 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+EXTRA_JS_MODULES.zen.integrations += [
+    "providers/GmailIntegration.sys.mjs",
+    "providers/GoogleCalendarIntegration.sys.mjs",
+    "providers/GoogleIntegration.sys.mjs",
+    "providers/ZenGmailFeed.sys.mjs",
+    "providers/ZenGoogleCalendarAgenda.sys.mjs",
+    "ZenIntegration.sys.mjs",
+    "ZenIntegrationsManager.sys.mjs",
+    "ZenIntegrationsUI.sys.mjs",
+]

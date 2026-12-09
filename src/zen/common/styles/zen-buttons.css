@@ -192,3 +192,20 @@ dialog::part(dialog-button) {
     }
   }
 }
+
+/* A quiet button beside a panel's call to action. */
+.zen-ghost-button {
+  appearance: none;
+  padding: var(--zen-space-4) var(--zen-space-10);
+  border: 0;
+  border-radius: var(--zen-border-radius-6);
+  background-color: transparent;
+  color: inherit;
+  font: inherit;
+  opacity: var(--zen-opacity-70);
+
+  &:hover {
+    background-color: var(--zen-toolbar-element-bg-hover);
+    opacity: 1;
+  }
+}

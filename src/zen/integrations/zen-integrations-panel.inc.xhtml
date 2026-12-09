@@ -1,0 +1,29 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+<panel id="zen-integrations-panel"
+    nonnative=""
+    type="arrow"
+    orient="vertical"
+    side="left"
+    noautofocus="true"
+    consumeoutsideclicks="never">
+  <html:div class="zen-integrations-wrapper">
+    <html:div class="zen-integrations-body"/>
+    <html:div class="zen-integrations-actions">
+      <toolbarbutton class="zen-integrations-action zen-integrations-settings zen-raised-button zen-squircle-before" data-action="menu" data-l10n-id="zen-integrations-settings" image="chrome://browser/skin/zen-icons/settings.svg"/>
+      <toolbarbutton class="zen-integrations-action zen-integrations-compose zen-raised-button zen-squircle-before" data-action="compose" image="chrome://browser/skin/zen-icons/plus.svg"/>
+    </html:div>
+  </html:div>
+</panel>
+
+<menupopup id="zen-integrations-menu">
+  <menuitem data-action="retry" data-l10n-id="zen-integrations-menu-refresh"/>
+  <menuitem data-action="home" data-l10n-id="zen-integrations-menu-open" data-l10n-args="{&quot;provider&quot;:&quot;&quot;}"/>
+  <menu class="zen-integrations-account" data-l10n-id="zen-integrations-menu-account">
+    <menupopup class="zen-integrations-accounts"/>
+  </menu>
+  <menuseparator/>
+  <menuitem data-action="disable" data-l10n-id="zen-integrations-menu-disable-events"/>
+</menupopup>

@@ -271,6 +271,17 @@
   /** components/icons: icon-color **/
   --zen-icons-media-blocked-fill: rgb(224, 41, 29);
 
+  /** components/integrations: size **/
+  --zen-integrations-panel-width: 256px;
+  --zen-integrations-day-hour-height: 46px;
+  --zen-integrations-day-gutter: 44px;
+  --zen-integrations-action-size: 32px;
+  --zen-integrations-action-icon-size: 14px;
+  --zen-integrations-messages-max-height: 340px;
+
+  /** components/integrations: background-color **/
+  --zen-integrations-pill-background: light-dark(rgba(255, 255, 255, 0.92), rgba(72, 72, 78, 0.95));
+
   /** components/library: size **/
   --zen-library-min-width: 418px;
   --zen-library-side-min-width: 110px;

@@ -335,6 +335,30 @@
         "value": "4rem",
         "type": "sizing"
       },
+      "zen-integrations-panel-width": {
+        "value": "256px",
+        "type": "sizing"
+      },
+      "zen-integrations-day-hour-height": {
+        "value": "46px",
+        "type": "sizing"
+      },
+      "zen-integrations-day-gutter": {
+        "value": "44px",
+        "type": "sizing"
+      },
+      "zen-integrations-action-size": {
+        "value": "32px",
+        "type": "sizing"
+      },
+      "zen-integrations-action-icon-size": {
+        "value": "14px",
+        "type": "sizing"
+      },
+      "zen-integrations-messages-max-height": {
+        "value": "340px",
+        "type": "sizing"
+      },
       "zen-library-min-width": {
         "value": "418px",
         "type": "sizing"
@@ -1231,6 +1255,10 @@
         "value": "#ffffff",
         "type": "color"
       },
+      "zen-integrations-pill-background": {
+        "value": "#ffffffeb",
+        "type": "color"
+      },
       "zen-library-tab-toggle-background": {
         "value": "#ffffff",
         "type": "color"
@@ -1497,6 +1525,10 @@
       },
       "zen-glance-browser-background": {
         "value": "#101010",
+        "type": "color"
+      },
+      "zen-integrations-pill-background": {
+        "value": "#48484ef2",
         "type": "color"
       },
       "zen-library-tab-toggle-background": {

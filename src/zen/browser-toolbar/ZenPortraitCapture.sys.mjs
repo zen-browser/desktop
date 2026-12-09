@@ -357,8 +357,8 @@ export class ZenPortraitCapture {
   #paint(context, scale, from = null, progress = 1, preview = false) {
     const { width, height, cardX, cardY, cardWidth, cardHeight } =
       this.#layout();
-    const radius = cardY * 0.14;
-    const outline = Math.max(5 / scale, cardWidth * 0.011);
+    const radius = cardY * 0.04;
+    const outline = Math.max(4 / scale, cardWidth * 0.006);
     const blurRadius = outline * 2;
     const target = { mode: this.#mode, hue: this.#hue };
     const blend = from && progress < 1;
@@ -421,7 +421,7 @@ export class ZenPortraitCapture {
       this.#paintBackground(smallContext, width, height, target, false, null);
       context.drawImage(small, 0, 0, width, height);
     }
-    context.fillStyle = "rgba(255, 255, 255, 0.45)";
+    context.fillStyle = "rgba(255, 255, 255, 0.25)";
     context.fillRect(0, 0, width, height);
     context.restore();
 
@@ -495,15 +495,28 @@ export class ZenPortraitCapture {
   }
 
   async #copy() {
-    if (!this.#snapshot) {
+    const browser = this.#browser;
+    const { panel } = this;
+    if (!browser || panel.state === "closed") {
       return;
     }
-    await new Promise(resolve => this.#window.requestAnimationFrame(resolve));
-    if (!this.#snapshot) {
+    const hidden = new Promise(resolve =>
+      panel.addEventListener("popuphidden", resolve, { once: true })
+    );
+    panel.hidePopup();
+    await hidden;
+    const windowGlobal = browser.browsingContext?.currentWindowGlobal;
+    if (!windowGlobal || this.#snapshot) {
       return;
     }
+    this.#snapshot = await windowGlobal.drawSnapshot(
+      null,
+      this.#window.devicePixelRatio,
+      "rgb(255,255,255)"
+    );
     const blob = await this.#render();
-    this.panel.hidePopup();
+    this.#snapshot.close();
+    this.#snapshot = null;
     await this.#putOnClipboard(await blob.arrayBuffer());
     this.#window.gZenUIManager.showToast(
       "zen-browser-toolbar-capture-copied-toast"

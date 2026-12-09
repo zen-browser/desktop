@@ -24,13 +24,13 @@ zen-boost-share-name-input =
 zen-boost-share-shared-by = 由
 zen-boost-share-author-input = 
     .placeholder = 匿名
-zen-boost-share-scribble-text = 伟大的艺术作品都少不了签名，因此写下你的名字、写首诗，或画点什么吧
+zen-boost-share-scribble-text = 伟大的艺术作品都少不了签名，因此写下您的名字、作首诗、或者画点什么吧
 zen-boost-share-hide-screenshot = 
     .label = 隐藏截图
 zen-boost-share-info = 
     .tooltiptext = 关于分享
     .aria-label = 关于分享
-zen-boost-share-info-text = 请仔细核对这些信息，因为分享后将无法编辑已分享的 Boost。任何拥有链接的人都可以安装它，而您之后所做的更新只会应用于您自己的版本。
+zen-boost-share-info-text = 请仔细核对这些信息，因为您将无法编辑已分享的 Boost。任何拥有链接的人都可以安装它，后续更新只会应用于您自己的版本。
 zen-boost-share-pane-sign = 
     .tooltiptext = 添加签名
     .aria-label = 添加签名
@@ -54,7 +54,7 @@ zen-boost-receive-made-for = 适用于
 zen-boost-receive-by = 由
 zen-boost-receive-info = 
     .tooltiptext = 关于此 Boost
-zen-boost-receive-info-text = Boost 创建者的名称未经验证。Boost 可以通过 CSS 和视觉滤镜改变页面外观，但无法运行代码或向外发送你的数据。此 Boost 仅在 { $domain } 上生效。
+zen-boost-receive-info-text = Boost 创建者的身份未经验证。Boost 使用 CSS 和视觉滤镜改变页面外观，但无法运行代码或发送您的数据。此 Boost 仅在 { $domain } 上生效。
 zen-boost-receive-title = 将此 Boost 添加到 Zen？
 # The span carries the Library icon in front of the word.
 zen-boost-receive-description = 试试看！您随时可以从 <span data-l10n-name="library">资料库</span> 中切换回来。

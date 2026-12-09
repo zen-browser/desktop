@@ -261,5 +261,3 @@ zen-settings-window-drag-from-content = Arrossega la finestra des de la part sup
 zen-settings-window-compact-flash-popup = Mostra breument la barra d'eines en canviar de pestanya en mode compacte
 zen-settings-window-performance-header = Rendiment
 zen-settings-window-more-settings = Més configuracions…
-zen-settings-window-local-developer-mode = Mode de desenvolupador local
-zen-settings-window-local-developer-mode-description = Mostra una barra d'eines per a desenvolupadors a sobre de les pàgines servides des de localhost.

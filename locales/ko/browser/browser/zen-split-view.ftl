@@ -6,41 +6,41 @@ tab-zen-split-tabs =
     .label =
         { $tabCount ->
             [-1] 탭 나누기
-            [1] 나눠진 탭 추가...
+            [1] 분할 탭 추가...
            *[other] { $tabCount }개 탭 합치기
         }
     .accesskey = S
 zen-split-link = 
     .label = 링크를 새 탭으로 나누기
     .accesskey = S
-zen-split-view-modifier-header = 스플릿 뷰
+zen-split-view-modifier-header = 분할 탭
 zen-split-view-modifier-activate-reallocation = 
     .label = 재정렬 모드 활성화
 zen-split-view-actions-expand = 
-    .tooltiptext = Expand this pane
+    .tooltiptext = 이 패널 확장
 zen-split-view-actions-add = 
-    .tooltiptext = Add a pane next to this one
+    .tooltiptext = 이 옆으로 패널 추가
 zen-split-view-unload-tooltip = 
-    .tooltiptext = Unload all tabs in this split view
+    .tooltiptext = 이 분할 탭의 모든 로드 해제
 zen-split-view-menu-move-left = 
-    .label = Move Left
+    .label = 왼쪽으로 옮기기
 zen-split-view-menu-move-right = 
-    .label = Move Right
+    .label = 오른쪽으로 옮기기
 zen-split-view-menu-move-up = 
-    .label = Move Up
+    .label = 위로 옮기기
 zen-split-view-menu-move-down = 
-    .label = Move Down
+    .label = 아래로 옮기기
 zen-split-view-menu-add-left = 
-    .label = Add Left Split
+    .label = 왼쪽 분할 추가
 zen-split-view-menu-add-right = 
-    .label = Add Right Split
+    .label = 오른쪽 분할 추가
 zen-split-view-menu-add-above = 
-    .label = Add Split Above
+    .label = 위쪽 분할 추가
 zen-split-view-menu-add-below = 
-    .label = Add Split Below
+    .label = 아래쪽 분할 추가
 zen-split-view-menu-separate = 
-    .label = Separate Tab from Split
+    .label = 분할 탭에서 탭 분리
 zen-split-view-menu-stack = 
-    .label = Convert to Stacked Split View
+    .label = 쌓인 분할 탭으로 변환
 zen-split-view-menu-side-by-side = 
-    .label = Convert to Side by Side Split View
+    .label = 나열된 분할 탭으로 변환

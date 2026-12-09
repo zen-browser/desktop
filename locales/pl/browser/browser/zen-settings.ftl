@@ -263,5 +263,3 @@ zen-settings-window-drag-from-content = Przeciągaj okno za górną część str
 zen-settings-window-compact-flash-popup = Wyświetlaj na krótko pasek narzędzi podczas przełączania kart w trybie kompaktowym
 zen-settings-window-performance-header = Wydajność
 zen-settings-window-more-settings = Więcej ustawień…
-zen-settings-window-local-developer-mode = Lokalny tryb dewelopera
-zen-settings-window-local-developer-mode-description = Wyświetl pasek narzędzi programisty nad stronami serwowanymi z localhost.

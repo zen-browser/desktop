@@ -63,8 +63,8 @@ zen-settings-window-layout-collapsed = 사이드바 축소
 zen-settings-window-tabs-right = 탭을 오른쪽에 표시
 zen-settings-window-newtab-button = 새 탭 버튼을 탭 목록에 표시
 zen-settings-window-newtab-button-top = 새 탭 버튼을 탭 목록 맨 위에 표시
-zen-settings-window-toolbar-tint = Tint pane toolbars with the page color
-zen-settings-window-toolbar-tint-description = In split view, each pane’s toolbar takes the color of its page.
+zen-settings-window-toolbar-tint = 페이지 색상으로 패널 툴바 색칠
+zen-settings-window-toolbar-tint-description = 분할 탭에서는 각각의 패널의 툴바가 그 페이지의 색을 가집니다.
 zen-settings-window-backdrop-header = 창
 zen-settings-window-backdrop = 창 재질
 zen-settings-window-backdrop-description = { -brand-short-name } 창 뒤에 그릴 재질
@@ -77,77 +77,77 @@ zen-settings-window-backdrop-acrylic =
 
 ## Tabs
 
-zen-settings-window-tabs-header = Behavior
-zen-settings-window-tabs-links-in-tabs = Open links in tabs instead of new windows
-zen-settings-window-tabs-switch-to-new = When opening links or media in a new tab, switch to it immediately
-zen-settings-window-tabs-app-links-next-to-active = Open links from apps next to your active tab
-zen-settings-window-tabs-recently-used-on-close = Go to the most recently used tab when closing a tab
-zen-settings-window-tabs-close-on-back = Close a tab when going back with no history
-zen-settings-window-tabs-warn-on-close = Ask before closing multiple tabs
+zen-settings-window-tabs-header = 행동
+zen-settings-window-tabs-links-in-tabs = 새 창 대신 탭에서 링크 열기
+zen-settings-window-tabs-switch-to-new = 링크나 미디어를 새 탭에서 열 때 바로 열기
+zen-settings-window-tabs-app-links-next-to-active = 앱의 링크를 활성 탭 바로 다음에 열기
+zen-settings-window-tabs-recently-used-on-close = 탭을 닫을 때 가장 최근에 쓴 탭으로 가기
+zen-settings-window-tabs-close-on-back = 이전 페이지 없이 뒤로 가면 탭 닫기
+zen-settings-window-tabs-warn-on-close = 여러 탭 닫을 때 묻기
 zen-settings-window-tabs-warn-on-quit =
     { PLATFORM() ->
-        [macos] Warn before quitting with ⌘Q
-        [windows] Warn before quitting with Ctrl+Shift+Q
-       *[other] Warn before quitting with Ctrl+Q
+        [macos] ⌘Q로 닫을 때 경고
+        [windows] Ctrl+Shift+Q로 닫을 때 경고
+       *[other] Ctrl+Q로 닫을 때 경고
     }
 zen-settings-window-ctrl-tab-header = Ctrl+Tab
-zen-settings-window-tabs-ctrl-tab-recent = Cycle through tabs in recently used order
-zen-settings-window-tabs-ctrl-tab-ignore-pending = Skip tabs that aren’t loaded
-zen-settings-window-tabs-ctrl-tab-ignore-essentials = Skip Essentials
-zen-settings-window-pinned-header = Pinned Tabs
-zen-settings-window-pinned-restore = Restore pinned tabs to their pinned page on startup
-zen-settings-window-pinned-separate-essentials = Keep separate Essentials for each container
-zen-settings-window-spaces-header = Spaces
-zen-settings-window-spaces-sync-pinned-only = Only sync pinned tabs between windows
-zen-settings-window-spaces-force-container = Switch to the space where a container is set as default when opening container tabs
-zen-settings-window-spaces-hide-default-container = Hide the container indicator for a space’s default container
+zen-settings-window-tabs-ctrl-tab-recent = 최근에 사용된 순으로 탭 돌기
+zen-settings-window-tabs-ctrl-tab-ignore-pending = 불러와지지 않은 탭 건너뛰기
+zen-settings-window-tabs-ctrl-tab-ignore-essentials = 에센셜 건너뛰기
+zen-settings-window-pinned-header = 고정된 탭
+zen-settings-window-pinned-restore = 시작 시 고정된 탭을 초기 페이지로 되돌리기
+zen-settings-window-pinned-separate-essentials = 각 컨테이너의 에센셜 분리
+zen-settings-window-spaces-header = 스페이스
+zen-settings-window-spaces-sync-pinned-only = 각 창에서 고정된 탭만 동기화
+zen-settings-window-spaces-force-container = 컨테이너 탭을 열 때 컨테이너가 기본으로 설정된 스페이스로 이동
+zen-settings-window-spaces-hide-default-container = 스페이스 기본 컨테이너의 표시 숨기기
 
 ## Containers
 
-zen-settings-window-containers-description = Containers keep cookies and logins separate. Drag to reorder them.
-zen-settings-window-containers-add = Add Container…
+zen-settings-window-containers-description = 컨테이너는 쿠키와 로그인 상태를 따로 가집니다. 드래그해 재정렬하세요.
+zen-settings-window-containers-add = 컨테이너 추가…
 zen-settings-window-containers-edit = 
-    .title = Edit
+    .title = 수정
 zen-settings-window-containers-remove = 
-    .title = Remove
-zen-settings-window-containers-remove-title = Remove this container?
+    .title = 제거
+zen-settings-window-containers-remove-title = 이 컨테이너를 제거할까요?
 # Variables:
 #   $count (Number): number of tabs that will be closed
 zen-settings-window-containers-remove-body =
     { $count ->
-        [one] Removing this container closes { $count } container tab.
-       *[other] Removing this container closes { $count } container tabs.
+        [one] 이 컨테이너를 삭제하면 { $count }개의 컨테이너 탭이 닫힙니다.
+       *[other] 이 컨테이너를 삭제하면 { $count }개의 컨테이너 탭이 닫힙니다.
     }
-zen-settings-window-containers-remove-confirm = Remove
-zen-settings-window-containers-remove-cancel = Cancel
+zen-settings-window-containers-remove-confirm = 삭제
+zen-settings-window-containers-remove-cancel = 취소
 
 ## Links
 
-zen-settings-window-little-header = Little { -brand-short-name }
-zen-settings-window-little-description = Little { -brand-short-name } is a smaller, simpler { -brand-short-name } window, perfect for links from other apps or temporary links you don’t want in the main { -brand-short-name } window.
-zen-settings-window-little-global-shortcut = Open Little { -brand-short-name } with its shortcut from any app
+zen-settings-window-little-header = 작은 { -brand-short-name }
+zen-settings-window-little-description = 작은 { -brand-short-name }은 작고 간단한 { -brand-short-name } 창으로, 주 { -brand-short-name } 창에서 열고 싶지 않은 임시 링크나 다른 앱의 링크를 열기에 적합합니다.
+zen-settings-window-little-global-shortcut = 단축키로 작은 { -brand-short-name }을 다른 앱에서 열기
 # Variables:
 #   $shortcut (String): the keyboard shortcut, e.g. ⌥⌘N
-zen-settings-window-little-global-shortcut-key = Open Little { -brand-short-name } when I press { $shortcut } in any app
-zen-settings-window-little-external-links = Links from other apps open in Little { -brand-short-name }
-zen-settings-window-glance-header = Glance
-zen-settings-window-glance-description = Glance opens a link in a preview on top of the current tab. It’s perfect for quick lookups.
-zen-settings-window-glance-trigger = Open Glance when clicking on links with { $shortcut } held
-zen-settings-window-glance-external-links = Open Glance when clicking on links to other sites
-zen-settings-window-glance-external-links-note = This only affects Essentials and pinned tabs
-zen-settings-window-space-routing = Choose where links open inside { -brand-short-name }.
-zen-settings-window-space-routing-button = Space Routing…
+zen-settings-window-little-global-shortcut-key = 다른 앱에서 { $shortcut }을 눌러 작은 { -brand-short-name } 열기
+zen-settings-window-little-external-links = 다른 앱의 링크를 작은 { -brand-short-name }에서 열기
+zen-settings-window-glance-header = 글랜스
+zen-settings-window-glance-description = 글랜스는 현재 탭을 떠나지 않고 링크를 미리보기로 엽니다. 링크의 빠른 확인에 유용합니다.
+zen-settings-window-glance-trigger = { $shortcut }를 누른 상태로 링크를 클릭해 글랜스 열기
+zen-settings-window-glance-external-links = 다른 사이트의 링크를 열 때 글랜스 열기
+zen-settings-window-glance-external-links-note = 이 설정은 에센셜과 고정된 탭에서만 적용됩니다
+zen-settings-window-space-routing = { -brand-short-name }에서 링크가 열릴 공간을 선택하세요.
+zen-settings-window-space-routing-button = 스페이스 경로…
 
 ## Search
 
-zen-settings-window-search-engine = Default search engine
-zen-settings-window-search-suggestions = Show search suggestions
-zen-settings-window-search-suggestions-private = Show search suggestions in private windows
-zen-settings-window-search-engines-header = Search Engines
-zen-settings-window-search-engines-description = Type an engine’s keyword in the address bar to search with it. Turn an engine off to hide it from search.
+zen-settings-window-search-engine = 기본 검색 엔진
+zen-settings-window-search-suggestions = 검색 제안 보기
+zen-settings-window-search-suggestions-private = 사생활 보호 창에서도 검색 제안 보기
+zen-settings-window-search-engines-header = 검색 엔진
+zen-settings-window-search-engines-description = 주소 막대에서 엔진 키워드를 입력해 그 엔진으로 검색랄 수 있습니다. 검색에서 제외하려면 엔진을 끄세요.
 zen-settings-window-search-keyword = 
-    .placeholder = Keyword
-    .aria-label = Keyword
+    .placeholder = 키워드
+    .aria-label = 키워드
 zen-settings-window-search-engine-remove = 
     .title = 삭제
 zen-settings-window-search-add = 검색 엔진 추가…
@@ -200,17 +200,17 @@ zen-settings-window-shortcuts-menu-reset-all =
 zen-settings-window-shortcuts-menu-extensions = 
     .label = 확장 프로그램 단축키…
 zen-settings-window-shortcuts-unassigned = ---
-zen-settings-window-shortcuts-recording = Press keys…
-zen-settings-window-shortcuts-no-window = Open a { -brand-short-name } window to see and change its shortcuts.
-zen-settings-window-shortcuts-no-results = No shortcuts match your search.
+zen-settings-window-shortcuts-recording = 키 입력…
+zen-settings-window-shortcuts-no-window = 단축키를 확인하고 변경하려면 { -brand-short-name } 창을 여세요.
+zen-settings-window-shortcuts-no-results = 검색에 맞는 단축키가 없습니다.
 
 ## Sync
 
-zen-settings-window-sync-signed-out = Take { -brand-short-name } with you
-zen-settings-window-sync-signed-out-description = Sign in to sync your spaces, bookmarks, passwords and more across devices.
-zen-settings-window-sync-sign-in = Sign In…
-zen-settings-window-sync-account-header = Account
-zen-settings-window-sync-manage-account = Manage Account
+zen-settings-window-sync-signed-out = 어디서나 { -brand-short-name } 사용하기
+zen-settings-window-sync-signed-out-description = 로그인해 스페이스, 북마크, 비밀번호 등을 기기 간 동기화할 수 있습니다.
+zen-settings-window-sync-sign-in = 로그인…
+zen-settings-window-sync-account-header = 계정
+zen-settings-window-sync-manage-account = 계정 관리
 zen-settings-window-sync-not-verified = This account needs to be verified
 zen-settings-window-sync-login-failed = Sign in again to keep syncing
 zen-settings-window-sync-sign-in-again = Sign In Again…
@@ -252,14 +252,12 @@ zen-settings-window-autoscroll = Use autoscrolling
 zen-settings-window-caret-browsing = Always use the cursor keys to navigate within pages
 zen-settings-window-find-as-you-type = Search for text when you start typing
 zen-settings-window-media-header = Media
-zen-settings-window-drm = Play DRM-controlled content
-zen-settings-window-pip-toggle = Show picture-in-picture video controls
-zen-settings-window-pip-auto = Enable picture-in-picture when you leave a video tab
-zen-settings-window-window-header = Window
-zen-settings-window-haptic-feedback = Haptic feedback when reordering tabs
-zen-settings-window-drag-from-content = Drag the window from the top of the page
-zen-settings-window-compact-flash-popup = Briefly show the toolbar when switching tabs in compact mode
-zen-settings-window-performance-header = Performance
-zen-settings-window-more-settings = More Settings…
-zen-settings-window-local-developer-mode = Local Developer Mode
-zen-settings-window-local-developer-mode-description = Show a developer toolbar above pages served from localhost.
+zen-settings-window-drm = DRM 제어 컨텐츠 재생
+zen-settings-window-pip-toggle = Picture-In-Picture 영상 조작 보기
+zen-settings-window-pip-auto = 영상 탭을 떠날 때 Picture-In-Picture를 자동으로 활성화하기
+zen-settings-window-window-header = 창
+zen-settings-window-haptic-feedback = 탭을 재정렬할 때 햅틱 피드백 받기
+zen-settings-window-drag-from-content = 페이지 최상단에서 창 드래그
+zen-settings-window-compact-flash-popup = 사이드바 축소 모드에서 탭을 변경할 때 간단하게 툴바 보여주기
+zen-settings-window-performance-header = 성능
+zen-settings-window-more-settings = 더 많은 설정…

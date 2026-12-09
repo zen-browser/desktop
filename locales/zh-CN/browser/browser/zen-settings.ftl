@@ -208,7 +208,7 @@ zen-settings-window-shortcuts-no-results = 没有找到与搜索匹配的快捷�
 
 ## Sync
 
-zen-settings-window-sync-signed-out = 让 { -brand-short-name } 与您同行
+zen-settings-window-sync-signed-out = 让 { -brand-short-name } 随您而行
 zen-settings-window-sync-signed-out-description = 登录以在您的设备间同步工作区、书签、保存的密码等信息。
 zen-settings-window-sync-sign-in = 登录…
 zen-settings-window-sync-account-header = 账户
@@ -263,5 +263,3 @@ zen-settings-window-drag-from-content = 在页面顶部拖动窗口
 zen-settings-window-compact-flash-popup = 在紧凑模式下切换标签页时，短暂显示工具栏
 zen-settings-window-performance-header = 性能
 zen-settings-window-more-settings = 更多设置…
-zen-settings-window-local-developer-mode = 本地开发者模式
-zen-settings-window-local-developer-mode-description = 在来自 localhost 的页面上显示开发者工具栏。

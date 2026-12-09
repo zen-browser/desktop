@@ -261,5 +261,3 @@ zen-settings-window-drag-from-content = Tarraing an fhuinneog ó bharr an leatha
 zen-settings-window-compact-flash-popup = Taispeáin an barra uirlisí go hachomair agus cluaisíní á n-athrú sa mhód dhlúth
 zen-settings-window-performance-header = Feidhmíocht
 zen-settings-window-more-settings = Tuilleadh Socruithe…
-zen-settings-window-local-developer-mode = Mód Forbróra Áitiúil
-zen-settings-window-local-developer-mode-description = Taispeáin barra uirlisí forbróra os cionn leathanach a sheachadtar ó localhost.

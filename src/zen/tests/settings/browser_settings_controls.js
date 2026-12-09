@@ -240,3 +240,80 @@ add_task(async function test_update_settings() {
   );
   await BrowserTestUtils.closeWindow(win);
 });
+
+add_task(async function test_layout_picker_does_not_overlap_with_long_labels() {
+  const win = await openSettingsWindow(() => ZenSettings.open("appearance"));
+  const doc = win.document;
+  const row = doc.querySelector(".zen-settings-layout-row");
+  await doc.l10n.translateElements([row]);
+
+  const label = doc.getElementById("zen-settings-layout-label");
+  const layout = doc.getElementById("zen-settings-layout");
+  const labels = [
+    [label, "Disposición de la barra de herramientas"],
+    [
+      layout.querySelector('[data-layout="single"] > span'),
+      "Barra de herramientas única",
+    ],
+    [
+      layout.querySelector('[data-layout="multiple"] > span'),
+      "Varias barras de herramientas",
+    ],
+    [
+      layout.querySelector('[data-layout="collapsed"] > span'),
+      "Barra lateral contraída",
+    ],
+  ];
+  for (const [el, text] of labels) {
+    el.removeAttribute("data-l10n-id");
+    el.textContent = text;
+  }
+
+  const rowRect = row.getBoundingClientRect();
+  const labelRect = label.getBoundingClientRect();
+  const layoutRect = layout.getBoundingClientRect();
+  const isRTL = win.getComputedStyle(row).direction == "rtl";
+  const optionRects = [
+    ...layout.querySelectorAll(".zen-settings-layout-option"),
+  ].map(option => option.getBoundingClientRect());
+
+  Assert.greater(labelRect.width, 0, "The layout label keeps a positive width");
+  if (isRTL) {
+    Assert.lessOrEqual(
+      layoutRect.right,
+      labelRect.left + 1,
+      "The layout label does not overlap the layout picker"
+    );
+  } else {
+    Assert.lessOrEqual(
+      labelRect.right,
+      layoutRect.left + 1,
+      "The layout label does not overlap the layout picker"
+    );
+  }
+  Assert.greaterOrEqual(
+    layoutRect.left,
+    rowRect.left - 1,
+    "The layout picker does not overflow the start of its row"
+  );
+  Assert.lessOrEqual(
+    layoutRect.right,
+    rowRect.right + 1,
+    "The layout picker does not overflow the end of its row"
+  );
+  ok(
+    optionRects.every(rect => Math.abs(rect.width - optionRects[0].width) < 1),
+    "Every layout option has the same width"
+  );
+
+  // An unbroken word must still wrap inside its option instead of overflowing.
+  const singleSpan = layout.querySelector('[data-layout="single"] > span');
+  singleSpan.textContent = "Supercalifragilisticexpialidocious";
+  Assert.lessOrEqual(
+    singleSpan.scrollWidth,
+    singleSpan.clientWidth + 1,
+    "An unbroken layout caption wraps within its option width"
+  );
+
+  await BrowserTestUtils.closeWindow(win);
+});

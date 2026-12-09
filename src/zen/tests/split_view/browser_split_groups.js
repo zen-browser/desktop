@@ -129,6 +129,26 @@ add_task(async function test_Split_Group_To_Essentials() {
       "Remove from essentials should be visible for an essential split group"
     );
 
+    // Clicking anywhere on an inactive essential split tile should activate the first tab
+    const otherTab = BrowserTestUtils.addTab(gBrowser, "about:blank");
+    gBrowser.selectedTab = otherTab;
+    EventUtils.synthesizeMouseAtCenter(tabs[1], { type: "mousedown" });
+    Assert.strictEqual(
+      gBrowser.selectedTab,
+      tabs[0],
+      "Clicking an inactive essential split tile should default to the first tab"
+    );
+
+    // Once active, clicking the essential split tile should not override the active pane
+    gBrowser.selectedTab = tabs[1];
+    EventUtils.synthesizeMouseAtCenter(tabs[0], { type: "mousedown" });
+    Assert.strictEqual(
+      gBrowser.selectedTab,
+      tabs[1],
+      "Clicking an already-active essential split tile should keep the active pane"
+    );
+    BrowserTestUtils.removeTab(otherTab);
+
     // Move back to pinned tabs (unpin = false)
     gZenPinnedTabManager.removeEssentials(tabs[0], false);
     ok(

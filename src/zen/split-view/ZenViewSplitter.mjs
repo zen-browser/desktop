@@ -1834,6 +1834,10 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
         gBrowser.tabContainer._invalidateCachedTabs();
       }
     }
+
+    if (group.hasAttribute("zen-essential")) {
+      gZenPinnedTabManager.setEssentialTabIcon(group);
+    }
   }
 
   #ensureUnloadButton(group) {

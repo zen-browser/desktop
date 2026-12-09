@@ -111,8 +111,42 @@ class nsZenPinnedTabManager extends nsZenDOMOperatedFeature {
   }
 
   setEssentialTabIcon(tab, url = null) {
+    if (tab.hasAttribute("split-view-group")) {
+      const groupTabs = tab.tabs?.length
+        ? tab.tabs
+        : Array.from(tab.querySelectorAll(".tabbrowser-tab"));
+      if (groupTabs[0]) {
+        const firstUrl = url ?? groupTabs[0].getAttribute("image") ?? "";
+        tab.style.setProperty("--zen-essential-tab-icon", `url(${firstUrl})`);
+      }
+      if (groupTabs[1]) {
+        const secondUrl = groupTabs[1].getAttribute("image") ?? "";
+        tab.style.setProperty(
+          "--zen-essential-tab-icon-secondary",
+          `url(${secondUrl})`
+        );
+      } else {
+        tab.style.removeProperty("--zen-essential-tab-icon-secondary");
+      }
+      return;
+    }
     const iconUrl = url ?? tab.getAttribute("image") ?? "";
     tab.style.setProperty("--zen-essential-tab-icon", `url(${iconUrl})`);
+    const group = tab.group;
+    if (
+      group?.hasAttribute("split-view-group") &&
+      group.hasAttribute("zen-essential")
+    ) {
+      const groupTabs = group.tabs;
+      if (groupTabs[0] === tab) {
+        group.style.setProperty("--zen-essential-tab-icon", `url(${iconUrl})`);
+      } else if (groupTabs[1] === tab) {
+        group.style.setProperty(
+          "--zen-essential-tab-icon-secondary",
+          `url(${iconUrl})`
+        );
+      }
+    }
   }
 
   _onTabResetPinButton(event, tab) {
@@ -508,6 +542,16 @@ class nsZenPinnedTabManager extends nsZenDOMOperatedFeature {
     }
   }
 
+  #getSplitGroup(tab) {
+    if (tab.hasAttribute("split-view-group")) {
+      return tab;
+    }
+    if (tab.group?.hasAttribute("split-view-group")) {
+      return tab.group;
+    }
+    return null;
+  }
+
   addToEssentials(tab, { replicating = false } = {}) {
     // eslint-disable-next-line no-nested-ternary
     const tabs = tab
@@ -522,11 +566,7 @@ class nsZenPinnedTabManager extends nsZenDOMOperatedFeature {
     for (let i = 0; i < tabs.length; i++) {
       // eslint-disable-next-line no-shadow
       let tab = tabs[i];
-      const splitGroup = tab.hasAttribute("split-view-group")
-        ? tab
-        : tab.group?.hasAttribute("split-view-group")
-          ? tab.group
-          : null;
+      const splitGroup = this.#getSplitGroup(tab);
       if (splitGroup) {
         const groupTabs = splitGroup.tabs;
         if (!groupTabs.length) {
@@ -631,11 +671,7 @@ class nsZenPinnedTabManager extends nsZenDOMOperatedFeature {
     for (let i = 0; i < tabs.length; i++) {
       // eslint-disable-next-line no-shadow
       const tab = tabs[i];
-      const splitGroup = tab.hasAttribute("split-view-group")
-        ? tab
-        : tab.group?.hasAttribute("split-view-group")
-          ? tab.group
-          : null;
+      const splitGroup = this.#getSplitGroup(tab);
       if (splitGroup) {
         if (!splitGroup.hasAttribute("zen-essential")) {
           continue;
@@ -1139,11 +1175,7 @@ class nsZenPinnedTabManager extends nsZenDOMOperatedFeature {
   }
 
   canEssentialBeAdded(tab) {
-    const splitGroup = tab.hasAttribute("split-view-group")
-      ? tab
-      : tab.group?.hasAttribute("split-view-group")
-        ? tab.group
-        : null;
+    const splitGroup = this.#getSplitGroup(tab);
     const tabsToCheck = splitGroup ? splitGroup.tabs : [tab];
     const isExistingEssentialTab = splitGroup
       ? splitGroup.hasAttribute("zen-essential")

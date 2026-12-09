@@ -62,7 +62,7 @@ export class nsZenProviderManager {
   }
 
   get storedState() {
-    return this.#file?.data;
+    return this.#file?.dataReady ? this.#file.data : null;
   }
 
   set storedState(data) {

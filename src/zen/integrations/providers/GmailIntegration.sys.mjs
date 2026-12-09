@@ -54,6 +54,8 @@ export class nsZenGmailIntegration extends nsZenGoogleIntegration {
       `https://mail.google.com/mail/u/${slot}/feed/atom`
     );
     if (isSignInPage(finalUrl) || status === 401 || status === 403) {
+      // Whoever signs in next may be someone else.
+      this.forgetAccounts();
       throw new ZenIntegrationError("sign-in");
     }
     if (status !== 200) {

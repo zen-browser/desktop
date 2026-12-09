@@ -190,6 +190,11 @@ add_task(async function test_fetch_flow() {
 
   fetchStub.resetHistory();
   integration.useAccount(0);
+  Assert.deepEqual(
+    ZenIntegrationsManager.status(contextKey).items,
+    [],
+    "Switching account drops the other account's messages at once"
+  );
   await TestUtils.waitForCondition(
     () =>
       fetchStub.called && !ZenIntegrationsManager.status(contextKey).loading,
@@ -204,6 +209,15 @@ add_task(async function test_fetch_flow() {
     integration.itemUrl({ id: "18c" }),
     "https://mail.google.com/mail/u/0/#inbox/18c",
     "Conversations open on the chosen account"
+  );
+
+  stubGmailFeeds(sandbox, integration, { signedIn: false });
+  await ZenIntegrationsManager.refresh(integration, { force: true });
+  Assert.equal(ZenIntegrationsManager.status(contextKey).error, "sign-in");
+  Assert.deepEqual(
+    integration.accounts,
+    [],
+    "Signing out forgets the accounts, since someone else may sign in"
   );
   BrowserTestUtils.removeTab(tab);
 });

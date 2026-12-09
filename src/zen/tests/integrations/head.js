@@ -11,6 +11,8 @@ ChromeUtils.defineESModuleGetters(this, {
   messageIdOf: "resource:///modules/zen/integrations/ZenGmailFeed.sys.mjs",
   nsZenGoogleCalendarIntegration:
     "resource:///modules/zen/integrations/GoogleCalendarIntegration.sys.mjs",
+  nsZenIntegration:
+    "resource:///modules/zen/integrations/ZenIntegration.sys.mjs",
   parseAgenda:
     "resource:///modules/zen/integrations/ZenGoogleCalendarAgenda.sys.mjs",
   parseInboxFeed: "resource:///modules/zen/integrations/ZenGmailFeed.sys.mjs",
@@ -20,6 +22,20 @@ ChromeUtils.defineESModuleGetters(this, {
 });
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+
+// The harness aborts on any connection that leaves the machine, and a tab
+// inserted under the pointer can open its panel before a test has stubbed
+// the fetch, so every fetch fails until a test answers it.
+add_setup(() => {
+  const { prototype } = nsZenIntegration;
+  const realFetch = prototype.fetch;
+  prototype.fetch = async () => {
+    throw new Error("No network in tests");
+  };
+  registerCleanupFunction(() => {
+    prototype.fetch = realFetch;
+  });
+});
 
 function todayAt(hours, minutes = 0) {
   const date = new Date();
@@ -95,7 +111,7 @@ function stubCalendarPages(
     signedIn = true,
   } = {}
 ) {
-  if (integration.fetch.restore) {
+  if (Object.hasOwn(integration, "fetch")) {
     integration.fetch.restore();
   }
   return sandbox.stub(integration, "fetch").callsFake(async url => {
@@ -166,7 +182,7 @@ function stubGmailFeeds(
   integration,
   { accounts = { 0: "me@example.com" }, entries = [], signedIn = true } = {}
 ) {
-  if (integration.fetch.restore) {
+  if (Object.hasOwn(integration, "fetch")) {
     integration.fetch.restore();
   }
   return sandbox.stub(integration, "fetch").callsFake(async url => {

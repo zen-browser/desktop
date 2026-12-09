@@ -8,6 +8,7 @@ import { nsZenProviderManager } from "resource:///modules/ZenProviderManager.sys
 
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
+  PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
   nsZenPeriodicTask: "resource:///modules/ZenPeriodicTask.sys.mjs",
 });
 
@@ -38,6 +39,8 @@ class nsZenIntegrationsManager extends nsZenProviderManager {
   #initialized = false;
   #task = null;
   #inFlight = new Map();
+  /** Bumped per context when its cached items stop being wanted. */
+  #generations = new Map();
 
   integrations = new Map();
 
@@ -115,6 +118,7 @@ class nsZenIntegrationsManager extends nsZenProviderManager {
    */
   isActive(integration) {
     return (
+      this.enabled &&
       this.isProviderEnabled(integration.type) &&
       this.isOptedIn(integration.type)
     );
@@ -143,17 +147,32 @@ class nsZenIntegrationsManager extends nsZenProviderManager {
   optOut(type) {
     Services.prefs.setBoolPref(`zen.integrations.${type}.enabled`, false);
     Services.prefs.setBoolPref(`zen.integrations.${type}.prompted`, true);
-    for (const [contextKey, context] of Object.entries(
-      this.storedState.contexts
-    )) {
+    for (const contextKey of Object.keys(this.storedState?.contexts ?? {})) {
       if (contextKey.startsWith(`${type}:`)) {
-        context.items = [];
-        context.fetchedAt = 0;
-        context.error = null;
-        this.#notify(contextKey);
+        this.invalidate(contextKey);
       }
     }
+  }
+
+  /**
+   * Drops a context's items and disowns any fetch under way, so neither a
+   * turned-off provider nor a previous account can fill the cache later.
+   *
+   * @param {string} contextKey
+   */
+  invalidate(contextKey) {
+    this.#generations.set(contextKey, this.#generation(contextKey) + 1);
+    this.#inFlight.delete(contextKey);
+    const context = this.#context(contextKey);
+    context.items = [];
+    context.fetchedAt = 0;
+    context.error = null;
     this.saveState();
+    this.#notify(contextKey);
+  }
+
+  #generation(contextKey) {
+    return this.#generations.get(contextKey) || 0;
   }
 
   /**
@@ -223,6 +242,7 @@ class nsZenIntegrationsManager extends nsZenProviderManager {
     return (
       !tab.closing &&
       (tab.pinned || tab.hasAttribute("zen-essential")) &&
+      !lazy.PrivateBrowsingUtils.isWindowPrivate(tab.documentGlobal) &&
       !!this.providerFor(this.tabURI(tab))
     );
   }
@@ -235,7 +255,7 @@ class nsZenIntegrationsManager extends nsZenProviderManager {
   integrationFor(tab) {
     const uri = this.tabURI(tab);
     const ProviderClass = this.providerFor(uri);
-    if (!ProviderClass) {
+    if (!ProviderClass || !this.storedState) {
       return null;
     }
     const userContextId = parseInt(tab.getAttribute("usercontextid"), 10) || 0;
@@ -336,7 +356,9 @@ class nsZenIntegrationsManager extends nsZenProviderManager {
       return this.#inFlight.get(contextKey);
     }
     const promise = this.#fetch(integration, context).finally(() => {
-      this.#inFlight.delete(contextKey);
+      if (this.#inFlight.get(contextKey) === promise) {
+        this.#inFlight.delete(contextKey);
+      }
       this.saveState();
       this.#notify(contextKey);
     });
@@ -346,11 +368,22 @@ class nsZenIntegrationsManager extends nsZenProviderManager {
   }
 
   async #fetch(integration, context) {
+    const { contextKey } = integration;
+    const generation = this.#generation(contextKey);
+    const wanted = () =>
+      generation === this.#generation(contextKey) && this.isActive(integration);
     try {
-      context.items = await integration.fetchItems();
+      const items = await integration.fetchItems();
+      if (!wanted()) {
+        return;
+      }
+      context.items = items;
       context.fetchedAt = Date.now();
       context.error = null;
     } catch (error) {
+      if (!wanted()) {
+        return;
+      }
       if (error instanceof ZenIntegrationError) {
         context.error = error.code;
         if (error.code === "sign-in") {

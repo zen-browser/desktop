@@ -108,15 +108,18 @@ export function parseAgenda(html, dayStart) {
       continue;
     }
     seen.add(key);
+    // Times are wall-clock minutes, so they go through the local calendar
+    // rather than being added to midnight, which a clock change would skew.
+    const at = minutes => new Date(dayStart).setHours(0, minutes, 0, 0);
     let start = dayStart;
-    let end = dayStart + 24 * 60 * 60 * 1000;
+    let end = at(1440);
     if (range) {
-      start = dayStart + range.start * 60000;
-      end =
-        range.end === null
-          ? start + 60 * 60000
-          : dayStart +
-            (range.end > range.start ? range.end : range.end + 1440) * 60000;
+      start = at(range.start);
+      if (range.end === null) {
+        end = at(range.start + 60);
+      } else {
+        end = at(range.end > range.start ? range.end : range.end + 1440);
+      }
     }
     items.push({
       id: key,

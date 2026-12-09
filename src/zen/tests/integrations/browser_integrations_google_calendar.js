@@ -174,6 +174,12 @@ add_task(async function test_fetch_with_the_tabs_session() {
   status = ZenIntegrationsManager.status(contextKey);
   Assert.equal(status.error, "sign-in");
   Assert.equal(status.items.length, 0, "Signing out drops the cache");
+  Assert.deepEqual(
+    integration.accounts,
+    [],
+    "And forgets the accounts, since someone else may sign in"
+  );
+  Assert.equal(integration.config.source, undefined);
 
   await optInPrefs({ enabled: false });
   const disabledStub = stubCalendarPages(sandbox, integration);
@@ -241,4 +247,62 @@ add_task(async function test_accounts_per_tab() {
   );
   sandbox.restore();
   BrowserTestUtils.removeTab(tab);
+});
+
+add_task(async function test_stale_results_are_thrown_away() {
+  const tab = addCalendarTab("https://calendar.google.com/calendar/u/2/r");
+  const integration = ZenIntegrationsManager.integrationFor(tab);
+  const { contextKey } = integration;
+  const sandbox = sinon.createSandbox();
+  registerCleanupFunction(() => sandbox.restore());
+  registerCleanupFunction(() => forgetContext(contextKey));
+  const late = [{ id: "late", title: "Late", start: 1, end: 2 }];
+
+  let answer = Promise.withResolvers();
+  const fetchStub = sandbox
+    .stub(integration, "fetchItems")
+    .returns(answer.promise);
+  let refreshed = ZenIntegrationsManager.refresh(integration, { force: true });
+  Assert.ok(ZenIntegrationsManager.status(contextKey).loading);
+  ZenIntegrationsManager.invalidate(contextKey);
+  Assert.ok(
+    !ZenIntegrationsManager.status(contextKey).loading,
+    "Invalidating, as switching account or opting out do, disowns the request"
+  );
+  answer.resolve(late);
+  await refreshed;
+  Assert.deepEqual(
+    ZenIntegrationsManager.status(contextKey).items,
+    [],
+    "What it brings back is thrown away"
+  );
+
+  answer = Promise.withResolvers();
+  fetchStub.returns(answer.promise);
+  refreshed = ZenIntegrationsManager.refresh(integration, { force: true });
+  await optInPrefs({ enabled: false });
+  answer.resolve(late);
+  await refreshed;
+  Assert.deepEqual(
+    ZenIntegrationsManager.status(contextKey).items,
+    [],
+    "A provider turned off while fetching keeps nothing either"
+  );
+  await SpecialPowers.popPrefEnv();
+  BrowserTestUtils.removeTab(tab);
+});
+
+add_task(async function test_private_windows_are_left_alone() {
+  const win = await BrowserTestUtils.openNewBrowserWindow({ private: true });
+  const tab = BrowserTestUtils.addTab(
+    win.gBrowser,
+    "https://calendar.google.com/calendar/u/0/r",
+    { createLazyBrowser: true, skipAnimation: true }
+  );
+  win.gBrowser.pinTab(tab);
+  Assert.ok(
+    !ZenIntegrationsManager.isAnchorTab(tab),
+    "A pinned tab in a private window gets no preview, since a fetch would carry the normal session's cookies"
+  );
+  await BrowserTestUtils.closeWindow(win);
 });

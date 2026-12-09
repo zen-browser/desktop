@@ -183,6 +183,7 @@
   --zen-integrations-event-column-width: calc((100% - var(--zen-integrations-day-gutter) - var(--zen-space-6)) / var(--zen-integrations-event-columns));
   --zen-integrations-event-left: calc(var(--zen-integrations-day-gutter) + var(--zen-integrations-event-column-width) * var(--zen-integrations-event-column));
   --zen-integrations-event-width: calc(var(--zen-integrations-event-column-width) - var(--zen-space-2));
+  appearance: none;
   position: absolute;
   left: var(--zen-integrations-event-left);
   width: var(--zen-integrations-event-width);
@@ -192,8 +193,12 @@
   justify-content: center;
   gap: var(--zen-space-2);
   padding: var(--zen-space-2) var(--zen-space-7);
+  border: 0;
   border-radius: var(--zen-border-radius-5);
   background-color: var(--zen-integrations-event-background);
+  color: inherit;
+  font: inherit;
+  text-align: start;
   overflow: hidden;
 
   &:hover {
@@ -244,11 +249,19 @@
 }
 
 .zen-integrations-mail {
+  appearance: none;
   display: flex;
   flex-direction: column;
+  width: 100%;
   gap: var(--zen-space-2);
   padding: var(--zen-space-8) var(--zen-space-12);
+  border: 0;
   border-bottom: 1px solid color-mix(in srgb, currentColor, transparent 92%);
+  border-radius: 0;
+  background-color: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
 
   &:hover {
     background-color: color-mix(in srgb, currentColor, transparent 94%);

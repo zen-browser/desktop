@@ -81,10 +81,12 @@ export class ZenIntegrationsUI extends ZenUIComponent {
   #hideTimer = null;
   #pillTimer = null;
   #renderPending = false;
+  /** The sublabel last asked for per tab, so a slower format cannot win. */
+  #sublabels = new WeakMap();
 
   init() {
     this.window.gZenIntegrationsUI = this;
-    lazy.ZenIntegrationsManager.init();
+    lazy.ZenIntegrationsManager.init().then(() => this.updatePills());
 
     this.#panel = this.document.getElementById("zen-integrations-panel");
     this.#panel.addEventListener("mouseover", this);
@@ -107,7 +109,6 @@ export class ZenIntegrationsUI extends ZenUIComponent {
     this.addEventListener("TabClose");
     Services.obs.addObserver(this, "zen-integrations-updated");
     this.#pillTimer = this.window.setInterval(() => this.updatePills(), 30000);
-    this.updatePills();
   }
 
   uninit() {
@@ -158,43 +159,121 @@ export class ZenIntegrationsUI extends ZenUIComponent {
     }
   }
 
-  // Pills on Essentials
-  // -------------------
+  // Pills on Essentials and sublabels on pinned tabs
+  // ------------------------------------------------
   /**
    * Shows on every Essential with upcoming events how far away the next one
    * is, from a quarter of an hour before it starts until a quarter of an
-   * hour after.
+   * hour after, and under every other pinned tab's title what is next.
    */
   updatePills() {
     const now = Date.now();
     for (const tab of this.window.gBrowser.tabs) {
+      const integration = this.manager.isAnchorTab(tab)
+        ? this.manager.integrationFor(tab)
+        : null;
+      const essential = tab.hasAttribute("zen-essential");
       let pill = null;
-      if (tab.hasAttribute("zen-essential") && this.manager.isAnchorTab(tab)) {
-        const integration = this.manager.integrationFor(tab);
-        if (
-          integration?.kind === "events" &&
-          this.manager.isActive(integration) &&
-          this.manager.isPillEnabled(integration.contextKey)
-        ) {
-          pill = this.#pillFor(
-            this.manager.status(integration.contextKey).items,
-            now
-          );
+      let sublabel = null;
+      if (integration && this.manager.isActive(integration)) {
+        const { items } = this.manager.status(integration.contextKey);
+        if (integration.kind === "events") {
+          if (this.manager.isPillEnabled(integration.contextKey)) {
+            pill = essential ? this.#pillFor(items, now) : null;
+            sublabel = essential ? null : this.#nextEventSublabel(items, now);
+          }
+        } else if (!essential && items.length) {
+          sublabel = [
+            "zen-integrations-sublabel-unread",
+            { count: items.length },
+          ];
         }
       }
-      let element = tab.querySelector(".zen-integrations-pill");
-      if (!pill) {
-        element?.remove();
-        tab.removeAttribute("zen-integrations-pill");
-        continue;
-      }
-      if (!element) {
-        element = this.#element("span", "zen-integrations-pill");
-        tab.querySelector(".tab-content").appendChild(element);
-        tab.setAttribute("zen-integrations-pill", "true");
-      }
-      this.document.l10n.setAttributes(element, pill.l10nId, pill.args);
+      this.#setPill(tab, pill);
+      this.#setSublabel(tab, sublabel);
     }
+  }
+
+  #setPill(tab, pill) {
+    let element = tab.querySelector(".zen-integrations-pill");
+    if (!pill) {
+      element?.remove();
+      tab.removeAttribute("zen-integrations-pill");
+      return;
+    }
+    if (!element) {
+      element = this.#element("span", "zen-integrations-pill");
+      tab.querySelector(".tab-content").appendChild(element);
+      tab.setAttribute("zen-integrations-pill", "true");
+    }
+    this.document.l10n.setAttributes(element, pill.l10nId, pill.args);
+  }
+
+  /**
+   * Sets or clears the tab's sublabel, leaving alone one that live folders
+   * own or the "back to pinned url" hint of a tab that moved on.
+   *
+   * @param {MozTabbrowserTab} tab
+   * @param {[string, object] | null} sublabel - A Fluent id and its args.
+   */
+  async #setSublabel(tab, sublabel) {
+    const label = tab.querySelector(".zen-tab-sublabel");
+    if (
+      !sublabel ||
+      tab.hasAttribute("zen-live-folder-item-id") ||
+      tab.getAttribute("zen-pinned-changed") === "true"
+    ) {
+      this.#sublabels.delete(tab);
+      if (tab.hasAttribute("zen-integrations-sublabel")) {
+        tab.removeAttribute("zen-integrations-sublabel");
+        tab.removeAttribute("zen-show-sublabel");
+        this.document.l10n.setArgs(label, {
+          tabSubtitle: "zen-default-pinned",
+        });
+      }
+      return;
+    }
+    const request = JSON.stringify(sublabel);
+    this.#sublabels.set(tab, request);
+    const text = await this.document.l10n.formatValue(...sublabel);
+    if (
+      this.#sublabels.get(tab) !== request ||
+      tab.getAttribute("zen-show-sublabel") === text
+    ) {
+      return;
+    }
+    tab.setAttribute("zen-integrations-sublabel", "true");
+    tab.setAttribute("zen-show-sublabel", text);
+    this.document.l10n.setArgs(label, { tabSubtitle: text });
+  }
+
+  /**
+   * The next timed event that has not ended: "Stand-up in 25m" within the
+   * hour, "Stand-up now" once begun, "Stand-up at 3:30 PM" further out.
+   *
+   * @param {object[]} items
+   * @param {number} now
+   * @returns {[string, object] | null}
+   */
+  #nextEventSublabel(items, now) {
+    const next = items
+      .filter(item => !item.allDay && item.end > now)
+      .sort((a, b) => a.start - b.start)[0];
+    if (!next) {
+      return null;
+    }
+    const minutes = Math.round((next.start - now) / 60000);
+    const title = next.title;
+    if (minutes <= 0) {
+      return ["zen-integrations-sublabel-now", { title }];
+    }
+    if (minutes <= 60) {
+      return ["zen-integrations-sublabel-in", { title, minutes }];
+    }
+    return [
+      "zen-integrations-sublabel-at",
+      { title, time: formatTime(next.start) },
+    ];
   }
 
   #pillFor(items, now) {
@@ -290,9 +369,7 @@ export class ZenIntegrationsUI extends ZenUIComponent {
         ? this.manager.integrationFor(tab)
         : null;
     pillItem.hidden =
-      integration?.kind !== "events" ||
-      !tab.hasAttribute("zen-essential") ||
-      !this.manager.isActive(integration);
+      integration?.kind !== "events" || !this.manager.isActive(integration);
     if (integration) {
       this.document.l10n.setAttributes(
         pillItem,
@@ -537,6 +614,13 @@ export class ZenIntegrationsUI extends ZenUIComponent {
         this.hide();
         this.manager.optOut(integration.type);
         break;
+      case "feedback":
+        this.hide();
+        this.window.openTrustedLinkIn(
+          "https://links.zen-browser.app/integration-feedback",
+          "tab"
+        );
+        break;
       case "compose":
         this.hide();
         this.manager.openItem(
@@ -665,7 +749,7 @@ export class ZenIntegrationsUI extends ZenUIComponent {
     const now = Date.now();
     const list = this.#element("div", "zen-integrations-messages");
     items.forEach((item, index) => {
-      const row = this.#element("div", "zen-integrations-mail");
+      const row = this.#element("button", "zen-integrations-mail");
       row.dataset.action = "open";
       row.dataset.index = index;
       const header = this.#element("div", "zen-integrations-mail-header");
@@ -778,7 +862,7 @@ export class ZenIntegrationsUI extends ZenUIComponent {
     this.#layoutColumns(blocks);
     for (const block of blocks) {
       const { item } = block;
-      const node = this.#element("div", "zen-integrations-event");
+      const node = this.#element("button", "zen-integrations-event");
       node.dataset.action = "open";
       node.dataset.index = block.index;
       node.style.top = `${block.top}px`;

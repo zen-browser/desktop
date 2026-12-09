@@ -500,3 +500,73 @@ add_task(async function test_no_pill_for_mail() {
   );
   await SpecialPowers.popPrefEnv();
 });
+
+add_task(async function test_pinned_tab_sublabels() {
+  const ui = gZenIntegrationsUI;
+  const sandbox = sinon.createSandbox();
+  registerCleanupFunction(() => sandbox.restore());
+
+  await optInPrefs({ type: "gmail" });
+  const mail = addGmailTab("https://mail.google.com/mail/u/4/#inbox");
+  const mailIntegration = ZenIntegrationsManager.integrationFor(mail);
+  registerCleanupFunction(() => forgetContext(mailIntegration.contextKey));
+  stubGmailFeeds(sandbox, mailIntegration, {
+    entries: [feedEntry("a"), feedEntry("b")],
+  });
+  await ZenIntegrationsManager.refresh(mailIntegration, { force: true });
+  await TestUtils.waitForCondition(
+    () => mail.getAttribute("zen-show-sublabel") === "2 unread",
+    "A pinned mail tab counts its unread messages under its title"
+  );
+  Assert.equal(
+    mail.querySelector(".zen-tab-sublabel").dataset.l10nArgs,
+    JSON.stringify({ tabSubtitle: "2 unread" })
+  );
+
+  stubGmailFeeds(sandbox, mailIntegration, { entries: [] });
+  await ZenIntegrationsManager.refresh(mailIntegration, { force: true });
+  await TestUtils.waitForCondition(
+    () => !mail.hasAttribute("zen-show-sublabel"),
+    "An empty inbox takes the sublabel away"
+  );
+  Assert.equal(
+    mail.querySelector(".zen-tab-sublabel").dataset.l10nArgs,
+    JSON.stringify({ tabSubtitle: "zen-default-pinned" }),
+    "Leaving the default hint behind"
+  );
+  await SpecialPowers.popPrefEnv();
+
+  if (!isToday(inMinutes(60))) {
+    info("Skipping the events part around midnight");
+    return;
+  }
+  const calendar = addCalendarTab("https://calendar.google.com/calendar/u/5/r");
+  const integration = ZenIntegrationsManager.integrationFor(calendar);
+  const { contextKey } = integration;
+  registerCleanupFunction(() => forgetContext(contextKey));
+  stubCalendarPages(sandbox, integration, {
+    rows: [
+      agendaRow("later", "Retro", agendaTime(inMinutes(50), inMinutes(60))),
+      agendaRow("soon", "Stand-up", agendaTime(inMinutes(25), inMinutes(40))),
+      agendaRow("day", "Holiday"),
+    ],
+  });
+  await ZenIntegrationsManager.refresh(integration, { force: true });
+  await TestUtils.waitForCondition(
+    () =>
+      /^Stand-up in 2[45]m$/.test(calendar.getAttribute("zen-show-sublabel")),
+    "A pinned calendar tab names the next timed event and when it starts"
+  );
+  Assert.ok(
+    !calendar.querySelector(".zen-integrations-pill"),
+    "Only Essentials get the pill"
+  );
+
+  ZenIntegrationsManager.setPillEnabled(contextKey, false);
+  ui.updatePills();
+  await TestUtils.waitForCondition(
+    () => !calendar.hasAttribute("zen-show-sublabel"),
+    "Show Time to Next Meeting turns the sublabel off too"
+  );
+  ZenIntegrationsManager.setPillEnabled(contextKey, true);
+});

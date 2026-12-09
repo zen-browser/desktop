@@ -52,7 +52,7 @@ add_task(function test_agenda_page() {
   const [offsite, standup, open, late] = items;
   Assert.ok(offsite.allDay);
   Assert.equal(offsite.start, dayStart);
-  Assert.equal(offsite.end, dayStart + 24 * 60 * 60 * 1000);
+  Assert.equal(offsite.end, new Date(2026, 11, 10).getTime());
   Assert.equal(standup.start, new Date(2026, 11, 9, 9, 30).getTime());
   Assert.equal(standup.end, new Date(2026, 11, 9, 10, 15).getTime());
   Assert.equal(standup.eid, "early", "The event id opens the event later");
@@ -67,6 +67,28 @@ add_task(function test_agenda_page() {
     parseAgenda("<html><body>Nothing here</body></html>", dayStart),
     [],
     "A page without a day section has no events"
+  );
+
+  // The last Sunday of March is the clock change in Europe, where the test
+  // machines live; elsewhere the day is 24 hours and the test still holds.
+  const changeDay = new Date(2026, 2, 29).getTime();
+  const [holiday, meeting] = parseAgenda(
+    agendaHtml([
+      agendaRow("m", "Meeting", "9 – 10am"),
+      agendaRow("h", "Holiday"),
+    ]),
+    changeDay
+  );
+  Assert.equal(
+    meeting.start,
+    new Date(2026, 2, 29, 9).getTime(),
+    "Times are read off the local clock, not added to midnight"
+  );
+  Assert.equal(meeting.end, new Date(2026, 2, 29, 10).getTime());
+  Assert.equal(
+    holiday.end,
+    new Date(2026, 2, 30).getTime(),
+    "An all-day event ends at the next midnight, however long the day is"
   );
 });
 

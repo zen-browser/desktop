@@ -62,6 +62,12 @@ export class nsZenGoogleCalendarIntegration extends nsZenGoogleIntegration {
     super.useAccount(slot);
   }
 
+  #signedOut() {
+    delete this.config.source;
+    this.forgetAccounts();
+    return new ZenIntegrationError("sign-in");
+  }
+
   /**
    * The account is named in the app page's account menu.
    *
@@ -73,7 +79,7 @@ export class nsZenGoogleCalendarIntegration extends nsZenGoogleIntegration {
       { maxContentLength: 8 * 1024 * 1024 }
     );
     if (isSignInPage(finalUrl) || status === 401 || status === 403) {
-      throw new ZenIntegrationError("sign-in");
+      throw this.#signedOut();
     }
     if (status !== 200) {
       throw new ZenIntegrationError("failed", `HTTP ${status} for the app`);
@@ -98,15 +104,18 @@ export class nsZenGoogleCalendarIntegration extends nsZenGoogleIntegration {
     const source = await this.#source();
     const { start, end } = this.eventsWindow;
     const dayStart = new Date(start).setHours(0, 0, 0, 0);
-    // The range's end is exclusive, so one day is asked for as today/tomorrow.
-    const dates = `${dateParam(dayStart)}/${dateParam(dayStart + 24 * 60 * 60 * 1000)}`;
+    // The range's end is exclusive, so one day is asked for as today/tomorrow,
+    // counted in calendar days since a clock-change day is not 24 hours.
+    const dayEnd = new Date(dayStart);
+    dayEnd.setDate(dayEnd.getDate() + 1);
+    const dates = `${dateParam(dayStart)}/${dateParam(dayEnd.getTime())}`;
     const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
     const url =
       `${this.#base}/htmlembed?mode=AGENDA&hl=en&dates=${dates}` +
       `&ctz=${encodeURIComponent(timeZone)}&src=${encodeURIComponent(source)}`;
     const { status, text, finalUrl } = await this.fetch(url);
     if (isSignInPage(finalUrl) || status === 401 || status === 403) {
-      throw new ZenIntegrationError("sign-in");
+      throw this.#signedOut();
     }
     if (status === 404) {
       // The accounts changed under the tab; look them up again next time.

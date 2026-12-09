@@ -18,6 +18,8 @@ zen-integrations-menu-open =
     .label = Open { $provider }
 zen-integrations-menu-account =
     .label = Account
+zen-integrations-menu-feedback =
+    .label = Send Feedback…
 zen-integrations-menu-disable-events =
     .label = Turn Off Calendar Previews
 zen-integrations-menu-disable-messages =
@@ -67,6 +69,27 @@ zen-integrations-age-hours = { $hours }h
 zen-integrations-age-days = { $days }d
 zen-integrations-context-pill =
     .label = Show Time to Next Meeting
+
+## Under the title of a pinned tab
+
+# Variables:
+#   $title (String): the next event
+#   $minutes (Number): minutes until it starts
+zen-integrations-sublabel-in = { $title } in { $minutes }m
+# Variables:
+#   $title (String): the event under way
+zen-integrations-sublabel-now = { $title } now
+# Variables:
+#   $title (String): the next event
+#   $time (String): when it starts, for example "3:30 PM"
+zen-integrations-sublabel-at = { $title } at { $time }
+# Variables:
+#   $count (Number): unread messages in the inbox
+zen-integrations-sublabel-unread =
+    { $count ->
+        [one] { $count } unread
+       *[other] { $count } unread
+    }
 
 ## The pill on an Essential for an event about to start or just started
 

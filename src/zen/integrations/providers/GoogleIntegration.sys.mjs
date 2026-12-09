@@ -49,6 +49,7 @@ export class nsZenGoogleIntegration extends nsZenIntegration {
   useAccount(slot) {
     this.config.slot = slot;
     this.manager.saveConfig(this);
+    this.manager.invalidate(this.contextKey);
     this.manager.refresh(this, { force: true });
   }
 

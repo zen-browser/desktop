@@ -47,7 +47,12 @@ const OBSERVING = [
   "browser-window-before-show",
   "sessionstore-windows-restored",
 ];
-const INSTANT_EVENTS = ["SSWindowClosing", "TabSelect", "focus"];
+const INSTANT_EVENTS = [
+  "SSWindowClosing",
+  "TabSelect",
+  "focus",
+  "TabGroupRemoveRequested",
+];
 const UNSYNCED_WINDOW_EVENTS = ["TabOpen"];
 const EVENTS = [
   "TabClose",
@@ -66,6 +71,7 @@ const EVENTS = [
   "TabGroupCreate",
   "TabGroupRemoved",
   "TabGroupMoved",
+  "ZenFolderRestored",
 
   "TabHide",
   "TabShow",
@@ -417,6 +423,10 @@ class nsZenWindowSync {
     if (INSTANT_EVENTS.includes(aEvent.type)) {
       this.#handleNextEventInternal(aEvent);
       return;
+    }
+    if (aEvent.type === "TabClose") {
+      // Before session store collects the tab, unlike the rest of on_TabClose.
+      this.#takeStateOfBestCopy(aEvent.target);
     }
     if (
       this.#eventHandlingContext.window &&
@@ -1576,6 +1586,55 @@ class nsZenWindowSync {
     return this.on_TabMove(aEvent);
   }
 
+  /**
+   * A synced tab shows its page in one window at a time, its copies in the
+   * other windows hold a blank placeholder. Gives a tab that is being closed
+   * the session state of its best copy, chosen as when saving the session, so
+   * that it can be reopened with its page (gh-17120).
+   *
+   * @param {MozTabbrowserTab} aTab - The tab being closed.
+   */
+  #takeStateOfBestCopy(aTab) {
+    if (
+      !aTab?.id ||
+      !aTab.linkedBrowser ||
+      aTab.hasAttribute("zen-empty-tab")
+    ) {
+      return;
+    }
+    const dataOf = tab => {
+      const state = lazy.TabStateCache.get(tab.linkedBrowser.permanentKey);
+      return {
+        state,
+        entries: state?.history?.entries,
+        _zenIsActiveTab: !!tab._zenContentsVisible,
+      };
+    };
+    const own = dataOf(aTab);
+    let best = own;
+    this.#runOnAllWindows(aTab.documentGlobal, win => {
+      const copy = this.getItemFromWindow(win, aTab.id);
+      if (copy?.linkedBrowser && !copy.closing) {
+        const data = dataOf(copy);
+        if (data.state && lazy.ZenSessionStore.isBetterTabData(data, best)) {
+          best = data;
+        }
+      }
+    });
+    if (best !== own) {
+      lazy.TabStateCache.update(aTab.linkedBrowser.permanentKey, best.state);
+    }
+  }
+
+  on_TabGroupRemoveRequested(aEvent) {
+    if (aEvent.detail?.skipSessionStore) {
+      return;
+    }
+    for (const tab of aEvent.target.tabs) {
+      this.#takeStateOfBestCopy(tab);
+    }
+  }
+
   on_TabClose(aEvent) {
     const tab = aEvent.target;
     const window = tab.documentGlobal;
@@ -1590,7 +1649,11 @@ class nsZenWindowSync {
           changeTab: false,
         });
       }
-      win.gBrowser.removeTab(targetTab, { animate: true });
+      // Only the window it was closed in keeps it to be reopened.
+      win.gBrowser.removeTab(targetTab, {
+        animate: true,
+        skipSessionStore: true,
+      });
     });
   }
 
@@ -1686,39 +1749,52 @@ class nsZenWindowSync {
       // This tab group was opened as part of a sync operation.
       return;
     }
+    if (!tabGroup.isConnected) {
+      // Such as the tab groups a reopened folder is built from.
+      return;
+    }
     const window = tabGroup.documentGlobal;
-    const isFolder = tabGroup.isZenFolder;
     const isSplitView = tabGroup.hasAttribute("split-view-group");
     if (isSplitView) {
       return; // Split view groups are synced via ZenSplitViewTabsSplit event.
     }
     // Tab groups already have an ID upon creation.
     this.#runOnAllWindows(window, win => {
-      // Check if a group with this ID already exists in the target window.
-      const existingGroup = this.getItemFromWindow(win, tabGroup.id);
-      if (existingGroup) {
-        this.log(
-          `Attempted to create group ${tabGroup.id} in window ${win}, but it already exists.`
-        );
-        return; // Do not proceed with creation.
-      }
-
-      const newGroup = isFolder
-        ? win.gZenFolders.createFolder([], {
-            label: tabGroup.label,
-            workspaceId: tabGroup.getAttribute("zen-workspace-id"),
-            isLiveFolder: tabGroup.isLiveFolder,
-          })
-        : win.gBrowser.addTabGroup([]);
-      newGroup.id = tabGroup.id;
-      newGroup.alreadySynced = true;
-      this.#syncItemWithOriginal(
-        tabGroup,
-        newGroup,
-        win,
-        SYNC_FLAG_ICON | SYNC_FLAG_LABEL | SYNC_FLAG_MOVE
-      );
+      this.#mirrorTabGroup(tabGroup, win);
     });
+  }
+
+  /**
+   * Creates, in another window, the copy of a tab group or folder.
+   *
+   * @param {MozTabbrowserTabGroup} aTabGroup - The group to copy.
+   * @param {Window} aWindow - The window to create the copy in.
+   */
+  #mirrorTabGroup(aTabGroup, aWindow) {
+    // Check if a group with this ID already exists in the target window.
+    const existingGroup = this.getItemFromWindow(aWindow, aTabGroup.id);
+    if (existingGroup) {
+      this.log(
+        `Attempted to create group ${aTabGroup.id} in window ${aWindow}, but it already exists.`
+      );
+      return; // Do not proceed with creation.
+    }
+
+    const newGroup = aTabGroup.isZenFolder
+      ? aWindow.gZenFolders.createFolder([], {
+          label: aTabGroup.label,
+          workspaceId: aTabGroup.getAttribute("zen-workspace-id"),
+          isLiveFolder: aTabGroup.isLiveFolder,
+        })
+      : aWindow.gBrowser.addTabGroup([]);
+    newGroup.id = aTabGroup.id;
+    newGroup.alreadySynced = true;
+    this.#syncItemWithOriginal(
+      aTabGroup,
+      newGroup,
+      aWindow,
+      SYNC_FLAG_ICON | SYNC_FLAG_LABEL | SYNC_FLAG_MOVE
+    );
   }
 
   on_TabGroupRemoved(aEvent) {
@@ -1727,13 +1803,43 @@ class nsZenWindowSync {
     this.#runOnAllWindows(window, win => {
       const targetGroup = this.getItemFromWindow(win, tabGroup.id);
       if (targetGroup) {
+        // Only the window it was removed in keeps it to be reopened.
         if (targetGroup.isZenFolder) {
-          targetGroup.delete();
+          targetGroup.delete({ skipSessionStore: true });
         } else {
-          win.gBrowser.removeTabGroup(targetGroup, { isUserTriggered: true });
+          win.gBrowser.removeTabGroup(targetGroup, {
+            isUserTriggered: true,
+            skipSessionStore: true,
+          });
         }
       }
     });
+  }
+
+  /**
+   * Mirrors a folder that session store reopened, with everything inside of
+   * it. Session store builds it away from the document, so none of its
+   * folders and tabs went through on_TabGroupCreate or on_TabOpen.
+   *
+   * @param {CustomEvent} aEvent - The event, targeting the reopened folder.
+   */
+  on_ZenFolderRestored(aEvent) {
+    const folder = aEvent.target;
+    // In document order, so each item's folder and previous sibling exist
+    // first. Copied folders make their own placeholder tabs.
+    const items = [
+      folder,
+      ...folder.querySelectorAll("zen-folder, tab:not([zen-empty-tab])"),
+    ];
+    for (const item of items) {
+      if (item.isZenFolder) {
+        this.#runOnAllWindows(folder.documentGlobal, win => {
+          this.#mirrorTabGroup(item, win);
+        });
+      } else {
+        this.on_TabOpen({ target: item }, { ignoreExistingId: true });
+      }
+    }
   }
 
   on_TabGroupMoved(aEvent) {

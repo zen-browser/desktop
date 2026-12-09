@@ -20,6 +20,8 @@ support-files = [
 
 ["browser_folder_issue_15522.js"]
 
+["browser_folder_issue_17120.js"]
+
 ["browser_folder_issue_9885.js"]
 
 ["browser_folder_issue_9981.js"]

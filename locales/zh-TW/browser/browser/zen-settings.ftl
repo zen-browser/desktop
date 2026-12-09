@@ -4,7 +4,7 @@
 
 zen-settings-window-title = 
     .title = 設定
-zen-settings-window-restart-note = 設定將於重開{ -brand-short-name }後生效
+zen-settings-window-restart-note = 此設定將於重開{ -brand-short-name }後生效
 
 ## Sidebar
 
@@ -261,5 +261,3 @@ zen-settings-window-drag-from-content = 按住網頁上端來拖曳視窗
 zen-settings-window-compact-flash-popup = 在緊湊模式下切換分頁時，短暫顯示工具列
 zen-settings-window-performance-header = 效能
 zen-settings-window-more-settings = 更多設定
-zen-settings-window-local-developer-mode = 本地開發者模式
-zen-settings-window-local-developer-mode-description = 在本地伺服器頁面上方顯示開發者工具列

@@ -261,5 +261,3 @@ zen-settings-window-drag-from-content = Fenster am oberen Seitenrand ziehen
 zen-settings-window-compact-flash-popup = Im Kompaktmodus beim Tab-Wechsel kurz die Symbolleiste anzeigen
 zen-settings-window-performance-header = Leistung
 zen-settings-window-more-settings = Weitere Einstellungen…
-zen-settings-window-local-developer-mode = Lokaler Entwicklermodus
-zen-settings-window-local-developer-mode-description = Eine Entwickler-Symbolleiste über Seiten anzeigen, die von localhost ausgeliefert werden.

@@ -22,6 +22,7 @@ const MAX_PEEK_LEVELS = 2;
  */
 class ZenMediaCard {
   #updateInterval = null;
+  #positionUpdatedAt = 0;
   #tabTimeout = null;
   #controllerListeners = null;
 
@@ -136,7 +137,20 @@ class ZenMediaCard {
   }
 
   #onPlaybackstateChange() {
-    this.element.classList.toggle("playing", this.controller.isPlaying);
+    const isPlaying = this.controller.isPlaying;
+    this.element.classList.toggle("playing", isPlaying);
+    if (this.element.hidden && this.duration) {
+      if (!isPlaying && this.#positionUpdatedAt) {
+        const elapsedSeconds = (Date.now() - this.#positionUpdatedAt) / 1000;
+        this.position = Math.min(
+          this.duration,
+          this.position + elapsedSeconds * (this.playbackRate || 1)
+        );
+        this.#positionUpdatedAt = 0;
+      } else if (isPlaying) {
+        this.#positionUpdatedAt = Date.now();
+      }
+    }
     this.updatePosition();
   }
 
@@ -172,6 +186,19 @@ class ZenMediaCard {
       if (this.element.hidden) {
         this.element.hidden = false;
         this.manager.onCardVisibilityChanged();
+        if (
+          this.controller?.isPlaying &&
+          this.duration &&
+          this.#positionUpdatedAt
+        ) {
+          const elapsedSeconds = (Date.now() - this.#positionUpdatedAt) / 1000;
+          this.position = Math.min(
+            this.duration,
+            this.position + elapsedSeconds * (this.playbackRate || 1)
+          );
+          this.#positionUpdatedAt = Date.now();
+        }
+        this.updatePosition();
       }
       return;
     }
@@ -191,6 +218,11 @@ class ZenMediaCard {
         return;
       }
       this.element.hidden = true;
+      if (this.#updateInterval) {
+        this.window.clearInterval(this.#updateInterval);
+        this.#updateInterval = null;
+        this.#positionUpdatedAt = Date.now();
+      }
       this.manager.onCardVisibilityChanged();
     });
   }
@@ -247,6 +279,7 @@ class ZenMediaCard {
     this.position = positionState.position;
     this.duration = positionState.duration;
     this.playbackRate = positionState.playbackRate;
+    this.#positionUpdatedAt = Date.now();
     this.updatePosition();
   }
 
@@ -270,12 +303,19 @@ class ZenMediaCard {
     this.durationEl.textContent = this.formatSecondsToTime(this.duration);
     this.progressBar.value = (this.position / this.duration) * 100;
 
+    // Avoid main-process timer wakeups while the card is hidden or paused.
+    if (this.element.hidden || !this.controller?.isPlaying) {
+      return;
+    }
+
+    this.#positionUpdatedAt = Date.now();
     this.#updateInterval = this.window.setInterval(() => {
-      if (this.controller?.isPlaying) {
+      if (!this.element.hidden && this.controller?.isPlaying) {
         this.position += 1 * this.playbackRate;
         if (this.position > this.duration) {
           this.position = this.duration;
         }
+        this.#positionUpdatedAt = Date.now();
         this.currentTimeEl.textContent = this.formatSecondsToTime(
           this.position
         );

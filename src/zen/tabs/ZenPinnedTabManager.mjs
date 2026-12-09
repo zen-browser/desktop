@@ -522,6 +522,56 @@ class nsZenPinnedTabManager extends nsZenDOMOperatedFeature {
     for (let i = 0; i < tabs.length; i++) {
       // eslint-disable-next-line no-shadow
       let tab = tabs[i];
+      const splitGroup = tab.hasAttribute("split-view-group")
+        ? tab
+        : tab.group?.hasAttribute("split-view-group")
+          ? tab.group
+          : null;
+      if (splitGroup) {
+        const groupTabs = splitGroup.tabs;
+        if (!groupTabs.length) {
+          continue;
+        }
+        if (!replicating && !this.canEssentialBeAdded(splitGroup)) {
+          this.log(`addToEssentials rejected for split group ${splitGroup.id}`);
+          movedAll = false;
+          continue;
+        }
+        if (splitGroup.hasAttribute("zen-essential")) {
+          continue;
+        }
+        const section = gZenWorkspaces.getEssentialsSection(groupTabs[0]);
+        splitGroup.essential = true;
+        for (const groupTab of groupTabs) {
+          groupTab.setAttribute("zen-essential", "true");
+          if (groupTab.hasAttribute("zen-workspace-id")) {
+            groupTab.removeAttribute("zen-workspace-id");
+          }
+          groupTab.setAttribute("zenDefaultUserContextId", true);
+          this.resetPinChangedUrl(groupTab);
+        }
+        if (groupTabs.every(t => t.pinned)) {
+          splitGroup.pinned = true;
+          gBrowser.zenHandleTabMove(splitGroup, () => {
+            section.appendChild(splitGroup);
+          });
+        } else {
+          gBrowser.pinTab(groupTabs[0]);
+        }
+        for (const groupTab of groupTabs) {
+          if (groupTab.selected) {
+            gZenWorkspaces.switchTabIfNeeded(groupTab);
+          }
+          this.onTabIconChanged(groupTab);
+          const event = new CustomEvent("TabAddedToEssentials", {
+            detail: { tab: groupTab },
+            bubbles: true,
+            cancelable: false,
+          });
+          groupTab.dispatchEvent(event);
+        }
+        continue;
+      }
       const section = gZenWorkspaces.getEssentialsSection(tab);
       // canEssentialBeAdded gates user-initiated adds on the *active* space's
       // container. A replicated add mirrors a decision already made in another
@@ -572,13 +622,53 @@ class nsZenPinnedTabManager extends nsZenDOMOperatedFeature {
   removeEssentials(tab, unpin = true) {
     // eslint-disable-next-line no-nested-ternary
     const tabs = tab
-      ? [tab]
+      ? tab?.length
+        ? tab
+        : [tab]
       : TabContextMenu.contextTab.multiselected
         ? gBrowser.selectedTabs
         : [TabContextMenu.contextTab];
     for (let i = 0; i < tabs.length; i++) {
       // eslint-disable-next-line no-shadow
       const tab = tabs[i];
+      const splitGroup = tab.hasAttribute("split-view-group")
+        ? tab
+        : tab.group?.hasAttribute("split-view-group")
+          ? tab.group
+          : null;
+      if (splitGroup) {
+        if (!splitGroup.hasAttribute("zen-essential")) {
+          continue;
+        }
+        const groupTabs = splitGroup.tabs;
+        splitGroup.essential = false;
+        const activeWorkspaceUuid =
+          gZenWorkspaces.workspaceEnabled &&
+          gZenWorkspaces.getActiveWorkspaceFromCache().uuid;
+        for (const groupTab of groupTabs) {
+          groupTab.removeAttribute("zen-essential");
+          if (activeWorkspaceUuid) {
+            groupTab.setAttribute("zen-workspace-id", activeWorkspaceUuid);
+          }
+        }
+        if (unpin && groupTabs.length) {
+          gBrowser.unpinTab(groupTabs[0]);
+        } else {
+          gBrowser.zenHandleTabMove(splitGroup, () => {
+            const pinContainer = gZenWorkspaces.pinnedTabsContainer;
+            pinContainer.prepend(splitGroup);
+          });
+        }
+        for (const groupTab of groupTabs) {
+          const event = new CustomEvent("TabRemovedFromEssentials", {
+            detail: { tab: groupTab },
+            bubbles: true,
+            cancelable: false,
+          });
+          groupTab.dispatchEvent(event);
+        }
+        continue;
+      }
       if (this._canLog) {
         // eslint-disable-next-line no-console
         console.trace(
@@ -725,11 +815,10 @@ class nsZenPinnedTabManager extends nsZenDOMOperatedFeature {
       contextTab,
       contextTab.linkedBrowser?.currentURI?.spec
     );
-    zenAddEssential.hidden =
-      isEssential || contextTab.group?.hasAttribute("split-view-group");
+    zenAddEssential.hidden = Boolean(isEssential);
     document.l10n
       .formatValue("tab-context-zen-add-essential-badge", {
-        num: gBrowser._numZenEssentials,
+        num: gBrowser._numZenEssentialItems,
         max: this.maxEssentialTabs,
       })
       .then(badgeText => {
@@ -865,10 +954,7 @@ class nsZenPinnedTabManager extends nsZenDOMOperatedFeature {
               moved = true;
             }
           }
-          if (
-            !tab.hasAttribute("zen-essential") &&
-            !tab?.group?.hasAttribute("split-view-group")
-          ) {
+          if (!tab.hasAttribute("zen-essential")) {
             moved = true;
             isVertical = false;
             hasActuallyMoved = this.addToEssentials(tab);
@@ -902,25 +988,32 @@ class nsZenPinnedTabManager extends nsZenDOMOperatedFeature {
         // If the tab was moved, adjust its position relative to the target tab
         if (hasActuallyMoved) {
           const targetTab = event.target.closest(".tabbrowser-tab");
+          const targetSplitGroup = event.target.closest(
+            "tab-group[split-view-group]"
+          );
           const targetFolder = event.target.closest("zen-folder");
-          let targetElem = targetTab || targetFolder?.labelElement;
+          let targetElem =
+            targetSplitGroup?.labelElement ||
+            targetTab ||
+            targetFolder?.labelElement;
           if (targetElem?.group?.activeGroups?.length > 0) {
             const activeGroup = targetElem.group.activeGroups.at(-1);
             targetElem = activeGroup.labelElement;
           }
           if (targetElem) {
-            const rect = targetElem.getBoundingClientRect();
+            const targetBox = targetSplitGroup || targetElem;
+            const rect = targetBox.getBoundingClientRect();
             let elementIndex = targetElem.elementIndex;
 
             if (isVertical || !this.expandedSidebarMode) {
-              const middleY = targetElem.screenY + rect.height / 2;
+              const middleY = targetBox.screenY + rect.height / 2;
               if (!isRegularTabs && event.screenY > middleY) {
                 elementIndex++;
               } else if (isRegularTabs && event.screenY < middleY) {
                 elementIndex--;
               }
             } else {
-              const middleX = targetElem.screenX + rect.width / 2;
+              const middleX = targetBox.screenX + rect.width / 2;
               if (event.screenX > middleX) {
                 elementIndex++;
               }
@@ -1046,18 +1139,29 @@ class nsZenPinnedTabManager extends nsZenDOMOperatedFeature {
   }
 
   canEssentialBeAdded(tab) {
-    if (tab.group?.hasAttribute("split-view-group")) {
-      return false;
+    const splitGroup = tab.hasAttribute("split-view-group")
+      ? tab
+      : tab.group?.hasAttribute("split-view-group")
+        ? tab.group
+        : null;
+    const tabsToCheck = splitGroup ? splitGroup.tabs : [tab];
+    const isExistingEssentialTab = splitGroup
+      ? splitGroup.hasAttribute("zen-essential")
+      : tab.hasAttribute("zen-essential");
+    if (gZenWorkspaces.containerSpecificEssentials) {
+      const activeContainerId =
+        gZenWorkspaces.getActiveWorkspaceFromCache().containerTabId || 0;
+      if (
+        tabsToCheck.some(
+          t => (t.getAttribute("usercontextid") || 0) != activeContainerId
+        )
+      ) {
+        return false;
+      }
     }
-    const isExistingEssentialTab = tab.hasAttribute("zen-essential");
     return (
-      !(
-        (tab.getAttribute("usercontextid") || 0) !=
-          (gZenWorkspaces.getActiveWorkspaceFromCache().containerTabId || 0) &&
-        gZenWorkspaces.containerSpecificEssentials
-      ) &&
-      (isExistingEssentialTab ||
-        gBrowser._numZenEssentials < this.maxEssentialTabs)
+      isExistingEssentialTab ||
+      gBrowser._numZenEssentialItems < this.maxEssentialTabs
     );
   }
 

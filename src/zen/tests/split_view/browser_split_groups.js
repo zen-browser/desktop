@@ -67,3 +67,102 @@ add_task(async function test_Basic_Unsplit_Group_Removed() {
   });
   ok(group, "The split group should exist");
 });
+
+add_task(async function test_Split_Group_To_Essentials() {
+  await basicSplitNTabs(async tabs => {
+    const group = tabs[0].group;
+    const initialEssentialItems = gBrowser._numZenEssentialItems;
+
+    gZenPinnedTabManager.updatePinnedTabContextMenu(tabs[0]);
+    const zenAddEssential = document.getElementById(
+      "context_zen-add-essential"
+    );
+    ok(
+      !zenAddEssential.hidden,
+      "Add to essentials should be visible for a split view tab"
+    );
+    ok(
+      gZenPinnedTabManager.canEssentialBeAdded(tabs[0]),
+      "A split view tab should be allowed to be added to essentials"
+    );
+
+    const added = gZenPinnedTabManager.addToEssentials(tabs[0]);
+    ok(added, "addToEssentials should succeed for a split view tab");
+    ok(
+      group.essential && group.hasAttribute("zen-essential"),
+      "The split group should be marked as essential"
+    );
+    ok(group.pinned, "The split group should be pinned when essential");
+    ok(
+      group.parentNode.classList.contains("zen-essentials-container"),
+      "The split group should be placed in the essentials container"
+    );
+    Assert.equal(
+      gBrowser._numZenEssentialItems,
+      initialEssentialItems + 1,
+      "An essential split group should count as a single essential item"
+    );
+    ok(
+      gBrowser.tabGroups.includes(group),
+      "gBrowser.tabGroups should include essential split groups"
+    );
+    for (const tab of tabs) {
+      ok(
+        tab.hasAttribute("zen-essential"),
+        "All tabs in the split group should have zen-essential"
+      );
+      ok(tab.pinned, "All tabs in the split group should be pinned");
+      Assert.strictEqual(
+        tab.group,
+        group,
+        "All tabs should remain in the same split group"
+      );
+    }
+
+    gZenPinnedTabManager.updatePinnedTabContextMenu(tabs[0]);
+    ok(
+      zenAddEssential.hidden,
+      "Add to essentials should be hidden when split group is already essential"
+    );
+    ok(
+      !document.getElementById("context_zen-remove-essential").hidden,
+      "Remove from essentials should be visible for an essential split group"
+    );
+
+    // Move back to pinned tabs (unpin = false)
+    gZenPinnedTabManager.removeEssentials(tabs[0], false);
+    ok(
+      !group.essential && !group.hasAttribute("zen-essential"),
+      "The split group should no longer be essential after removeEssentials"
+    );
+    ok(
+      group.pinned,
+      "The split group should stay pinned when removed with unpin = false"
+    );
+    Assert.strictEqual(
+      group.parentNode,
+      gZenWorkspaces.pinnedTabsContainer,
+      "The split group should move to the pinned tabs container"
+    );
+
+    // Re-add from pinned state and remove with unpin = true
+    gZenPinnedTabManager.addToEssentials(tabs[0]);
+    ok(
+      group.essential &&
+        group.parentNode.classList.contains("zen-essentials-container"),
+      "A pinned split group should be movable into essentials"
+    );
+
+    gZenPinnedTabManager.removeEssentials(tabs[0], true);
+    ok(
+      !group.essential && !group.pinned,
+      "The split group should be unpinned when removed with unpin = true"
+    );
+    for (const tab of tabs) {
+      ok(
+        !tab.hasAttribute("zen-essential") && !tab.pinned,
+        "All tabs should be neither essential nor pinned"
+      );
+    }
+  });
+});

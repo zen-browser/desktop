@@ -1489,6 +1489,9 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
     // state to all the tabs
     const allArePinned = tabs.every(tab => tab.pinned);
     const thereIsOnePinned = tabs.some(tab => tab.pinned);
+    const allAreEssential = tabs.every(tab =>
+      tab.hasAttribute("zen-essential")
+    );
     const thereIsOneEssential = tabs.some(tab =>
       tab.hasAttribute("zen-essential")
     );
@@ -1497,7 +1500,7 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
     );
 
     if (
-      thereIsOneEssential ||
+      (thereIsOneEssential && !allAreEssential) ||
       (thereIsOnePinned && !allArePinned) ||
       thereIsOneLiveFolder
     ) {
@@ -1585,6 +1588,7 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
             }
           }
         }
+        this.#updateSplitGroupOrientation(group);
         this.#dispatchItemEvent("ZenSplitViewTabsSplit", group.tabs[0].group);
         if (!shouldActivateSplit) {
           return group;
@@ -1616,6 +1620,7 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
         layoutTree: this.calculateLayoutTree(tabs, gridType),
       };
       this._data.push(splitData);
+      this.#updateSplitGroupOrientation(splitData);
       if (shouldActivateSplit) {
         window.gBrowser.selectedTab = tabs[tabIndexToUse] ?? tabs[0];
         this.activateSplitView(splitData);
@@ -1728,6 +1733,7 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
       .setAttribute("zen-split-view", "true");
 
     this.applyGridLayout(splitData.layoutTree);
+    this.#updateSplitGroupOrientation(splitData);
     this.setTabsDocShellState(splitData.tabs, true);
     this.toggleWrapperDisplay(true);
     window.dispatchEvent(new CustomEvent("ZenViewSplitter:SplitViewActivated"));
@@ -1788,6 +1794,46 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
       window.gZenBrowserToolbar?.toggle(tab.linkedBrowser, "split", true);
       this.styleContainer(container);
     });
+  }
+
+  #updateSplitGroupOrientation(splitData) {
+    const group =
+      (splitData.groupId && document.getElementById(splitData.groupId)) ||
+      splitData.tabs?.find(t => t.group?.hasAttribute("split-view-group"))
+        ?.group;
+    if (!group) {
+      return;
+    }
+    const isVertical = splitData.layoutTree
+      ? splitData.layoutTree.direction === "column"
+      : splitData.gridType === "hsep";
+    group.toggleAttribute("split-view-vertical", isVertical);
+
+    if (splitData.layoutTree) {
+      const orderedTabs = [];
+      const collectLeaves = node => {
+        if (node.tab) {
+          orderedTabs.push(node.tab);
+        } else if (node.children) {
+          for (const child of node.children) {
+            collectLeaves(child);
+          }
+        }
+      };
+      collectLeaves(splitData.layoutTree);
+
+      const currentTabs = group.tabs;
+      if (
+        orderedTabs.length === currentTabs.length &&
+        orderedTabs.some((tab, i) => currentTabs[i] !== tab)
+      ) {
+        const container = group.groupContainer;
+        for (const tab of orderedTabs) {
+          container.appendChild(tab);
+        }
+        gBrowser.tabContainer._invalidateCachedTabs();
+      }
+    }
   }
 
   #ensureUnloadButton(group) {
@@ -2098,6 +2144,12 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
    * @returns {boolean} whether any pane moved
    */
   applyGridLayout(splitNode) {
+    if (!splitNode.parent) {
+      const splitData = this._data.find(g => g.layoutTree === splitNode);
+      if (splitData) {
+        this.#updateSplitGroupOrientation(splitData);
+      }
+    }
     if (!splitNode.positionToRoot) {
       splitNode.positionToRoot = { top: 0, bottom: 0, left: 0, right: 0 };
     }
@@ -2617,11 +2669,17 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
       let tempTabs = [draggedTab, droppedOnTab];
       const allArePinned = tempTabs.every(tab => tab.pinned);
       const thereIsOnePinned = tempTabs.some(tab => tab.pinned);
+      const allAreEssential = tempTabs.every(tab =>
+        tab.hasAttribute("zen-essential")
+      );
       const thereIsOneEssential = tempTabs.some(tab =>
         tab.hasAttribute("zen-essential")
       );
 
-      if (thereIsOneEssential || (thereIsOnePinned && !allArePinned)) {
+      if (
+        (thereIsOneEssential && !allAreEssential) ||
+        (thereIsOnePinned && !allArePinned)
+      ) {
         for (let i = 0; i < tempTabs.length; i++) {
           const tab = tempTabs[i];
           if (tab.pinned) {
@@ -2771,7 +2829,10 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
    * @returns {TabGroup} The tab group for split view tabs
    */
   _getSplitViewGroup(tabs, id = null) {
-    if (tabs.some(tab => tab.hasAttribute("zen-essential"))) {
+    if (
+      tabs.some(tab => tab.hasAttribute("zen-essential")) &&
+      !tabs.every(tab => tab.hasAttribute("zen-essential"))
+    ) {
       return null;
     }
 
@@ -2892,6 +2953,7 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
           splitData.tabs.every(tab => restoredTabs.has(tab))
         ) {
           splitData.layoutTree = layout;
+          this.#updateSplitGroupOrientation(splitData);
         }
       } catch (e) {
         console.error("Error restoring split view session data:", e);

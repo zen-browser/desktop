@@ -377,7 +377,10 @@ class nsZenWorkspaces {
    */
   getEssentialsSection(container = 0) {
     if (container && typeof container === "object") {
-      container = container.getAttribute("usercontextid");
+      const target = gBrowser.isTabGroup(container)
+        ? container.tabs?.[0]
+        : container;
+      container = target?.getAttribute("usercontextid");
     }
     container = parseInt(container, 10) || 0;
     if (!this.containerSpecificEssentials) {
@@ -3658,6 +3661,9 @@ class nsZenWorkspaces {
       let children = this.tabboxChildren;
       return children.filter(node => gBrowser.isTabGroup(node));
     }
+    const essentialsContainers = document.querySelectorAll(
+      "#zen-essentials .zen-essentials-container"
+    );
     const pinnedContainers = [];
     const normalContainers = [];
     for (const workspace of this._workspaceCache) {
@@ -3667,7 +3673,11 @@ class nsZenWorkspaces {
         normalContainers.push(container.tabsContainer);
       }
     }
-    const containers = [...pinnedContainers, ...normalContainers];
+    const containers = [
+      ...essentialsContainers,
+      ...pinnedContainers,
+      ...normalContainers,
+    ];
     const tabGroups = [];
     for (const container of containers) {
       for (const tabGroup of container.querySelectorAll("tab-group")) {
@@ -3860,7 +3870,10 @@ class nsZenWorkspaces {
       // Essential tabs should always be inserted at the end of the essentials section
       const essentialsSection = this.getEssentialsSection(tab);
       if (essentialsSection) {
-        essentialsSection.appendChild(tab);
+        const target = tab.group?.hasAttribute("split-view-group")
+          ? tab.group
+          : tab;
+        essentialsSection.appendChild(target);
       }
     } else if (tab.pinned) {
       // Pinned tabs should always be inserted at the end of the pinned tabs container

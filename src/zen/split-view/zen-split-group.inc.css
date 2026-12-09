@@ -63,7 +63,7 @@ tab-group[split-view-group] {
       --zen-active-tab-scale: 1;
       --zen-folder-indent: 0 !important;
 
-      :root[zen-sidebar-expanded='true'] & {
+      :root[zen-sidebar-expanded='true'] tab-group[split-view-group]:not([zen-essential]) & {
         --tab-min-height: 28px;
       }
 
@@ -97,7 +97,7 @@ tab-group[split-view-group] {
       & .tab-content {
         min-width: 0;
         padding: 0 var(--zen-space-4) !important;
-        :root[zen-sidebar-expanded='true'] & {
+        :root[zen-sidebar-expanded='true'] tab-group[split-view-group]:not([zen-essential]) & {
           justify-content: unset !important;
         }
       }
@@ -134,7 +134,7 @@ tab-group[split-view-group] {
       display: none !important;
     }
 
-    :root[zen-sidebar-expanded='true'] & > .tabbrowser-tab:not([pinned]:not([pending])) .tab-close-button {
+    :root[zen-sidebar-expanded='true'] & > .tabbrowser-tab:not([zen-essential]):not([pinned]:not([pending])) .tab-close-button {
       display: block !important;
       visibility: collapse !important;
 
@@ -143,7 +143,7 @@ tab-group[split-view-group] {
     }
 
     @container browser-tab (min-width: 70px) {
-      :root[zen-sidebar-expanded='true'] &:hover > .tabbrowser-tab:not([pinned]:not([pending])) .tab-close-button {
+      :root[zen-sidebar-expanded='true'] &:hover > .tabbrowser-tab:not([zen-essential]):not([pinned]:not([pending])) .tab-close-button {
         visibility: visible !important;
       }
     }
@@ -197,12 +197,239 @@ tab-group[split-view-group] .tab-group-label-container > .tab-reset-button {
   translate: 0 -50%;
 }
 
-:root[zen-sidebar-expanded='true'] tab-group[split-view-group][has-active]:hover {
+:root[zen-sidebar-expanded='true'] tab-group[split-view-group][has-active]:not([zen-essential]):hover {
   & > .tab-group-container {
     padding-inline-end: calc(var(--size-item-medium) + var(--zen-space-8));
   }
 
   & .tab-group-label-container > .tab-reset-button {
     display: flex;
+  }
+}
+
+/* ==========================================================================
+   Mark: Essential Split View Group Styles
+   ========================================================================== */
+
+tab-group[split-view-group][zen-essential='true'] {
+  width: 100%;
+  min-width: 0;
+  --zen-folder-indent: 0 !important;
+  --tab-background-color-selected: light-dark(rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.2));
+  --zen-essential-tab-hover-bg: light-dark(rgba(0, 0, 0, 0.1), var(--tab-background-color-selected));
+  --zen-essential-split-active-pane-bg: light-dark(rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0.14));
+  --zen-essential-split-hover-pane-bg: light-dark(rgba(0, 0, 0, 0.06), rgba(255, 255, 255, 0.08));
+
+  :root[zen-sidebar-expanded='true'] & {
+    margin-inline-start: 0 !important;
+  }
+
+  & > .tab-group-container {
+    margin-inline: 0 !important;
+    margin-block: var(--tab-margin-block);
+    padding: 0;
+    align-items: stretch;
+    height: var(--tab-min-height);
+    min-height: var(--tab-min-height);
+    border-radius: var(--border-radius-medium);
+    overflow: hidden;
+    outline: none;
+    background: var(--zen-toolbar-element-bg);
+
+    :root:not([zen-sidebar-expanded='true']) & {
+      flex-direction: column;
+      --tab-collapsed-width: unset;
+      --tab-min-width: 0;
+      outline: none;
+    }
+
+    & > .tabbrowser-tab {
+      flex: 1 1 0 !important;
+      min-width: 0;
+      min-height: 0 !important;
+      height: 100%;
+      padding: 0 !important;
+      margin: 0 !important;
+      position: relative;
+
+      :root:not([zen-sidebar-expanded='true']) & {
+        width: 100%;
+        height: auto;
+      }
+
+      & .tab-stack {
+        width: 100%;
+        height: 100%;
+      }
+
+      & .tab-background {
+        margin: 0 !important;
+        min-height: 0 !important;
+        height: 100%;
+        border-radius: 0 !important;
+        background: transparent !important;
+        box-shadow: none !important;
+
+        &::before,
+        &::after {
+          display: none !important;
+        }
+      }
+
+      & .tab-content {
+        width: 100%;
+        height: 100%;
+        padding: 0 !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+      }
+
+      & .tab-icon-stack {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      & .tab-icon-image,
+      & .tab-icon-overlay {
+        margin-inline-end: 0 !important;
+        width: 16px;
+        height: 16px;
+        transition: opacity 0.12s ease;
+      }
+
+      @container browser-tab (max-width: 44px) {
+        & .tab-icon-image,
+        & .tab-icon-overlay {
+          width: 14px;
+          height: 14px;
+        }
+      }
+
+      @container browser-tab (max-width: 28px) {
+        & .tab-icon-image,
+        & .tab-icon-overlay {
+          width: 12px;
+          height: 12px;
+        }
+      }
+
+      @container browser-tab (max-width: 20px) {
+        & .tab-icon-image,
+        & .tab-icon-overlay {
+          width: 10px;
+          height: 10px;
+        }
+      }
+
+      :root:not([zen-sidebar-expanded='true']) & {
+        & .tab-icon-image,
+        & .tab-icon-overlay {
+          width: 12px;
+          height: 12px;
+        }
+      }
+
+      &:hover .tab-background {
+        background: var(--zen-essential-split-hover-pane-bg) !important;
+      }
+
+      &:not(:last-child)::after {
+        display: block;
+        width: 1px;
+        height: 52%;
+        right: 0;
+        top: 50%;
+        transform: translateY(-50%);
+      }
+
+      :root:not([zen-sidebar-expanded='true']) &:not(:last-child)::after {
+        width: 52%;
+        height: 1px;
+        top: auto;
+        bottom: 0;
+        right: 50%;
+        transform: translateX(50%);
+      }
+    }
+  }
+
+  &:not([hasactivetab]):hover > .tab-group-container {
+    background: var(--zen-essential-tab-hover-bg);
+  }
+
+  &:where([hasactivetab]) > .tab-group-container {
+    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-paired-color-tokens -- tabs inside set their own colors */
+    background-color: var(--tab-background-color-selected);
+    box-shadow: var(--tab-box-shadow-selected);
+    outline: 1.5px solid color-mix(in srgb, var(--zen-primary-color) 60%, transparent);
+    outline-offset: -1.5px;
+
+    & > .tabbrowser-tab {
+      & .tab-background {
+        background-color: transparent !important;
+      }
+
+      &:not([visuallyselected]) {
+        & .tab-icon-image {
+          opacity: 0.72;
+        }
+
+        &:hover .tab-icon-image {
+          opacity: 1;
+        }
+
+        &:hover .tab-background {
+          background-color: var(--zen-essential-split-hover-pane-bg) !important;
+        }
+      }
+
+      &[visuallyselected] .tab-background {
+        background-color: var(--zen-essential-split-active-pane-bg) !important;
+      }
+
+      &:not(:last-child)::after {
+        display: block;
+      }
+    }
+  }
+
+  &[split-view-vertical] > .tab-group-container {
+    flex-direction: column;
+
+    & > .tabbrowser-tab {
+      width: 100%;
+      height: auto;
+
+      & .tab-icon-image,
+      & .tab-icon-overlay {
+        width: 12px;
+        height: 12px;
+      }
+
+      &:nth-last-child(n + 3),
+      &:nth-last-child(n + 3) ~ .tabbrowser-tab {
+        & .tab-icon-image,
+        & .tab-icon-overlay {
+          width: 10px;
+          height: 10px;
+        }
+      }
+
+      &:not(:last-child)::after {
+        width: 52%;
+        height: 1px;
+        top: auto;
+        bottom: 0;
+        right: 50%;
+        transform: translateX(50%);
+      }
+    }
+  }
+
+  & .tab-close-button,
+  & .tab-reset-button {
+    display: none !important;
   }
 }

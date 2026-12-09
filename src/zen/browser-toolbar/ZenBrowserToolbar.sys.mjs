@@ -95,6 +95,7 @@ function relativeLuminance(rgb) {
 export class ZenBrowserToolbar extends ZenUIComponent {
   #entries = new WeakMap();
   #capture = null;
+  #calloutShowing = false;
 
   init() {
     this.window.gZenBrowserToolbar = this;
@@ -377,20 +378,22 @@ export class ZenBrowserToolbar extends ZenUIComponent {
     this.toggle(browser, "developer", active);
     if (
       active &&
+      !this.#calloutShowing &&
       Services.prefs.getBoolPref("zen.developer-mode.show-callout", false)
     ) {
-      Services.prefs.setBoolPref("zen.developer-mode.show-callout", false);
       this.#showCallout(browser);
     }
   }
 
   /**
-   * Tells the person, the first time a developer toolbar appears, that the
-   * site data panel can turn it off for the site.
+   * Tells the person, when a developer toolbar appears, that the site data
+   * panel can turn it off for the site. The callout comes back on later
+   * toolbars until one of its buttons dismisses it.
    *
    * @param {XULBrowserElement} browser
    */
   async #showCallout(browser) {
+    this.#calloutShowing = true;
     const { gBrowser } = this.window;
     await new Promise(resolve => {
       const check = () => {
@@ -405,11 +408,19 @@ export class ZenBrowserToolbar extends ZenUIComponent {
     const toolbar = this.#entries.get(browser)?.toolbar;
     const mark = toolbar?.querySelector(".zen-browser-toolbar-developer-mark");
     if (!mark || !toolbar.hasAttribute("developer")) {
+      this.#calloutShowing = false;
       return;
     }
     mark.setAttribute("zen-callout-anchor", "true");
     const onClick = event => {
-      if (event.target.closest("#feature-callout button.primary")) {
+      const button = event.target.closest(
+        "#feature-callout button.primary, #feature-callout button.secondary"
+      );
+      if (!button) {
+        return;
+      }
+      Services.prefs.setBoolPref("zen.developer-mode.show-callout", false);
+      if (button.classList.contains("primary")) {
         setDeveloperModeAllowed(browser.currentURI, false);
       }
     };
@@ -468,11 +479,15 @@ export class ZenBrowserToolbar extends ZenUIComponent {
     const panel = shown && this.document.getElementById("feature-callout");
     if (!panel) {
       this.document.removeEventListener("click", onClick, true);
+      this.#calloutShowing = false;
       return;
     }
     panel.addEventListener(
       "popuphidden",
-      () => this.document.removeEventListener("click", onClick, true),
+      () => {
+        this.document.removeEventListener("click", onClick, true);
+        this.#calloutShowing = false;
+      },
       { once: true }
     );
   }

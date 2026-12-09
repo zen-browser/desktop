@@ -261,5 +261,3 @@ zen-settings-window-drag-from-content = Faites glisser la fenêtre depuis le hau
 zen-settings-window-compact-flash-popup = Afficher brièvement la barre d'outils lors des changements d'onglets en mode compact
 zen-settings-window-performance-header = Performance
 zen-settings-window-more-settings = Plus de paramètres…
-zen-settings-window-local-developer-mode = Mode Développeur local
-zen-settings-window-local-developer-mode-description = Afficher une barre d'outils de développement au-dessus des pages servies depuis localhost.

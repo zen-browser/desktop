@@ -51,6 +51,26 @@
           </html:div>
 
           <html:div class="zen-settings-group">
+            <html:h2 data-l10n-id="zen-settings-window-integrations-header"/>
+            <html:div class="zen-settings-card">
+              <html:div class="zen-settings-row zen-settings-toggle-row">
+                <html:span class="zen-settings-row-text" data-l10n-id="zen-settings-window-integrations-enabled"/>
+                <html:moz-toggle class="zen-settings-toggle" data-pref="zen.integrations.enabled"/>
+              </html:div>
+              <html:div class="zen-settings-row zen-settings-toggle-row">
+                <html:img class="zen-settings-row-icon" src="chrome://browser/content/zen-images/favicons/calendar.svg" alt=""/>
+                <html:span class="zen-settings-row-text" data-l10n-id="zen-settings-window-integrations-calendar"/>
+                <html:moz-toggle class="zen-settings-toggle" data-pref="zen.integrations.google-calendar.enabled"/>
+              </html:div>
+              <html:div class="zen-settings-row zen-settings-toggle-row">
+                <html:img class="zen-settings-row-icon" src="chrome://browser/content/zen-images/favicons/gmail.svg" alt=""/>
+                <html:span class="zen-settings-row-text" data-l10n-id="zen-settings-window-integrations-gmail"/>
+                <html:moz-toggle class="zen-settings-toggle" data-pref="zen.integrations.gmail.enabled"/>
+              </html:div>
+            </html:div>
+          </html:div>
+
+          <html:div class="zen-settings-group">
             <html:h2 data-l10n-id="zen-settings-window-spaces-header"/>
             <html:div class="zen-settings-card">
               <html:div class="zen-settings-row zen-settings-toggle-row">

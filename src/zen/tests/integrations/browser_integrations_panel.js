@@ -1,0 +1,572 @@
+/* Any copyright is dedicated to the Public Domain.
+   https://creativecommons.org/publicdomain/zero/1.0/ */
+
+"use strict";
+
+function hoverTab(tab) {
+  EventUtils.synthesizeMouseAtCenter(tab, { type: "mousemove" });
+  EventUtils.synthesizeMouseAtCenter(tab, { type: "mouseover" });
+}
+
+function leaveTab() {
+  const anchor = document.getElementById("urlbar");
+  EventUtils.synthesizeMouseAtCenter(anchor, { type: "mousemove" });
+  EventUtils.synthesizeMouseAtCenter(anchor, { type: "mouseover" });
+}
+
+async function settleLayout() {
+  for (let i = 0; i < 3; i++) {
+    await new Promise(resolve => requestAnimationFrame(resolve));
+  }
+}
+
+async function openPanelFor(tab) {
+  const { panel } = gZenIntegrationsUI;
+  for (let attempt = 0; attempt < 10 && panel.state !== "open"; attempt++) {
+    await settleLayout();
+    hoverTab(tab);
+    await Promise.race([
+      BrowserTestUtils.waitForEvent(panel, "popupshown"),
+      // eslint-disable-next-line mozilla/no-arbitrary-setTimeout
+      new Promise(resolve => setTimeout(resolve, 300)),
+    ]);
+  }
+  Assert.equal(panel.state, "open", "The panel opened on hover");
+}
+
+async function closePanel() {
+  const hidden = BrowserTestUtils.waitForEvent(
+    gZenIntegrationsUI.panel,
+    "popuphidden"
+  );
+  leaveTab();
+  await hidden;
+}
+
+add_task(async function test_panel_shows_events() {
+  const ui = gZenIntegrationsUI;
+  const tab = addCalendarTab();
+  const integration = ZenIntegrationsManager.integrationFor(tab);
+  const { contextKey } = integration;
+  const sandbox = sinon.createSandbox();
+  registerCleanupFunction(() => sandbox.restore());
+  registerCleanupFunction(() => forgetContext(contextKey));
+
+  await optInPrefs({ prompted: false });
+  stubCalendarPages(sandbox, integration, { signedIn: false });
+  await openPanelFor(tab);
+  Assert.equal(
+    ui.panel.querySelector(".zen-integrations-message-text")?.dataset.l10nId,
+    "zen-integrations-prompt-events",
+    "Until the user has answered, the panel offers to enable previews"
+  );
+  Assert.ok(
+    ui.panel.querySelector(".zen-integrations-compose").hidden &&
+      ui.panel.querySelector(".zen-integrations-settings").hidden,
+    "Without the action buttons"
+  );
+  Assert.equal(
+    ui.panel.querySelector(".zen-integrations-message-icon")?.src,
+    "chrome://browser/content/zen-images/favicons/calendar.svg",
+    "Under the service's icon"
+  );
+  const enable = ui.panel.querySelector(".zen-raised-button");
+  Assert.equal(enable?.dataset.action, "enable");
+  Assert.equal(
+    ui.panel.querySelector(".zen-ghost-button")?.dataset.action,
+    "dismiss",
+    "With a quiet way to say never"
+  );
+  EventUtils.synthesizeMouseAtCenter(enable, {});
+  await TestUtils.waitForCondition(
+    () =>
+      ui.panel.querySelector(".zen-integrations-message-text")?.dataset
+        .l10nId === "zen-integrations-sign-in-events",
+    "Enabling fetches at once; without a Google session the panel asks to sign in"
+  );
+  Assert.ok(ZenIntegrationsManager.isActive(integration), "And it stays on");
+  Assert.equal(
+    ui.panel.querySelector(".zen-raised-button")?.dataset.action,
+    "home",
+    "With a raised button that opens the calendar"
+  );
+  const tabRect = tab.getBoundingClientRect();
+  const panelRect = ui.panel.getBoundingClientRect();
+  Assert.ok(
+    panelRect.left > tabRect.right &&
+      panelRect.top < tabRect.top &&
+      panelRect.bottom > tabRect.bottom,
+    `A pinned tab's panel sits a little off its middle (tab ${tabRect.right},${tabRect.top}-${tabRect.bottom}; panel ${panelRect.left},${panelRect.top}-${panelRect.bottom})`
+  );
+  await closePanel();
+
+  stubCalendarPages(sandbox, integration, {
+    rows: [
+      agendaRow(
+        "a",
+        "Design review",
+        agendaTime(inHours(0, 5), inHours(0, 45))
+      ),
+      agendaRow(
+        "b",
+        "Overlapping call",
+        agendaTime(inHours(0, 25), inHours(0, 55))
+      ),
+      agendaRow("c", "Offsite"),
+    ],
+  });
+
+  await openPanelFor(tab);
+  await TestUtils.waitForCondition(
+    () => ui.panel.querySelectorAll(".zen-integrations-event").length === 2,
+    "Opening the panel fetches the agenda and draws the two events in the window"
+  );
+  const events = [...ui.panel.querySelectorAll(".zen-integrations-event")];
+  Assert.deepEqual(
+    events.map(event =>
+      event.style.getPropertyValue("--zen-integrations-event-columns")
+    ),
+    ["2", "2"],
+    "Overlapping events share the width"
+  );
+  Assert.equal(
+    ui.panel.querySelectorAll(".zen-integrations-hour").length,
+    integration.eventsWindow.hours,
+    "One row per hour of the window"
+  );
+  Assert.equal(
+    ui.panel.querySelectorAll(".zen-integrations-chip").length,
+    1,
+    "The all-day event is a chip"
+  );
+  Assert.ok(
+    !ui.panel.querySelector(".zen-integrations-compose").hidden &&
+      !ui.panel.querySelector(".zen-integrations-settings").hidden,
+    "The new event and options buttons show"
+  );
+  for (const button of ui.panel.querySelectorAll(".zen-integrations-action")) {
+    const box = button.getBoundingClientRect();
+    const icon = button
+      .querySelector(".toolbarbutton-icon")
+      .getBoundingClientRect();
+    Assert.less(
+      Math.abs(box.left + box.width / 2 - (icon.left + icon.width / 2)),
+      1,
+      "The icon is centred horizontally"
+    );
+    Assert.less(
+      Math.abs(box.top + box.height / 2 - (icon.top + icon.height / 2)),
+      1,
+      "And vertically"
+    );
+  }
+  const fill = getComputedStyle(events[0]).backgroundColor;
+  Assert.notEqual(
+    fill,
+    "rgba(0, 0, 0, 0)",
+    "An event without a calendar color is tinted with the accent"
+  );
+  Assert.ok(
+    tab.hasAttribute("zen-integrations-open"),
+    "The anchor tab is marked while the panel is open"
+  );
+
+  const switchStub = sandbox
+    .stub(gZenWorkspaces, "switchTabIfNeeded")
+    .resolves();
+  const loadStub = sandbox.stub(integration, "loadInTab");
+  let hidden = BrowserTestUtils.waitForEvent(ui.panel, "popuphidden");
+  EventUtils.synthesizeMouseAtCenter(events[0], {});
+  await hidden;
+  await TestUtils.waitForCondition(
+    () => loadStub.called,
+    "Clicking an event opens it in the tab"
+  );
+  Assert.ok(
+    switchStub.calledWith(tab),
+    "The calendar tab is selected first, switching space if needed"
+  );
+  Assert.deepEqual(
+    loadStub.firstCall.args,
+    [tab, "https://calendar.google.com/calendar/u/0/r/eventedit/a"],
+    "Then the event's page loads on the tab's account"
+  );
+  Assert.ok(
+    !tab.hasAttribute("zen-integrations-open"),
+    "The mark goes with the panel"
+  );
+
+  await openPanelFor(tab);
+  loadStub.resetHistory();
+  hidden = BrowserTestUtils.waitForEvent(ui.panel, "popuphidden");
+  EventUtils.synthesizeMouseAtCenter(
+    ui.panel.querySelector(".zen-integrations-compose"),
+    {}
+  );
+  await hidden;
+  await TestUtils.waitForCondition(
+    () => loadStub.called,
+    "The plus button opens a new event"
+  );
+  Assert.deepEqual(loadStub.firstCall.args, [
+    tab,
+    "https://calendar.google.com/calendar/u/0/r/eventedit",
+  ]);
+
+  await openPanelFor(tab);
+  const menu = document.getElementById("zen-integrations-menu");
+  const menuShown = BrowserTestUtils.waitForEvent(menu, "popupshown");
+  EventUtils.synthesizeMouseAtCenter(
+    ui.panel.querySelector(".zen-integrations-settings"),
+    {}
+  );
+  await menuShown;
+  Assert.ok(
+    menu.querySelector(".zen-integrations-account").hidden,
+    "One account means no account submenu"
+  );
+  hidden = BrowserTestUtils.waitForEvent(ui.panel, "popuphidden");
+  menu.querySelector('[data-action="disable"]').doCommand();
+  await hidden;
+  Assert.ok(
+    !ZenIntegrationsManager.isActive(integration),
+    "The options menu turns calendar previews off"
+  );
+  await SpecialPowers.popPrefEnv();
+});
+
+add_task(async function test_essential_pill() {
+  // The agenda only ever lists today, and the pill needs events a few
+  // minutes either side of now.
+  if (!isToday(inMinutes(-10)) || !isToday(inMinutes(35))) {
+    info("Skipping around midnight");
+    return;
+  }
+  const ui = gZenIntegrationsUI;
+  const tab = addCalendarTab("https://calendar.google.com/calendar/u/7/r", {
+    essential: true,
+  });
+  const integration = ZenIntegrationsManager.integrationFor(tab);
+  const { contextKey } = integration;
+  const sandbox = sinon.createSandbox();
+  registerCleanupFunction(() => sandbox.restore());
+  registerCleanupFunction(() => forgetContext(contextKey));
+
+  stubCalendarPages(sandbox, integration, {
+    rows: [
+      agendaRow("soon", "Stand-up", agendaTime(inMinutes(5), inMinutes(35))),
+    ],
+  });
+  await ZenIntegrationsManager.refresh(integration, { force: true });
+  await TestUtils.waitForCondition(
+    () => tab.querySelector(".zen-integrations-pill"),
+    "An event five minutes away puts a pill on the Essential"
+  );
+  let pill = tab.querySelector(".zen-integrations-pill");
+  Assert.equal(pill.dataset.l10nId, "zen-integrations-pill-in");
+  Assert.ok(
+    [4, 5].includes(JSON.parse(pill.dataset.l10nArgs).minutes),
+    "The pill counts down to the event"
+  );
+
+  stubCalendarPages(sandbox, integration, {
+    rows: [
+      agendaRow(
+        "started",
+        "Stand-up",
+        agendaTime(inMinutes(-9), inMinutes(21))
+      ),
+    ],
+  });
+  await ZenIntegrationsManager.refresh(integration, { force: true });
+  pill = tab.querySelector(".zen-integrations-pill");
+  Assert.equal(pill.dataset.l10nId, "zen-integrations-pill-ago");
+  Assert.ok(
+    [9, 10].includes(JSON.parse(pill.dataset.l10nArgs).minutes),
+    "The pill counts up from the start"
+  );
+
+  ZenIntegrationsManager.setPillEnabled(contextKey, false);
+  ui.updatePills();
+  Assert.ok(
+    !tab.querySelector(".zen-integrations-pill"),
+    "Show Time to Next Meeting can be turned off on its own"
+  );
+  ZenIntegrationsManager.setPillEnabled(contextKey, true);
+  ui.updatePills();
+  Assert.ok(tab.querySelector(".zen-integrations-pill"), "And back on");
+
+  await optInPrefs({ enabled: false });
+  ui.updatePills();
+  Assert.ok(
+    !tab.querySelector(".zen-integrations-pill") &&
+      !tab.hasAttribute("zen-integrations-pill"),
+    "Turning previews off removes the pill"
+  );
+  await SpecialPowers.popPrefEnv();
+});
+
+add_task(async function test_tab_tooltip_yields_to_the_panel() {
+  const tab = addCalendarTab("https://calendar.google.com/calendar/u/6/r");
+  const integration = ZenIntegrationsManager.integrationFor(tab);
+  const { contextKey } = integration;
+  const sandbox = sinon.createSandbox();
+  registerCleanupFunction(() => sandbox.restore());
+  registerCleanupFunction(() => forgetContext(contextKey));
+  stubCalendarPages(sandbox, integration);
+  const tooltip = document.getElementById("tabbrowser-tab-tooltip");
+
+  await openPanelFor(tab);
+  tooltip.openPopup(tab);
+  Assert.equal(
+    tooltip.state,
+    "closed",
+    "No tab tooltip while the panel speaks for the tab"
+  );
+  await closePanel();
+
+  await optInPrefs({ enabled: false });
+  await settleLayout();
+  hoverTab(tab);
+  const tooltipShown = BrowserTestUtils.waitForEvent(tooltip, "popupshown");
+  tooltip.openPopup(tab);
+  await tooltipShown;
+  Assert.equal(tooltip.state, "open", "With previews off the tooltip is back");
+  tooltip.hidePopup();
+  leaveTab();
+  await SpecialPowers.popPrefEnv();
+});
+
+add_task(async function test_dismissed_prompt_stays_quiet() {
+  const ui = gZenIntegrationsUI;
+  const tab = addCalendarTab("https://calendar.google.com/calendar/u/5/r");
+  const integration = ZenIntegrationsManager.integrationFor(tab);
+  registerCleanupFunction(() => forgetContext(integration.contextKey));
+  await optInPrefs({ prompted: false });
+
+  await openPanelFor(tab);
+  const hidden = BrowserTestUtils.waitForEvent(ui.panel, "popuphidden");
+  ui.panel.querySelector('[data-action="dismiss"]').click();
+  await hidden;
+  Assert.ok(
+    !Services.prefs.getBoolPref("zen.integrations.google-calendar.enabled") &&
+      Services.prefs.getBoolPref("zen.integrations.google-calendar.prompted"),
+    "Don’t ask again turns previews off for good"
+  );
+  await settleLayout();
+  hoverTab(tab);
+  // eslint-disable-next-line mozilla/no-arbitrary-setTimeout
+  await new Promise(resolve => setTimeout(resolve, 300));
+  Assert.notEqual(ui.panel.state, "open", "And the panel stays quiet");
+  leaveTab();
+  await SpecialPowers.popPrefEnv();
+});
+
+add_task(async function test_panel_shows_messages() {
+  const ui = gZenIntegrationsUI;
+  const tab = addGmailTab();
+  const integration = ZenIntegrationsManager.integrationFor(tab);
+  const { contextKey } = integration;
+  const sandbox = sinon.createSandbox();
+  registerCleanupFunction(() => sandbox.restore());
+  registerCleanupFunction(() => forgetContext(contextKey));
+
+  await optInPrefs({ type: "gmail" });
+  stubGmailFeeds(sandbox, integration, {
+    entries: [
+      feedEntry("18c1", {
+        sender: "Ali Partovi",
+        subject: "Neo & Noteworthy",
+        snippet: "Enjoy our monthly recap!",
+        time: inMinutes(-5),
+      }),
+      feedEntry("18c0", {
+        sender: "Canada Running Series",
+        subject: "",
+        time: new Date(Date.now() - 26 * 60 * 60 * 1000),
+      }),
+    ],
+  });
+  await openPanelFor(tab);
+  await TestUtils.waitForCondition(
+    () => ui.panel.querySelectorAll(".zen-integrations-mail").length === 2,
+    "Opening the panel fetches the inbox feed and lists the messages"
+  );
+  const [first, second] = ui.panel.querySelectorAll(".zen-integrations-mail");
+  Assert.equal(
+    first.querySelector(".zen-integrations-mail-sender").textContent,
+    "Ali Partovi"
+  );
+  Assert.equal(
+    first.querySelector(".zen-integrations-mail-age").dataset.l10nId,
+    "zen-integrations-age-minutes",
+    "A fresh message shows its age in minutes"
+  );
+  Assert.equal(
+    first.querySelector(".zen-integrations-mail-subject").textContent,
+    "Neo & Noteworthy"
+  );
+  Assert.equal(
+    first.querySelector(".zen-integrations-mail-snippet").textContent,
+    "Enjoy our monthly recap!"
+  );
+  Assert.equal(
+    second.querySelector(".zen-integrations-mail-age").dataset.l10nId,
+    "zen-integrations-age-days",
+    "An older one in days"
+  );
+  Assert.equal(
+    second.querySelector(".zen-integrations-mail-subject").dataset.l10nId,
+    "zen-integrations-mail-no-subject",
+    "A message without a subject says so"
+  );
+  Assert.ok(
+    !second.querySelector(".zen-integrations-mail-snippet"),
+    "And no snippet row without a snippet"
+  );
+  Assert.ok(
+    !ui.panel.querySelector(".zen-integrations-compose").hidden,
+    "The new message button shows"
+  );
+  Assert.equal(
+    document
+      .getElementById("zen-integrations-menu")
+      .querySelector('[data-action="disable"]').dataset.l10nId,
+    "zen-integrations-menu-disable-messages",
+    "The options menu speaks of inbox previews"
+  );
+
+  // The events task's stub lives until the file ends.
+  gZenWorkspaces.switchTabIfNeeded.restore?.();
+  const switchStub = sandbox
+    .stub(gZenWorkspaces, "switchTabIfNeeded")
+    .resolves();
+  const loadStub = sandbox.stub(integration, "loadInTab");
+  let hidden = BrowserTestUtils.waitForEvent(ui.panel, "popuphidden");
+  EventUtils.synthesizeMouseAtCenter(
+    ui.panel.querySelector(".zen-integrations-compose"),
+    {}
+  );
+  await hidden;
+  await TestUtils.waitForCondition(
+    () => loadStub.called,
+    "The plus button opens a new message"
+  );
+  Assert.deepEqual(loadStub.firstCall.args, [
+    tab,
+    "https://mail.google.com/mail/u/0/#inbox?compose=new",
+  ]);
+
+  await openPanelFor(tab);
+  loadStub.resetHistory();
+  hidden = BrowserTestUtils.waitForEvent(ui.panel, "popuphidden");
+  EventUtils.synthesizeMouseAtCenter(
+    ui.panel.querySelector(".zen-integrations-mail"),
+    {}
+  );
+  await hidden;
+  await TestUtils.waitForCondition(
+    () => loadStub.called,
+    "Clicking a message opens it in the tab"
+  );
+  Assert.ok(switchStub.calledWith(tab));
+  Assert.deepEqual(
+    loadStub.firstCall.args,
+    [tab, "https://mail.google.com/mail/u/0/#inbox/18c1"],
+    "The conversation opens on the tab's account"
+  );
+  await SpecialPowers.popPrefEnv();
+});
+
+add_task(async function test_no_pill_for_mail() {
+  const ui = gZenIntegrationsUI;
+  const tab = addGmailTab("https://mail.google.com/mail/u/3/#inbox", {
+    essential: true,
+  });
+  const integration = ZenIntegrationsManager.integrationFor(tab);
+  const sandbox = sinon.createSandbox();
+  registerCleanupFunction(() => sandbox.restore());
+  registerCleanupFunction(() => forgetContext(integration.contextKey));
+
+  await optInPrefs({ type: "gmail" });
+  stubGmailFeeds(sandbox, integration, {
+    entries: [feedEntry("18c2", { time: inMinutes(-1) })],
+  });
+  await ZenIntegrationsManager.refresh(integration, { force: true });
+  ui.updatePills();
+  Assert.ok(
+    !tab.querySelector(".zen-integrations-pill"),
+    "Mail never puts a countdown pill on an Essential"
+  );
+  await SpecialPowers.popPrefEnv();
+});
+
+add_task(async function test_pinned_tab_sublabels() {
+  const ui = gZenIntegrationsUI;
+  const sandbox = sinon.createSandbox();
+  registerCleanupFunction(() => sandbox.restore());
+
+  await optInPrefs({ type: "gmail" });
+  const mail = addGmailTab("https://mail.google.com/mail/u/4/#inbox");
+  const mailIntegration = ZenIntegrationsManager.integrationFor(mail);
+  registerCleanupFunction(() => forgetContext(mailIntegration.contextKey));
+  stubGmailFeeds(sandbox, mailIntegration, {
+    entries: [feedEntry("a"), feedEntry("b")],
+  });
+  await ZenIntegrationsManager.refresh(mailIntegration, { force: true });
+  await TestUtils.waitForCondition(
+    () => mail.getAttribute("zen-show-sublabel") === "2 unread",
+    "A pinned mail tab counts its unread messages under its title"
+  );
+  Assert.equal(
+    mail.querySelector(".zen-tab-sublabel").dataset.l10nArgs,
+    JSON.stringify({ tabSubtitle: "2 unread" })
+  );
+
+  stubGmailFeeds(sandbox, mailIntegration, { entries: [] });
+  await ZenIntegrationsManager.refresh(mailIntegration, { force: true });
+  await TestUtils.waitForCondition(
+    () => !mail.hasAttribute("zen-show-sublabel"),
+    "An empty inbox takes the sublabel away"
+  );
+  Assert.equal(
+    mail.querySelector(".zen-tab-sublabel").dataset.l10nArgs,
+    JSON.stringify({ tabSubtitle: "zen-default-pinned" }),
+    "Leaving the default hint behind"
+  );
+  await SpecialPowers.popPrefEnv();
+
+  if (!isToday(inMinutes(60))) {
+    info("Skipping the events part around midnight");
+    return;
+  }
+  const calendar = addCalendarTab("https://calendar.google.com/calendar/u/5/r");
+  const integration = ZenIntegrationsManager.integrationFor(calendar);
+  const { contextKey } = integration;
+  registerCleanupFunction(() => forgetContext(contextKey));
+  stubCalendarPages(sandbox, integration, {
+    rows: [
+      agendaRow("later", "Retro", agendaTime(inMinutes(50), inMinutes(60))),
+      agendaRow("soon", "Stand-up", agendaTime(inMinutes(25), inMinutes(40))),
+      agendaRow("day", "Holiday"),
+    ],
+  });
+  await ZenIntegrationsManager.refresh(integration, { force: true });
+  await TestUtils.waitForCondition(
+    () =>
+      /^Stand-up in 2[45]m$/.test(calendar.getAttribute("zen-show-sublabel")),
+    "A pinned calendar tab names the next timed event and when it starts"
+  );
+  Assert.ok(
+    !calendar.querySelector(".zen-integrations-pill"),
+    "Only Essentials get the pill"
+  );
+
+  ZenIntegrationsManager.setPillEnabled(contextKey, false);
+  ui.updatePills();
+  await TestUtils.waitForCondition(
+    () => !calendar.hasAttribute("zen-show-sublabel"),
+    "Show Time to Next Meeting turns the sublabel off too"
+  );
+  ZenIntegrationsManager.setPillEnabled(contextKey, true);
+});

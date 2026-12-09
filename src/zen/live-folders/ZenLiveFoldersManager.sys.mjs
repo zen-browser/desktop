@@ -2,9 +2,10 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
+import { nsZenProviderManager } from "resource:///modules/ZenProviderManager.sys.mjs";
+
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
-  JSONFile: "resource://gre/modules/JSONFile.sys.mjs",
   setTimeout: "resource://gre/modules/Timer.sys.mjs",
   TabStateCache:
     "moz-src:///browser/components/sessionstore/TabStateCache.sys.mjs",
@@ -30,17 +31,17 @@ const providers = [
   },
 ];
 
-class nsZenLiveFoldersManager {
+class nsZenLiveFoldersManager extends nsZenProviderManager {
   #isInitialized = false;
-  #saveFilename = "zen-live-folders.jsonlz4";
-  #file = null;
-
   #boundHandleEvent = null;
-  stateRestored = Promise.withResolvers();
 
   constructor() {
+    super({
+      stateFile: "zen-live-folders.jsonlz4",
+      providers,
+      importOptions: { global: "current" },
+    });
     this.liveFolders = new Map();
-    this.registry = new Map();
     this.dismissedItems = new Set();
   }
 
@@ -54,14 +55,7 @@ class nsZenLiveFoldersManager {
       return;
     }
 
-    for (const provider of providers) {
-      const module = ChromeUtils.importESModule(provider.path, {
-        global: "current",
-      });
-      const ProviderClass = module[provider.module];
-      this.registry.set(ProviderClass.type, ProviderClass);
-    }
-
+    this.loadProviders();
     await this.#restoreState();
     this.#initEventListeners();
     this.#isInitialized = true;
@@ -72,7 +66,6 @@ class nsZenLiveFoldersManager {
       return;
     }
 
-    Services.obs.removeObserver(this, "wake_notification");
     if (this.#boundHandleEvent) {
       lazy.ZenWindowSync.removeSyncHandler(this.#boundHandleEvent);
       this.#boundHandleEvent = null;
@@ -82,7 +75,7 @@ class nsZenLiveFoldersManager {
       liveFolder.stop();
     }
 
-    this.registry.clear();
+    super.uninit();
     this.liveFolders.clear();
     this.dismissedItems.clear();
 
@@ -92,22 +85,16 @@ class nsZenLiveFoldersManager {
   // Event Handling
   // --------------
   #initEventListeners() {
-    Services.obs.addObserver(this, "wake_notification");
+    this.startObservingWake();
 
     this.#boundHandleEvent = this.handleEvent.bind(this);
     lazy.ZenWindowSync.addSyncHandler(this.#boundHandleEvent);
   }
 
-  observe(_subject, topic, _data) {
-    switch (topic) {
-      case "wake_notification": {
-        // Woke from sleep, re-schedule all fetch
-        for (const liveFolder of this.liveFolders.values()) {
-          liveFolder.stop();
-          liveFolder.start();
-        }
-        break;
-      }
+  onWake() {
+    // Woke from sleep, re-schedule all fetch
+    for (const liveFolder of this.liveFolders.values()) {
+      liveFolder.start();
     }
   }
 
@@ -609,29 +596,6 @@ class nsZenLiveFoldersManager {
 
   // Persistence
   // -----------
-  get #storePath() {
-    return PathUtils.join(PathUtils.profileDir, this.#saveFilename);
-  }
-
-  async #readStateFromDisk() {
-    this.#file = new lazy.JSONFile({
-      path: this.#storePath,
-      compression: "lz4",
-    });
-
-    await this.#file.load();
-    return this.#file.data;
-  }
-
-  #writeStateToDisk(data, soon = true) {
-    this.#file.data = data;
-    if (soon) {
-      this.#file.saveSoon();
-    } else {
-      this.#file._save();
-    }
-  }
-
   saveState(soon = true) {
     if (!this.#isInitialized) {
       return;
@@ -675,11 +639,12 @@ class nsZenLiveFoldersManager {
       });
     }
 
-    this.#writeStateToDisk(data, soon);
+    this.storedState = data;
+    super.saveState(soon);
   }
 
   async #restoreState() {
-    let data = await this.#readStateFromDisk();
+    let data = await this.loadState();
     if (!Array.isArray(data)) {
       this.stateRestored.resolve();
       return;

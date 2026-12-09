@@ -1,0 +1,102 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+## The panel that opens when a pinned tab with a live preview is hovered
+
+zen-integrations-compose-events =
+    .title = New event
+zen-integrations-compose-messages =
+    .title = New message
+zen-integrations-settings =
+    .title = Options
+zen-integrations-menu-refresh =
+    .label = Refresh
+# Variables:
+#   $provider (String): the service, for example "Google Calendar"
+zen-integrations-menu-open =
+    .label = Open { $provider }
+zen-integrations-menu-account =
+    .label = Account
+zen-integrations-menu-feedback =
+    .label = Send Feedback…
+zen-integrations-menu-disable-events =
+    .label = Turn Off Calendar Previews
+zen-integrations-menu-disable-messages =
+    .label = Turn Off Inbox Previews
+# Variables:
+#   $provider (String): the service, for example "Google Calendar"
+zen-integrations-prompt-events = See your upcoming { $provider } events when you hover this tab.
+# Variables:
+#   $provider (String): the service, for example "Gmail"
+zen-integrations-prompt-messages = See your unread { $provider } mail when you hover this tab.
+zen-integrations-prompt-enable =
+    .label = Enable
+zen-integrations-prompt-dismiss =
+    .label = Don’t ask again
+zen-integrations-loading = Loading…
+# Variables:
+#   $provider (String): the service, for example "Google Calendar"
+zen-integrations-sign-in-events = Sign in to { $provider } in this tab to see your events here.
+# Variables:
+#   $provider (String): the service, for example "Gmail"
+zen-integrations-sign-in-messages = Sign in to { $provider } in this tab to see your mail here.
+# Variables:
+#   $provider (String): the service, for example "Google Calendar"
+zen-integrations-open-button =
+    .label = Open { $provider }
+# Variables:
+#   $provider (String): the service, for example "Google Calendar"
+zen-integrations-failed-events = Couldn’t read your { $provider } events.
+# Variables:
+#   $provider (String): the service, for example "Gmail"
+zen-integrations-failed-messages = Couldn’t read your { $provider } mail.
+zen-integrations-retry =
+    .label = Try again
+# Variables:
+#   $hours (Number): how far ahead the panel looks
+zen-integrations-empty-events = Nothing in the next { $hours } hours
+zen-integrations-empty-messages = No unread mail
+zen-integrations-mail-no-subject = (No subject)
+# Variables:
+#   $minutes (Number): minutes since the message arrived
+zen-integrations-age-minutes = { $minutes }m
+# Variables:
+#   $hours (Number): hours since the message arrived
+zen-integrations-age-hours = { $hours }h
+# Variables:
+#   $days (Number): days since the message arrived
+zen-integrations-age-days = { $days }d
+zen-integrations-context-pill =
+    .label = Show Time to Next Meeting
+
+## Under the title of a pinned tab
+
+# Variables:
+#   $title (String): the next event
+#   $minutes (Number): minutes until it starts
+zen-integrations-sublabel-in = { $title } in { $minutes }m
+# Variables:
+#   $title (String): the event under way
+zen-integrations-sublabel-now = { $title } now
+# Variables:
+#   $title (String): the next event
+#   $time (String): when it starts, for example "3:30 PM"
+zen-integrations-sublabel-at = { $title } at { $time }
+# Variables:
+#   $count (Number): unread messages in the inbox
+zen-integrations-sublabel-unread =
+    { $count ->
+        [one] { $count } unread
+       *[other] { $count } unread
+    }
+
+## The pill on an Essential for an event about to start or just started
+
+# Variables:
+#   $minutes (Number): minutes until the event starts
+zen-integrations-pill-in = in { $minutes }m
+# Variables:
+#   $minutes (Number): minutes since the event started
+zen-integrations-pill-ago = { $minutes }m ago
+zen-integrations-pill-now = now

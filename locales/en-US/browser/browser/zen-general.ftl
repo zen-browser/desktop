@@ -223,6 +223,11 @@ zen-site-data-setting-developer-mode = Developer Mode
 zen-site-data-panel-feature-callout-title = A new home for add-ons, permissions, and more
 zen-site-data-panel-feature-callout-subtitle = Click the icon to manage site settings, view security info, access extensions, and perform common actions.
 
+zen-developer-mode-callout-title = Developer Mode is on for this site
+zen-developer-mode-callout-subtitle = Local sites get this toolbar. You can turn it off for any site from its site info panel.
+zen-developer-mode-callout-disable = Turn Off for This Site
+zen-developer-mode-callout-keep = Keep It On
+
 zen-open-link-in-glance =
     .label = Open Link in Glance
     .accesskey = G

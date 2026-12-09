@@ -12,6 +12,7 @@ ChromeUtils.defineLazyGetter(lazy, "boosts", () =>
 
 ChromeUtils.defineESModuleGetters(lazy, {
   BrowserUIUtils: "resource:///modules/BrowserUIUtils.sys.mjs",
+  FeatureCallout: "resource:///modules/asrouter/FeatureCallout.sys.mjs",
   SharingUtils: "moz-src:///browser/components/sharing/SharingUtils.sys.mjs",
   ZenPortraitCapture:
     "resource:///modules/zen/browsertoolbar/ZenPortraitCapture.sys.mjs",
@@ -374,6 +375,106 @@ export class ZenBrowserToolbar extends ZenUIComponent {
       .getTabForBrowser(browser)
       ?.toggleAttribute("zen-developer-mode", active);
     this.toggle(browser, "developer", active);
+    if (
+      active &&
+      Services.prefs.getBoolPref("zen.developer-mode.show-callout", false)
+    ) {
+      Services.prefs.setBoolPref("zen.developer-mode.show-callout", false);
+      this.#showCallout(browser);
+    }
+  }
+
+  /**
+   * Tells the person, the first time a developer toolbar appears, that the
+   * site data panel can turn it off for the site.
+   *
+   * @param {XULBrowserElement} browser
+   */
+  async #showCallout(browser) {
+    const { gBrowser } = this.window;
+    await new Promise(resolve => {
+      const check = () => {
+        if (gBrowser.selectedBrowser === browser) {
+          resolve();
+          return;
+        }
+        this.window.addEventListener("TabSelect", check, { once: true });
+      };
+      check();
+    });
+    const toolbar = this.#entries.get(browser)?.toolbar;
+    const mark = toolbar?.querySelector(".zen-browser-toolbar-developer-mark");
+    if (!mark || !toolbar.hasAttribute("developer")) {
+      return;
+    }
+    mark.setAttribute("zen-callout-anchor", "true");
+    const onClick = event => {
+      if (event.target.closest("#feature-callout button.primary")) {
+        setDeveloperModeAllowed(browser.currentURI, false);
+      }
+    };
+    this.document.addEventListener("click", onClick, true);
+    const shown = await new lazy.FeatureCallout({
+      win: this.window,
+      location: "chrome",
+      context: "chrome",
+      browser,
+      theme: { preset: "chrome" },
+    }).showFeatureCallout({
+      id: "ZEN_DEVELOPER_MODE_CALLOUT",
+      template: "feature_callout",
+      groups: ["cfr"],
+      content: {
+        id: "ZEN_DEVELOPER_MODE_CALLOUT",
+        template: "multistage",
+        backdrop: "transparent",
+        transitions: true,
+        screens: [
+          {
+            id: "ZEN_DEVELOPER_MODE_CALLOUT",
+            anchors: [
+              {
+                selector: "[zen-callout-anchor]",
+                panel_position: {
+                  anchor_attachment: "bottomcenter",
+                  callout_attachment: "topleft",
+                },
+              },
+            ],
+            content: {
+              position: "callout",
+              width: "380px",
+              title_logo: {
+                imageURL: "chrome://browser/skin/zen-icons/developer.svg",
+                width: "18px",
+                height: "18px",
+                marginInline: "0 8px",
+              },
+              title: { string_id: "zen-developer-mode-callout-title" },
+              subtitle: { string_id: "zen-developer-mode-callout-subtitle" },
+              primary_button: {
+                label: { string_id: "zen-developer-mode-callout-disable" },
+                action: { dismiss: true },
+              },
+              secondary_button: {
+                label: { string_id: "zen-developer-mode-callout-keep" },
+                action: { dismiss: true },
+              },
+            },
+          },
+        ],
+      },
+    });
+    const panel = shown && this.document.getElementById("feature-callout");
+    if (!panel) {
+      this.document.removeEventListener("click", onClick, true);
+      return;
+    }
+    panel.addEventListener(
+      "popuphidden",
+      () => this.document.removeEventListener("click", onClick, true),
+      { once: true }
+    );
   }
 
   #update(browser, entry) {
@@ -475,7 +576,7 @@ export class ZenBrowserToolbar extends ZenUIComponent {
           /^https?$/.test(exposable.scheme) &&
           !Services.prefs.getBoolPref("zen.browser-toolbar.full-url", false)
           ? exposable.displayHost.replace(/^www\./, "")
-          : spec
+          : spec.replace(/\/$/, "")
       );
     toolbar
       .querySelector(".zen-browser-toolbar-back")

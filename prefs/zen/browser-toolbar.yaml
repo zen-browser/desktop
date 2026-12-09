@@ -13,3 +13,6 @@
 
 - name: zen.developer-mode.unlocked
   value: false
+
+- name: zen.developer-mode.show-callout
+  value: true

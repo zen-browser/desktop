@@ -91,3 +91,30 @@ add_task(async function test_only_the_selected_tab_shows_it() {
   await loaded;
   BrowserTestUtils.removeTab(background);
 });
+
+add_task(
+  async function test_background_load_does_not_hide_selected_indicator() {
+    const selected = BrowserTestUtils.addTab(gBrowser, "about:blank");
+    gBrowser.selectedTab = selected;
+    const selectedLoaded = startSlowLoad(selected.linkedBrowser, 2500);
+
+    await waitForIndicator("The indicator appears for the selected tab");
+
+    const background = BrowserTestUtils.addTab(gBrowser, "about:blank");
+    const backgroundLoaded = startSlowLoad(background.linkedBrowser, 300);
+    await backgroundLoaded;
+
+    ok(
+      indicator(),
+      "Finishing a background tab load must not hide the selected tab's indicator"
+    );
+
+    await selectedLoaded;
+    await waitForNoIndicator(
+      "The indicator disappears once the selected tab finishes"
+    );
+
+    BrowserTestUtils.removeTab(background);
+    BrowserTestUtils.removeTab(selected);
+  }
+);

@@ -171,7 +171,11 @@ export class nsZenFolder extends MozTabbrowserTabGroup {
     }
   }
 
-  async delete() {
+  /**
+   * @param {object} [options] Options for gBrowser.removeTabGroup, such as
+   *   skipSessionStore.
+   */
+  async delete(options = {}) {
     for (const tab of this.allItemsRecursive) {
       if (tab.hasAttribute("zen-empty-tab")) {
         // Manually remove the empty tabs as removeTabs() inside removeTabGroup
@@ -179,7 +183,23 @@ export class nsZenFolder extends MozTabbrowserTabGroup {
         gBrowser.removeTab(tab);
       }
     }
-    await gBrowser.removeTabGroup(this, { isUserTriggered: true });
+    await gBrowser.removeTabGroup(this, { isUserTriggered: true, ...options });
+  }
+
+  /**
+   * Selects the first tab of the folder, past the placeholder tab every
+   * folder starts with. Session store calls this when it reopens a folder.
+   */
+  select() {
+    this.collapsed = false;
+    if (this.tabs.includes(gBrowser.selectedTab)) {
+      gBrowser.tabContainer._handleTabSelect();
+      return;
+    }
+    const firstTab = this.tabs.find(tab => !tab.hasAttribute("zen-empty-tab"));
+    if (firstTab) {
+      gBrowser.selectedTab = firstTab;
+    }
   }
 
   get allItemsRecursive() {

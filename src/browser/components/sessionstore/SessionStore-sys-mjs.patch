@@ -232,7 +232,46 @@ index 0220c59617aa19abef8136a65bfcd52e319d4aaa..c8eb728425a4a2c35d44eb31095561b6
        // If sidebar command is truthy, i.e. sidebar is open, store sidebar settings
        let shouldStore = hasSaveableTabs || isLastWindow;
  
-@@ -3284,7 +3339,7 @@ class _SessionStore {
+@@ -3111,7 +3166,12 @@ class _SessionStore {
+       tabGroup,
+       this.#windowIds.get(win)
+     );
+-    tabGroupState.tabs = this.#collectClosedTabsForTabGroup(tabGroup.tabs, win);
++    tabGroupState.tabs = this.#collectClosedTabsForTabGroup(tabGroup.tabs, win, {
++      zenClosedInTabGroupId: tabGroup.id,
++    });
++    if (tabGroup.isZenFolder) {
++      win.gZenFolders.storeClosedFolderData(tabGroup, tabGroupState);
++    }
+     tabGroupState.splitViews = this.#collectSplitViewDataForTabGroup(
+       tabGroup.tabs
+     );
+@@ -3146,7 +3206,7 @@ class _SessionStore {
+    *         saved groups.
+    * @returns {ClosedTabStateData[]}
+    */
+-  #collectClosedTabsForTabGroup(tabs, win, { updateTabGroupId } = {}) {
++  #collectClosedTabsForTabGroup(tabs, win, { updateTabGroupId, zenClosedInTabGroupId } = {}) {
+     let closedTabs = [];
+     tabs.forEach(tab => {
+       let tabState = lazy.TabState.collect(tab, TAB_CUSTOM_VALUES.get(tab));
+@@ -3156,6 +3216,7 @@ class _SessionStore {
+       this.#maybeSaveClosedTab(win, tab, tabState, {
+         closedTabsArray: closedTabs,
+         closedInTabGroup: true,
++        zenClosedInTabGroupId,
+       });
+     });
+     return closedTabs;
+@@ -3220,14 +3281,14 @@ class _SessionStore {
+     aWindow,
+     aTab,
+     tabState,
+-    { closedTabsArray, closedInTabGroup, inMultiselection } = {}
++    { closedTabsArray, closedInTabGroup, inMultiselection, zenClosedInTabGroupId } = {}
+   ) {
+     // Don't save private tabs
+     let isPrivateWindow = PrivateBrowsingUtils.isWindowPrivate(aWindow);
      if (!isPrivateWindow && tabState.isPrivate) {
        return;
      }
@@ -240,6 +279,17 @@ index 0220c59617aa19abef8136a65bfcd52e319d4aaa..c8eb728425a4a2c35d44eb31095561b6
 +    if (aTab == aWindow.FirefoxViewHandler.tab || aTab.hasAttribute("zen-empty-tab")) {
        return;
      }
+ 
+@@ -3241,7 +3302,9 @@ class _SessionStore {
+       pos: aTab.index,
+       closedAt: Date.now(),
+       closedInGroup: inMultiselection,
+-      closedInTabGroupId: closedInTabGroup ? tabState.groupId : null,
++      closedInTabGroupId: closedInTabGroup
++        ? (zenClosedInTabGroupId ?? tabState.groupId)
++        : null,
+       sourceWindowId: this.#windowIds.get(aWindow),
+     };
  
 @@ -4143,7 +4198,15 @@ class _SessionStore {
          1,
@@ -466,3 +516,30 @@ index 0220c59617aa19abef8136a65bfcd52e319d4aaa..c8eb728425a4a2c35d44eb31095561b6
      ) {
        return;
      }
+@@ -9328,14 +9450,25 @@ class _SessionStore {
+    */
+   #createTabsForSavedOrClosedTabGroup(tabGroupData, targetWindow) {
+     let tabDataList = tabGroupData.tabs.map(tab => tab.state);
++    let tabGroupDataList = [tabGroupData];
++    if (tabGroupData.zenFolders) {
++      ({ tabDataList, tabGroupDataList } =
++        targetWindow.gZenFolders.getClosedFolderRestoreData(
++          tabGroupData,
++          tabDataList
++        ));
++    }
+     let tabs = targetWindow.gBrowser.createTabsForSessionRestore(
+       true,
+       0, // TODO Bug 1933113 - Save tab group position and selected tab with saved tab group data
+       tabDataList,
+-      [tabGroupData],
++      tabGroupDataList,
+       tabGroupData.splitViews
+     );
+ 
++    if (tabGroupData.zenFolders) {
++      targetWindow.gZenFolders.finishClosedFolderRestore(tabGroupData);
++    }
+     this.#restoreTabs(targetWindow, tabs, tabDataList, 0);
+     return tabs[0].group;
+   }

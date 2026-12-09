@@ -775,7 +775,7 @@ add_task(async function test_split_pane_context_menu() {
   );
   await activate(fullURL);
   await TestUtils.waitForCondition(
-    () => addressOf(other.linkedBrowser) === "example.com/browser/",
+    () => addressOf(other.linkedBrowser) === "example.com/browser",
     "Showing the full URL spells the address out"
   );
   await open();

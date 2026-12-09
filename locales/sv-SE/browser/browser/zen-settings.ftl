@@ -261,5 +261,3 @@ zen-settings-window-drag-from-content = Dra fönstret från toppen av sidan
 zen-settings-window-compact-flash-popup = Visa i korthet verktygsfältet vid byte av flikar i kompakt läge
 zen-settings-window-performance-header = Prestanda
 zen-settings-window-more-settings = Mer inställningar…
-zen-settings-window-local-developer-mode = Lokalt utvecklarläge
-zen-settings-window-local-developer-mode-description = Visa ett utvecklarverktygsfält ovanför sidor som serveras från localhost.

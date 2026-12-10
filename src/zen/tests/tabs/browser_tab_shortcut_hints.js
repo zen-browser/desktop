@@ -319,3 +319,125 @@ add_task(async function test_mixed_modifiers_show_only_held_set() {
   CustomKeys.resetKey("key_selectTab2");
   tabs.forEach(tab => BrowserTestUtils.removeTab(tab));
 });
+
+add_task(async function test_essentials_numbered_first_with_corner_digit() {
+  const tabs = await openTabs(4);
+  const essentials = [tabs[2], tabs[3]];
+  gBrowser.pinTab(tabs[1]);
+  gZenPinnedTabManager.addToEssentials(essentials);
+  await TestUtils.waitForCondition(
+    () => essentials.every(tab => tab.hasAttribute("zen-essential")),
+    "the essentials are ready"
+  );
+
+  const shown = await holdModifierUntilBadges();
+  Assert.deepEqual(
+    gBrowser.visibleTabs.slice(0, 3).map(tab => shown.get(tab)),
+    ["1", "2", PREFIX + "3"],
+    "essentials come first with a digit only, then the pinned tab's pill"
+  );
+  is(
+    shown.get(tabs[1]),
+    PREFIX + "3",
+    "the pinned tab is numbered after the essentials"
+  );
+  for (const tab of essentials) {
+    const badge = tab
+      .querySelector(".zen-tab-shortcut-hint")
+      .getBoundingClientRect();
+    const icon = tab.querySelector(".tab-icon-image").getBoundingClientRect();
+    ok(
+      badge.width < icon.width &&
+        badge.top < icon.top + icon.height / 2 &&
+        badge.left > icon.left + icon.width / 2,
+      "the digit is smaller than the icon and sits on its top end corner"
+    );
+  }
+  releaseModifier();
+  await assertBadgesMatchShortcuts(shown);
+
+  tabs.forEach(tab => BrowserTestUtils.removeTab(tab));
+});
+
+add_task(async function test_collapsed_folder_tabs_have_no_badge() {
+  const tabs = await openTabs(3);
+  const folder = await gZenFolders.createFolder([tabs[0]], {
+    renameFolder: false,
+    label: "folded",
+  });
+  folder.collapsed = true;
+  await TestUtils.waitForCondition(
+    () => !tabs[0].visible,
+    "the folder hides its tab"
+  );
+
+  const shown = await holdModifierUntilBadges();
+  releaseModifier();
+  ok(!shown.has(tabs[0]), "a tab in a collapsed folder has no badge");
+  await assertBadgesMatchShortcuts(shown);
+
+  await folder.delete();
+  tabs.forEach(tab => tab.isConnected && BrowserTestUtils.removeTab(tab));
+});
+
+add_task(async function test_glance_tab_has_no_badge() {
+  const { openGlanceOnTab } = ChromeUtils.importESModule(
+    "resource://testing-common/GlanceTestUtils.sys.mjs"
+  );
+  const tabs = await openTabs(2);
+
+  let shown;
+  await openGlanceOnTab(window, async glanceTab => {
+    shown = await holdModifierUntilBadges();
+    releaseModifier();
+    ok(!shown.has(glanceTab), "the glance tab has no badge");
+  });
+  await assertBadgesMatchShortcuts(shown);
+
+  tabs.forEach(tab => BrowserTestUtils.removeTab(tab));
+});
+
+add_task(async function test_other_workspace_tabs_have_no_badge() {
+  const tabs = await openTabs(2);
+  const home = gZenWorkspaces.activeWorkspace;
+  const other = await gZenWorkspaces.createAndSaveWorkspace("Other");
+  await gZenWorkspaces.changeWorkspace(other);
+  const otherTabs = await openTabs(2);
+  await gZenWorkspaces.changeWorkspace(gZenWorkspaces.getWorkspaceFromId(home));
+
+  const shown = await holdModifierUntilBadges();
+  releaseModifier();
+  ok(
+    otherTabs.every(tab => !shown.has(tab)),
+    "tabs in another workspace have no badge"
+  );
+  await assertBadgesMatchShortcuts(shown);
+
+  otherTabs.forEach(tab => BrowserTestUtils.removeTab(tab));
+  await gZenWorkspaces.removeWorkspace(other.uuid);
+  tabs.forEach(tab => BrowserTestUtils.removeTab(tab));
+});
+
+add_task(async function test_split_view_tabs_each_have_a_badge() {
+  const tabs = await openTabs(3);
+  const activated = BrowserTestUtils.waitForEvent(
+    window,
+    "ZenViewSplitter:SplitViewActivated"
+  );
+  gZenViewSplitter.splitTabs([tabs[0], tabs[1]], "grid");
+  await activated;
+
+  const shown = await holdModifierUntilBadges();
+  releaseModifier();
+  const order = gBrowser.visibleTabs;
+  for (const tab of [tabs[0], tabs[1]]) {
+    is(
+      shown.get(tab),
+      PREFIX + (order.indexOf(tab) + 1),
+      "each split tab has its own badge in shortcut order"
+    );
+  }
+  await assertBadgesMatchShortcuts(shown);
+
+  tabs.forEach(tab => BrowserTestUtils.removeTab(tab));
+});

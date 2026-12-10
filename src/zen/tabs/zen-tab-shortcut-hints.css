@@ -22,6 +22,18 @@
   }
 }
 
+/* .tab-icon-stack is the positioned parent, so this sits on the icon's corner. */
+.tabbrowser-tab[zen-essential] .zen-tab-shortcut-hint {
+  position: absolute;
+  inset-block-start: calc(-1 * var(--zen-space-4));
+  inset-inline-end: calc(-1 * var(--zen-space-4));
+  z-index: 1;
+  margin: 0;
+  padding: 0 var(--space-xxsmall);
+  font-size: var(--zen-font-size-10);
+  line-height: 1.2;
+}
+
 /* The badge takes the slot of the hover buttons, which vertical-tabs.css
    shows with selectors more specific than this one. */
 .tabbrowser-tab[zen-shortcut-hint] :is(.tab-close-button, .tab-reset-button) {

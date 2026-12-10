@@ -98,8 +98,18 @@ class nsZenTabShortcutHints extends nsZenDOMOperatedFeature {
       const badge = document.createElement("span");
       badge.className = "zen-tab-shortcut-hint";
       badge.setAttribute("aria-hidden", "true");
-      badge.textContent = ShortcutUtils.prettifyShortcut(keyEl);
-      tab.querySelector(".tab-close-button").before(badge);
+      // Essentials are too small for the modifier, so they overlay only the
+      // key on their icon.
+      if (tab.hasAttribute("zen-essential")) {
+        badge.textContent = ShortcutUtils.getKeyString(
+          keyEl.getAttribute("keycode"),
+          keyEl.getAttribute("key")
+        );
+        tab.querySelector(".tab-icon-stack").append(badge);
+      } else {
+        badge.textContent = ShortcutUtils.prettifyShortcut(keyEl);
+        tab.querySelector(".tab-close-button").before(badge);
+      }
       tab.setAttribute("zen-shortcut-hint", "true");
     }
     this.#shown = true;

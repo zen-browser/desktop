@@ -15,8 +15,11 @@ add_task(async function test_every_control_has_a_real_pref_and_label() {
       Services.prefs.PREF_INVALID,
       `${pref} exists`
     );
-    const row = control.closest(".zen-settings-row");
-    const label = row.querySelector(".zen-settings-row-text");
+    const label =
+      control.closest(".zen-settings-check") ??
+      control
+        .closest(".zen-settings-row")
+        .querySelector(".zen-settings-row-text");
     ok(label.textContent.trim(), `The row for ${pref} has a label`);
   }
   for (const toggle of doc.querySelectorAll("moz-toggle")) {
@@ -81,6 +84,31 @@ add_task(async function test_toggles_follow_and_set_prefs() {
     1,
     "An integer toggle writes its off value"
   );
+
+  await BrowserTestUtils.closeWindow(win);
+  await SpecialPowers.popPrefEnv();
+});
+
+add_task(async function test_checkboxes_follow_and_set_prefs() {
+  await SpecialPowers.pushPrefEnv({
+    set: [["zen.tabs.show-shortcut-hints", true]],
+  });
+  const win = await openSettingsWindow();
+  win.gZenSettingsWindow.showPane("shortcuts");
+  const checkbox = win.document.querySelector(
+    'input[data-pref="zen.tabs.show-shortcut-hints"]'
+  );
+
+  ok(checkbox.checked, "A checkbox shows its pref");
+  const changed = BrowserTestUtils.waitForEvent(checkbox, "change");
+  checkbox.click();
+  await changed;
+  ok(
+    !Services.prefs.getBoolPref("zen.tabs.show-shortcut-hints"),
+    "Clicking a checkbox writes the pref"
+  );
+  Services.prefs.setBoolPref("zen.tabs.show-shortcut-hints", true);
+  ok(checkbox.checked, "A checkbox follows changes made elsewhere");
 
   await BrowserTestUtils.closeWindow(win);
   await SpecialPowers.popPrefEnv();

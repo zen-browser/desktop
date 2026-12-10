@@ -29,6 +29,9 @@
 - name: zen.tabs.dnd-switch-space-delay
   value: 500 # milliseconds
 
+- name: zen.tabs.show-shortcut-hints
+  value: true
+
 - name: zen.ctrlTab.show-pending-tabs
   value: false
 

@@ -772,7 +772,8 @@
   }
 }
 
-#zen-settings-shortcuts-little {
+#zen-settings-shortcuts-little,
+#zen-settings-shortcuts-tab-hints {
   align-self: stretch;
   display: flex;
   flex-direction: column;

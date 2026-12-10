@@ -39,6 +39,18 @@ class ZenSettingsPref {
     return this.element.localName == "moz-toggle";
   }
 
+  get isCheckbox() {
+    return this.element.type == "checkbox";
+  }
+
+  /** The event the control fires when the user changes it. */
+  get changeEvent() {
+    if (this.isToggle) {
+      return "toggle";
+    }
+    return this.isCheckbox ? "change" : "command";
+  }
+
   get value() {
     switch (this.type) {
       case Services.prefs.PREF_BOOL:
@@ -78,6 +90,10 @@ class ZenSettingsPref {
       return;
     }
     const value = this.value;
+    if (this.isCheckbox) {
+      element.checked = !!value;
+      return;
+    }
     if (!this.isToggle) {
       element.value = String(value);
       return;
@@ -92,7 +108,9 @@ class ZenSettingsPref {
   /** Stores what the control shows in the pref. */
   commit() {
     const { element } = this;
-    if (!this.isToggle) {
+    if (this.isCheckbox) {
+      this.value = element.checked;
+    } else if (!this.isToggle) {
       this.value = element.value;
     } else if ("prefOn" in element.dataset) {
       this.value = element.pressed
@@ -277,9 +295,7 @@ class nsZenSettingsWindow {
     for (const element of document.querySelectorAll("[data-pref]")) {
       const pref = new ZenSettingsPref(element);
       this.watchPrefs([pref.name], () => pref.render());
-      element.addEventListener(pref.isToggle ? "toggle" : "command", () =>
-        pref.commit()
-      );
+      element.addEventListener(pref.changeEvent, () => pref.commit());
     }
   }
 
@@ -412,6 +428,8 @@ class nsZenSettingsWindow {
       "open-about": () => this.#openAboutAsChild(),
       "open-donate": () => window.openTrustedLinkIn(kDonateURL, "tab"),
       "open-sync-settings": () => window.openPreferences("paneSync"),
+      "open-about-keyboard": () =>
+        window.openTrustedLinkIn("about:keyboard", "tab"),
     };
     for (const [action, pane] of Object.entries(preferencesPanes)) {
       actions[action] = () => {

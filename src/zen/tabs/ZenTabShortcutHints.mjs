@@ -4,6 +4,7 @@
 
 import { nsZenDOMOperatedFeature } from "chrome://browser/content/zen-components/ZenCommonUtils.mjs";
 
+const PREF = "zen.tabs.show-shortcut-hints";
 const HOLD_DELAY_MS = 200;
 const MODIFIER_KEYS = ["Shift", "Control", "Alt", "Meta"];
 const COMPACT_SIDEBAR_SHOWN =
@@ -59,9 +60,19 @@ class nsZenTabShortcutHints extends nsZenDOMOperatedFeature {
   #shown = false;
 
   init() {
-    window.addEventListener("keydown", this, true);
-    window.addEventListener("keyup", this, true);
-    window.addEventListener("blur", this);
+    XPCOMUtils.defineLazyPreferenceGetter(this, "enabled", PREF, true, () =>
+      this.#syncListenersToPref()
+    );
+    this.#syncListenersToPref();
+  }
+
+  /** Adds the key listeners while the pref is on, and removes them when off. */
+  #syncListenersToPref() {
+    this.#hide();
+    const method = this.enabled ? "addEventListener" : "removeEventListener";
+    window[method]("keydown", this, true);
+    window[method]("keyup", this, true);
+    window[method]("blur", this);
   }
 
   handleEvent(event) {

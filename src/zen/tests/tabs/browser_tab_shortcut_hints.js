@@ -199,6 +199,30 @@ add_task(async function test_quick_shortcut_shows_nothing() {
   tabs.forEach(tab => BrowserTestUtils.removeTab(tab));
 });
 
+add_task(async function test_pref_turns_badges_off_and_on() {
+  const tabs = await openTabs(2);
+
+  await holdModifierUntilBadges();
+  await SpecialPowers.pushPrefEnv({
+    set: [["zen.tabs.show-shortcut-hints", false]],
+  });
+  is(badges().size, 0, "turning the pref off hides shown badges at once");
+  releaseModifier();
+
+  await SimpleTest.promiseFocus(window);
+  pressModifier();
+  await wait(HOLD_DELAY_MS * 2);
+  is(badges().size, 0, "holding the modifier shows no badges with pref off");
+  releaseModifier();
+
+  await SpecialPowers.popPrefEnv();
+  const shown = await holdModifierUntilBadges();
+  releaseModifier();
+  Assert.greater(shown.size, 0, "badges come back once the pref is on again");
+
+  tabs.forEach(tab => BrowserTestUtils.removeTab(tab));
+});
+
 add_task(async function test_badge_takes_close_button_slot() {
   await SpecialPowers.pushPrefEnv({ set: [["ui.prefersReducedMotion", 1]] });
   const tabs = await openTabs(2);

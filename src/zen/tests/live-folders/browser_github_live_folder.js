@@ -327,6 +327,7 @@ add_task(async function test_pull_requests_json_api_parsing() {
             title: "Add live folders",
             author: { displayLogin: "alice" },
             permalink: "https://github.com/zen-browser/desktop/pull/42",
+            updatedAt: "2026-12-01T10:00:00Z",
           },
           {
             repoNameWithOwner: "zen-browser/desktop",
@@ -334,6 +335,13 @@ add_task(async function test_pull_requests_json_api_parsing() {
             title: "Fix bug",
             author: { displayLogin: "bob" },
             permalink: "https://github.com/zen-browser/desktop/pull/43",
+          },
+          {
+            repoNameWithOwner: "zen-browser/desktop",
+            number: 44,
+            title: "Bump deps",
+            author: { displayLogin: "dependabot[bot]" },
+            permalink: "https://github.com/zen-browser/desktop/pull/44",
           },
         ],
       },
@@ -344,12 +352,22 @@ add_task(async function test_pull_requests_json_api_parsing() {
 
   const items = await instance.fetchItems();
 
-  Assert.equal(items.length, 2, "Should parse two PRs from the JSON payload");
+  Assert.equal(items.length, 3, "Should parse the PRs from the JSON payload");
   Assert.equal(items[0].id, "zen-browser/desktop#42");
   Assert.equal(items[0].title, "Add live folders");
   Assert.equal(items[0].subtitle, "alice");
   Assert.equal(items[0].url, "https://github.com/zen-browser/desktop/pull/42");
   Assert.equal(items[1].id, "zen-browser/desktop#43");
+  Assert.equal(
+    items[0].details.updatedAt,
+    Date.parse("2026-12-01T10:00:00Z"),
+    "The timestamp comes through as the search gave it"
+  );
+  Assert.equal(
+    items[2].subtitle,
+    "dependabot",
+    "A bot's tab is labelled without its [bot]"
+  );
   Assert.ok(
     instance.state.isJsonApi,
     "Should mark the provider as using the JSON API"

@@ -18,6 +18,20 @@
   & > .screenshotsPagePanel {
     top: var(--zen-browser-toolbar-inset);
   }
+
+  :root[inDOMFullscreen="true"] & {
+    & .browserStack > :not(.zen-browser-toolbar) {
+      margin-top: 0;
+    }
+
+    & > .screenshotsPagePanel {
+      top: 0;
+    }
+
+    & .zen-browser-toolbar {
+      display: none;
+    }
+  }
 }
 
 .zen-browser-toolbar {

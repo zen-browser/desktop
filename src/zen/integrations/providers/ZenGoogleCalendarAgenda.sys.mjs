@@ -138,6 +138,52 @@ export function parseAgenda(html, dayStart) {
 }
 
 /**
+ * Reads the events of a Google Calendar `events.list` API response. The API
+ * gives real end times and conference links, which the agenda page does not.
+ *
+ * @param {object} payload - The parsed JSON of the events call.
+ * @returns {object[]} Items sorted all-day first, then by start.
+ */
+export function parseEvents(payload) {
+  const items = [];
+  for (const event of payload?.items || []) {
+    if (event.status === "cancelled") {
+      continue;
+    }
+    const title = (event.summary || "").replace(/\s+/g, " ").trim();
+    if (!title) {
+      continue;
+    }
+    const allDay = !!event.start?.date && !event.start?.dateTime;
+    const at = part =>
+      part?.dateTime
+        ? new Date(part.dateTime).getTime()
+        : new Date(`${part.date}T00:00:00`).getTime();
+    const meetUrl =
+      event.hangoutLink ||
+      event.conferenceData?.entryPoints?.find(
+        point => point.entryPointType === "video"
+      )?.uri ||
+      "";
+    items.push({
+      id: event.id,
+      title,
+      allDay,
+      start: at(event.start),
+      end: at(event.end),
+      htmlLink: event.htmlLink || "",
+      meetUrl,
+      location: (event.location || "").replace(/\s+/g, " ").trim(),
+      color: "",
+    });
+  }
+  items.sort(
+    (a, b) => Number(b.allDay) - Number(a.allDay) || a.start - b.start
+  );
+  return items;
+}
+
+/**
  * The signed-in account's address, read from the calendar app's own page
  *
  * @param {string} html

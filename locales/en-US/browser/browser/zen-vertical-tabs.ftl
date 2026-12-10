@@ -34,6 +34,9 @@ zen-scroll-to-selected-tab =
     .tooltiptext = Scroll to the selected tab
     .aria-label = Scroll to the selected tab
 
+zen-scroll-to-selected-tab-label =
+    .value = Scroll to tab
+
 sidebar-zen-expand =
   .label = Expand Sidebar
 

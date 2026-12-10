@@ -543,6 +543,11 @@ class nsZenLiveFoldersManager extends nsZenProviderManager {
     lazy.setTimeout(() => {
       folder.addTabs(newItems);
       this.saveState();
+      Services.obs.notifyObservers(
+        null,
+        "zen-live-folders-updated",
+        liveFolder.id
+      );
     }, 0);
   }
 

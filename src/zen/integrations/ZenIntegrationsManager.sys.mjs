@@ -28,6 +28,18 @@ const providers = [
     path: "resource:///modules/zen/integrations/GmailIntegration.sys.mjs",
     module: "nsZenGmailIntegration",
   },
+  {
+    path: "resource:///modules/zen/integrations/NotionIntegration.sys.mjs",
+    module: "nsZenNotionIntegration",
+  },
+  {
+    path: "resource:///modules/zen/integrations/FigmaIntegration.sys.mjs",
+    module: "nsZenFigmaIntegration",
+  },
+  {
+    path: "resource:///modules/zen/integrations/GithubPullIntegration.sys.mjs",
+    module: "nsZenGithubPullIntegration",
+  },
 ];
 
 /**
@@ -61,6 +73,7 @@ class nsZenIntegrationsManager extends nsZenProviderManager {
     });
 
     this.startObservingWake();
+    Services.obs.addObserver(this, "zen-live-folders-updated");
     this.#task = new lazy.nsZenPeriodicTask(
       () => this.#poll(),
       lazy.pollInterval
@@ -74,6 +87,7 @@ class nsZenIntegrationsManager extends nsZenProviderManager {
     if (!this.#initialized) {
       return;
     }
+    Services.obs.removeObserver(this, "zen-live-folders-updated");
     this.#task.stop();
     this.#task = null;
     this.saveState(false);
@@ -86,6 +100,15 @@ class nsZenIntegrationsManager extends nsZenProviderManager {
     this.#task.start();
   }
 
+  observe(_subject, topic) {
+    if (topic === "zen-live-folders-updated") {
+      // An always-on panel has no source of its own: it reads what a live
+      // folder holds. Left to the poll, a tab goes up to a poll interval
+      // before its panel knows there is anything to show for it.
+      this.#poll({ onlyAlwaysOn: true });
+    }
+  }
+
   // Resolving tabs
   // --------------
   get enabled() {
@@ -93,7 +116,10 @@ class nsZenIntegrationsManager extends nsZenProviderManager {
   }
 
   isProviderEnabled(type) {
-    return Services.prefs.getBoolPref(`zen.integrations.${type}.enabled`, true);
+    return (
+      this.registry.get(type)?.alwaysOn ||
+      Services.prefs.getBoolPref(`zen.integrations.${type}.enabled`, true)
+    );
   }
 
   /**
@@ -103,9 +129,9 @@ class nsZenIntegrationsManager extends nsZenProviderManager {
    * @returns {boolean}
    */
   isOptedIn(type) {
-    return Services.prefs.getBoolPref(
-      `zen.integrations.${type}.prompted`,
-      false
+    return (
+      this.registry.get(type)?.alwaysOn ||
+      Services.prefs.getBoolPref(`zen.integrations.${type}.prompted`, false)
     );
   }
 
@@ -243,7 +269,7 @@ class nsZenIntegrationsManager extends nsZenProviderManager {
       !tab.closing &&
       (tab.pinned || tab.hasAttribute("zen-essential")) &&
       !lazy.PrivateBrowsingUtils.isWindowPrivate(tab.documentGlobal) &&
-      !!this.providerFor(this.tabURI(tab))
+      !!this.providerFor(this.tabURI(tab))?.anchorsTab(tab)
     );
   }
 
@@ -399,7 +425,7 @@ class nsZenIntegrationsManager extends nsZenProviderManager {
     }
   }
 
-  async #poll() {
+  async #poll({ onlyAlwaysOn = false } = {}) {
     const seen = new Set();
     for (const window of Services.wm.getEnumerator("navigator:browser")) {
       if (window.closed || !window.gBrowser) {
@@ -410,11 +436,17 @@ class nsZenIntegrationsManager extends nsZenProviderManager {
           continue;
         }
         const integration = this.integrationFor(tab);
-        if (!integration || seen.has(integration.contextKey)) {
+        if (
+          !integration ||
+          seen.has(integration.contextKey) ||
+          (onlyAlwaysOn && !integration.constructor.alwaysOn)
+        ) {
           continue;
         }
         seen.add(integration.contextKey);
-        await this.refresh(integration);
+        // Reading a folder again costs nothing, so the cache is never the
+        // reason an always-on panel stays away.
+        await this.refresh(integration, { force: onlyAlwaysOn });
       }
     }
   }

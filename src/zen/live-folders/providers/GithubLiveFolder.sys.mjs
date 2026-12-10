@@ -9,6 +9,8 @@ const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   ZenLittleWindow:
     "resource:///modules/zen/littlewindow/ZenLittleWindow.sys.mjs",
+  authorName: "resource:///modules/zen/integrations/ZenGithubPulls.sys.mjs",
+  pullItem: "resource:///modules/zen/integrations/ZenGithubPulls.sys.mjs",
 });
 
 const LOGIN_URL = "https://github.com/login";
@@ -156,9 +158,10 @@ export class nsGithubLiveFolderProvider extends nsZenLiveFolderProvider {
         items.push({
           id: `${pr.repoNameWithOwner}#${pr.number}`,
           title: pr.title,
-          subtitle: pr.author.displayLogin,
+          subtitle: lazy.authorName(pr.author.displayLogin),
           icon: "chrome://browser/content/zen-images/favicons/github.svg",
           url: pr.permalink,
+          details: lazy.pullItem(pr),
         });
       }
 
@@ -194,7 +197,7 @@ export class nsGithubLiveFolderProvider extends nsZenLiveFolderProvider {
 
         items.push({
           title,
-          subtitle: author,
+          subtitle: lazy.authorName(author),
           icon: "chrome://browser/content/zen-images/favicons/github.svg",
           url: new URL(titles[i].href, this.state.url),
           id: `${repo}${idMatch}`,
@@ -243,7 +246,7 @@ export class nsGithubLiveFolderProvider extends nsZenLiveFolderProvider {
 
       items.push({
         title: link.textContent.trim(),
-        subtitle: author,
+        subtitle: lazy.authorName(author),
         icon: "chrome://browser/content/zen-images/favicons/github.svg",
         url: issueUrl.href,
         id: `${repo}#${number}`,

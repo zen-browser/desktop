@@ -10,7 +10,8 @@ const kMinTranslucentLayerAlpha = 0.85;
 const kMinWindowAlpha = 0.35;
 const kMaxWindowAlpha = 1;
 const kTextOpacity = 0.9;
-const kTextTint = 0.12;
+const kTextTint = 0.14;
+const kMaxUnderlayMix = 0.18;
 const kGradientStops = 12;
 const kGradientChroma = 0;
 const kGradientHueEase = 0;
@@ -1555,6 +1556,27 @@ export class nsZenThemePicker extends nsZenMultiWindowFeature {
     );
   }
 
+  // Share of the underlay mixed into the colour itself. The colour layer
+  // closes up as the intensity rises, so at the top of the slider the underlay
+  // barely shows through and the gradient reads as a slab of the accent, which
+  // is where text on it runs out of contrast. Mixing the underlay into the
+  // colour keeps some of it in the result at every setting.
+  get underlayMix() {
+    return kMaxUnderlayMix * this.layerIntensity ** 2;
+  }
+
+  // The underlay is white in a light theme and near black in a dark one, so
+  // this lightens or deepens the colour, whichever direction moves it away
+  // from the text that sits on it.
+  #withUnderlay(rgb) {
+    const mix = this.underlayMix;
+    if (!mix) {
+      return rgb;
+    }
+    const underlay = this.underlay;
+    return rgb.map((channel, i) => channel * (1 - mix) + underlay[i] * mix);
+  }
+
   #compositeExact(rgb, alpha) {
     const underlay = this.underlay;
     return rgb.map((channel, i) => channel * alpha + underlay[i] * (1 - alpha));
@@ -1633,7 +1655,10 @@ export class nsZenThemePicker extends nsZenMultiWindowFeature {
   }
 
   #paint(rgb, forToolbar = false) {
-    return this.#compositeExact(rgb, this.#paintAlpha(forToolbar));
+    return this.#compositeExact(
+      this.#withUnderlay(rgb),
+      this.#paintAlpha(forToolbar)
+    );
   }
 
   #paintAlpha(forToolbar = false) {
@@ -1644,7 +1669,7 @@ export class nsZenThemePicker extends nsZenMultiWindowFeature {
 
   #colorStop(rgb, forToolbar = false, alphaScale = 1) {
     const [r, g, b] = this.compositeOverUnderlay(
-      rgb,
+      this.#withUnderlay(rgb),
       this.#paintAlpha(forToolbar)
     );
     if (this.#isTranslucent(forToolbar)) {

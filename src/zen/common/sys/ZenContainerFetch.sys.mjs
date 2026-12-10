@@ -112,6 +112,10 @@ export function sniffCharset(bytes, headerCharset = "") {
  * @param {Record<string, string>} [options.headers] - Extra request headers.
  * @param {number} [options.maxContentLength] - Reject bodies larger than this.
  * @param {number} [options.timeout] - Cancel after this many milliseconds; 0 disables.
+ * @param {string} [options.body] - Sent as the request body, as a POST unless
+ *   `method` says otherwise.
+ * @param {string} [options.method]
+ * @param {string} [options.contentType] - The body's media type.
  * @returns {Promise<{text: string, status: number|null, contentType: string, finalUrl: string}>}
  */
 export function fetchWithContainer(
@@ -121,6 +125,9 @@ export function fetchWithContainer(
     headers = {},
     maxContentLength = 5 * 1024 * 1024,
     timeout = 0,
+    body,
+    method = body === undefined ? "GET" : "POST",
+    contentType: bodyType = "application/json",
   } = {}
 ) {
   const uri = lazy.NetUtil.newURI(url);
@@ -146,6 +153,17 @@ export function fetchWithContainer(
 
   for (const [name, value] of Object.entries(headers)) {
     channel.setRequestHeader(name, value, false);
+  }
+  if (body !== undefined) {
+    const stream = Cc["@mozilla.org/io/string-input-stream;1"].createInstance(
+      Ci.nsIStringInputStream
+    );
+    stream.setUTF8Data(body);
+    channel
+      .QueryInterface(Ci.nsIUploadChannel2)
+      .explicitSetUploadStream(stream, bodyType, -1, method);
+  } else if (method !== "GET") {
+    channel.requestMethod = method;
   }
 
   let httpStatus = null;

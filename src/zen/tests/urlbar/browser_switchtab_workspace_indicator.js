@@ -31,7 +31,6 @@ function visibleText(element) {
   return text;
 }
 
-// Returns the switch-to-tab rows for TAB_URL, with their row index.
 async function searchSwitchTabRows() {
   await UrlbarTestUtils.promiseAutocompleteResultPopup({
     window,
@@ -89,7 +88,6 @@ add_task(async function test_switchtab_row_shows_other_workspace() {
   );
   await gZenWorkspaces.changeWorkspace(defaultWorkspace);
 
-  // Requirement 1: the switch-to-tab row shows the other workspace or container.
   const rows = await searchSwitchTabRows();
   Assert.equal(rows.length, 1, "One switch to tab row for the URL");
   const text = visibleText(rows[0].element);
@@ -98,7 +96,6 @@ add_task(async function test_switchtab_row_shows_other_workspace() {
     "The row shows the workspace or container of its tab"
   );
 
-  // Requirement 2: selecting the row switches workspace and keeps the tab in place.
   UrlbarTestUtils.setSelectedRowIndex(window, rows[0].index);
   await UrlbarTestUtils.promisePopupClose(window, () =>
     EventUtils.synthesizeKey("KEY_Enter")

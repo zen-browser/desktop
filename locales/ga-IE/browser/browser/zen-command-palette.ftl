@@ -44,4 +44,4 @@ zen-action-print = Priontáil
 zen-action-focus-on = Dírigh ar
 zen-action-extension = Síneadh
 zen-action-open = Oscailte
-zen-action-reset-zoom = Reset Zoom Level
+zen-action-reset-zoom = Athshocraigh Leibhéal Zúmála

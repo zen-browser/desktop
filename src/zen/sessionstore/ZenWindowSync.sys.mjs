@@ -653,9 +653,7 @@ class nsZenWindowSync {
   }
 
   /**
-   * Whether a copy sits in the same place as its original: in the same folder
-   * or split view, or else in the same Essentials section or the same space's
-   * pinned or normal tabs.
+   * Whether a copy sits in the same place as its original.
    *
    * @param {MozTabbrowserTab|MozTabbrowserTabGroup} aOriginal - The original.
    * @param {MozTabbrowserTab|MozTabbrowserTabGroup} aCopy - Its copy.
@@ -715,11 +713,7 @@ class nsZenWindowSync {
       // Skip space fake elements.
       originalSibling = originalSibling.previousElementSibling;
     }
-    // When several items move at once, this runs for each of them after they
-    // have all moved, so the original's sibling can be another moved item
-    // whose copy here hasn't been moved yet. Placing this item next to that
-    // copy would leave it in the old place, so skip siblings whose copies
-    // aren't where the sibling is.
+    // Skip siblings whose copies haven't been moved here yet.
     let relativeTab = null;
     while (
       (gBrowser.isTabGroup(originalSibling) ||

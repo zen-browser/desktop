@@ -10,6 +10,7 @@ ChromeUtils.defineESModuleGetters(this, {
 
 const TAB_URL = "http://mochi.test:8888/";
 const WORKSPACE_NAME = "Indicator Work";
+const WORKSPACE_ICON = "★";
 const CONTAINER_NAME = "Indicator Container";
 
 add_setup(async function () {
@@ -65,7 +66,7 @@ add_task(async function test_switchtab_row_shows_other_workspace() {
 
   await gZenWorkspaces.createAndSaveWorkspace(
     WORKSPACE_NAME,
-    undefined,
+    WORKSPACE_ICON,
     false,
     identity.userContextId
   );
@@ -94,6 +95,10 @@ add_task(async function test_switchtab_row_shows_other_workspace() {
   Assert.ok(
     text.includes(WORKSPACE_NAME) || text.includes(CONTAINER_NAME),
     "The row shows the workspace or container of its tab"
+  );
+  Assert.ok(
+    text.includes(`${WORKSPACE_ICON} ${WORKSPACE_NAME}`),
+    "The row shows the workspace icon before its name"
   );
 
   UrlbarTestUtils.setSelectedRowIndex(window, rows[0].index);

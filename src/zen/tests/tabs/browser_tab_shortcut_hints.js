@@ -17,6 +17,21 @@ if (AppConstants.platform === "macosx") {
 
 const HOLD_DELAY_MS = 200;
 
+// The default select-tab modifiers attribute, and a different modifier to
+// rebind shortcuts to.
+const DEFAULT_MODIFIERS =
+  AppConstants.MOZ_WIDGET_TOOLKIT === "gtk" ? "alt" : "accel";
+let [OTHER, OTHER_MODIFIERS, OTHER_PREFIX] = ["Alt", "alt", "Alt+"];
+if (AppConstants.platform === "macosx") {
+  OTHER_PREFIX = "⌥";
+} else if (AppConstants.MOZ_WIDGET_TOOLKIT === "gtk") {
+  [OTHER, OTHER_MODIFIERS, OTHER_PREFIX] = ["Control", "control", "Ctrl+"];
+}
+
+const { CustomKeys } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/customkeys/CustomKeys.sys.mjs"
+);
+
 function wait(ms) {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
@@ -33,16 +48,19 @@ function badges(win = window) {
   return result;
 }
 
-function pressModifier(win = window) {
-  EventUtils.synthesizeKey(`KEY_${MODIFIER}`, { type: "keydown" }, win);
+function pressModifier(win = window, key = MODIFIER) {
+  EventUtils.synthesizeKey(`KEY_${key}`, { type: "keydown" }, win);
 }
 
-function releaseModifier(win = window) {
-  EventUtils.synthesizeKey(`KEY_${MODIFIER}`, { type: "keyup" }, win);
+function releaseModifier(win = window, key = MODIFIER) {
+  EventUtils.synthesizeKey(`KEY_${key}`, { type: "keyup" }, win);
 }
 
-async function holdModifierUntilBadges(win = window) {
-  pressModifier(win);
+async function holdModifierUntilBadges(win = window, key = MODIFIER) {
+  // A late blur (e.g. from a window closed by an earlier task) would hide
+  // the badges mid-hold.
+  await SimpleTest.promiseFocus(win);
+  pressModifier(win, key);
   await TestUtils.waitForCondition(
     () => badges(win).size,
     "badges appear while the modifier is held"
@@ -93,6 +111,7 @@ add_setup(async function () {
 add_task(async function test_badges_appear_only_after_hold() {
   const tabs = await openTabs(3);
 
+  await SimpleTest.promiseFocus(window);
   pressModifier();
   is(badges().size, 0, "no badges right after pressing the modifier");
   await wait(HOLD_DELAY_MS / 2);
@@ -220,4 +239,83 @@ add_task(async function test_only_focused_window_and_blur() {
   await BrowserTestUtils.closeWindow(win2);
   tabs.forEach(tab => BrowserTestUtils.removeTab(tab));
   await SpecialPowers.popPrefEnv();
+});
+
+add_task(async function test_rebound_shortcut_shows_on_next_hold() {
+  registerCleanupFunction(() => CustomKeys.resetKey("key_selectTab1"));
+  const tabs = await openTabs(2);
+  const first = gBrowser.visibleTabs[0];
+
+  let shown = await holdModifierUntilBadges();
+  releaseModifier();
+  is(shown.get(first), PREFIX + "1", "default binding before rebinding");
+
+  CustomKeys.changeKey("key_selectTab1", {
+    modifiers: DEFAULT_MODIFIERS,
+    key: "Y",
+  });
+  shown = await holdModifierUntilBadges();
+  releaseModifier();
+  is(shown.get(first), PREFIX + "Y", "the next hold shows the new binding");
+  is(
+    shown.get(first),
+    ShortcutUtils.prettifyShortcut(document.getElementById("key_selectTab1")),
+    "badge text is the prettified live binding"
+  );
+
+  CustomKeys.resetKey("key_selectTab1");
+  tabs.forEach(tab => BrowserTestUtils.removeTab(tab));
+});
+
+add_task(async function test_disabled_and_bare_shortcuts_show_no_badge() {
+  registerCleanupFunction(() => {
+    CustomKeys.resetKey("key_selectTab1");
+    CustomKeys.resetKey("key_selectTab3");
+    document.getElementById("key_selectTab2").removeAttribute("disabled");
+  });
+  const tabs = await openTabs(4);
+  const [first, second, third] = gBrowser.visibleTabs;
+
+  CustomKeys.clearKey("key_selectTab1");
+  document.getElementById("key_selectTab2").setAttribute("disabled", "true");
+  CustomKeys.changeKey("key_selectTab3", { key: "3" });
+
+  const shown = await holdModifierUntilBadges();
+  releaseModifier();
+  ok(!shown.has(first), "a cleared shortcut shows no badge");
+  ok(!shown.has(second), "a disabled shortcut shows no badge");
+  ok(!shown.has(third), "a bare-key shortcut shows no badge");
+  is(shown.get(gBrowser.visibleTabs[3]), PREFIX + "4", "others still show");
+
+  CustomKeys.resetKey("key_selectTab1");
+  CustomKeys.resetKey("key_selectTab3");
+  document.getElementById("key_selectTab2").removeAttribute("disabled");
+  tabs.forEach(tab => BrowserTestUtils.removeTab(tab));
+});
+
+add_task(async function test_mixed_modifiers_show_only_held_set() {
+  registerCleanupFunction(() => CustomKeys.resetKey("key_selectTab2"));
+  const tabs = await openTabs(3);
+  const [first, second] = gBrowser.visibleTabs;
+
+  CustomKeys.changeKey("key_selectTab2", {
+    modifiers: OTHER_MODIFIERS,
+    key: "2",
+  });
+
+  let shown = await holdModifierUntilBadges();
+  releaseModifier();
+  is(shown.get(first), PREFIX + "1", "the default modifier badge shows");
+  ok(!shown.has(second), "the other modifier's badge is not shown");
+
+  shown = await holdModifierUntilBadges(window, OTHER);
+  releaseModifier(window, OTHER);
+  Assert.deepEqual(
+    [...shown.entries()],
+    [[second, OTHER_PREFIX + "2"]],
+    "holding the other modifier shows only its badge"
+  );
+
+  CustomKeys.resetKey("key_selectTab2");
+  tabs.forEach(tab => BrowserTestUtils.removeTab(tab));
 });

@@ -5,14 +5,46 @@
 import { nsZenDOMOperatedFeature } from "chrome://browser/content/zen-components/ZenCommonUtils.mjs";
 
 const HOLD_DELAY_MS = 200;
+const MODIFIER_KEYS = ["Shift", "Control", "Alt", "Meta"];
 
-// The select-tab shortcuts use accel, or alt on GTK (browser-sets.inc).
-// Custom bindings from about:keyboard are not followed yet.
-let MODIFIER = "Control";
-if (AppConstants.platform === "macosx") {
-  MODIFIER = "Meta";
-} else if (AppConstants.MOZ_WIDGET_TOOLKIT === "gtk") {
-  MODIFIER = "Alt";
+const IS_MAC = AppConstants.platform === "macosx";
+// <key modifiers> tokens, as KeyEventHandler parses them, to the modifier key
+// they need. Assumes the default ui.key.accelKey and ui.key.menuAccessKey.
+const MODIFIER_TOKENS = {
+  accel: IS_MAC ? "Meta" : "Control",
+  access: IS_MAC ? "Control" : "Alt",
+  shift: "Shift",
+  alt: "Alt",
+  control: "Control",
+  meta: "Meta",
+};
+
+/**
+ * Modifier keys as one comparable string.
+ *
+ * @param {string[]} keys Modifier key names, e.g. "Meta".
+ */
+const modifierSet = keys => [...new Set(keys)].sort().join();
+
+/**
+ * The modifier keys a <key> needs, as modifierSet, or null when the key
+ * is disabled or cleared.
+ *
+ * @param {Element|null} keyEl The <key> element.
+ * @returns {string|null}
+ */
+function keyModifiers(keyEl) {
+  if (
+    !keyEl ||
+    keyEl.hasAttribute("disabled") ||
+    !(keyEl.getAttribute("key") || keyEl.getAttribute("keycode"))
+  ) {
+    return null;
+  }
+  const tokens = (keyEl.getAttribute("modifiers") ?? "").split(/[\s,]+/);
+  return modifierSet(
+    tokens.map(token => MODIFIER_TOKENS[token]).filter(Boolean)
+  );
 }
 
 /**
@@ -34,18 +66,20 @@ class nsZenTabShortcutHints extends nsZenDOMOperatedFeature {
       return;
     }
     this.#hide();
-    if (
-      event.type === "keydown" &&
-      event.key === MODIFIER &&
-      !["Shift", "Control", "Alt", "Meta"].some(
-        key => key !== MODIFIER && event.getModifierState(key)
-      )
-    ) {
-      this.#timer = setTimeout(() => this.#show(), HOLD_DELAY_MS);
+    if (event.type === "keydown" && MODIFIER_KEYS.includes(event.key)) {
+      const heldModifiers = modifierSet(
+        MODIFIER_KEYS.filter(key => event.getModifierState(key))
+      );
+      this.#timer = setTimeout(() => this.#show(heldModifiers), HOLD_DELAY_MS);
     }
   }
 
-  #show() {
+  /**
+   * Badges every tab whose shortcut uses exactly the held modifiers.
+   *
+   * @param {string} heldModifiers The held modifier keys, as modifierSet.
+   */
+  #show(heldModifiers) {
     // Same list as gBrowser.selectTabAtIndex, so a badge never lies.
     const tabs = gBrowser.visibleTabs.filter(
       tab => !tab.hasAttribute("zen-glance-tab")
@@ -57,12 +91,14 @@ class nsZenTabShortcutHints extends nsZenDOMOperatedFeature {
       keyIds.set(tabs.at(-1), "key_selectLastTab");
     }
     for (const [tab, keyId] of keyIds) {
+      const keyEl = document.getElementById(keyId);
+      if (keyModifiers(keyEl) !== heldModifiers) {
+        continue;
+      }
       const badge = document.createElement("span");
       badge.className = "zen-tab-shortcut-hint";
       badge.setAttribute("aria-hidden", "true");
-      badge.textContent = ShortcutUtils.prettifyShortcut(
-        document.getElementById(keyId)
-      );
+      badge.textContent = ShortcutUtils.prettifyShortcut(keyEl);
       tab.querySelector(".tab-close-button").before(badge);
       tab.setAttribute("zen-shortcut-hint", "true");
     }

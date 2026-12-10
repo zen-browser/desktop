@@ -16,11 +16,12 @@ PromiseTestUtils.allowMatchingRejectionsGlobally(/menu-bookmark-tab/);
 let gHome;
 let gCreatedSpaces = [];
 
-async function createSpace(name) {
+async function createSpace(name, containerTabId = 0) {
   const space = await gZenWorkspaces.createAndSaveWorkspace(
     name,
     undefined,
-    true
+    true,
+    containerTabId
   );
   gCreatedSpaces.push(space.uuid);
   return space;
@@ -45,9 +46,10 @@ async function removeFolder(folder) {
   );
 }
 
-function openSelectedTab() {
+function openSelectedTab(options = {}) {
   const tab = BrowserTestUtils.addTab(gBrowser, "data:text/html,pin", {
     skipAnimation: true,
+    ...options,
   });
   gBrowser.selectedTab = tab;
   return tab;
@@ -129,6 +131,32 @@ add_task(async function test_Same_Name_Distinct_Labels() {
   );
 
   await cleanUp([homeResearch, workResearch], [tab]);
+});
+
+add_task(async function test_Container_Tab_Only_Gets_Matching_Spaces() {
+  const work = await createSpace("Work", 1);
+  const homeResearch = await createFolderIn(gHome, "Research");
+  const workResearch = await createFolderIn(work, "Research");
+
+  const tab = openSelectedTab();
+  Assert.deepEqual(
+    folderRows(await search("pin research")).map(
+      row => row.result.payload.folderId
+    ),
+    [homeResearch.id],
+    "A tab without a container isn't offered the container space's folder"
+  );
+
+  const containerTab = openSelectedTab({ userContextId: 1 });
+  Assert.deepEqual(
+    folderRows(await search("pin research")).map(
+      row => row.result.payload.folderId
+    ),
+    [workResearch.id],
+    "A container tab is only offered folders in spaces using its container"
+  );
+
+  await cleanUp([homeResearch, workResearch], [tab, containerTab]);
 });
 
 add_task(async function test_Pin_To_Folder_Engagement() {

@@ -6,6 +6,9 @@ import { nsZenDOMOperatedFeature } from "chrome://browser/content/zen-components
 
 const HOLD_DELAY_MS = 200;
 const MODIFIER_KEYS = ["Shift", "Control", "Alt", "Meta"];
+const COMPACT_SIDEBAR_SHOWN =
+  "[zen-has-hover], [zen-user-show], [zen-has-empty-tab], [flash-popup], " +
+  "[has-popup-menu], [movingtab], [zen-compact-mode-active]";
 
 const IS_MAC = AppConstants.platform === "macosx";
 // <key modifiers> tokens, as KeyEventHandler parses them, to the modifier key
@@ -80,6 +83,16 @@ class nsZenTabShortcutHints extends nsZenDOMOperatedFeature {
    * @param {string} heldModifiers The held modifier keys, as modifierSet.
    */
   #show(heldModifiers) {
+    // A hidden sidebar shows nothing, and holding the modifier never reveals
+    // it. Compact mode shows the sidebar on the states sidebar.inc.css lists.
+    if (
+      !document.documentElement.hasAttribute("zen-sidebar-expanded") ||
+      (gZenCompactModeManager.preference &&
+        gZenCompactModeManager.canHideSidebar &&
+        !gNavToolbox.matches(COMPACT_SIDEBAR_SHOWN))
+    ) {
+      return;
+    }
     // Same list as gBrowser.selectTabAtIndex, so a badge never lies.
     const tabs = gBrowser.visibleTabs.filter(
       tab => !tab.hasAttribute("zen-glance-tab")

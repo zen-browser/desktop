@@ -68,6 +68,16 @@ async function holdModifierUntilBadges(win = window, key = MODIFIER) {
   return badges(win);
 }
 
+/** Holds the modifier past the hold delay and returns the badges shown. */
+async function holdModifierPastDelay() {
+  await SimpleTest.promiseFocus(window);
+  pressModifier();
+  await wait(HOLD_DELAY_MS * 2);
+  const shown = badges();
+  releaseModifier();
+  return shown;
+}
+
 async function openTabs(count) {
   const tabs = [];
   for (let i = 0; i < count; i++) {
@@ -438,6 +448,68 @@ add_task(async function test_split_view_tabs_each_have_a_badge() {
     );
   }
   await assertBadgesMatchShortcuts(shown);
+
+  tabs.forEach(tab => BrowserTestUtils.removeTab(tab));
+});
+
+add_task(async function test_hidden_compact_sidebar_shows_nothing() {
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      ["zen.view.compact.hide-tabbar", true],
+      ["zen.view.compact.animate-sidebar", false],
+    ],
+  });
+  const tabs = await openTabs(2);
+  gZenCompactModeManager.preference = true;
+  await TestUtils.waitForCondition(
+    () => gZenCompactModeManager.preference,
+    "compact mode is enabled"
+  );
+  gNavToolbox.removeAttribute("zen-has-hover");
+
+  is((await holdModifierPastDelay()).size, 0, "a hidden sidebar has no badges");
+  ok(
+    !gZenCompactModeManager.isSidebarPotentiallyOpen(),
+    "holding the modifier does not reveal the sidebar"
+  );
+
+  gNavToolbox.setAttribute("zen-user-show", "true");
+  await holdModifierUntilBadges();
+  releaseModifier();
+  gNavToolbox.removeAttribute("zen-user-show");
+
+  gZenCompactModeManager.preference = false;
+  await TestUtils.waitForCondition(
+    () => !gZenCompactModeManager.preference,
+    "compact mode is disabled again"
+  );
+  tabs.forEach(tab => BrowserTestUtils.removeTab(tab));
+  await SpecialPowers.popPrefEnv();
+});
+
+add_task(async function test_collapsed_sidebar_shows_nothing() {
+  const tabs = await openTabs(2);
+  await SpecialPowers.pushPrefEnv({
+    set: [["zen.view.sidebar-expanded", false]],
+  });
+  await TestUtils.waitForCondition(
+    () => !document.documentElement.hasAttribute("zen-sidebar-expanded"),
+    "the sidebar collapses"
+  );
+
+  is(
+    (await holdModifierPastDelay()).size,
+    0,
+    "a collapsed sidebar has no badges"
+  );
+
+  await SpecialPowers.popPrefEnv();
+  await TestUtils.waitForCondition(
+    () => document.documentElement.hasAttribute("zen-sidebar-expanded"),
+    "the sidebar is expanded again"
+  );
+  await holdModifierUntilBadges();
+  releaseModifier();
 
   tabs.forEach(tab => BrowserTestUtils.removeTab(tab));
 });

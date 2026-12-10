@@ -22,3 +22,15 @@
 
 - name: zen.integrations.gmail.prompted
   value: false
+
+- name: zen.integrations.notion.enabled
+  value: true
+
+- name: zen.integrations.notion.prompted
+  value: false
+
+- name: zen.integrations.figma.enabled
+  value: true
+
+- name: zen.integrations.figma.prompted
+  value: false

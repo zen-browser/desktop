@@ -6,6 +6,8 @@
 ChromeUtils.defineESModuleGetters(this, {
   ZenIntegrationsManager:
     "resource:///modules/zen/integrations/ZenIntegrationsManager.sys.mjs",
+  ZenLiveFoldersManager:
+    "resource:///modules/zen/ZenLiveFoldersManager.sys.mjs",
   findAccountEmail:
     "resource:///modules/zen/integrations/ZenGoogleCalendarAgenda.sys.mjs",
   messageIdOf: "resource:///modules/zen/integrations/ZenGmailFeed.sys.mjs",
@@ -15,7 +17,13 @@ ChromeUtils.defineESModuleGetters(this, {
     "resource:///modules/zen/integrations/ZenIntegration.sys.mjs",
   parseAgenda:
     "resource:///modules/zen/integrations/ZenGoogleCalendarAgenda.sys.mjs",
+  parseEvents:
+    "resource:///modules/zen/integrations/ZenGoogleCalendarAgenda.sys.mjs",
   parseInboxFeed: "resource:///modules/zen/integrations/ZenGmailFeed.sys.mjs",
+  parseRecentFiles: "resource:///modules/zen/integrations/ZenFigmaApi.sys.mjs",
+  parseRecentPages: "resource:///modules/zen/integrations/ZenNotionApi.sys.mjs",
+  pullItem: "resource:///modules/zen/integrations/ZenGithubPulls.sys.mjs",
+  workspacesOf: "resource:///modules/zen/integrations/ZenNotionApi.sys.mjs",
   parseTimeRange:
     "resource:///modules/zen/integrations/ZenGoogleCalendarAgenda.sys.mjs",
   sinon: "resource://testing-common/Sinon.sys.mjs",
@@ -197,6 +205,79 @@ function stubGmailFeeds(
   });
 }
 
+/** A loadUserContent answer listing the workspaces, in Notion's nested record form. */
+function notionUserContent(workspaces) {
+  const space = {};
+  const space_view = {};
+  workspaces.forEach(({ id, name }, index) => {
+    space[id] = { value: { value: { id, name, version: 1 }, role: "editor" } };
+    space_view[`view-${index}`] = {
+      value: { value: { id: `view-${index}`, space_id: id }, role: "editor" },
+    };
+  });
+  return { recordMap: { __version__: 3, space, space_view } };
+}
+
+/** A getRecentPageVisits answer. */
+function notionRecentPages(pages) {
+  return {
+    pages: pages.map(({ id, name, icon = "", time = Date.now() }) => ({
+      id,
+      name,
+      iconEmoji: icon,
+      visitedAt: time,
+    })),
+    spaceRole: "editor",
+    recordMap: {},
+  };
+}
+
+/**
+ * Answers the Notion integration's POSTs
+ *
+ * @returns {sinon.SinonStub}
+ */
+function stubNotionApi(
+  sandbox,
+  integration,
+  {
+    workspaces = [{ id: "space-1", name: "Zen" }],
+    pages = [],
+    signedIn = true,
+  } = {}
+) {
+  if (Object.hasOwn(integration, "fetch")) {
+    integration.fetch.restore();
+  }
+  return sandbox.stub(integration, "fetch").callsFake(async (url, options) => {
+    if (!signedIn) {
+      return {
+        status: 401,
+        finalUrl: url,
+        text: '{"name":"UnauthorizedError"}',
+      };
+    }
+    const path = /\/api\/v3\/(\w+)$/.exec(url)?.[1];
+    Assert.ok(path, `A Notion API call: ${url}`);
+    Assert.equal(typeof options.body, "string", "Sent as a POST with a body");
+    const request = JSON.parse(options.body);
+    let answer;
+    if (path === "loadUserContent") {
+      answer = notionUserContent(workspaces);
+    } else if (path === "getRecentPageVisits") {
+      Assert.equal(
+        request.spaceId,
+        workspaces[0].id,
+        "For the first workspace"
+      );
+      answer = notionRecentPages(pages);
+    } else {
+      return { status: 400, finalUrl: url, text: "{}" };
+    }
+    return { status: 200, finalUrl: url, text: JSON.stringify(answer) };
+  });
+}
+
 /** A pinned lazy tab, removed when the test file ends. */
 function addIntegrationTab(url, { essential = false } = {}) {
   const tab = BrowserTestUtils.addTab(gBrowser, url, {
@@ -225,6 +306,115 @@ function addCalendarTab(
 
 function addGmailTab(url = "https://mail.google.com/mail/u/0/#inbox", options) {
   return addIntegrationTab(url, options);
+}
+
+function addNotionTab(url = "https://app.notion.com/", options) {
+  return addIntegrationTab(url, options);
+}
+
+function addFigmaTab(url = "https://www.figma.com/files/recent", options) {
+  return addIntegrationTab(url, options);
+}
+
+/** A recent_files answer from Figma. */
+function figmaRecentFiles(files) {
+  return {
+    error: false,
+    status: 200,
+    meta: {
+      recent_files: files.map(({ key, name, time = Date.now() }) => ({
+        key,
+        name,
+        touched_at: new Date(time).toISOString(),
+        updated_at: new Date(time).toISOString(),
+        team_id: "team-1",
+        folder_id: "folder-1",
+      })),
+      recent_repos: [],
+    },
+    i18n: null,
+  };
+}
+
+/**
+ * Answers the Figma integration's fetch of the recent files.
+ *
+ * @returns {sinon.SinonStub}
+ */
+/** A pull request as the GitHub dashboard JSON lists it. */
+function dashboardPull(
+  number,
+  {
+    repo = "zen-browser/desktop",
+    title = "Change",
+    author = "alice",
+    id = `PR_${number}`,
+    state = "OPEN",
+    isDraft = false,
+  } = {}
+) {
+  return {
+    id,
+    number,
+    repoNameWithOwner: repo,
+    title,
+    author: { displayLogin: author },
+    permalink: `https://github.com/${repo}/pull/${number}`,
+    state,
+    displayState: state,
+    isDraft,
+    commentCount: 0,
+    updatedAt: new Date().toISOString(),
+  };
+}
+
+/** A pinned pull request tab, marked as a live folder item unless told not to. */
+function addPullTab(
+  url = "https://github.com/zen-browser/desktop/pull/42",
+  { inLiveFolder = true, ...options } = {}
+) {
+  const tab = addIntegrationTab(url, options);
+  if (inLiveFolder) {
+    tab.setAttribute("zen-live-folder-item-id", `test:${url}`);
+  }
+  return tab;
+}
+
+/** Pretends a GitHub live folder fetched the given pull request items. */
+function fakeGithubLiveFolder(details) {
+  const folder = {
+    constructor: { type: "github" },
+    items: details.map(entry => ({
+      id: `${entry.repo}#${entry.number}`,
+      details: entry,
+    })),
+  };
+  ZenLiveFoldersManager.liveFolders.set("test-github-folder", folder);
+  registerCleanupFunction(() =>
+    ZenLiveFoldersManager.liveFolders.delete("test-github-folder")
+  );
+  return folder;
+}
+
+function stubFigmaApi(
+  sandbox,
+  integration,
+  { files = [], signedIn = true } = {}
+) {
+  if (Object.hasOwn(integration, "fetch")) {
+    integration.fetch.restore();
+  }
+  return sandbox.stub(integration, "fetch").callsFake(async url => {
+    if (!signedIn) {
+      return { status: 200, finalUrl: "https://www.figma.com/login", text: "" };
+    }
+    Assert.ok(url.endsWith("/api/recent_files"), `Recent files: ${url}`);
+    return {
+      status: 200,
+      finalUrl: url,
+      text: JSON.stringify(figmaRecentFiles(files)),
+    };
+  });
 }
 
 /** Drops everything a test stored for a context. */

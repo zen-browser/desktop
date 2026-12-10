@@ -140,20 +140,24 @@ window.gZenVerticalTabsManager = {
 
     try {
       const itemSize = aItem.getBoundingClientRect().height;
-      const transform = `-${itemSize}px`;
-      const marginBottom = isLastItem() ? ["0px", "0px"] : [transform, "0px"];
+      const marginBottom = isLastItem() ? null : [`-${itemSize}px`, "0px"];
       // Hold the collapsed start state now so the item doesn't take its space
-      // for a frame, then start once its destination is settled.
-      aItem.style.marginBottom = marginBottom[0];
+      // for a frame.
+      if (marginBottom) {
+        aItem.style.marginBottom = marginBottom[0];
+      }
       aItem.style.opacity = "0";
-      window.requestAnimationFrame(() => {
-        if (!this._canAnimateItemOpen(aItem)) {
-          aItem.style.removeProperty("margin-bottom");
-          aItem.style.removeProperty("opacity");
-          return;
-        }
-        this._startItemOpenAnimation(aItem, marginBottom);
-      });
+      window.requestIdleCallback(
+        () => {
+          if (!this._canAnimateItemOpen(aItem)) {
+            aItem.style.removeProperty("margin-bottom");
+            aItem.style.removeProperty("opacity");
+            return;
+          }
+          this._startItemOpenAnimation(aItem, marginBottom);
+        },
+        { timeout: 150 }
+      );
     } catch (e) {
       console.error(e);
     }
@@ -161,7 +165,8 @@ window.gZenVerticalTabsManager = {
 
   /**
    * @param {Element} aItem
-   * @param {string[]} marginBottom Keyframes collapsing the item's space.
+   * @param {string[]} [marginBottom] Keyframes collapsing the item's space,
+   *   for an item with something below it to make room for.
    */
   _startItemOpenAnimation(aItem, marginBottom) {
     try {
@@ -171,7 +176,7 @@ window.gZenVerticalTabsManager = {
           {
             opacity: [0, 1],
             transform: ["scale(0.95)", "scale(1)"],
-            marginBottom,
+            ...(marginBottom && { marginBottom }),
           },
           {
             duration: 0.12,

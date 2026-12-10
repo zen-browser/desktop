@@ -14,7 +14,44 @@ ChromeUtils.defineESModuleGetters(lazy, {
     "resource:///modules/zen/integrations/ZenGoogleCalendarAgenda.sys.mjs",
   parseAgenda:
     "resource:///modules/zen/integrations/ZenGoogleCalendarAgenda.sys.mjs",
+  parseEvents:
+    "resource:///modules/zen/integrations/ZenGoogleCalendarAgenda.sys.mjs",
 });
+
+// Google Calendar's own web client reads events from this first-party endpoint
+// with its public web key and the session's SAPISIDHASH over the calendar
+// origin.
+const CALENDAR_ORIGIN = "https://calendar.google.com";
+const CALENDAR_WEB_KEY = "AIzaSyBNlYH01_9Hc5S1J9vuFmu2nUqBZJNAXxs";
+
+async function sapisidHashHeader(userContextId) {
+  const cookies = Services.cookies.getCookiesFromHost("google.com", {
+    userContextId,
+  });
+  const cookieValue = name => cookies.find(c => c.name === name)?.value;
+  const ts = Date.now();
+  const hashOf = async value => {
+    const digest = await crypto.subtle.digest(
+      "SHA-1",
+      new TextEncoder().encode(`${ts} ${value} ${CALENDAR_ORIGIN}`)
+    );
+    return Array.from(new Uint8Array(digest), byte =>
+      byte.toString(16).padStart(2, "0")
+    ).join("");
+  };
+  const parts = [];
+  for (const [scheme, name] of [
+    ["SAPISIDHASH", "SAPISID"],
+    ["SAPISID1PHASH", "__Secure-1PAPISID"],
+    ["SAPISID3PHASH", "__Secure-3PAPISID"],
+  ]) {
+    const value = cookieValue(name);
+    if (value) {
+      parts.push(`${scheme} ${ts}_${await hashOf(value)}`);
+    }
+  }
+  return parts.join(" ");
+}
 
 function dateParam(ms) {
   const date = new Date(ms);
@@ -54,6 +91,9 @@ export class nsZenGoogleCalendarIntegration extends nsZenGoogleIntegration {
   }
 
   itemUrl(item) {
+    if (item.htmlLink) {
+      return item.htmlLink;
+    }
     return item.eid ? `${this.#base}/r/eventedit/${item.eid}` : this.homeUrl;
   }
 
@@ -103,9 +143,73 @@ export class nsZenGoogleCalendarIntegration extends nsZenGoogleIntegration {
   async fetchItems() {
     const source = await this.#source();
     const { start, end } = this.eventsWindow;
+    const items = await this.#fetchFromApi(source, start, end);
+    if (items) {
+      return items.filter(item => item.allDay || item.start < end);
+    }
+    return this.#fetchFromAgenda(source, end);
+  }
+
+  /**
+   * Today's events from the Calendar web API.
+   *
+   * @param {string} source - The calendar to read, the account's own.
+   * @param {number} start - The window's start, in ms.
+   * @returns {Promise<object[] | null>}
+   */
+  async #fetchFromApi(source, start) {
+    const auth = await sapisidHashHeader(this.userContextId);
+    if (!auth) {
+      return null;
+    }
     const dayStart = new Date(start).setHours(0, 0, 0, 0);
-    // The range's end is exclusive, so one day is asked for as today/tomorrow,
-    // counted in calendar days since a clock-change day is not 24 hours.
+    const dayEnd = new Date(dayStart);
+    dayEnd.setDate(dayEnd.getDate() + 1);
+    const params = new URLSearchParams({
+      calendarId: source,
+      singleEvents: "true",
+      maxResults: "400",
+      sanitizeHtml: "true",
+      key: CALENDAR_WEB_KEY,
+      timeMin: new Date(dayStart).toISOString(),
+      timeMax: dayEnd.toISOString(),
+    });
+    for (const type of ["default", "focusTime", "outOfOffice"]) {
+      params.append("eventTypes", type);
+    }
+    const url =
+      `https://clients6.google.com/calendar/v3/calendars/` +
+      `${encodeURIComponent(source)}/events?${params}`;
+    const { status, text, finalUrl } = await this.fetch(url, {
+      headers: {
+        Authorization: auth,
+        Origin: CALENDAR_ORIGIN,
+        "X-Goog-AuthUser": String(this.slot),
+      },
+    });
+    if (isSignInPage(finalUrl) || status === 401) {
+      throw this.#signedOut();
+    }
+    if (status !== 200) {
+      return null;
+    }
+    try {
+      return lazy.parseEvents(JSON.parse(text));
+    } catch (error) {
+      return null;
+    }
+  }
+
+  /**
+   * Today's events from the embeddable agenda page, the fallback with start
+   * times only.
+   *
+   * @param {string} source - The calendar to read.
+   * @param {number} end - The window's end, in ms.
+   * @returns {Promise<object[]>}
+   */
+  async #fetchFromAgenda(source, end) {
+    const dayStart = new Date().setHours(0, 0, 0, 0);
     const dayEnd = new Date(dayStart);
     dayEnd.setDate(dayEnd.getDate() + 1);
     const dates = `${dateParam(dayStart)}/${dateParam(dayEnd.getTime())}`;

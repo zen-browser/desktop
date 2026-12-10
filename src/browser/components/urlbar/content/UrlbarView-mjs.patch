@@ -1,5 +1,5 @@
 diff --git a/browser/components/urlbar/content/UrlbarView.mjs b/browser/components/urlbar/content/UrlbarView.mjs
-index 82852e1a20700ae1d737f0481f28883d3d01c173..f6f86e645f4afcaecc901b1f3a3b50ccdf9f58eb 100644
+index 82852e1a20700ae1d737f0481f28883d3d01c173..f47200993f4881cd027ee90e7e4d3b3d49891871 100644
 --- a/browser/components/urlbar/content/UrlbarView.mjs
 +++ b/browser/components/urlbar/content/UrlbarView.mjs
 @@ -846,7 +846,7 @@ export class UrlbarView {
@@ -31,7 +31,7 @@ index 82852e1a20700ae1d737f0481f28883d3d01c173..f6f86e645f4afcaecc901b1f3a3b50cc
        if (element != row) {
          row?.toggleAttribute("descendant-selected", true);
        }
-@@ -3871,6 +3869,42 @@ export class UrlbarView {
+@@ -3871,6 +3869,56 @@ export class UrlbarView {
      } else {
        tabGroupAction?.remove();
      }
@@ -60,8 +60,22 @@ index 82852e1a20700ae1d737f0481f28883d3d01c173..f6f86e645f4afcaecc901b1f3a3b50cc
 +  #getZenWorkspaceOfSwitchTab(result) {
 +    const browserWindow = this.input.browserWindow;
 +    const userContextId = `${result.payload.userContext?.id ?? 0}`;
-+    const tabs =
-+      browserWindow.gZenWorkspaces?.allStoredTabs ?? browserWindow.gBrowser.tabs;
++    const { gBrowser, gZenWorkspaces } = browserWindow;
++    const containers = [
++      ...browserWindow.document.querySelectorAll(
++        "#zen-essentials .zen-workspace-tabs-section"
++      ),
++      ...gZenWorkspaces.getWorkspaces().flatMap(workspace => {
++        const element = gZenWorkspaces.workspaceElement(workspace.uuid);
++        return element
++          ? [element.pinnedTabsContainer, element.tabsContainer]
++          : [];
++      }),
++    ];
++    const tabs = containers
++      .flatMap(container => [...container.children])
++      .flatMap(child => (gBrowser.isTabGroup(child) ? child.tabs : [child]))
++      .filter(child => gBrowser.isTab(child));
 +    const tab = tabs.find(
 +      t =>
 +        t.linkedBrowser?.currentURI.spec == result.payload.url &&
@@ -74,7 +88,7 @@ index 82852e1a20700ae1d737f0481f28883d3d01c173..f6f86e645f4afcaecc901b1f3a3b50cc
    }
  
    // Proton only
-@@ -4103,7 +4137,7 @@ export class UrlbarView {
+@@ -4103,7 +4151,7 @@ export class UrlbarView {
    }
  
    #enableOrDisableRowWrap() {
@@ -83,7 +97,7 @@ index 82852e1a20700ae1d737f0481f28883d3d01c173..f6f86e645f4afcaecc901b1f3a3b50cc
      this.#rows.toggleAttribute("wrap", wrap);
      this.oneOffSearchButtons?.container.toggleAttribute("wrap", wrap);
    }
-@@ -4746,6 +4780,13 @@ export class UrlbarView {
+@@ -4746,6 +4794,13 @@ export class UrlbarView {
    }
  
    on_blur() {

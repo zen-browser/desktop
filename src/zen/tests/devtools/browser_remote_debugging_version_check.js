@@ -42,3 +42,43 @@ add_task(async function test_this_zen_runtime_is_compatible() {
     "This Zen is reported as compatible with itself"
   );
 });
+
+function waitForDispatch(store, actionType) {
+  return new Promise(resolve => {
+    store.dispatch({
+      type: "@@service/waitUntil",
+      predicate: action => action.type === actionType,
+      run: resolve,
+    });
+  });
+}
+
+add_task(async function test_this_zen_page_has_no_compatibility_warning() {
+  await BrowserTestUtils.withNewTab("about:debugging", async browser => {
+    const doc = browser.contentDocument;
+    await TestUtils.waitForCondition(
+      () => doc.querySelector(".qa-connect-page"),
+      "The about:debugging Setup page is rendered"
+    );
+
+    const { store } = browser.contentWindow.AboutDebugging;
+    const requestsDone = Promise.all(
+      [
+        "REQUEST_EXTENSIONS_SUCCESS",
+        "REQUEST_TABS_SUCCESS",
+        "REQUEST_WORKERS_SUCCESS",
+      ].map(type => waitForDispatch(store, type))
+    );
+    doc.location.hash = "#/runtime/this-firefox";
+    await requestsDone;
+    await TestUtils.waitForCondition(
+      () => doc.querySelector(".qa-runtime-page"),
+      "The This Zen runtime page is rendered"
+    );
+
+    ok(
+      !doc.querySelector(".qa-compatibility-warning"),
+      "The This Zen page shows no compatibility warning"
+    );
+  });
+});

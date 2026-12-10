@@ -67,20 +67,9 @@ class nsZenLittleWindow extends nsZenDOMOperatedFeature {
     if (typeof window._zenStartupUnsyncedUserContextId == "number") {
       this.#userContextId = window._zenStartupUnsyncedUserContextId;
     }
-    for (const type of ["close", "DOMWindowClose", "unload"]) {
-      window.addEventListener(
-        type,
-        event => {
-          if (
-            !event.defaultPrevented &&
-            (event.target == window || event.target == document)
-          ) {
-            this.#returnToPreviousApp();
-          }
-        },
-        { once: true }
-      );
-    }
+    window.addEventListener("unload", () => this.#returnToPreviousApp(), {
+      once: true,
+    });
     window.addEventListener("activate", () => {
       this.#isActive = true;
     });

@@ -1804,10 +1804,6 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
     if (!group) {
       return;
     }
-    const isVertical = splitData.layoutTree
-      ? splitData.layoutTree.direction === "column"
-      : splitData.gridType === "hsep";
-    group.toggleAttribute("split-view-vertical", isVertical);
 
     if (splitData.layoutTree) {
       const orderedTabs = [];

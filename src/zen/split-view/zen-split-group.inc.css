@@ -226,19 +226,25 @@ tab-group[split-view-group][zen-essential='true'] {
     margin-inline: 0 !important;
     margin-block: var(--tab-margin-block);
     padding: 0;
+    flex-direction: row;
     align-items: stretch;
     height: var(--tab-min-height);
     min-height: var(--tab-min-height);
     border-radius: var(--border-radius-medium);
+    corner-shape: superellipse(var(--zen-squircle-value));
     overflow: hidden;
     outline: none;
     background: var(--zen-toolbar-element-bg);
 
     :root:not([zen-sidebar-expanded='true']) & {
-      flex-direction: column;
+      flex-direction: row;
       --tab-collapsed-width: unset;
       --tab-min-width: 0;
       outline: none;
+    }
+
+    & > .zen-tab-group-start {
+      display: none;
     }
 
     & > .tabbrowser-tab {
@@ -250,11 +256,6 @@ tab-group[split-view-group][zen-essential='true'] {
       margin: 0 !important;
       position: relative;
       z-index: 1;
-
-      :root:not([zen-sidebar-expanded='true']) & {
-        width: 100%;
-        height: auto;
-      }
 
       & .tab-stack {
         width: 100%;
@@ -335,16 +336,8 @@ tab-group[split-view-group][zen-essential='true'] {
         height: 52%;
         right: 0;
         top: 50%;
+        bottom: auto;
         transform: translateY(-50%);
-      }
-
-      :root:not([zen-sidebar-expanded='true']) &:not(:last-child)::after {
-        width: 52%;
-        height: 1px;
-        top: auto;
-        bottom: 0;
-        right: 50%;
-        transform: translateX(50%);
       }
     }
   }
@@ -390,6 +383,9 @@ tab-group[split-view-group][zen-essential='true'] {
       position: relative;
       isolation: isolate;
       --zen-essential-bg-margin: 2px;
+      --zen-essential-inner-radius: calc(var(--border-radius-medium) - var(--zen-essential-bg-margin));
+      padding: var(--zen-essential-bg-margin);
+      gap: var(--zen-essential-bg-margin);
 
       --zen-essential-tab-selected-bg: light-dark(
         rgba(255, 255, 255, 0.85),
@@ -429,67 +425,35 @@ tab-group[split-view-group][zen-essential='true'] {
         corner-shape: superellipse(var(--zen-squircle-value));
       }
 
-      &::before {
+      & > .tabbrowser-tab {
         background: var(--zen-essential-tab-selected-bg);
-        margin: var(--zen-essential-bg-margin);
-        border-radius: calc(var(--border-radius-medium) - var(--zen-essential-bg-margin));
-        position: absolute;
-        inset: 0;
-        z-index: 0;
-        content: '';
         transition: background 0.1s ease-in-out;
         corner-shape: superellipse(var(--zen-squircle-value));
+
+        &:first-of-type {
+          border-start-start-radius: var(--zen-essential-inner-radius);
+          border-end-start-radius: var(--zen-essential-inner-radius);
+        }
+
+        &:last-of-type {
+          border-start-end-radius: var(--zen-essential-inner-radius);
+          border-end-end-radius: var(--zen-essential-inner-radius);
+        }
+
+        &::after {
+          display: none !important;
+        }
       }
     }
 
-    &[split-view-vertical]:where([hasactivetab], [drag-image][selected]) > .tab-group-container::after,
-    :root:not([zen-sidebar-expanded='true']) &:where([hasactivetab], [drag-image][selected]) > .tab-group-container::after {
-      background-size: 100% 50%, 100% 50%;
-      background-position: center top, center bottom;
-    }
-
-    &:where([hasactivetab]):hover > .tab-group-container::before {
+    &:where([hasactivetab]):hover > .tab-group-container > .tabbrowser-tab {
       background: var(--zen-essential-tab-selected-bg-hover);
     }
 
-    &[drag-image]:where([hasactivetab], [selected]) > .tab-group-container::before {
-      --zen-essential-drag-image-bg-radius: calc(
+    &[drag-image]:where([hasactivetab], [selected]) > .tab-group-container {
+      --zen-essential-inner-radius: calc(
         (var(--border-radius-medium) - var(--zen-essential-bg-margin)) / var(--zen-squircle-value)
       );
-      border-radius: var(--zen-essential-drag-image-bg-radius);
-    }
-  }
-
-  &[split-view-vertical] > .tab-group-container {
-    flex-direction: column;
-
-    & > .tabbrowser-tab {
-      width: 100%;
-      height: auto;
-
-      & .tab-icon-image,
-      & .tab-icon-overlay {
-        width: 12px;
-        height: 12px;
-      }
-
-      &:nth-last-child(n + 3),
-      &:nth-last-child(n + 3) ~ .tabbrowser-tab {
-        & .tab-icon-image,
-        & .tab-icon-overlay {
-          width: 10px;
-          height: 10px;
-        }
-      }
-
-      &:not(:last-child)::after {
-        width: 52%;
-        height: 1px;
-        top: auto;
-        bottom: 0;
-        right: 50%;
-        transform: translateX(50%);
-      }
     }
   }
 

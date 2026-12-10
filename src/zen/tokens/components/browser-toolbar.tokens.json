@@ -1,10 +1,37 @@
 {
   "text-color": {
+    "--zen-browser-toolbar-developer-text-color": {
+      "value": "#f7f6fb"
+    },
     "--zen-browser-toolbar-text-color": {
       "value": {
         "light": "#15141a",
         "dark": "#f7f6fb"
       }
+    }
+  },
+  "background-color": {
+    "--zen-browser-toolbar-developer-background": {
+      "value": "#1c1c1e"
+    },
+    "--zen-browser-toolbar-capture-plain-background": {
+      "value": "#1c1c1e"
+    },
+    "--zen-browser-toolbar-capture-hue-color": {
+      "value": "oklch(82% 0.13 0)"
+    },
+    "--zen-browser-toolbar-capture-thumb-background": {
+      "value": "#ffffff"
+    }
+  },
+  "outline": {
+    "--zen-browser-toolbar-capture-swatch-outline": {
+      "value": "2px solid transparent"
+    }
+  },
+  "box-shadow": {
+    "--zen-browser-toolbar-capture-thumb-shadow": {
+      "value": "0 1.5px 4px rgba(0, 0, 0, 0.25)"
     }
   },
   "space": {
@@ -24,6 +51,9 @@
     }
   },
   "size": {
+    "--zen-browser-toolbar-capture-width": {
+      "value": "280px"
+    },
     "--zen-inline-urlbar-width": {
       "external": true
     }

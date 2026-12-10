@@ -278,7 +278,7 @@
     outline-offset: var(--zen-urlbar-outline-offset) !important;
 
     @media -moz-pref("zen.theme.acrylic-urlbar") and (not (prefers-reduced-transparency: reduce))  {
-      backdrop-filter: var(--zen-backdrop-underlay) blur(40px) !important;
+      backdrop-filter: blur(40px) !important;
     }
   }
 
@@ -806,4 +806,27 @@
 #zen-urlbar-notification-description {
   margin: 0;
   opacity: var(--zen-opacity-60);
+}
+
+/* Sits under the window's own background, so it only shows where everything
+   above it is translucent, and gives the acrylic address bar something opaque
+   to blur on a see-through window. */
+#zen-urlbar-underlay {
+  display: none;
+  position: fixed;
+  z-index: -1;
+  pointer-events: none;
+  background-color: light-dark(white, black);
+  /* Matches #urlbar[breakout-extend], so the box needs no style read to
+     follow it. */
+  border-radius: var(--zen-border-radius-15);
+  /* Nothing inside it and its size is written from JS as the address bar
+     grows, so keep that out of the rest of the window's layout. */
+  contain: strict;
+
+  @media -moz-pref("zen.theme.acrylic-urlbar") and (not (prefers-reduced-transparency: reduce)) {
+    &[shown] {
+      display: block;
+    }
+  }
 }

@@ -13,22 +13,20 @@ export class ZenProgressBar extends ZenUIComponent {
   #promise = null;
 
   init() {
-    this.listenBrowserTabsProgress();
+    this.listenBrowserProgress();
     this.addEventListener("TabSelect");
   }
 
-  onStateChange(aWebProgress) {
-    this.#checkBrowserProgress(aWebProgress);
+  onStateChange() {
+    this.#checkBrowserProgress();
   }
 
-  onLocationChange(webProgress) {
-    this.#checkBrowserProgress(webProgress);
+  onLocationChange() {
+    this.#checkBrowserProgress();
   }
 
   on_TabSelect() {
-    const gBrowser = this.window.gBrowser;
-    const selectedTab = gBrowser.selectedTab;
-    this.onLocationChange(gBrowser.getBrowserForTab(selectedTab));
+    this.#checkBrowserProgress();
   }
 
   get #progressBar() {
@@ -61,14 +59,11 @@ export class ZenProgressBar extends ZenUIComponent {
     return this.#element;
   }
 
-  async #checkBrowserProgress(webProgress) {
+  async #checkBrowserProgress() {
     await this.#promise;
-    const window = this.window;
-    const gBrowser = window.gBrowser;
-    const tab = gBrowser.getTabForBrowser(webProgress);
+    const tab = this.window.gBrowser.selectedTab;
     const isLoading =
-      tab?.selected &&
-      (tab.hasAttribute("busy") || tab.hasAttribute("progress"));
+      tab && (tab.hasAttribute("busy") || tab.hasAttribute("progress"));
     if (isLoading) {
       this.#showProgressBar(tab);
     } else {

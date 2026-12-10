@@ -4,9 +4,19 @@ on:
   workflow_run:
     workflows: ["PR title trigger"]
     types: [completed]
+  # Crowdin commits its translations with [ci skip], which stops GitHub from
+  # raising the pull_request event "PR title trigger" listens for, so those
+  # pull requests never reach the check that way and are swept up here.
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  group: pr-title-${{ github.event.workflow_run.head_branch || 'sweep' }}
+  cancel-in-progress: false
 
 jobs:
   check:
@@ -22,12 +32,23 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
           HEAD_OWNER: ${{ github.event.workflow_run.head_repository.owner.login }}
           HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
           L10N_BRANCH: l10n_dev
           L10N_MILESTONE: Localization
         run: |
           set -euo pipefail
+
+          # The sweep only looks at the translation branch. Every other pull
+          # request arrives through the trigger, and a pull request this check
+          # has not seen yet may be one whose run is still waiting for a
+          # maintainer to approve it, which must not be mistaken for a title
+          # that names no issue.
+          if [ "$EVENT" != workflow_run ]; then
+            HEAD_OWNER="${REPO%/*}"
+            HEAD_BRANCH="$L10N_BRANCH"
+          fi
 
           prs=$(gh api -X GET "repos/$REPO/pulls" -f state=open \
             -f head="$HEAD_OWNER:$HEAD_BRANCH" \

@@ -1,0 +1,26 @@
+{
+  "size": {
+    "--zen-integrations-panel-width": { "value": "232px" },
+    "--zen-integrations-day-hour-height": { "value": "46px" },
+    "--zen-integrations-day-gutter": { "value": "44px", "also": ["space"] },
+    "--zen-integrations-action-size": { "value": "32px" },
+    "--zen-integrations-action-icon-size": { "value": "14px" },
+    "--zen-integrations-messages-max-height": { "value": "340px" },
+    "--zen-integrations-event-width": { "external": true }
+  },
+  "space": {
+    "--zen-integrations-event-left": { "external": true }
+  },
+  "background-color": {
+    "--zen-integrations-event-color": { "external": true },
+    "--zen-integrations-event-background": { "external": true },
+    "--zen-integrations-event-background-hover": { "external": true },
+    "--zen-integrations-now-color": { "external": true },
+    "--zen-integrations-pill-background": {
+      "value": {
+        "light": "rgba(255, 255, 255, 0.92)",
+        "dark": "rgba(72, 72, 78, 0.95)"
+      }
+    }
+  }
+}

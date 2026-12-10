@@ -4,6 +4,7 @@
 
 FINAL_LIBRARY = "xul"
 SOURCES += [
+    "ZenDesktopBackground.cpp",
     "ZenPointerPosition.cpp",
     "ZenShareInternal.cpp",
 ]

@@ -206,11 +206,27 @@
   --zen-branding-title-font-size: 6rem;
 
   /** components/browser-toolbar: text-color **/
+  --zen-browser-toolbar-developer-text-color: #f7f6fb;
   --zen-browser-toolbar-text-color: light-dark(#15141a, #f7f6fb);
+
+  /** components/browser-toolbar: background-color **/
+  --zen-browser-toolbar-developer-background: #1c1c1e;
+  --zen-browser-toolbar-capture-plain-background: #1c1c1e;
+  --zen-browser-toolbar-capture-hue-color: oklch(82% 0.13 0);
+  --zen-browser-toolbar-capture-thumb-background: #ffffff;
+
+  /** components/browser-toolbar: outline **/
+  --zen-browser-toolbar-capture-swatch-outline: 2px solid transparent;
+
+  /** components/browser-toolbar: box-shadow **/
+  --zen-browser-toolbar-capture-thumb-shadow: 0 1.5px 4px rgba(0, 0, 0, 0.25);
 
   /** components/browser-toolbar: space **/
   --zen-browser-toolbar-height: 34px;
   --zen-browser-toolbar-developer-height: 40px;
+
+  /** components/browser-toolbar: size **/
+  --zen-browser-toolbar-capture-width: 280px;
 
   /** components/browser-toolbar: border-color **/
   --zen-developer-tab-outline-color: light-dark(#e49c00, #ffd567);
@@ -254,6 +270,17 @@
 
   /** components/icons: icon-color **/
   --zen-icons-media-blocked-fill: rgb(224, 41, 29);
+
+  /** components/integrations: size **/
+  --zen-integrations-panel-width: 232px;
+  --zen-integrations-day-hour-height: 46px;
+  --zen-integrations-day-gutter: 44px;
+  --zen-integrations-action-size: 32px;
+  --zen-integrations-action-icon-size: 14px;
+  --zen-integrations-messages-max-height: 340px;
+
+  /** components/integrations: background-color **/
+  --zen-integrations-pill-background: light-dark(rgba(255, 255, 255, 0.92), rgba(72, 72, 78, 0.95));
 
   /** components/library: size **/
   --zen-library-min-width: 418px;
@@ -329,15 +356,9 @@
 
   /** components/popup: box-shadow **/
   --zen-toast-shadow: light-dark(rgba(0, 0, 0, 0.1), rgba(0, 0, 0, 0.4)) 0 0 22px 2px;
-  --zen-toast-button-shadow: 0 0 1px 1px rgba(0, 0, 0, 0.05);
 
   /** components/popup: background-color **/
   --zen-toast-shortcut-background: light-dark(var(--color-white-alpha-40), var(--color-white-alpha-10));
-  --zen-toast-button-background: light-dark(var(--color-white-alpha-50), var(--color-white-alpha-10));
-
-  /** components/popup: border-color **/
-  --zen-toast-button-border-top-color: light-dark(transparent, var(--color-white-alpha-10));
-  --zen-toast-button-outline-color: light-dark(transparent, rgba(255, 255, 255, 0.03));
 
   /** components/preferences: background-color **/
   --zen-preferences-button-background: light-dark(#f1f1f1, #383838);
@@ -486,7 +507,7 @@
   /** theme: box-shadow **/
   --zen-big-shadow: rgba(0, 0, 0, 0.24) 0px 3px 8px;
   --zen-sidebar-notification-shadow: 0 0 6px light-dark(rgba(0, 0, 0, 0.1), rgba(0, 0, 0, 0.3));
-  --zen-split-active-shadow: 0 0 12px 1px light-dark(transparent, rgba(255, 255, 255, 0.45));
+  --zen-split-active-shadow: 0 0 8px 2px light-dark(transparent, rgba(255, 255, 255, 0.2));
 
   /** theme: background-color **/
   --zen-toolbar-element-bg-hover: light-dark(rgba(0, 0, 0, 0.08), var(--color-white-alpha-10));

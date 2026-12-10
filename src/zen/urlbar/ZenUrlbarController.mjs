@@ -53,6 +53,36 @@ export class nsZenUrlbarController {
     window.addEventListener("Zen:UrlbarSearchModeChanged", event =>
       this.#onSearchModeChanged(event)
     );
+
+    this.#initAcrylicUnderlay();
+  }
+
+  #initAcrylicUnderlay() {
+    const wrapper = document.getElementById("zen-main-app-wrapper");
+    if (!wrapper) {
+      return;
+    }
+    const underlay = document.createXULElement("box");
+    underlay.id = "zen-urlbar-underlay";
+    wrapper.append(underlay);
+
+    const sync = () => {
+      if (!gURLBar.hasAttribute("breakout-extend")) {
+        underlay.removeAttribute("shown");
+        return;
+      }
+      const rect = window.windowUtils.getBoundsWithoutFlushing(gURLBar);
+      underlay.style.top = `${rect.top}px`;
+      underlay.style.left = `${rect.left}px`;
+      underlay.style.width = `${rect.width}px`;
+      underlay.style.height = `${rect.height}px`;
+      underlay.setAttribute("shown", "true");
+    };
+
+    new MutationObserver(sync).observe(gURLBar, {
+      attributeFilter: ["breakout-extend"],
+    });
+    new ResizeObserver(sync).observe(gURLBar);
   }
 
   get #newtabButtons() {

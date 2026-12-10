@@ -5,7 +5,7 @@
   "binaryName": "zen",
   "version": {
     "product": "firefox",
-    "version": "161.0.1",
+    "version": "162.0",
     "candidate": "162.0",
     "candidateBuild": 1
   },
@@ -40,7 +40,7 @@
       "brandShortName": "Twilight",
       "brandFullName": "Zen Twilight",
       "release": {
-        "displayVersion": "1.26t",
+        "displayVersion": "1.27t",
         "github": {
           "repo": "zen-browser/desktop"
         }

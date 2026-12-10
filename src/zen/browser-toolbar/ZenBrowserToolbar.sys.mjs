@@ -5,13 +5,21 @@
 import { ZenUIComponent } from "resource:///modules/zen/ui/ZenUIComponent.sys.mjs";
 
 const lazy = {};
+
 ChromeUtils.defineLazyGetter(lazy, "boosts", () =>
   Cc["@mozilla.org/zen/boosts-backend;1"].getService(Ci.nsIZenBoostsBackend)
 );
 
+ChromeUtils.defineESModuleGetters(lazy, {
+  BrowserUIUtils: "resource:///modules/BrowserUIUtils.sys.mjs",
+  FeatureCallout: "resource:///modules/asrouter/FeatureCallout.sys.mjs",
+  SharingUtils: "moz-src:///browser/components/sharing/SharingUtils.sys.mjs",
+  ZenPortraitCapture:
+    "resource:///modules/zen/browsertoolbar/ZenPortraitCapture.sys.mjs",
+});
+
 const ENABLED_PREF = "zen.browser-toolbar.enabled";
 const TINT_PREF = "zen.browser-toolbar.tint-from-page";
-const DEVELOPER_PREF = "zen.developer-mode.enabled";
 const POLICY_DISABLED_PREF = "devtools.policy.disabled";
 const REASONS = ["developer", "split"];
 
@@ -20,6 +28,55 @@ export function isLocalDevelopmentURI(uri) {
     return false;
   }
   return ["localhost", "127.0.0.1", "::1"].includes(uri.asciiHost);
+}
+
+/**
+ * Whether the person has shown themselves to be a developer, after which
+ * every site offers the developer toolbar in its site data panel.
+ *
+ * @returns {boolean}
+ */
+export function isDeveloperModeUnlocked() {
+  return Services.prefs.getBoolPref("zen.developer-mode.unlocked", false);
+}
+
+function developerModePrincipal(uri) {
+  return Services.scriptSecurityManager.createContentPrincipal(uri, {});
+}
+
+/**
+ * Whether a site shows the developer toolbar.
+ *
+ * @param {nsIURI} uri
+ * @returns {boolean}
+ */
+export function isDeveloperModeAllowed(uri) {
+  if (!uri || (!uri.schemeIs("http") && !uri.schemeIs("https"))) {
+    return false;
+  }
+  const permission = Services.perms.testPermissionFromPrincipal(
+    developerModePrincipal(uri),
+    "zen-developer-mode"
+  );
+  if (permission === Services.perms.UNKNOWN_ACTION) {
+    return isLocalDevelopmentURI(uri);
+  }
+  return permission === Services.perms.ALLOW_ACTION;
+}
+
+/**
+ * Turns the developer toolbar on or off for the site of a URI, which is the
+ * address a tab shows even while it displays an error page for it.
+ *
+ * @param {nsIURI} uri
+ * @param {boolean} allowed
+ */
+export function setDeveloperModeAllowed(uri, allowed) {
+  Services.perms.addFromPrincipal(
+    developerModePrincipal(uri),
+    "zen-developer-mode",
+    allowed ? Services.perms.ALLOW_ACTION : Services.perms.DENY_ACTION
+  );
 }
 
 function relativeLuminance(rgb) {
@@ -37,6 +94,8 @@ function relativeLuminance(rgb) {
  */
 export class ZenBrowserToolbar extends ZenUIComponent {
   #entries = new WeakMap();
+  #capture = null;
+  #calloutShowing = false;
 
   init() {
     this.window.gZenBrowserToolbar = this;
@@ -44,9 +103,13 @@ export class ZenBrowserToolbar extends ZenUIComponent {
     this.addEventListener("EndSwapDocShells", { capture: true });
     Services.prefs.addObserver(ENABLED_PREF, this);
     Services.prefs.addObserver(TINT_PREF, this);
-    Services.prefs.addObserver(DEVELOPER_PREF, this);
+    Services.prefs.addObserver("zen.browser-toolbar.full-url", this);
+    const menu = this.document.getElementById("zen-browser-toolbar-menu");
+    menu.addEventListener("popupshowing", this);
+    menu.addEventListener("command", this);
     Services.prefs.addObserver(POLICY_DISABLED_PREF, this);
     Services.obs.addObserver(this, "zen-boosts-update");
+    Services.obs.addObserver(this, "perm-changed");
     for (const tab of this.window.gBrowser.tabs) {
       const browser = tab.linkedBrowser;
       if (
@@ -62,9 +125,10 @@ export class ZenBrowserToolbar extends ZenUIComponent {
     this.window.gBrowser.removeTabsProgressListener(this);
     Services.prefs.removeObserver(ENABLED_PREF, this);
     Services.prefs.removeObserver(TINT_PREF, this);
-    Services.prefs.removeObserver(DEVELOPER_PREF, this);
+    Services.prefs.removeObserver("zen.browser-toolbar.full-url", this);
     Services.prefs.removeObserver(POLICY_DISABLED_PREF, this);
     Services.obs.removeObserver(this, "zen-boosts-update");
+    Services.obs.removeObserver(this, "perm-changed");
   }
 
   /**
@@ -85,6 +149,7 @@ export class ZenBrowserToolbar extends ZenUIComponent {
         toolbar: null,
         sampled: false,
         sampledColor: null,
+        coloredAt: -Infinity,
       };
       this.#entries.set(browser, entry);
     }
@@ -141,8 +206,11 @@ export class ZenBrowserToolbar extends ZenUIComponent {
       return;
     }
     entry.sampledColor = rgb;
+    const now = this.window.performance.now();
+    toolbar.toggleAttribute("streaming", now - entry.coloredAt < 200);
+    entry.coloredAt = now;
     if (!rgb) {
-      toolbar.style.removeProperty("--zen-browser-toolbar-background");
+      toolbar.style.removeProperty("background-color");
       toolbar.style.removeProperty("color-scheme");
       return;
     }
@@ -156,10 +224,7 @@ export class ZenBrowserToolbar extends ZenUIComponent {
       (boosted >>> 8) & 0xff,
       (boosted >>> 16) & 0xff,
     ];
-    toolbar.style.setProperty(
-      "--zen-browser-toolbar-background",
-      `rgb(${shown})`
-    );
+    toolbar.style.backgroundColor = `rgb(${shown})`;
     toolbar.style.colorScheme =
       relativeLuminance(shown) > 0.179 ? "light" : "dark";
   }
@@ -177,17 +242,92 @@ export class ZenBrowserToolbar extends ZenUIComponent {
     this.#updateNavigationOwner();
   }
 
-  on_focus(event) {
-    this.#openUrlbarFor(event.target);
+  on_click(event) {
+    const input = event.target;
+    if (event.button === 0 && input.selectionStart === input.selectionEnd) {
+      this.#openUrlbarFor(input);
+    }
+  }
+
+  on_keydown(event) {
+    if (
+      event.key === "Enter" ||
+      (event.key.length === 1 &&
+        !event.ctrlKey &&
+        !event.altKey &&
+        !event.metaKey)
+    ) {
+      this.#openUrlbarFor(event.target);
+    }
   }
 
   on_command(event) {
     const { classList } = event.target;
-    if (classList.contains("zen-browser-toolbar-back")) {
+    if (event.target.closest("menupopup")) {
+      this.#onMenuCommand(classList);
+    } else if (classList.contains("zen-browser-toolbar-back")) {
       this.#browserOf(event.target).goBack();
     } else if (classList.contains("zen-browser-toolbar-forward")) {
       this.#browserOf(event.target).goForward();
+    } else if (classList.contains("zen-browser-toolbar-portrait")) {
+      this.#openCapture(event.target, this.#browserOf(event.target));
     }
+  }
+
+  /**
+   * Prepares the pane context menu for the pane it was opened on, which
+   * becomes the selected pane like it does for any other pane interaction.
+   *
+   * @param {Event} event
+   */
+  on_popupshowing(event) {
+    const menu = event.target;
+    if (menu.id !== "zen-browser-toolbar-menu") {
+      return;
+    }
+    const toolbar = (menu.triggerNode ?? menu.anchorNode)?.closest(
+      ".zen-browser-toolbar"
+    );
+    if (!toolbar) {
+      event.preventDefault();
+      return;
+    }
+    const { gBrowser } = this.window;
+    const browser = this.#browserOf(toolbar);
+    gBrowser.selectedTab = gBrowser.getTabForBrowser(browser);
+    this.document.l10n.setAttributes(
+      menu.querySelector(".zen-browser-toolbar-menu-full-url"),
+      Services.prefs.getBoolPref("zen.browser-toolbar.full-url", false)
+        ? "zen-browser-toolbar-menu-hide-full-url"
+        : "zen-browser-toolbar-menu-show-full-url"
+    );
+    lazy.SharingUtils.ensureShareMenu(
+      browser,
+      null,
+      menu.querySelector(".zen-browser-toolbar-menu-copy")
+    );
+  }
+
+  #onMenuCommand(classList) {
+    const { gZenCommonActions, BrowserAddonUI } = this.window;
+    if (classList.contains("zen-browser-toolbar-menu-copy")) {
+      gZenCommonActions.copyCurrentURLToClipboard();
+    } else if (classList.contains("zen-browser-toolbar-menu-extensions")) {
+      BrowserAddonUI.openAddonsMgr("addons://list/extension");
+    } else if (classList.contains("zen-browser-toolbar-menu-full-url")) {
+      Services.prefs.setBoolPref(
+        "zen.browser-toolbar.full-url",
+        !Services.prefs.getBoolPref("zen.browser-toolbar.full-url", false)
+      );
+    }
+  }
+
+  #openCapture(anchor, browser) {
+    if (!anchor) {
+      return;
+    }
+    this.#capture ??= new lazy.ZenPortraitCapture(this.window);
+    this.#capture.toggle(anchor, browser);
   }
 
   on_EndSwapDocShells(event) {
@@ -196,6 +336,13 @@ export class ZenBrowserToolbar extends ZenUIComponent {
   }
 
   observe(subject, topic) {
+    if (
+      topic === "perm-changed" &&
+      subject &&
+      subject.QueryInterface(Ci.nsIPermission).type !== "zen-developer-mode"
+    ) {
+      return;
+    }
     if (topic === "zen-boosts-update") {
       for (const tab of this.window.gBrowser.tabs) {
         const entry = this.#entries.get(tab.linkedBrowser);
@@ -217,13 +364,132 @@ export class ZenBrowserToolbar extends ZenUIComponent {
   #updateDeveloperMode(browser, uri) {
     const active =
       Services.prefs.getBoolPref(ENABLED_PREF, false) &&
-      Services.prefs.getBoolPref(DEVELOPER_PREF, true) &&
       !Services.prefs.getBoolPref(POLICY_DISABLED_PREF, false) &&
-      isLocalDevelopmentURI(uri);
+      isDeveloperModeAllowed(uri);
+    if (
+      active &&
+      !Services.prefs.getBoolPref("zen.developer-mode.unlocked", false)
+    ) {
+      Services.prefs.setBoolPref("zen.developer-mode.unlocked", true);
+    }
     this.window.gBrowser
       .getTabForBrowser(browser)
       ?.toggleAttribute("zen-developer-mode", active);
     this.toggle(browser, "developer", active);
+    if (
+      active &&
+      !this.#calloutShowing &&
+      Services.prefs.getBoolPref("zen.developer-mode.show-callout", false)
+    ) {
+      this.#showCallout(browser);
+    }
+  }
+
+  /**
+   * Tells the person, when a developer toolbar appears, that the site data
+   * panel can turn it off for the site. The callout comes back on later
+   * toolbars until one of its buttons dismisses it.
+   *
+   * @param {XULBrowserElement} browser
+   */
+  async #showCallout(browser) {
+    this.#calloutShowing = true;
+    const { gBrowser } = this.window;
+    await new Promise(resolve => {
+      const check = () => {
+        if (gBrowser.selectedBrowser === browser) {
+          resolve();
+          return;
+        }
+        this.window.addEventListener("TabSelect", check, { once: true });
+      };
+      check();
+    });
+    const toolbar = this.#entries.get(browser)?.toolbar;
+    const mark = toolbar?.querySelector(".zen-browser-toolbar-developer-mark");
+    if (!mark || !toolbar.hasAttribute("developer")) {
+      this.#calloutShowing = false;
+      return;
+    }
+    mark.setAttribute("zen-callout-anchor", "true");
+    const onClick = event => {
+      const button = event.target.closest(
+        "#feature-callout button.primary, #feature-callout button.secondary"
+      );
+      if (!button) {
+        return;
+      }
+      Services.prefs.setBoolPref("zen.developer-mode.show-callout", false);
+      if (button.classList.contains("primary")) {
+        setDeveloperModeAllowed(browser.currentURI, false);
+      }
+    };
+    this.document.addEventListener("click", onClick, true);
+    const shown = await new lazy.FeatureCallout({
+      win: this.window,
+      location: "chrome",
+      context: "chrome",
+      browser,
+      theme: { preset: "chrome" },
+    }).showFeatureCallout({
+      id: "ZEN_DEVELOPER_MODE_CALLOUT",
+      template: "feature_callout",
+      groups: ["cfr"],
+      content: {
+        id: "ZEN_DEVELOPER_MODE_CALLOUT",
+        template: "multistage",
+        backdrop: "transparent",
+        transitions: true,
+        screens: [
+          {
+            id: "ZEN_DEVELOPER_MODE_CALLOUT",
+            anchors: [
+              {
+                selector: "[zen-callout-anchor]",
+                panel_position: {
+                  anchor_attachment: "bottomcenter",
+                  callout_attachment: "topleft",
+                },
+              },
+            ],
+            content: {
+              position: "callout",
+              width: "380px",
+              title_logo: {
+                imageURL: "chrome://browser/skin/zen-icons/developer.svg",
+                width: "18px",
+                height: "18px",
+                marginInline: "0 8px",
+              },
+              title: { string_id: "zen-developer-mode-callout-title" },
+              subtitle: { string_id: "zen-developer-mode-callout-subtitle" },
+              primary_button: {
+                label: { string_id: "zen-developer-mode-callout-disable" },
+                action: { dismiss: true },
+              },
+              secondary_button: {
+                label: { string_id: "zen-developer-mode-callout-keep" },
+                action: { dismiss: true },
+              },
+            },
+          },
+        ],
+      },
+    });
+    const panel = shown && this.document.getElementById("feature-callout");
+    if (!panel) {
+      this.document.removeEventListener("click", onClick, true);
+      this.#calloutShowing = false;
+      return;
+    }
+    panel.addEventListener(
+      "popuphidden",
+      () => {
+        this.document.removeEventListener("click", onClick, true);
+        this.#calloutShowing = false;
+      },
+      { once: true }
+    );
   }
 
   #update(browser, entry) {
@@ -244,7 +510,9 @@ export class ZenBrowserToolbar extends ZenUIComponent {
       if (entry.toolbar) {
         entry.toolbar.remove();
         entry.toolbar = null;
-        stack?.removeAttribute("zen-browser-toolbar");
+        stack?.parentElement.parentElement.removeAttribute(
+          "zen-browser-toolbar"
+        );
         if (entry.sampled) {
           this.#observePage(browser, false);
         }
@@ -262,14 +530,21 @@ export class ZenBrowserToolbar extends ZenUIComponent {
         true
       ).firstElementChild;
       const input = entry.toolbar.querySelector(".zen-browser-toolbar-input");
-      input.addEventListener("focus", this);
+      input.addEventListener("click", this);
+      input.addEventListener("keydown", this);
       entry.toolbar.addEventListener("command", this);
       stack.prepend(entry.toolbar);
     }
     for (const reason of REASONS) {
       entry.toolbar.toggleAttribute(reason, active[reason]);
     }
-    stack.setAttribute(
+    if (active.split) {
+      entry.toolbar.setAttribute("context", "zen-browser-toolbar-menu");
+      this.document.getElementById("zen-browser-toolbar-menu").hidden = false;
+    } else {
+      entry.toolbar.removeAttribute("context");
+    }
+    stack.parentElement.parentElement.setAttribute(
       "zen-browser-toolbar",
       active.developer ? "developer" : ""
     );
@@ -279,7 +554,7 @@ export class ZenBrowserToolbar extends ZenUIComponent {
     if (sampled !== entry.sampled) {
       entry.sampled = sampled;
       if (!sampled) {
-        entry.toolbar.style.removeProperty("--zen-browser-toolbar-background");
+        entry.toolbar.style.removeProperty("background-color");
         entry.toolbar.style.removeProperty("color-scheme");
       }
       this.#observePage(browser, sampled);
@@ -304,15 +579,19 @@ export class ZenBrowserToolbar extends ZenUIComponent {
 
   #setNavigation(toolbar, browser, uri) {
     const exposable = uri && Services.io.createExposableURI(uri);
-    const spec = exposable?.displaySpec ?? "";
+    const spec = exposable
+      ? lazy.BrowserUIUtils.trimURL(exposable.displaySpec)
+      : "";
     toolbar.querySelector(".zen-browser-toolbar-input").value = spec;
     toolbar
       .querySelector(".zen-browser-toolbar-address")
       .setAttribute(
         "value",
-        exposable && /^https?$/.test(exposable.scheme)
+        exposable &&
+          /^https?$/.test(exposable.scheme) &&
+          !Services.prefs.getBoolPref("zen.browser-toolbar.full-url", false)
           ? exposable.displayHost.replace(/^www\./, "")
-          : spec
+          : spec.replace(/\/$/, "")
       );
     toolbar
       .querySelector(".zen-browser-toolbar-back")

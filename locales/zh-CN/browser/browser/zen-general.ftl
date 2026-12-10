@@ -2,8 +2,8 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-zen-panel-ui-current-profile-text = 当前配置
-unified-extensions-description = 扩展为 { -brand-short-name } 提供更多额外功能。
+zen-panel-ui-current-profile-text = 当前配置文件
+unified-extensions-description = 扩展为 { -brand-short-name } 提供额外功能。
 tab-context-zen-reset-pinned-tab = 
     .label =
         { $isEssential ->
@@ -14,7 +14,7 @@ tab-context-zen-reset-pinned-tab =
 tab-context-zen-add-essential = 
     .label = 添加到常驻标签页
     .accesskey = E
-tab-context-zen-add-essential-badge = 已使用 { $num } / { $max }
+tab-context-zen-add-essential-badge = { $num } / { $max }
 tab-context-zen-remove-essential = 
     .label = 从常驻标签页中移除
     .accesskey = R
@@ -26,15 +26,15 @@ tab-context-zen-edit-pinned-page =
         }
     .accesskey = P
 tab-context-zen-replace-pinned-url-with-current = 
-    .label = 替换为当前 URL
+    .label = 替换为当前网址
     .accesskey = C
 tab-context-zen-edit-pinned-url = 
-    .label = 编辑……
+    .label = 编辑…
     .accesskey = E
 tab-context-zen-edit-title = 
-    .label = 更改标签……
+    .label = 更改标签…
 tab-context-zen-edit-icon = 
-    .label = 更改图标……
+    .label = 更改图标…
 zen-themes-corrupted = 您的 { -brand-short-name } 模组文件已损坏。它们已重置为默认主题。
 # note: Do not translate the "<br/>" tags in the following string
 zen-new-urlbar-notification = 新的地址栏已启用，不再需要新标签页。<br/><br/>打开一个新标签页来试试看新地址栏！
@@ -50,18 +50,18 @@ zen-copy-urls-confirmation =
     }
 zen-copy-urls-as-markdown-confirmation =
     { $count ->
-        [1] 已将当前网址复制为 Markdown！
-       *[other] 已将 { $count } 个网址复制为 Markdown！
+        [1] 已将当前网址以 Markdown 格式复制 ！
+       *[other] 已将 { $count } 个网址以 Markdown 格式复制 ！
     }
 zen-general-cancel-label = 
     .label = 取消
 zen-general-confirm = 
     .label = 确认
 zen-pinned-tab-replaced = 固定标签页的网址已更新为当前页面网址！
-zen-pinned-tab-url-edited = 固定标签页的 URL 已更新！
-zen-pinned-tab-url-invalid = URL 无效。
-zen-pinned-tab-edit-url-title = 编辑固定 URL
-zen-pinned-tab-edit-url-label = 请输入此固定标签页应指向的 URL：
+zen-pinned-tab-url-edited = 固定标签页的网址已更新！
+zen-pinned-tab-url-invalid = 网址无效。
+zen-pinned-tab-edit-url-title = 编辑固定标签页
+zen-pinned-tab-edit-url-label = 请输入此固定标签页应指向的网址：
 zen-tabs-renamed = 标签页重命名成功！
 zen-background-tab-opened-toast = 新的后台标签页已打开 ！
 zen-zoom-changed-toast = { NUMBER($percentage, style: "percent") }
@@ -79,7 +79,7 @@ zen-toggle-compact-mode-button =
 zen-learn-more-text = 了解更多
 zen-close-label = 关闭
 zen-singletoolbar-urlbar-placeholder-with-name = 
-    .placeholder = 搜索……
+    .placeholder = 搜索…
 zen-icons-picker-emoji = 
     .label = 表情符号
 zen-icons-picker-svg = 
@@ -120,14 +120,67 @@ zen-site-data-header-screenshot =
     .tooltiptext = 截图
 zen-site-data-header-bookmark = 
     .tooltiptext = 为此页面添加书签
+zen-browser-toolbar = 
+    .aria-label = 页面工具栏
+zen-browser-toolbar-url = 
+    .tooltiptext = 编辑地址
+zen-browser-toolbar-input = 
+    .aria-label = 地址
+    .placeholder = 输入地址
+zen-browser-toolbar-portrait = 
+    .tooltiptext = 以画框模式截图
+zen-browser-toolbar-screenshot = 
+    .tooltiptext = 截图
+zen-browser-toolbar-capture = 
+    .aria-label = 画框截图
+zen-browser-toolbar-capture-plain = 
+    .tooltiptext = 纯色背景
+zen-browser-toolbar-capture-hue = 
+    .aria-label = 背景颜色
+zen-browser-toolbar-capture-desktop = 
+    .tooltiptext = 桌面背景
+zen-browser-toolbar-capture-copy = 
+    .label = 以画框模式截图
+zen-browser-toolbar-capture-copied-toast = 屏幕截图已复制到剪贴板！
+zen-browser-toolbar-menu-copy-url = 
+    .label = 复制网址
+    .accesskey = C
+zen-browser-toolbar-menu-manage-extensions = 
+    .label = 管理扩展…
+    .accesskey = M
+zen-browser-toolbar-menu-show-full-url = 
+    .label = 显示完整网址
+    .accesskey = S
+zen-browser-toolbar-menu-hide-full-url = 
+    .label = 隐藏完整网址
+    .accesskey = U
+zen-browser-toolbar-console = 
+    .tooltiptext = 打开 Web 控制台
+zen-browser-toolbar-network = 
+    .tooltiptext = 打开网络面板
+zen-browser-toolbar-inspector = 
+    .tooltiptext = 打开查看器
+zen-browser-toolbar-site-info = 
+    .tooltiptext = 网站信息
+zen-browser-toolbar-rearrange = 
+    .tooltiptext = 拖动可调整顺序
+zen-browser-toolbar-layout = 
+    .tooltiptext = 分屏视图布局
+zen-browser-toolbar-unsplit = 
+    .tooltiptext = 关闭标签页
 zen-urlbar-copy-url-button = 
-    .tooltiptext = 复制链接
+    .tooltiptext = 复制网址
 zen-site-data-setting-site-protection = 跟踪保护
+zen-site-data-setting-developer-mode = 开发者模式
 
 # Section: Feature callouts
 
 zen-site-data-panel-feature-callout-title = 附加组件、权限和各种功能的一站式界面
 zen-site-data-panel-feature-callout-subtitle = 点击图标以管理站点设置、查看安全信息、访问扩展，还可执行各种操作。
+zen-developer-mode-callout-title = 已为此网站开启开发者模式
+zen-developer-mode-callout-subtitle = 本地网站会显示此工具栏，您可以在网站信息面板中将其关闭。
+zen-developer-mode-callout-disable = 为此网站关闭
+zen-developer-mode-callout-keep = 保持开启
 zen-open-link-in-glance = 
     .label = 在浮窗预览中打开链接
     .accesskey = G
@@ -159,5 +212,15 @@ zen-little-window-choose-space =
 zen-little-window-title = Zen 小窗
 zen-little-window-intro-title = 已在 <i data-l10n-name="name">Zen 小窗</i> 中打开
 zen-little-window-intro-description = 点击“在……中打开”可将此页面移至完整窗口，或按 { $shortcut } 关闭
+zen-little-window-shortcut-notice-title = 
+    .value = 此快捷键可从任何应用打开 { -brand-short-name } 小窗。
+zen-little-window-shortcut-notice-title-key = 
+    .value = { $shortcut } 可从任何应用打开 { -brand-short-name } 小窗。
+zen-little-window-shortcut-notice-description = 
+    .value = 您可以在此处关闭，或者稍后在设置中关闭。
+zen-little-window-shortcut-notice-turn-off = 
+    .label = 关闭
+zen-little-window-shortcut-notice-dismiss = 
+    .label = 忽略
 zen-little-window-download-source = 
     .value = 来自 { $host }

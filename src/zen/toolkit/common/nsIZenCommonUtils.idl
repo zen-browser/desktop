@@ -49,4 +49,9 @@ interface nsIZenCommonUtils : nsISupports {
    * it is not known, as on Wayland.
    */
   boolean getPointerPosition(out long x, out long y);
+  /*
+   * @brief The path of an image file showing the desktop background of the
+   * main screen, or an empty string when it is not known.
+   */
+  AString getDesktopBackgroundPath();
 };

@@ -215,6 +215,8 @@ tab-group[split-view-group][zen-essential='true'] {
   width: 100%;
   min-width: 0;
   --zen-folder-indent: 0 !important;
+  --zen-essential-bg-margin: 2px;
+  --zen-essential-tile-radius: var(--border-radius-medium);
   --tab-background-color-selected: light-dark(rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.2));
   --zen-essential-tab-hover-bg: light-dark(rgba(0, 0, 0, 0.1), var(--tab-background-color-selected));
 
@@ -223,9 +225,11 @@ tab-group[split-view-group][zen-essential='true'] {
   }
 
   & > .tab-group-container {
+    box-sizing: border-box;
     margin-inline: 0 !important;
     margin-block: var(--tab-margin-block);
     padding: 0;
+    gap: var(--zen-essential-bg-margin);
     flex-direction: row;
     align-items: stretch;
     height: var(--tab-min-height);
@@ -234,7 +238,7 @@ tab-group[split-view-group][zen-essential='true'] {
     corner-shape: superellipse(var(--zen-squircle-value));
     overflow: hidden;
     outline: none;
-    background: var(--zen-toolbar-element-bg);
+    background: transparent !important;
 
     :root:not([zen-sidebar-expanded='true']) & {
       flex-direction: row;
@@ -256,6 +260,23 @@ tab-group[split-view-group][zen-essential='true'] {
       margin: 0 !important;
       position: relative;
       z-index: 1;
+      background: var(--zen-toolbar-element-bg);
+      transition: background 0.1s ease-in-out;
+      corner-shape: superellipse(var(--zen-squircle-value));
+
+      &:first-of-type {
+        border-start-start-radius: var(--zen-essential-tile-radius);
+        border-end-start-radius: var(--zen-essential-tile-radius);
+      }
+
+      &:last-of-type {
+        border-start-end-radius: var(--zen-essential-tile-radius);
+        border-end-end-radius: var(--zen-essential-tile-radius);
+      }
+
+      &::after {
+        display: none !important;
+      }
 
       & .tab-stack {
         width: 100%;
@@ -329,63 +350,46 @@ tab-group[split-view-group][zen-essential='true'] {
           height: 12px;
         }
       }
-
-      &:not(:last-child)::after {
-        display: block;
-        width: 1px;
-        height: 52%;
-        right: 0;
-        top: 50%;
-        bottom: auto;
-        transform: translateY(-50%);
-      }
     }
   }
 
   &[drag-image] {
     display: flex;
     align-items: stretch;
+    --zen-essential-tile-radius: calc(var(--border-radius-medium) / var(--zen-squircle-value));
 
     & > .tab-group-container {
       width: 100%;
       height: auto;
       min-height: 0;
       flex: 1;
-      border-radius: calc(var(--border-radius-medium) / var(--zen-squircle-value));
+      border-radius: var(--zen-essential-tile-radius);
     }
   }
 
-  &:not([hasactivetab], [drag-image][selected]):hover > .tab-group-container {
+  &:not([hasactivetab], [drag-image][selected]):hover > .tab-group-container > .tabbrowser-tab {
     background: var(--zen-essential-tab-hover-bg);
   }
 
   &:where([hasactivetab], [drag-image][selected]) > .tab-group-container {
-    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-paired-color-tokens -- tabs inside set their own colors */
-    background-color: var(--tab-background-color-selected);
     box-shadow: var(--tab-box-shadow-selected);
 
     & > .tabbrowser-tab {
+      background: var(--tab-background-color-selected);
+
       & .tab-background {
         background-color: transparent !important;
-      }
-
-      &:not(:last-child)::after {
-        display: block;
       }
     }
   }
 
   @media -moz-pref("zen.theme.essentials-favicon-bg") {
     &:where([hasactivetab], [drag-image][selected]) > .tab-group-container {
-      background: transparent;
       box-shadow: none;
-      overflow: hidden;
       position: relative;
       isolation: isolate;
-      --zen-essential-bg-margin: 2px;
-      --zen-essential-inner-radius: calc(var(--border-radius-medium) - var(--zen-essential-bg-margin));
       padding: var(--zen-essential-bg-margin);
-      gap: var(--zen-essential-bg-margin);
+      --zen-essential-tile-radius: calc(var(--border-radius-medium) - var(--zen-essential-bg-margin));
 
       --zen-essential-tab-selected-bg: light-dark(
         rgba(255, 255, 255, 0.85),
@@ -427,22 +431,6 @@ tab-group[split-view-group][zen-essential='true'] {
 
       & > .tabbrowser-tab {
         background: var(--zen-essential-tab-selected-bg);
-        transition: background 0.1s ease-in-out;
-        corner-shape: superellipse(var(--zen-squircle-value));
-
-        &:first-of-type {
-          border-start-start-radius: var(--zen-essential-inner-radius);
-          border-end-start-radius: var(--zen-essential-inner-radius);
-        }
-
-        &:last-of-type {
-          border-start-end-radius: var(--zen-essential-inner-radius);
-          border-end-end-radius: var(--zen-essential-inner-radius);
-        }
-
-        &::after {
-          display: none !important;
-        }
       }
     }
 
@@ -451,7 +439,7 @@ tab-group[split-view-group][zen-essential='true'] {
     }
 
     &[drag-image]:where([hasactivetab], [selected]) > .tab-group-container {
-      --zen-essential-inner-radius: calc(
+      --zen-essential-tile-radius: calc(
         (var(--border-radius-medium) - var(--zen-essential-bg-margin)) / var(--zen-squircle-value)
       );
     }

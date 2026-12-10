@@ -149,6 +149,10 @@
     cmd_zenCopyCurrentURL: () => gZenCommonActions.copyCurrentURLToClipboard(),
     cmd_zenCopyCurrentURLMarkdown: () =>
       gZenCommonActions.copyCurrentURLAsMarkdownToClipboard(),
+    cmd_zenRenameTab: () =>
+      gZenTabRenamer.start({
+        target: gZenGlanceManager.getTabOrGlanceParent(gBrowser.selectedTab),
+      }),
 
     // Folders
     cmd_zenOpenFolderCreation: () =>

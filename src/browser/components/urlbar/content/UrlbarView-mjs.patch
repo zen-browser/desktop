@@ -1,5 +1,5 @@
 diff --git a/browser/components/urlbar/content/UrlbarView.mjs b/browser/components/urlbar/content/UrlbarView.mjs
-index 82852e1a20700ae1d737f0481f28883d3d01c173..f47200993f4881cd027ee90e7e4d3b3d49891871 100644
+index 82852e1a20700ae1d737f0481f28883d3d01c173..6ba066bd1e1dd825c5598045f3879472a91bf447 100644
 --- a/browser/components/urlbar/content/UrlbarView.mjs
 +++ b/browser/components/urlbar/content/UrlbarView.mjs
 @@ -846,7 +846,7 @@ export class UrlbarView {
@@ -31,7 +31,7 @@ index 82852e1a20700ae1d737f0481f28883d3d01c173..f47200993f4881cd027ee90e7e4d3b3d
        if (element != row) {
          row?.toggleAttribute("descendant-selected", true);
        }
-@@ -3871,6 +3869,56 @@ export class UrlbarView {
+@@ -3871,6 +3869,58 @@ export class UrlbarView {
      } else {
        tabGroupAction?.remove();
      }
@@ -58,11 +58,13 @@ index 82852e1a20700ae1d737f0481f28883d3d01c173..f47200993f4881cd027ee90e7e4d3b3d
 +  }
 +
 +  #getZenWorkspaceOfSwitchTab(result) {
-+    const browserWindow = this.input.browserWindow;
-+    const userContextId = `${result.payload.userContext?.id ?? 0}`;
-+    const { gBrowser, gZenWorkspaces } = browserWindow;
++    const {
++      document: windowDocument,
++      gBrowser,
++      gZenWorkspaces,
++    } = this.input.browserWindow;
 +    const containers = [
-+      ...browserWindow.document.querySelectorAll(
++      ...windowDocument.querySelectorAll(
 +        "#zen-essentials .zen-workspace-tabs-section"
 +      ),
 +      ...gZenWorkspaces.getWorkspaces().flatMap(workspace => {
@@ -76,19 +78,19 @@ index 82852e1a20700ae1d737f0481f28883d3d01c173..f47200993f4881cd027ee90e7e4d3b3d
 +      .flatMap(container => [...container.children])
 +      .flatMap(child => (gBrowser.isTabGroup(child) ? child.tabs : [child]))
 +      .filter(child => gBrowser.isTab(child));
++    const userContextId = String(result.payload.userContext?.id ?? 0);
++    // Several tabs can share a URL and container; the first one wins.
 +    const tab = tabs.find(
 +      t =>
-+        t.linkedBrowser?.currentURI.spec == result.payload.url &&
-+        (t.getAttribute("usercontextid") ?? "0") == userContextId
++        t.linkedBrowser.currentURI.spec == result.payload.url &&
++        String(t.getAttribute("usercontextid") ?? 0) == userContextId
 +    );
 +    const workspaceId = tab?.getAttribute("zen-workspace-id");
-+    return workspaceId
-+      ? browserWindow.gZenWorkspaces?.getWorkspaceFromId(workspaceId) ?? null
-+      : null;
++    return workspaceId ? gZenWorkspaces.getWorkspaceFromId(workspaceId) : null;
    }
  
    // Proton only
-@@ -4103,7 +4151,7 @@ export class UrlbarView {
+@@ -4103,7 +4153,7 @@ export class UrlbarView {
    }
  
    #enableOrDisableRowWrap() {
@@ -97,7 +99,7 @@ index 82852e1a20700ae1d737f0481f28883d3d01c173..f47200993f4881cd027ee90e7e4d3b3d
      this.#rows.toggleAttribute("wrap", wrap);
      this.oneOffSearchButtons?.container.toggleAttribute("wrap", wrap);
    }
-@@ -4746,6 +4794,13 @@ export class UrlbarView {
+@@ -4746,6 +4796,13 @@ export class UrlbarView {
    }
  
    on_blur() {

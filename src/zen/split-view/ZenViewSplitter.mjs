@@ -1566,8 +1566,13 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
           gZenUIManager.showToast("zen-split-view-limit-toast");
           return;
         }
-        this.#useTabsToSplit(tabs);
-        this.#moveTabsToContainer(tabs, tabs[tabIndexToUse]);
+        const joining = tabs.filter(tab => !group.tabs.includes(tab));
+        this.#useTabsToSplit(joining);
+        tabs = tabs.filter(tab => group.tabs.includes(tab)).concat(joining);
+        this.#moveTabsToContainer(
+          tabs,
+          tabs[Math.min(tabIndexToUse, tabs.length - 1)]
+        );
         const gridTypeChange = gridType && group.gridType !== gridType;
         const newTabsAdded = tabs.find(t => !group.tabs.includes(t));
         if (gridTypeChange && !newTabsAdded) {

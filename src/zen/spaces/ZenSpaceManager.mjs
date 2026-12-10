@@ -3236,7 +3236,7 @@ class nsZenWorkspaces {
           workspaceObject.containerTabId
         );
         const essentialNumChildren = [...essentialContainer.children].filter(
-          child => !child.hasAttribute("zen-drag-placeholder")
+          child => child !== essentialContainer.essentialsPromo
         ).length;
         let essentialHackType = 0;
         if (essentialNumChildren === 6 || essentialNumChildren === 9) {

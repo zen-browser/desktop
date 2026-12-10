@@ -1853,10 +1853,10 @@
         this._fakeEssentialTab.setAttribute("zen-drag-placeholder", "true");
         delete dragData.animDropElementIndex;
         if (!draggedIsEssential) {
-          event.target
-            .closest(".zen-essentials-container")
-            .appendChild(this._fakeEssentialTab);
+          const container = event.target.closest(".zen-essentials-container");
+          container.appendChild(this._fakeEssentialTab);
           pinnedTabs.push(this._fakeEssentialTab);
+          gZenWorkspaces.updateTabsContainers({ target: container });
           this._fakeEssentialTab.getBoundingClientRect(); // Initialize layout
         }
         this.#makeDragImageEssential(event);

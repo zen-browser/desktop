@@ -53,9 +53,6 @@ zen-integrations-failed-events = Couldn’t read your { $provider } events.
 zen-integrations-failed-messages = Couldn’t read your { $provider } mail.
 zen-integrations-retry =
     .label = Try again
-# Variables:
-#   $hours (Number): how far ahead the panel looks
-zen-integrations-empty-events = Nothing in the next { $hours } hours
 zen-integrations-empty-messages = No unread mail
 zen-integrations-mail-no-subject = (No subject)
 # Variables:

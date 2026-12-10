@@ -76,3 +76,25 @@ zen-panel-ui-workspaces-change-forward =
     .label = 下一工作區
 zen-panel-ui-workspaces-change-back = 
     .label = 上一工作區
+
+## Locking a space hides its tabs until the user verifies their identity with
+## their computer's sign-in (Touch ID or password on macOS, Windows Hello or
+## PIN on Windows).
+
+zen-space-lock-menu = 
+    .label = 鎖定工作區
+# Disabled menu item that explains what locking does. It sits at the top of the "Lock Space" submenu.
+zen-space-lock-description = 
+    .label = 在確認操作者身分前，隱藏此工作區
+zen-space-lock-toggle = 
+    .label = 鎖定此工作區
+zen-space-lock-now = 
+    .label = 開始鎖定
+# Title of the Windows authentication prompt when unlocking spaces.
+zen-space-lock-os-auth-caption = { -brand-full-name }
+# This message is shown in the Windows authentication prompt when unlocking spaces.
+zen-space-lock-os-auth-message-win = 要解鎖工作區，請輸入您的Windows登入資料
+# This message is shown in the macOS authentication prompt when unlocking spaces.
+# On macOS, only provide the reason that account verification is needed. Do not put a complete sentence here
+# (the system adds “Zen is trying to…” before it).
+zen-space-lock-os-auth-message-macosx = 解鎖工作區

@@ -699,7 +699,7 @@ export class ZenIntegrationsUI extends ZenUIComponent {
     const body = this.#panel.querySelector(".zen-integrations-body");
     body.replaceChildren();
 
-    const args = { provider, hours: integration.eventsWindow.hours };
+    const args = { provider };
     if (!active) {
       if (integration.iconURL) {
         const icon = this.#element("img", "zen-integrations-message-icon");
@@ -731,6 +731,9 @@ export class ZenIntegrationsUI extends ZenUIComponent {
       this.#renderMessage(body, `zen-integrations-failed-${kind}`, args, [
         ["zen-integrations-retry", "retry"],
       ]);
+    } else if (kind === "events") {
+      // A free afternoon still shows the hours going by.
+      this.#renderEvents(body, []);
     } else {
       this.#renderMessage(body, `zen-integrations-empty-${kind}`, args);
     }

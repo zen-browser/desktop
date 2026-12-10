@@ -128,6 +128,7 @@ dialog::part(dialog-button) {
     @media not (-moz-platform: macos) {
       border-radius: var(--zen-border-radius-4);
       background-color: color-mix(in srgb, currentcolor 6%, transparent);
+      backdrop-filter: blur(10px);
     }
 
     transition: transform 0.12s ease-in-out;

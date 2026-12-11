@@ -31,6 +31,12 @@ tab-context-zen-replace-pinned-url-with-current =
 tab-context-zen-edit-pinned-url = 
     .label = 편집…
     .accesskey = E
+tab-context-zen-pinned-url-description = 
+    .label =
+        { $isEssential ->
+            [true] 에센셜을 초기화하면 이 페이지로 돌아옵니다.
+           *[false] 탭을 초기화하면 이 페이지로 돌아옵니다.
+        }
 tab-context-zen-edit-title = 
     .label = 라벨 편집...
 tab-context-zen-edit-icon = 

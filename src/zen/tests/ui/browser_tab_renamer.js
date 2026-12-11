@@ -99,6 +99,19 @@ add_task(async function test_double_click_starts_renaming() {
   BrowserTestUtils.removeTab(tab);
 });
 
+add_task(async function test_rename_command_starts_renaming() {
+  const tab = await BrowserTestUtils.openNewForegroundTab(gBrowser, PAGE_URL);
+  document.getElementById("cmd_zenRenameTab").doCommand();
+  await TestUtils.waitForCondition(
+    renameInput,
+    "Rename command opens the input"
+  );
+  EventUtils.synthesizeKey("KEY_Escape");
+  await waitForRenameEnd(tab);
+
+  BrowserTestUtils.removeTab(tab);
+});
+
 add_task(async function test_one_rename_at_a_time_and_disabled_pref() {
   const tab = await BrowserTestUtils.openNewForegroundTab(gBrowser, PAGE_URL);
   const other = await BrowserTestUtils.openNewForegroundTab(gBrowser, PAGE_URL);

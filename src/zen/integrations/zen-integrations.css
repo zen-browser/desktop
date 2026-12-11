@@ -45,8 +45,10 @@
   justify-content: center;
   align-items: center;
 
-  &.zen-raised-button::before {
-    border-radius: var(--zen-border-radius-round);
+  @media (-moz-platform: macos) {
+    &.zen-raised-button::before {
+      border-radius: var(--zen-border-radius-round);
+    }
   }
 
   .toolbarbutton-text {
@@ -66,21 +68,14 @@
 }
 
 .zen-integrations-action.zen-integrations-settings {
-  opacity: var(--zen-opacity-70);
-
-  &:hover {
-    opacity: 1;
-  }
-
   &.zen-raised-button::before {
-    background: color-mix(in srgb, currentcolor 8%, transparent);
-    backdrop-filter: blur(12px);
+    background: var(--zen-raised-button-background);
     border: none;
     box-shadow: none;
   }
 
   &.zen-raised-button:hover::before {
-    background: color-mix(in srgb, currentcolor 14%, transparent);
+    background: var(--zen-raised-button-background-hover);
   }
 }
 
@@ -96,6 +91,15 @@
   gap: var(--zen-space-8);
   padding: var(--zen-space-12);
   text-align: center;
+
+  .zen-integrations-body[with-actions] & {
+    box-sizing: border-box;
+    min-height: calc(var(--zen-integrations-action-size) + 2 * var(--zen-space-8));
+    justify-content: center;
+    align-items: flex-start;
+    padding-inline-end: calc(2 * var(--zen-integrations-action-size) + var(--zen-space-6) + var(--zen-space-12));
+    text-align: start;
+  }
 }
 
 .zen-integrations-message-icon {
@@ -170,10 +174,16 @@
   }
 }
 
-.zen-integrations-day-grid {
+.zen-integrations-day-view {
   --zen-integrations-minute-height: calc(var(--zen-integrations-day-hour-height) / 60);
+  --zen-integrations-day-offset: calc(-1 * var(--zen-integrations-day-skip) * var(--zen-integrations-minute-height));
+  overflow: hidden;
+}
+
+.zen-integrations-day-grid {
   position: relative;
   height: calc(var(--zen-integrations-day-hours) * var(--zen-integrations-day-hour-height));
+  margin-top: var(--zen-integrations-day-offset);
   overflow: hidden;
 }
 

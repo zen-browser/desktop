@@ -68,6 +68,56 @@ add_task(async function test_Basic_Unsplit_Group_Removed() {
   ok(group, "The split group should exist");
 });
 
+add_task(async function test_Splitting_With_An_Essential_Split_Duplicates_It() {
+  await basicSplitNTabs(async splitTabs => {
+    const group = splitTabs[0].group;
+    gZenPinnedTabManager.addToEssentials(splitTabs[0]);
+    ok(group.hasAttribute("zen-essential"), "The split group is essential");
+    const essentialTabs = [...group.tabs];
+
+    const plain = await addTabTo(gBrowser, "http://mochi.test:8888/?plain");
+    gBrowser.selectedTab = essentialTabs[0];
+
+    gZenViewSplitter.splitTabs([essentialTabs[0], plain]);
+
+    Assert.deepEqual(
+      [...group.tabs],
+      essentialTabs,
+      "The essential split keeps the tabs it had"
+    );
+    for (const tab of essentialTabs) {
+      ok(tab.hasAttribute("zen-essential"), "And they are all still essential");
+      Assert.strictEqual(tab.group, group, "In the same group");
+    }
+    ok(
+      !plain.hasAttribute("zen-essential"),
+      "The tab that was clicked is not swept into the essentials"
+    );
+    Assert.notStrictEqual(
+      plain.group,
+      group,
+      "And it did not join the essential's group"
+    );
+
+    const copies = plain.group?.tabs.filter(tab => tab !== plain) ?? [];
+    Assert.equal(copies.length, 1, "It is split with one tab");
+    const copy = copies[0];
+    Assert.notStrictEqual(
+      copy,
+      essentialTabs[0],
+      "Which is a copy of the essential, not the essential itself"
+    );
+    ok(!copy.hasAttribute("zen-essential"), "The copy is not an essential");
+
+    gZenPinnedTabManager.removeEssentials(group, true);
+    for (const tab of [plain, copy]) {
+      if (tab.isConnected) {
+        await BrowserTestUtils.removeTab(tab);
+      }
+    }
+  });
+});
+
 add_task(async function test_Split_Group_To_Essentials() {
   await basicSplitNTabs(async tabs => {
     const group = tabs[0].group;

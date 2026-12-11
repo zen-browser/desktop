@@ -187,9 +187,10 @@ export class ZenIntegrationsUI extends ZenUIComponent {
         continue;
       }
       const essential = tab.hasAttribute("zen-essential");
+      const inSplit = !!tab.group?.hasAttribute("split-view-group");
       let pill = null;
       let sublabel = null;
-      if (integration && this.manager.isActive(integration)) {
+      if (integration && !inSplit && this.manager.isActive(integration)) {
         const { items } = this.manager.status(integration.contextKey);
         if (integration.kind === "events") {
           if (this.manager.isPillEnabled(integration.contextKey)) {
@@ -452,30 +453,9 @@ export class ZenIntegrationsUI extends ZenUIComponent {
     if (!integration) {
       return false;
     }
-    return this.#hasSomethingToShow(integration);
-  }
-
-  /**
-   * Whether the panel has anything to say about an integration.
-   *
-   * @param {object} integration
-   * @returns {boolean}
-   */
-  #hasSomethingToShow(integration) {
-    const status = this.manager.status(integration.contextKey);
-    if (integration.constructor.alwaysOn) {
-      // These speak only for what they found, so that is all they can offer.
-      return !!status.items.length;
-    }
-    if (!this.manager.isActive(integration)) {
-      return true;
-    }
-    return !!(
-      status.items.length ||
-      status.error ||
-      !status.fetchedAt ||
-      // A free afternoon is still worth showing the hours of.
-      integration.kind === "events"
+    return (
+      !integration.constructor.alwaysOn ||
+      !!this.manager.status(integration.contextKey).items.length
     );
   }
 
@@ -757,6 +737,10 @@ export class ZenIntegrationsUI extends ZenUIComponent {
 
     const body = this.#panel.querySelector(".zen-integrations-body");
     body.replaceChildren();
+    body.toggleAttribute(
+      "with-actions",
+      active && !integration.constructor.alwaysOn
+    );
 
     const args = { provider };
     if (!active) {
@@ -794,8 +778,7 @@ export class ZenIntegrationsUI extends ZenUIComponent {
       // A free afternoon still shows the hours going by.
       this.#renderEvents(body, []);
     } else {
-      this.hide();
-      return;
+      this.#renderMessage(body, `zen-integrations-empty-${kind}`, args);
     }
     // Replacing the content under the pointer loses its mouseout, so the
     // hide timer checks again whether the pointer is still here.
@@ -1033,7 +1016,13 @@ export class ZenIntegrationsUI extends ZenUIComponent {
     const line = this.#element("div", "zen-integrations-now");
     line.style.setProperty("--zen-integrations-now-minutes", minutesFrom(now));
     grid.appendChild(line);
-    body.appendChild(grid);
+    const view = this.#element("div", "zen-integrations-day-view");
+    view.style.setProperty(
+      "--zen-integrations-day-skip",
+      Math.max(0, Math.round(minutesFrom(now)) - 15)
+    );
+    view.appendChild(grid);
+    body.appendChild(view);
   }
 
   /**

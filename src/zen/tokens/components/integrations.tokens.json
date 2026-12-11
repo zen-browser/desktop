@@ -9,6 +9,7 @@
     "--zen-integrations-event-width": { "external": true }
   },
   "space": {
+    "--zen-integrations-day-offset": { "external": true },
     "--zen-integrations-event-left": { "external": true }
   },
   "background-color": {

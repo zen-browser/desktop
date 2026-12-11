@@ -1551,7 +1551,17 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
         return;
       }
 
-      const existingSplitTab = tabs.find(tab => tab.splitView);
+      const splitTab = tabs.find(tab => tab.splitView);
+      const existingGroup = splitTab
+        ? this._data.find(group => group.tabs.includes(splitTab))
+        : null;
+      const joining =
+        existingGroup?.tabs &&
+        tabs.filter(tab => !existingGroup.tabs.includes(tab));
+      const joinsEssentialSplit =
+        existingGroup?.tabs.some(tab => tab.hasAttribute("zen-essential")) &&
+        joining.some(tab => !tab.hasAttribute("zen-essential"));
+      const existingSplitTab = joinsEssentialSplit ? null : splitTab;
       let shouldActivateSplit =
         activate &&
         (initialIndex >= 0 || tabs.includes(window.gBrowser.selectedTab)) &&
@@ -1566,8 +1576,15 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
           gZenUIManager.showToast("zen-split-view-limit-toast");
           return;
         }
-        const joining = tabs.filter(tab => !group.tabs.includes(tab));
-        this.#useTabsToSplit(joining);
+        // An essential or pinned tab joining a split of ordinary tabs is
+        // copied into it, so that it stays where it is. The group's own tabs
+        // are never touched: duplicating one would add the copy to the same
+        // group, growing it by two for every tab dropped on it.
+        for (let i = 0; i < joining.length; i++) {
+          if (joining[i].pinned) {
+            joining[i] = gBrowser.duplicateTab(joining[i], true);
+          }
+        }
         tabs = tabs.filter(tab => group.tabs.includes(tab)).concat(joining);
         this.#moveTabsToContainer(
           tabs,

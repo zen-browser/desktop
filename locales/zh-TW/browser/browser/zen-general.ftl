@@ -7,21 +7,21 @@ unified-extensions-description = 擴充功能可為 { -brand-short-name } 帶來
 tab-context-zen-reset-pinned-tab = 
     .label =
         { $isEssential ->
-            [true] 重置Essentials
+            [true] 重置Essential分頁
            *[false] 重置釘選分頁
         }
     .accesskey = R
 tab-context-zen-add-essential = 
-    .label = 新增至 Essentials
+    .label = 新增為Essential分頁
     .accesskey = E
 tab-context-zen-add-essential-badge = { $num } / { $max }
 tab-context-zen-remove-essential = 
-    .label = 從 Essentials 中移除
+    .label = 還原成一般分頁
     .accesskey = R
 tab-context-zen-edit-pinned-page = 
     .label =
         { $isEssential ->
-            [true] 修改 Essential 的網址
+            [true] 修改 Essential分頁的網址
            *[false] 修改釘選分頁的網址
         }
     .accesskey = P
@@ -31,6 +31,12 @@ tab-context-zen-replace-pinned-url-with-current =
 tab-context-zen-edit-pinned-url = 
     .label = 修改為…
     .accesskey = E
+tab-context-zen-pinned-url-description = 
+    .label =
+        { $isEssential ->
+            [true] 重置Essential分頁將使其回到此頁面
+           *[false] 重置分頁將使其回到此頁面
+        }
 tab-context-zen-edit-title = 
     .label = 重新命名
 tab-context-zen-edit-icon = 

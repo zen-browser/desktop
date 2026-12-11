@@ -141,6 +141,12 @@ class nsZenWorkspaces {
       "zen.workspaces.open-new-tab-if-last-unpinned-tab-is-closed",
       false
     );
+    XPCOMUtils.defineLazyPreferenceGetter(
+      this,
+      "shouldStayWhenMovingBackgroundTabs",
+      "zen.workspaces.stay-when-moving-background-tabs",
+      false
+    );
     this.containerSpecificEssentials = Services.prefs.getBoolPref(
       "zen.workspaces.separate-essentials",
       false
@@ -3477,13 +3483,49 @@ class nsZenWorkspaces {
       ? gBrowser.selectedTabs
       : [TabContextMenu.contextTab];
     document.getElementById("tabContextMenu").hidePopup();
+    const follow = this.shouldFollowMovedTabs(tabs);
     this.moveTabsToWorkspace(tabs, workspaceID);
+    if (!follow) {
+      // The moved tabs are out of view now, so drop the multiselection.
+      if (workspaceID !== this.activeWorkspace) {
+        gBrowser.clearMultiSelectedTabs();
+      }
+      this.updateTabsContainers();
+      return;
+    }
     // Make sure we select the last tab in the new workspace
     this.lastSelectedWorkspaceTabs[workspaceID] =
       gZenGlanceManager.getTabOrGlanceParent(tabs[tabs.length - 1]);
     const workspaces = this.getWorkspaces();
     await this.changeWorkspace(
       workspaces.find(workspace => workspace.uuid === workspaceID)
+    );
+  }
+
+  /**
+   * Whether moving these tabs to another space should switch to it too.
+   * It does, unless zen.workspaces.stay-when-moving-background-tabs is on
+   * and the tabs leave the viewed tab behind. The viewed tab goes with them
+   * when one of them is the selected tab or the tab its Glance belongs to,
+   * or shares a split view with it, as a split view moves as a whole.
+   * Essentials never move, so they never count.
+   *
+   * @param {MozTabbrowserTab[]} tabs
+   * @returns {boolean}
+   */
+  shouldFollowMovedTabs(tabs) {
+    if (!this.shouldStayWhenMovingBackgroundTabs) {
+      return true;
+    }
+    const selected = gZenGlanceManager.getTabOrGlanceParent(
+      gBrowser.selectedTab
+    );
+    return tabs.some(
+      tab =>
+        !tab.hasAttribute("zen-essential") &&
+        (gZenGlanceManager.getTabOrGlanceParent(tab) === selected ||
+          (tab.group?.hasAttribute("split-view-group") &&
+            tab.group.tabs.includes(selected)))
     );
   }
 

@@ -31,6 +31,12 @@ tab-context-zen-replace-pinned-url-with-current =
 tab-context-zen-edit-pinned-url = 
     .label = Edita…
     .accesskey = E
+tab-context-zen-pinned-url-description = 
+    .label =
+        { $isEssential ->
+            [true] Restablir els essencials us porta de tornada a aquesta pàgina.
+           *[false] Restablir la pestanya la retorna a aquesta pàgina.
+        }
 tab-context-zen-edit-title = 
     .label = Canvia l'etiqueta...
 tab-context-zen-edit-icon = 

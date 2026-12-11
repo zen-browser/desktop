@@ -110,7 +110,9 @@ index 8eb1b924c40b5d6e23bbaee8ff3551e66eb3a18b..9847afe81b99ce03fa47c2b18c7d2924
 +    let i = 0;
 +    for (const tab of [...allTabs]) {
 +      // add glance tabs (tabs inside tabs) to the list
-+      const glanceTab = tab.glanceTab;
++      // only tabs with a glance attached have one, so ordinary tabs skip the
++      // subtree lookup the getter does
++      const glanceTab = tab.hasAttribute("glance-id") ? tab.glanceTab : null;
 +      if (glanceTab) {
 +        // insert right after the parent tab. note: it must be inserted before
 +        // the last pinned tab so it can be inserted in the correct order

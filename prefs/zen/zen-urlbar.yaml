@@ -37,6 +37,9 @@
 - name: zen.urlbar.single-toolbar-show-copy-url
   value: true
 
+- name: zen.urlbar.copy-url-as-rich-link
+  value: false
+
 - name: zen.urlbar.single-toolbar-show-zoom-button
   value: false
 

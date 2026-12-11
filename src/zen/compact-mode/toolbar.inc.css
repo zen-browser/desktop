@@ -53,6 +53,7 @@
   & #zen-appcontent-navbar-wrapper:is(
     [zen-has-hover],
     [has-popup-menu],
+    [zen-fullscreen-titlebar-open],
     [zen-compact-mode-active]
   ) {
     height: var(--zen-toolbar-height-with-bookmarks);

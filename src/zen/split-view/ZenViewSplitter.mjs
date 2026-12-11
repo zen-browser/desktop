@@ -351,10 +351,14 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
   // eslint-disable-next-line complexity
   onBrowserDragOverToSplit(event) {
     gBrowser.tabContainer.tabDragAndDrop.clearSpaceSwitchTimer();
+    var dt = event.dataTransfer;
+    if (dt.mozTypesAt(0)[0] == TAB_DROP_TYPE) {
+      // Saved for moveTabToSplitView, see gh-16797.
+      this._lastTabDragOverPoint = { x: event.clientX, y: event.clientY };
+    }
     if (this.fakeBrowser || !this.canSplit) {
       return;
     }
-    var dt = event.dataTransfer;
     var draggedTab;
     if (dt.mozTypesAt(0)[0] == TAB_DROP_TYPE) {
       // tab copy or move
@@ -478,6 +482,8 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
       }
     }
     this.fakeBrowser = document.createXULElement("vbox");
+    this.fakeBrowser.addEventListener("dragover", this.onFakeBrowserDragOver);
+    this.fakeBrowser.addEventListener("drop", this.onFakeBrowserDrop);
     window.addEventListener("dragend", this.onBrowserDragEndToSplit, {
       once: true,
     });
@@ -556,6 +562,28 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
       });
     }
   }
+
+  // Accept the drop here rather than splitting from dragend: dragend
+  // coordinates are wrong under fractional scaling on Wayland (gh-16797), and
+  // Linux shows a no-drop cursor while dragover isn't cancelled.
+  onFakeBrowserDragOver = event => {
+    if (!this._canDrop) {
+      return;
+    }
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "move";
+  };
+
+  onFakeBrowserDrop = event => {
+    event.preventDefault();
+    event.stopPropagation();
+    const draggedTab = event.dataTransfer.mozGetDataAt(TAB_DROP_TYPE, 0);
+    if (this.moveTabToSplitView(event, draggedTab) && draggedTab._dragData) {
+      // dragend can still report dropEffect "none" if no dragover was
+      // accepted before the drop, which would detach the tab we just split.
+      draggedTab._dragData.zenSplitDropped = true;
+    }
+  };
 
   onBrowserDragEndToSplit(event, cancelled = false) {
     if (!this._canDrop) {
@@ -2542,8 +2570,19 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
    */
   // eslint-disable-next-line complexity
   moveTabToSplitView(event, draggedTab) {
+    if (draggedTab?._dragData?.zenSplitDropped) {
+      return true;
+    }
     const canDrop = this._canDrop;
     this._canDrop = false;
+    // If the drop didn't land on the fake browser, this runs from dragend,
+    // whose coordinates are wrong under fractional scaling on Wayland, while
+    // dragover ones stay correct (gh-16797).
+    const point = this._lastTabDragOverPoint ?? {
+      x: event.clientX,
+      y: event.clientY,
+    };
+    delete this._lastTabDragOverPoint;
 
     if (!canDrop || !this.fakeBrowser) {
       this._maybeRemoveFakeBrowser(false);
@@ -2554,10 +2593,10 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
     const tabboxRect = gBrowser.tabbox.getBoundingClientRect();
     const elementSeparation = ZenThemeModifier.elementSeparation;
     if (
-      event.clientX < tabboxRect.left ||
-      event.clientX > tabboxRect.right - elementSeparation ||
-      event.clientY < tabboxRect.top ||
-      event.clientY > tabboxRect.bottom - elementSeparation
+      point.x < tabboxRect.left ||
+      point.x > tabboxRect.right - elementSeparation ||
+      point.y < tabboxRect.top ||
+      point.y > tabboxRect.bottom - elementSeparation
     ) {
       this._maybeRemoveFakeBrowser(false);
       return false;
@@ -2566,8 +2605,8 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
     const dropSide = this.fakeBrowser?.getAttribute("side");
     const containerRect = this.fakeBrowser.getBoundingClientRect();
     const padding = ZenThemeModifier.elementSeparation;
-    let targetX = event.clientX;
-    let targetY = event.clientY;
+    let targetX = point.x;
+    let targetY = point.y;
     switch (dropSide) {
       case "left":
         targetX = containerRect.left + containerRect.width + padding + 5;

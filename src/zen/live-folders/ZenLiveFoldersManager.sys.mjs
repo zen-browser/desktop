@@ -143,6 +143,15 @@ class nsZenLiveFoldersManager extends nsZenProviderManager {
   }
 
   #onTabDismiss(event) {
+    const win = event.target?.documentGlobal;
+    if (
+      win?.closed ||
+      win?._zenClosingWindow ||
+      (event.type === "TabClose" && event.detail?.adoptedBy)
+    ) {
+      return;
+    }
+
     const itemIdAttr = "zen-live-folder-item-id";
     const itemId =
       event.target.getAttribute(itemIdAttr) ||
@@ -162,6 +171,13 @@ class nsZenLiveFoldersManager extends nsZenProviderManager {
             tabSubtitle: "zen-default-pinned",
           });
         }
+      }
+
+      const separatorIndex = itemId.indexOf(":");
+      const folderId =
+        separatorIndex !== -1 ? itemId.slice(0, separatorIndex) : null;
+      if (!folderId || !this.liveFolders.has(folderId)) {
+        return;
       }
 
       this.dismissedItems.add(itemId);
@@ -448,6 +464,9 @@ class nsZenLiveFoldersManager extends nsZenProviderManager {
       }
 
       if (!itemIds.has(itemId)) {
+        // Clear the attribute before removing so the async TabClose sync event
+        // does not treat programmatic refreshes as user dismissals.
+        tab.removeAttribute("zen-live-folder-item-id");
         outdatedTabs.push(tab);
         continue;
       }

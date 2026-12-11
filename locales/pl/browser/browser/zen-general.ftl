@@ -31,6 +31,12 @@ tab-context-zen-replace-pinned-url-with-current =
 tab-context-zen-edit-pinned-url = 
     .label = Edytuj…
     .accesskey = E
+tab-context-zen-pinned-url-description = 
+    .label =
+        { $isEssential ->
+            [true] Po zresetowaniu niezbędna karta wróci do tej strony.
+           *[false] Po zresetowaniu karta wróci do tej strony.
+        }
 tab-context-zen-edit-title = 
     .label = Zmień nazwę...
 tab-context-zen-edit-icon = 

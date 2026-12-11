@@ -351,6 +351,11 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
   // eslint-disable-next-line complexity
   onBrowserDragOverToSplit(event) {
     gBrowser.tabContainer.tabDragAndDrop.clearSpaceSwitchTimer();
+    if (this._fakeBrowserOpened) {
+      // A fast drag can leave the preview before it finishes opening, and then
+      // no dragleave fires on it. This cancels it if the pointer is outside.
+      this.onBrowserDragEndToSplit(event);
+    }
     if (this.fakeBrowser || !this.canSplit) {
       return;
     }
@@ -553,6 +558,7 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
           this.onBrowserDragEndToSplit
         );
         this._canDrop = true;
+        this._fakeBrowserOpened = true;
       });
     }
   }
@@ -2596,6 +2602,7 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
     if (this.fakeBrowser) {
       delete this._canDrop;
       delete this._hasAnimated;
+      delete this._fakeBrowserOpened;
       this.fakeBrowser.remove();
       delete this.fakeBrowser;
       if (select) {

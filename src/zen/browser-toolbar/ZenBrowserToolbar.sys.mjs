@@ -362,16 +362,18 @@ export class ZenBrowserToolbar extends ZenUIComponent {
   }
 
   #updateDeveloperMode(browser, uri) {
-    const active =
+    const allowed =
       Services.prefs.getBoolPref(ENABLED_PREF, false) &&
       !Services.prefs.getBoolPref(POLICY_DISABLED_PREF, false) &&
       isDeveloperModeAllowed(uri);
     if (
-      active &&
+      allowed &&
       !Services.prefs.getBoolPref("zen.developer-mode.unlocked", false)
     ) {
       Services.prefs.setBoolPref("zen.developer-mode.unlocked", true);
     }
+    const active =
+      allowed && !this.window.gZenVerticalTabsManager.hidesTabsToolbar;
     const tab = this.window.gBrowser.getTabForBrowser(browser);
     tab?.toggleAttribute("zen-developer-mode", active);
     this.#updateDeveloperHost(tab, uri, active);

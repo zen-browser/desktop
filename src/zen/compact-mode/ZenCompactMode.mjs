@@ -413,7 +413,7 @@ window.gZenCompactModeManager = {
   get canHideSidebar() {
     return (
       Services.prefs.getBoolPref("zen.view.compact.hide-tabbar") ||
-      gZenVerticalTabsManager._hasSetSingleToolbar
+      !!gZenVerticalTabsManager._hasSetSingleToolbar
     );
   },
 

@@ -31,6 +31,12 @@ tab-context-zen-replace-pinned-url-with-current =
 tab-context-zen-edit-pinned-url = 
     .label = Düzenle…
     .accesskey = D
+tab-context-zen-pinned-url-description = 
+    .label =
+        { $isEssential ->
+            [true] Temel sekmeyi sıfırlamak onu bu sayfaya döndürür.
+           *[false] Sekmeyi sıfırlamak onu bu sayfaya döndürür.
+        }
 tab-context-zen-edit-title = 
     .label = Etiketi değiştir…
 tab-context-zen-edit-icon = 

@@ -9,6 +9,8 @@ import { nsZenMultiWindowFeature } from "chrome://browser/content/zen-components
  * combination of preferences.
  */
 window.gZenVerticalTabsManager = {
+  _hasSetSingleToolbar: false,
+
   init() {
     this._multiWindowFeature = new nsZenMultiWindowFeature();
     this._initWaitPromise();

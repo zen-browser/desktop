@@ -1285,46 +1285,146 @@ class nsZenFolders extends nsZenDOMOperatedFeature {
       if (!parentFolder && folder.hasAttribute("split-view-group")) {
         continue;
       }
-      const emptyFolderTabs = folder.tabs
-        .filter(tab => tab.hasAttribute("zen-empty-tab"))
-        .map(tab => tab.getAttribute("id"));
-
-      let prevSiblingInfo = null;
-      const prevSibling = folder.previousElementSibling;
-      const userIcon = folder?.icon?.querySelector("svg .icon image");
-
-      if (prevSibling) {
-        if (gBrowser.isTabGroup(prevSibling)) {
-          prevSiblingInfo = { type: "group", id: prevSibling.id };
-        } else if (
-          gBrowser.isTab(prevSibling) &&
-          prevSibling.hasAttribute("id")
-        ) {
-          prevSiblingInfo = { type: "tab", id: prevSibling.getAttribute("id") };
-        } else {
-          prevSiblingInfo = { type: "start", id: null };
-        }
-      }
-
-      storedData.push({
-        pinned: folder.pinned,
-        essential: folder.essential,
-        splitViewGroup: folder.hasAttribute("split-view-group"),
-        id: folder.id,
-        name: folder.label,
-        collapsed: folder.collapsed,
-        saveOnWindowClose: folder.saveOnWindowClose,
-        parentId: parentFolder ? parentFolder.id : null,
-        prevSiblingInfo,
-        emptyTabIds: emptyFolderTabs,
-        userIcon: userIcon?.getAttribute("href"),
-        isLiveFolder: folder.isLiveFolder,
-        // note: We shouldn't be using the workspace-id anywhere, we are just
-        //  remembering it for the pinned tabs manager to use it later.
-        workspaceId: folder.getAttribute("zen-workspace-id"),
-      });
+      storedData.push(this.#getFolderSessionData(folder));
     }
     return storedData;
+  }
+
+  /**
+   * @param {MozTabbrowserTabGroup} folder A folder, or a split view group
+   *   inside of one.
+   * @returns {object} The data session store keeps about it.
+   */
+  #getFolderSessionData(folder) {
+    const parentFolder = folder.parentElement.closest("zen-folder");
+    const emptyFolderTabs = folder.tabs
+      .filter(tab => tab.hasAttribute("zen-empty-tab"))
+      .map(tab => tab.getAttribute("id"));
+
+    let prevSiblingInfo = null;
+    const prevSibling = folder.previousElementSibling;
+    const userIcon = folder?.icon?.querySelector("svg .icon image");
+
+    if (prevSibling) {
+      if (gBrowser.isTabGroup(prevSibling)) {
+        prevSiblingInfo = { type: "group", id: prevSibling.id };
+      } else if (
+        gBrowser.isTab(prevSibling) &&
+        prevSibling.hasAttribute("id")
+      ) {
+        prevSiblingInfo = { type: "tab", id: prevSibling.getAttribute("id") };
+      } else {
+        prevSiblingInfo = { type: "start", id: null };
+      }
+    }
+
+    return {
+      pinned: folder.pinned,
+      essential: folder.essential,
+      splitViewGroup: folder.hasAttribute("split-view-group"),
+      id: folder.id,
+      name: folder.label,
+      collapsed: folder.collapsed,
+      saveOnWindowClose: folder.saveOnWindowClose,
+      parentId: parentFolder ? parentFolder.id : null,
+      prevSiblingInfo,
+      emptyTabIds: emptyFolderTabs,
+      userIcon: userIcon?.getAttribute("href"),
+      isLiveFolder: folder.isLiveFolder,
+      // note: We shouldn't be using the workspace-id anywhere, we are just
+      //  remembering it for the pinned tabs manager to use it later.
+      workspaceId: folder.getAttribute("zen-workspace-id"),
+    };
+  }
+
+  /**
+   * Keeps, with the closed tab group session store records for a folder that
+   * is being deleted, what it takes to reopen it as a folder along with its
+   * subfolders (gh-17120). Session store only knows about the folder itself,
+   * and it files each tab under the folder directly around it.
+   *
+   * @param {MozTabbrowserTabGroup} folder The folder being deleted.
+   * @param {object} closedGroupData The closed tab group record, with its
+   *   closed tabs already collected.
+   */
+  storeClosedFolderData(folder, closedGroupData) {
+    const folders = [folder, ...folder.querySelectorAll("zen-folder")];
+    closedGroupData.zenFolders = folders.map(item => ({
+      ...this.#getFolderSessionData(item),
+      // Live folders drop their source when they are deleted.
+      isLiveFolder: false,
+    }));
+    // Reopened groups come back at the top of their space.
+    closedGroupData.zenFolders[0].parentId = null;
+
+    // Split views aren't reopened, so their tabs go to the folder holding them.
+    const folderIds = new Set(folders.map(item => item.id));
+    for (const { state } of closedGroupData.tabs) {
+      if (!folderIds.has(state.groupId)) {
+        state.groupId =
+          document.getElementById(state.groupId)?.closest("zen-folder")?.id ??
+          folder.id;
+      }
+    }
+  }
+
+  /**
+   * Completes the data session store reopens a closed folder from, as kept by
+   * storeClosedFolderData: every folder gets back the placeholder tab it
+   * starts with, which session store never keeps with the closed tabs, and
+   * every subfolder gets a tab group to be created as.
+   *
+   * @param {object} closedGroupData The closed tab group record.
+   * @param {object[]} tabDataList The data of the closed tabs of the folder.
+   * @returns {{tabDataList: object[], tabGroupDataList: object[]}} What to
+   *   pass on to gBrowser.createTabsForSessionRestore.
+   */
+  getClosedFolderRestoreData(closedGroupData, tabDataList) {
+    const { zenFolders } = closedGroupData;
+    const emptyTabs = zenFolders.map(folderData => ({
+      entries: [],
+      pinned: true,
+      zenIsEmpty: true,
+      zenSyncId: `${Date.now()}-${Services.uuid.generateUUID().toString().slice(1, -1)}`,
+      zenWorkspace: folderData.workspaceId,
+      groupId: folderData.id,
+      userContextId: 0,
+    }));
+    const subfolderGroups = zenFolders.slice(1).map(folderData => ({
+      id: folderData.id,
+      name: folderData.name,
+      collapsed: folderData.collapsed,
+      pinned: folderData.pinned,
+      essential: folderData.essential,
+    }));
+    return {
+      // Session store returns the group of the first tab as the reopened one.
+      tabDataList: [...emptyTabs, ...tabDataList],
+      tabGroupDataList: [closedGroupData, ...subfolderGroups],
+    };
+  }
+
+  /**
+   * Turns the tab groups session store just reopened from a closed folder
+   * back into folders, nested as they were.
+   *
+   * @param {object} closedGroupData The closed tab group record.
+   */
+  finishClosedFolderRestore(closedGroupData) {
+    this.restoreDataFromSessionStore(closedGroupData.zenFolders);
+    const folders = closedGroupData.zenFolders
+      .map(folderData => document.getElementById(folderData.id))
+      .filter(Boolean);
+    if (!folders.length) {
+      return;
+    }
+    for (const folder of folders) {
+      // Window sync mirrors them all at once, on ZenFolderRestored.
+      folder.alreadySynced = true;
+    }
+    folders[0].dispatchEvent(
+      new CustomEvent("ZenFolderRestored", { bubbles: true })
+    );
   }
 
   restoreDataFromSessionStore(data) {

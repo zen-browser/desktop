@@ -114,7 +114,8 @@ class nsZenLittleWindowService {
     if (typeof userContextId != "number") {
       userContextId = this.isLittleWindow(openerWindow)
         ? openerWindow.gZenLittleWindow?.userContextId
-        : openerWindow?.gZenWorkspaces?.getCurrentSpaceContainerId();
+        : (openerWindow?.gZenWorkspaces?.getCurrentSpaceContainerId() ??
+          this.getSpaces().active?.containerTabId);
     }
     userContextId ??= 0;
     const container = Cc["@mozilla.org/supports-PRUint32;1"].createInstance(
@@ -166,6 +167,7 @@ class nsZenLittleWindowService {
       args,
       features,
     });
+    win._zenIsLittleWindow = true;
     win._zenStartupSyncFlag = "unsynced";
     win._zenStartupUnsyncedUserContextId = userContextId;
     win._zenReturnsToPreviousApplication =

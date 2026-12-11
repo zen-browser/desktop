@@ -281,3 +281,9 @@ zen-little-window-shortcut-notice-dismiss =
     .label = Dismiss
 zen-little-window-download-source =
     .value = From { $host }
+
+## Touch Bar
+
+zen-touchbar-compact-mode = Toggle Compact Mode
+zen-touchbar-devtools = Web Developer Tools
+zen-touchbar-responsive-design-mode = Responsive Design Mode

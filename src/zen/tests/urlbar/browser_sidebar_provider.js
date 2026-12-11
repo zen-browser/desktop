@@ -77,6 +77,46 @@ add_task(async function test_custom_label_is_searchable() {
   BrowserTestUtils.removeTab(tab);
 });
 
+add_task(async function test_renamed_tab_is_searchable_right_away() {
+  // Make sure no delayed session save refreshes the sidebar data for us.
+  await SpecialPowers.pushPrefEnv({
+    set: [["browser.sessionstore.interval", 600000]],
+  });
+  const tab = BrowserTestUtils.addTab(gBrowser, TAB_URL, {
+    skipAnimation: true,
+  });
+  await BrowserTestUtils.browserLoaded(tab.linkedBrowser);
+  gBrowser.pinTab(tab);
+  await collectSidebarData();
+
+  gZenTabRenamer.start({
+    target: tab.querySelector(".tab-label-container"),
+    type: "dblclick",
+  });
+  const input = document.getElementById("tab-label-input");
+  ok(input, "The rename input is shown");
+  input.value = "zenrenamedpin";
+  EventUtils.synthesizeKey("KEY_Enter");
+  await TestUtils.waitForCondition(
+    () => tab.zenStaticLabel == "zenrenamedpin",
+    "The pinned tab is renamed"
+  );
+
+  const rows = await searchSidebarRows("zenrenamedpin");
+  Assert.equal(
+    rows.length,
+    1,
+    "The renamed tab is found before the session is saved again"
+  );
+  Assert.equal(rows[0].result.payload.url, TAB_URL);
+  Assert.equal(rows[0].result.payload.title, "zenrenamedpin");
+
+  await UrlbarTestUtils.promisePopupClose(window);
+  gBrowser.unpinTab(tab);
+  BrowserTestUtils.removeTab(tab);
+  await SpecialPowers.popPrefEnv();
+});
+
 add_task(async function test_current_tab_is_not_suggested() {
   const tab = await addLabelledTab("zencurrenttab");
   gBrowser.selectedTab = tab;

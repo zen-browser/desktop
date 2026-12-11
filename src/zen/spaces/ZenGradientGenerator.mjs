@@ -2309,7 +2309,8 @@ export class nsZenThemePicker extends nsZenMultiWindowFeature {
       }
 
       if (!skipUpdate) {
-        browser.gZenThemePicker.dots = [];
+        // Keep the array owned by the window whose picker is being updated.
+        browser.gZenThemePicker.dots.length = 0;
         browser.gZenThemePicker.recalculateDots(workspaceTheme.gradientColors);
       }
     });

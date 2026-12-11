@@ -31,6 +31,12 @@ tab-context-zen-replace-pinned-url-with-current =
 tab-context-zen-edit-pinned-url = 
     .label = Modifier…
     .accesskey = E
+tab-context-zen-pinned-url-description = 
+    .label =
+        { $isEssential ->
+            [true] La réinitialisation de l'Essential le renvoie à cette page.
+           *[false] La réinitialisation de l'onglet le renvoie à cette page.
+        }
 tab-context-zen-edit-title = 
     .label = Changer le libellé...
 tab-context-zen-edit-icon = 
@@ -179,10 +185,10 @@ zen-site-data-setting-developer-mode = Mode Développeur
 
 zen-site-data-panel-feature-callout-title = Un nouvel endroit pour vos extensions, permissions et plus encore
 zen-site-data-panel-feature-callout-subtitle = Cliquez sur l'icône pour gérer les paramètres du site, afficher les infos de sécurité, accéder aux extensions et effectuer d'autres actions.
-zen-developer-mode-callout-title = Developer Mode is on for this site
-zen-developer-mode-callout-subtitle = Local sites get this toolbar. You can turn it off for any site from its site info panel.
-zen-developer-mode-callout-disable = Turn Off for This Site
-zen-developer-mode-callout-keep = Keep It On
+zen-developer-mode-callout-title = Le mode développeur est activé pour ce site
+zen-developer-mode-callout-subtitle = Les sites locaux obtiennent cette barre d'outils. Vous pouvez la désactiver pour n'importe quel site à partir du panneau d'information de son site.
+zen-developer-mode-callout-disable = Désactiver pour ce site
+zen-developer-mode-callout-keep = Le garder activé
 zen-open-link-in-glance = 
     .label = Ouvrir le lien dans Glance
     .accesskey = G

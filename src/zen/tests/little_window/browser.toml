@@ -11,8 +11,6 @@ support-files = [
 
 ["browser_little_window_container.js"]
 
-["browser_little_window_developer_toolbar.js"]
-
 ["browser_little_window_external_links.js"]
 
 ["browser_little_window_new_tabs.js"]

@@ -373,8 +373,7 @@ export class ZenBrowserToolbar extends ZenUIComponent {
       Services.prefs.setBoolPref("zen.developer-mode.unlocked", true);
     }
     const active =
-      allowed &&
-      !this.document.documentElement.hasAttribute("zen-little-window");
+      allowed && !this.window.gZenVerticalTabsManager.hidesTabsToolbar;
     this.window.gBrowser
       .getTabForBrowser(browser)
       ?.toggleAttribute("zen-developer-mode", active);

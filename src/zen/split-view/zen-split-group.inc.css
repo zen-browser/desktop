@@ -63,7 +63,7 @@ tab-group[split-view-group] {
       --zen-active-tab-scale: 1;
       --zen-folder-indent: 0 !important;
 
-      :root[zen-sidebar-expanded='true'] & {
+      :root[zen-sidebar-expanded='true'] tab-group[split-view-group]:not([zen-essential]) & {
         --tab-min-height: 28px;
       }
 
@@ -97,7 +97,7 @@ tab-group[split-view-group] {
       & .tab-content {
         min-width: 0;
         padding: 0 var(--zen-space-4) !important;
-        :root[zen-sidebar-expanded='true'] & {
+        :root[zen-sidebar-expanded='true'] tab-group[split-view-group]:not([zen-essential]) & {
           justify-content: unset !important;
         }
       }
@@ -134,7 +134,7 @@ tab-group[split-view-group] {
       display: none !important;
     }
 
-    :root[zen-sidebar-expanded='true'] & > .tabbrowser-tab:not([pinned]:not([pending])) .tab-close-button {
+    :root[zen-sidebar-expanded='true'] & > .tabbrowser-tab:not([zen-essential]):not([pinned]:not([pending])) .tab-close-button {
       display: block !important;
       visibility: collapse !important;
 
@@ -143,7 +143,7 @@ tab-group[split-view-group] {
     }
 
     @container browser-tab (min-width: 70px) {
-      :root[zen-sidebar-expanded='true'] &:hover > .tabbrowser-tab:not([pinned]:not([pending])) .tab-close-button {
+      :root[zen-sidebar-expanded='true'] &:hover > .tabbrowser-tab:not([zen-essential]):not([pinned]:not([pending])) .tab-close-button {
         visibility: visible !important;
       }
     }
@@ -197,12 +197,251 @@ tab-group[split-view-group] .tab-group-label-container > .tab-reset-button {
   translate: 0 -50%;
 }
 
-:root[zen-sidebar-expanded='true'] tab-group[split-view-group][has-active]:hover {
+:root[zen-sidebar-expanded='true'] tab-group[split-view-group][has-active]:not([zen-essential]):hover {
   & > .tab-group-container {
     padding-inline-end: calc(var(--size-item-medium) + var(--zen-space-8));
   }
 
   & .tab-group-label-container > .tab-reset-button {
     display: flex;
+  }
+}
+
+/* ==========================================================================
+   Mark: Essential Split View Group Styles
+   ========================================================================== */
+
+tab-group[split-view-group][zen-essential='true'] {
+  width: 100%;
+  min-width: 0;
+  --zen-folder-indent: 0 !important;
+  --zen-essential-bg-margin: 2px;
+  --zen-essential-tile-radius: var(--border-radius-medium);
+  --tab-background-color-selected: light-dark(rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.2));
+  --zen-essential-tab-hover-bg: light-dark(rgba(0, 0, 0, 0.1), var(--tab-background-color-selected));
+
+  :root[zen-sidebar-expanded='true'] & {
+    margin-inline-start: 0 !important;
+  }
+
+  & > .tab-group-container {
+    box-sizing: border-box;
+    margin: var(--tab-margin-block) !important;
+    padding: 0;
+    gap: var(--zen-essential-bg-margin);
+    display: grid;
+    grid-auto-flow: column;
+    grid-template-rows: repeat(2, 1fr);
+    grid-auto-columns: 1fr;
+    height: var(--tab-min-height);
+    min-height: var(--tab-min-height);
+    border-radius: var(--border-radius-medium);
+    corner-shape: superellipse(var(--zen-squircle-value));
+    overflow: hidden;
+    background: transparent !important;
+
+    :root:not([zen-sidebar-expanded='true']) & {
+      --tab-collapsed-width: unset;
+      --tab-min-width: 0;
+    }
+
+    & > .zen-tab-group-start {
+      display: none;
+    }
+
+    & > .tabbrowser-tab {
+      min-width: 0;
+      min-height: 0 !important;
+      height: 100%;
+      padding: 0 !important;
+      margin: 0 !important;
+      position: relative;
+      z-index: 1;
+      background-color: var(--zen-toolbar-element-bg);
+      transition: background 0.1s ease-in-out;
+
+      /* An odd one out takes its column's full height, and two tiles take one
+         column each so they stand side by side rather than stacking. */
+      &:is(
+          :last-of-type:nth-of-type(odd),
+          :first-of-type:nth-last-of-type(2),
+          :nth-of-type(2):last-of-type
+        ) {
+        grid-row: span 2;
+      }
+
+      border-style: solid;
+      border-width: 0;
+      background-clip: padding-box;
+      border-color: var(--zen-essential-tile-edge);
+      --zen-essential-tile-edge: var(--zen-toolbar-element-bg);
+
+      &:first-of-type {
+        border-start-start-radius: var(--zen-essential-tile-radius);
+        border-block-start-width: var(--zen-essential-bg-margin);
+        border-inline-start-width: var(--zen-essential-bg-margin);
+      }
+
+      &:is(:nth-of-type(2):last-of-type, :nth-of-type(3)) {
+        border-start-end-radius: var(--zen-essential-tile-radius);
+        border-block-start-width: var(--zen-essential-bg-margin);
+        border-inline-end-width: var(--zen-essential-bg-margin);
+      }
+
+      &:last-of-type {
+        border-end-end-radius: var(--zen-essential-tile-radius);
+        border-block-end-width: var(--zen-essential-bg-margin);
+        border-inline-end-width: var(--zen-essential-bg-margin);
+      }
+
+      &:is(:first-of-type:nth-last-of-type(2), :nth-of-type(2):not(:last-of-type)) {
+        border-end-start-radius: var(--zen-essential-tile-radius);
+        border-block-end-width: var(--zen-essential-bg-margin);
+        border-inline-start-width: var(--zen-essential-bg-margin);
+      }
+
+      &::after {
+        display: none !important;
+      }
+
+      & .tab-background {
+        margin: 0 !important;
+        min-height: 0 !important;
+        height: 100%;
+        border-radius: 0 !important;
+        background: transparent !important;
+        box-shadow: none !important;
+
+        &::before,
+        &::after {
+          display: none !important;
+        }
+      }
+
+      & .tab-content {
+        padding: 0 !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+      }
+
+      & .tab-icon-stack {
+        place-items: center;
+      }
+
+      /* A tile is half a row wide and shares it with another, so its favicon
+         sits a step below the one a whole essential shows. */
+      & .tab-icon-image,
+      & .tab-icon-overlay {
+        margin-inline-end: 0 !important;
+        width: 12px;
+        height: 12px;
+      }
+
+      :root:not([zen-sidebar-expanded='true']) & {
+        & .tab-icon-image,
+        & .tab-icon-overlay {
+          width: 10px;
+          height: 10px;
+        }
+      }
+    }
+  }
+
+  &[drag-image] {
+    display: flex;
+    align-items: stretch;
+    --zen-essential-tile-radius: calc(var(--border-radius-medium) / var(--zen-squircle-value));
+
+    & > .tab-group-container {
+      width: 100%;
+      height: auto;
+      min-height: 0;
+      flex: 1;
+      border-radius: var(--zen-essential-tile-radius);
+    }
+  }
+
+  &:not([hasactivetab], [drag-image][selected]):hover > .tab-group-container > .tabbrowser-tab {
+    background-color: var(--zen-essential-tab-hover-bg);
+    --zen-essential-tile-edge: var(--zen-essential-tab-hover-bg);
+  }
+
+  &:where([hasactivetab], [drag-image][selected]) > .tab-group-container {
+    box-shadow: var(--tab-box-shadow-selected);
+
+    & > .tabbrowser-tab {
+      background-color: var(--tab-background-color-selected);
+      --zen-essential-tile-edge: transparent;
+
+      & .tab-background {
+        background-color: transparent !important;
+      }
+    }
+  }
+
+  @media -moz-pref("zen.theme.essentials-favicon-bg") {
+    &:where([hasactivetab], [drag-image][selected]) > .tab-group-container {
+      box-shadow: none;
+      position: relative;
+      isolation: isolate;
+
+      --zen-essential-tab-selected-bg: light-dark(
+        rgba(255, 255, 255, 0.85),
+        color-mix(in srgb, var(--zen-primary-color), rgba(132, 132, 132, 0.85) 40%)
+      );
+      --zen-essential-tab-selected-bg-hover: light-dark(
+        rgba(255, 255, 255, 0.8),
+        color-mix(in srgb, var(--zen-primary-color), rgba(132, 132, 132, 0.85) 30%)
+      );
+
+      :root[zen-default-theme='true'] & {
+        --zen-essential-tab-selected-bg: light-dark(
+          rgba(255, 255, 255, 0.85),
+          rgba(68, 64, 64, 0.85)
+        );
+        --zen-essential-tab-selected-bg-hover: light-dark(
+          rgba(255, 255, 255, 0.8),
+          rgba(68, 64, 64, 0.75)
+        );
+      }
+
+      &::after {
+        content: '';
+        inset: -50%;
+        filter: blur(20px);
+        position: absolute;
+        background-size: 50% 100%, 50% 100%;
+        background-position: left center, right center;
+        background-repeat: no-repeat;
+        background-clip: padding-box;
+        background-image:
+          var(--zen-essential-tab-icon),
+          var(--zen-essential-tab-icon-secondary, var(--zen-essential-tab-icon));
+        z-index: -1;
+        fill: currentColor;
+        -moz-context-properties: fill, fill-opacity;
+        corner-shape: superellipse(var(--zen-squircle-value));
+      }
+
+      & > .tabbrowser-tab {
+        background-color: var(--zen-essential-tab-selected-bg);
+      }
+    }
+
+    &:where([hasactivetab]):hover > .tab-group-container > .tabbrowser-tab {
+      background-color: var(--zen-essential-tab-selected-bg-hover);
+    }
+
+    &[drag-image]:where([hasactivetab], [selected]) > .tab-group-container {
+      --zen-essential-tile-radius: calc(
+        (var(--border-radius-medium) - var(--zen-essential-bg-margin)) / var(--zen-squircle-value)
+      );
+    }
+  }
+
+  & .tab-close-button,
+  & .tab-reset-button {
+    display: none !important;
   }
 }

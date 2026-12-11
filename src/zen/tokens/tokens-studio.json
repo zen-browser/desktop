@@ -1235,6 +1235,14 @@
         "value": "#ffffff",
         "type": "color"
       },
+      "zen-raised-button-background": {
+        "value": "#ececee",
+        "type": "color"
+      },
+      "zen-raised-button-background-hover": {
+        "value": "#e0e0e4",
+        "type": "color"
+      },
       "zen-compact-mode-toolbar-background": {
         "value": "#e9e9e9",
         "type": "color"
@@ -1505,6 +1513,14 @@
       },
       "zen-browser-content-background": {
         "value": "#202020",
+        "type": "color"
+      },
+      "zen-raised-button-background": {
+        "value": "#36363a",
+        "type": "color"
+      },
+      "zen-raised-button-background-hover": {
+        "value": "#424247",
         "type": "color"
       },
       "zen-compact-mode-toolbar-background": {

@@ -31,6 +31,12 @@ tab-context-zen-replace-pinned-url-with-current =
 tab-context-zen-edit-pinned-url = 
     .label = Breyta…
     .accesskey = E
+tab-context-zen-pinned-url-description = 
+    .label =
+        { $isEssential ->
+            [true] Resetting the Essential returns it to this page.
+           *[false] Resetting the tab returns it to this page.
+        }
 tab-context-zen-edit-title = 
     .label = Skipta um merkingu...
 tab-context-zen-edit-icon = 
@@ -143,27 +149,27 @@ zen-browser-toolbar-capture-copy =
     .label = Capture in Portrait Mode
 zen-browser-toolbar-capture-copied-toast = Screenshot copied to the clipboard!
 zen-browser-toolbar-menu-copy-url = 
-    .label = Copy URL
+    .label = Afrita slóð
     .accesskey = C
 zen-browser-toolbar-menu-manage-extensions = 
-    .label = Manage Extensions…
+    .label = Sýsla með forritsauka…
     .accesskey = M
 zen-browser-toolbar-menu-show-full-url = 
-    .label = Show Full URL
+    .label = Birta fulla slóð
     .accesskey = S
 zen-browser-toolbar-menu-hide-full-url = 
-    .label = Hide Full URL
+    .label = Fela fulla slóð
     .accesskey = U
 zen-browser-toolbar-console = 
-    .tooltiptext = Open Web Console
+    .tooltiptext = Opna vefstjórnborð
 zen-browser-toolbar-network = 
     .tooltiptext = Open Network panel
 zen-browser-toolbar-inspector = 
     .tooltiptext = Open Inspector
 zen-browser-toolbar-site-info = 
-    .tooltiptext = Site information
+    .tooltiptext = Upplýsingar vefsvæðis
 zen-browser-toolbar-rearrange = 
-    .tooltiptext = Drag to rearrange
+    .tooltiptext = Dragðu til að endurraða
 zen-browser-toolbar-layout = 
     .tooltiptext = Split view layout
 zen-browser-toolbar-unsplit = 

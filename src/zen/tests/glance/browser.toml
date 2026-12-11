@@ -5,6 +5,7 @@
 [DEFAULT]
 support-files = [
   "head.js",
+  "mousedown_geometry.html",
 ]
 
 ["browser_glance_basic.js"]
@@ -14,6 +15,8 @@ support-files = [
 ["browser_glance_close_select.js"]
 
 ["browser_glance_expand.js"]
+
+["browser_glance_mousedown_geometry.js"]
 
 ["browser_glance_next_tab.js"]
 

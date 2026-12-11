@@ -35,6 +35,8 @@ support-files = [
 
 ["browser_issue_15725.js"]
 
+["browser_issue_16482.js"]
+
 ["browser_issue_16573.js"]
 
 ["browser_issue_8699.js"]

@@ -168,6 +168,16 @@ index bbb4d8828eee996a73cdc1e97d60666a609035c4..d9b5f55591f0a77a480779e63d2c8cb0
    }
  
    /**
+@@ -1404,6 +1482,9 @@ ${
+       (result.heuristic ||
+         !this.valueIsTyped ||
+         result.type == UrlbarShared.RESULT_TYPE.TIP ||
++        // Recent pages are offered for an empty bar, which counts as typed.
++        (!this.value &&
++          result.providerName == "ZenUrlbarProviderRecentHistory") ||
+         this.value == this.#getValueFromResult(result));
+ 
+     // In an engine search mode the selected engine is authoritative at Enter
 @@ -1950,7 +2021,11 @@ ${
      openParams.avoidBrowserFocus = keepViewOpen;
  
@@ -628,6 +638,22 @@ index bbb4d8828eee996a73cdc1e97d60666a609035c4..d9b5f55591f0a77a480779e63d2c8cb0
            break;
          }
  
+@@ -5549,7 +5923,14 @@ ${
+       // a tab preview was opened
+       this.view.maybeRollupPopups();
+ 
+-      if (!value && !UrlbarPrefs.get("suggest.topsites")) {
++      if (
++        !value &&
++        !UrlbarPrefs.get("suggest.topsites") &&
++        !Services.prefs.getBoolPref(
++          "zen.urlbar.suggestions.recent-history",
++          true
++        )
++      ) {
+         this.view.clear();
+         if (!this.searchMode || !this.view.oneOffSearchButtons?.hasView) {
+           this.view.close();
 @@ -5775,7 +6107,7 @@ ${
      // When we are in actions search mode we can show more results so
      // increase the limit.

@@ -168,7 +168,7 @@ index 6787ab6028bebbf2df58f41134e91ecc600d2852..50161afac00793894e902cb8e689a4e2
        );
        // If periphery is null, append to end
 -      this.pinnedTabsContainer.insertBefore(aTab, periphery);
-+      this.tabContainer.tabDragAndDrop.handle_drop_transition(this.tabs[this.pinnedTabCount - 1], aTab, [aTab], false);
++      this.tabContainer.tabDragAndDrop.handle_drop_transition(this.pinnedTabsContainer?.separatorElement, aTab, [aTab], true);
 +      aTab.hasAttribute("zen-essential") ? this.documentGlobal.gZenWorkspaces.getEssentialsSection(aTab).appendChild(aTab) : this.pinnedTabsContainer.insertBefore(aTab, this.pinnedTabsContainer.lastChild)
      });
 +    }
@@ -187,7 +187,7 @@ index 6787ab6028bebbf2df58f41134e91ecc600d2852..50161afac00793894e902cb8e689a4e2
      this.#handleTabMove(aTab, () => {
 +      const handled = this.documentGlobal.gZenFolders.handleTabUnpin(aTab);
 +      if (!handled) {
-+        this.tabContainer.tabDragAndDrop.handle_drop_transition(this.tabs[this.pinnedTabCount + 1 /* empty + extra */], aTab, [aTab], true);
++        this.tabContainer.tabDragAndDrop.handle_drop_transition(this.pinnedTabsContainer?.separatorElement, aTab, [aTab], false);
 +      }
 +
        // we remove this attribute first, so that allTabs represents

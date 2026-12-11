@@ -1352,6 +1352,9 @@
       }
       let animations = [];
       try {
+        const isSeparator = dropElement?.classList?.contains(
+          "pinned-tabs-container-separator"
+        );
         if (
           this.#isAnimatingTabMove ||
           this.#dragOverSplit.canDrop ||
@@ -1362,7 +1365,7 @@
           draggedTab.hasAttribute("zen-essential") ||
           draggedTab.getAttribute("zen-workspace-id") !=
             gZenWorkspaces.activeWorkspace ||
-          !dropElement.visible ||
+          (!isSeparator && !dropElement.visible) ||
           !draggedTab.visible ||
           draggedTab.documentGlobal !== window
         ) {
@@ -1410,14 +1413,21 @@
         let focusableDraggedTab = gBrowser.isTabGroup(draggedTab)
           ? draggedTab.labelElement
           : draggedTab;
+        const dropElementIndex = isSeparator
+          ? gBrowser._numVisiblePinTabsWithoutCollapsed - (dropBefore ? 1 : 0)
+          : focusableDropElement.elementIndex;
+        const dropBeforeIndex = isSeparator ? !dropBefore : dropBefore;
+        const dropTargetPinned = isSeparator
+          ? Boolean(dropBefore)
+          : dropElement.pinned;
         let tabsInBetween = [];
         let startIndex = Math.min(
           focusableDraggedTab.elementIndex,
-          focusableDropElement.elementIndex + !dropBefore
+          dropElementIndex + !dropBeforeIndex
         );
         let endIndex = Math.max(
           focusableDraggedTab.elementIndex,
-          focusableDropElement.elementIndex - dropBefore
+          dropElementIndex - dropBeforeIndex
         );
         for (let i = startIndex; i <= endIndex; i++) {
           let item = items[i];
@@ -1435,11 +1445,11 @@
         }
         let extraTranslate = 0;
         let translateY =
-          focusableDraggedTab.elementIndex > focusableDropElement.elementIndex
+          focusableDraggedTab.elementIndex > dropElementIndex
             ? -rect.height
             : rect.height;
         translateY *= movingTabs.length;
-        if (draggedTab.pinned != dropElement.pinned) {
+        if (draggedTab.pinned != dropTargetPinned) {
           const shiftableItems = this.#dragShiftableItems;
           for (let item of shiftableItems) {
             // We also need to animate these shiftable items and add it to the extraTranslate
@@ -1457,14 +1467,12 @@
           }
         }
         let draggedTabTranslateY =
-          focusableDraggedTab.elementIndex > focusableDropElement.elementIndex
+          focusableDraggedTab.elementIndex > dropElementIndex
             ? rect.height * tabsInBetween.length
             : -rect.height * tabsInBetween.length;
         draggedTabTranslateY +=
           extraTranslate *
-          (focusableDraggedTab.elementIndex > focusableDropElement.elementIndex
-            ? 1
-            : -1);
+          (focusableDraggedTab.elementIndex > dropElementIndex ? 1 : -1);
         draggedTab.style.zIndex = "9";
         animateElement(draggedTab, draggedTabTranslateY);
       } catch (e) {

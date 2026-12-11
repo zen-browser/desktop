@@ -1751,20 +1751,19 @@ class nsZenGlanceManager extends nsZenDOMOperatedFeature {
   }
 
   /**
-   * Check if two tabs have different domains
+   * Check if a URL opened from a tab should be glanced up
    *
-   * @param {Tab} tab1 - First tab
-   * @param {nsIURI} url2 - Second URL
-   * @returns {boolean} True if domains differ
+   * Links from pinned/essential tabs always glance, even on the same host.
+   * A tab that is already on the target URL is left alone: the navigation
+   * is a no-op and a glance would only duplicate the page.
+   *
+   * @param {Tab} tab1 - The tab opening the URL
+   * @param {nsIURI} url2 - The URL being opened
+   * @returns {boolean} True if the URL should open in a glance
    */
   tabDomainsDiffer(tab1, url2) {
     try {
       if (!tab1) {
-        return true;
-      }
-
-      const url1 = tab1.linkedBrowser.currentURI.spec;
-      if (url1.startsWith("about:")) {
         return true;
       }
 
@@ -1775,7 +1774,24 @@ class nsZenGlanceManager extends nsZenDOMOperatedFeature {
         return false;
       }
 
-      return Services.io.newURI(url1).host !== url2.host;
+      const url1 = tab1.linkedBrowser.currentURI.spec;
+      if (url1.startsWith("about:")) {
+        return true;
+      }
+
+      const currentURI = Services.io.newURI(url1);
+      if (currentURI.spec === url2.spec) {
+        return false;
+      }
+
+      // Same-host links from a pinned/essential tab would otherwise open a
+      // full tab: keep them in the glance, the pinned tab stays on its page.
+      // https://github.com/zen-browser/desktop/issues/16892
+      if (tab1.pinned) {
+        return true;
+      }
+
+      return currentURI.host !== url2.host;
     } catch {
       return true;
     }

@@ -17,6 +17,8 @@ support-files = [
 
 ["browser_glance_next_tab.js"]
 
+["browser_glance_pinned_same_origin.js"]
+
 ["browser_glance_prev_tab.js"]
 
 ["browser_glance_select_parent.js"]

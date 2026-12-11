@@ -336,7 +336,6 @@ window.gZenVerticalTabsManager = {
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
         delete this._urlbarHeightRecalcScheduled;
-        gURLBar.removeAttribute("--urlbar-height");
         let height;
         if (!this._hasSetSingleToolbar) {
           height =

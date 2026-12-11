@@ -61,6 +61,20 @@ add_task(function test_zen_keys_have_defaults() {
     isUnassigned(document.getElementById("zen-toggle-sidebar")),
     "Toggle sidebar is unbound by default"
   );
+  for (let i = 1; i <= 10; i++) {
+    const moveKey = document.getElementById(`zen-workspace-move-tab-${i}`);
+    ok(moveKey, `zen-workspace-move-tab-${i} exists`);
+    is(moveKey.parentElement, keyset, `zen-workspace-move-tab-${i} is in Zen keyset`);
+    is(
+      moveKey.getAttribute("command"),
+      `cmd_zenWorkspaceMoveTab${i}`,
+      `zen-workspace-move-tab-${i} targets cmd_zenWorkspaceMoveTab${i}`
+    );
+    ok(
+      isUnassigned(moveKey),
+      `zen-workspace-move-tab-${i} is unbound by default`
+    );
+  }
 });
 
 add_task(function test_firefox_keys_adjusted() {

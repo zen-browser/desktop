@@ -117,6 +117,10 @@ const ZEN_KEY_CATEGORIES = [
         `zen-workspace-switch-${i + 1}`,
         `zen-workspace-shortcut-switch-${i + 1}`,
       ]),
+      ...Array.from({ length: 10 }, (_, i) => [
+        `zen-workspace-move-tab-${i + 1}`,
+        `zen-workspace-shortcut-move-tab-${i + 1}`,
+      ]),
       ["zen-workspace-create", "zen-workspace-shortcut-create"],
     ],
   },

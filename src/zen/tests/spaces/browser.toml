@@ -51,6 +51,8 @@ support-files = [
 
 ["browser_select_tab_switches_space.js"]
 
+["browser_shortcut_move_tab.js"]
+
 ["browser_space_lock.js"]
 run-if = [
   "os == 'mac'",

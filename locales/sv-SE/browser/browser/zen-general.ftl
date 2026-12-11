@@ -31,6 +31,12 @@ tab-context-zen-replace-pinned-url-with-current =
 tab-context-zen-edit-pinned-url = 
     .label = Redigera…
     .accesskey = E
+tab-context-zen-pinned-url-description = 
+    .label =
+        { $isEssential ->
+            [true] Återställning av Essential returnerar den till denna sida.
+           *[false] Återställning av fliken returnerar den till den här sidan.
+        }
 tab-context-zen-edit-title = 
     .label = Ändra etikett…
 tab-context-zen-edit-icon = 

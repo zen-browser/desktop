@@ -9,6 +9,8 @@ const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   BrowserWindowTracker: "resource:///modules/BrowserWindowTracker.sys.mjs",
   PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
+  SessionStartup:
+    "moz-src:///browser/components/sessionstore/SessionStartup.sys.mjs",
   ZenLittleWindow:
     "resource:///modules/zen/littlewindow/ZenLittleWindow.sys.mjs",
 });
@@ -370,20 +372,22 @@ class nsZenSpaceRoutingManager {
    * links from other applications are set to go.
    *
    * @param {nsIURI} uri - The URI about to be opened
-   * @param {Window} defaultWindow - The window Firefox picked
+   * @param {Window|null} defaultWindow - The window Firefox picked, if any
    * @param {nsIPrincipal} triggeringPrincipal - The principal to load it with
    * @returns {boolean} Whether a little window took the URI
    */
   openExternalUriInLittleWindow(uri, defaultWindow, triggeringPrincipal) {
     try {
       if (
-        lazy.PrivateBrowsingUtils.isWindowPrivate(defaultWindow) ||
+        lazy.PrivateBrowsingUtils.permanentPrivateBrowsing ||
+        (defaultWindow &&
+          lazy.PrivateBrowsingUtils.isWindowPrivate(defaultWindow)) ||
         !this.shouldOpenExternalUriInLittleWindow(uri)
       ) {
         return false;
       }
       return !!lazy.ZenLittleWindow.open({
-        openerWindow: defaultWindow,
+        openerWindow: defaultWindow ?? undefined,
         url: uri.spec,
         triggeringPrincipal,
         fromAnotherApplication: true,
@@ -427,12 +431,44 @@ class nsZenSpaceRoutingManager {
     return true;
   }
 
-  async openExternalUrisAfterStartup(entries) {
+  async openExternalUrisAfterStartup(entries, { openRegularWindow } = {}) {
+    Services.startup.enterLastWindowClosingSurvivalArea();
     try {
-      const [win] = await Promise.all([
-        this.#regularWindowReady(),
-        this.#loaded,
-      ]);
+      await this.#loaded;
+
+      const needsRegularWindow =
+        !!Services.prefs.getStringPref(
+          "zen.workspaces.cmdline-initial-workspace",
+          ""
+        ) ||
+        entries.some(
+          ({ uri }) =>
+            lazy.PrivateBrowsingUtils.permanentPrivateBrowsing ||
+            !this.shouldOpenExternalUriInLittleWindow(uri)
+        );
+
+      if (!needsRegularWindow && !this.#findRegularWindow()) {
+        await lazy.SessionStartup.onceInitialized;
+        const opener = this.#findRegularWindow()
+          ? await this.#regularWindowReady()
+          : null;
+        if (!opener) {
+          Services.wm.getMostRecentWindow("navigator:blank")?.close();
+        }
+        for (const { uri, principal } of entries) {
+          this.openExternalUriInLittleWindow(uri, opener, principal);
+        }
+        return;
+      }
+
+      if (!this.#findRegularWindow() && openRegularWindow) {
+        openRegularWindow();
+      }
+
+      const win = await this.#regularWindowReady();
+      if (!win) {
+        return;
+      }
       for (const { uri, principal } of entries) {
         if (this.openExternalUriInLittleWindow(uri, win, principal)) {
           continue;
@@ -450,19 +486,29 @@ class nsZenSpaceRoutingManager {
         "[ZenSpaceRouting]: Error opening external URIs after startup:",
         err
       );
+    } finally {
+      Services.startup.exitLastWindowClosingSurvivalArea();
     }
   }
 
+  #findRegularWindow() {
+    const options = { private: false, allowFromInactiveWorkspace: true };
+    return (
+      lazy.BrowserWindowTracker.getTopWindow(options) ??
+      lazy.BrowserWindowTracker.getPendingWindow(options)
+    );
+  }
+
   /**
-   * @returns {Promise<Window>} A regular window that has finished starting
+   * @returns {Promise<Window|null>} A regular window that has finished starting
    *   up. At launch the one the caller just opened is not a top window yet,
    *   only a pending one.
    */
   async #regularWindowReady() {
-    const options = { private: false, allowFromInactiveWorkspace: true };
-    const win =
-      lazy.BrowserWindowTracker.getTopWindow(options) ??
-      (await lazy.BrowserWindowTracker.getPendingWindow(options));
+    const win = await this.#findRegularWindow();
+    if (!win || win.closed) {
+      return null;
+    }
     await win.delayedStartupPromise;
     await win.gZenStartup.promiseInitialized;
     return win;

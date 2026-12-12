@@ -10,6 +10,8 @@ ChromeUtils.defineESModuleGetters(this, {
 
 const TAB_URL = "http://mochi.test:8888/";
 const WORKSPACE_NAME = "Secondary Actions Work";
+const START_URL = "http://mochi.test:8888/?start";
+const SEARCH_TEXT = "mochitest index";
 
 add_setup(async function () {
   await SpecialPowers.pushPrefEnv({
@@ -21,7 +23,7 @@ async function searchSwitchTabRow() {
   await UrlbarTestUtils.promiseAutocompleteResultPopup({
     window,
     waitForFocus,
-    value: TAB_URL,
+    value: SEARCH_TEXT,
   });
   for (let index = 0; index < UrlbarTestUtils.getResultCount(window); index++) {
     const element = UrlbarTestUtils.getRowAt(window, index);
@@ -33,6 +35,16 @@ async function searchSwitchTabRow() {
     }
   }
   return null;
+}
+
+function selectRowWithArrowKeys(index) {
+  for (
+    let presses = 0;
+    UrlbarTestUtils.getSelectedRowIndex(window) != index && presses < 20;
+    presses++
+  ) {
+    EventUtils.synthesizeKey("KEY_ArrowDown");
+  }
 }
 
 async function setupPinnedTabInOtherWorkspace() {
@@ -66,32 +78,42 @@ async function cleanUp({ workspace, defaultWorkspace }) {
   await gZenWorkspaces.removeWorkspace(workspace.uuid);
 }
 
-add_task(async function test_enter_on_row_opens_new_tab_in_active_workspace() {
+add_task(async function test_default_action_opens_new_tab() {
   const { defaultWorkspace, workspace, tab } =
     await setupPinnedTabInOtherWorkspace();
+  const startTab = BrowserTestUtils.addTab(gBrowser, START_URL, {
+    skipAnimation: true,
+  });
+  await BrowserTestUtils.browserLoaded(startTab.linkedBrowser);
+  gBrowser.selectedTab = startTab;
 
   const row = await searchSwitchTabRow();
   ok(row, "A switch to tab row exists for the pinned tab");
-  const actionButton = row.element.querySelector(".urlbarView-action-btn");
+  const actionButton = row.element.querySelector(
+    ".urlbarView-actions-container .urlbarView-action-btn"
+  );
   ok(actionButton, "The row has a second action button");
+  await TestUtils.waitForCondition(
+    () => actionButton.textContent.trim() != "",
+    "The second action is labelled"
+  );
   Assert.ok(
     actionButton.textContent.includes(WORKSPACE_NAME),
     "The second action names the workspace of the pinned tab"
   );
 
   const tabCount = gBrowser.tabs.length;
-  UrlbarTestUtils.setSelectedRowIndex(window, row.index);
   await UrlbarTestUtils.promisePopupClose(window, () =>
-    EventUtils.synthesizeKey("KEY_Enter")
+    EventUtils.synthesizeMouseAtCenter(row.element, {}, window)
   );
   await TestUtils.waitForCondition(
     () => tabsWithUrlInWorkspace(defaultWorkspace).length == 1,
-    "Enter opens the URL in the active workspace"
+    "Picking the row opens the URL in the active workspace"
   );
   Assert.equal(
     gBrowser.tabs.length,
     tabCount + 1,
-    "Enter opens the URL in a new tab rather than the selected tab"
+    "The default action opens the URL in a new tab rather than the selected tab"
   );
   Assert.equal(
     gZenWorkspaces.activeWorkspace,
@@ -105,7 +127,12 @@ add_task(async function test_enter_on_row_opens_new_tab_in_active_workspace() {
   );
   Assert.ok(tab.pinned, "The pinned tab stays pinned");
 
-  BrowserTestUtils.removeTab(tabsWithUrlInWorkspace(defaultWorkspace)[0]);
+  for (const openTab of new Set([
+    startTab,
+    ...tabsWithUrlInWorkspace(defaultWorkspace),
+  ])) {
+    BrowserTestUtils.removeTab(openTab);
+  }
   await cleanUp({ workspace, defaultWorkspace });
   BrowserTestUtils.removeTab(tab);
 });
@@ -117,7 +144,7 @@ add_task(async function test_tab_to_second_action_switches_workspace() {
   const row = await searchSwitchTabRow();
   ok(row, "A switch to tab row exists for the pinned tab");
 
-  UrlbarTestUtils.setSelectedRowIndex(window, row.index);
+  selectRowWithArrowKeys(row.index);
   EventUtils.synthesizeKey("KEY_Tab");
   const selected = UrlbarTestUtils.getSelectedElement(window);
   Assert.ok(

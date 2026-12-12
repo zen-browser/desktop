@@ -99,6 +99,7 @@ zen-settings-window-tabs-ctrl-tab-ignore-pending = Skip tabs that aren’t loade
 zen-settings-window-tabs-ctrl-tab-ignore-essentials = Skip Essentials
 zen-settings-window-pinned-header = Pinned Tabs
 zen-settings-window-pinned-restore = Restore pinned tabs to their pinned page on startup
+zen-settings-window-pinned-collapse-folders-on-tab-switch = Hide remaining tabs in a collapsed folder when switching away
 zen-settings-window-pinned-separate-essentials = Keep separate Essentials for each container
 zen-settings-window-integrations-description = Hover a pinned tab or an Essential to see what is new on it, read with that tab’s own session. Nothing is sent anywhere else.
 zen-settings-window-integrations-enabled = Show live previews when hovering pinned tabs and Essentials

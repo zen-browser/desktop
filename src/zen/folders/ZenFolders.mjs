@@ -568,6 +568,21 @@ class nsZenFolders extends nsZenDOMOperatedFeature {
 
   async on_TabSelect(event) {
     const tab = gZenGlanceManager.getTabOrGlanceParent(event.target);
+    if (Services.prefs.getBoolPref("zen.folders.collapse-on-tab-switch")) {
+      const previousTab = gZenGlanceManager.getTabOrGlanceParent(
+        event.detail.previousTab
+      );
+      const folderToCollapse = previousTab
+        ?.closest("zen-folder")
+        ?.activeGroups.findLast(
+          folder =>
+            folder.isZenFolder && folder.collapsed && !folder.contains(tab)
+        );
+      if (folderToCollapse) {
+        this.animateUnloadAll(folderToCollapse).catch(console.error);
+      }
+    }
+
     let group = tab?.group;
     if (group?.hasAttribute("split-view-group")) {
       group = group?.group;

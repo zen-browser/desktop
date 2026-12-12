@@ -8,6 +8,9 @@
 - name: zen.folders.search.hover-delay
   value: 400 # ms
 
+- name: zen.folders.collapse-on-tab-switch
+  value: false
+
 - name: zen.folders.max-subfolders
   value: 5
 

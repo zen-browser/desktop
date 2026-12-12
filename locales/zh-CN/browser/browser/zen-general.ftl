@@ -31,6 +31,12 @@ tab-context-zen-replace-pinned-url-with-current =
 tab-context-zen-edit-pinned-url = 
     .label = 编辑…
     .accesskey = E
+tab-context-zen-pinned-url-description = 
+    .label =
+        { $isEssential ->
+            [true] 重置常驻标签页时返回此页面。
+           *[false] 重置标签页时返回此页面。
+        }
 tab-context-zen-edit-title = 
     .label = 更改标签…
 tab-context-zen-edit-icon = 
@@ -71,8 +77,8 @@ zen-shortcut-blocked-toast = 再按一次 <span>{ $shortcut }</span> 以{ $actio
 zen-shortcut-blocked-toast-default-action = 在 { -brand-short-name } 中使用该快捷键
 zen-sidebar-drag-collapsed-toast = 侧边栏已隐藏！按 <span>{ $shortcut }</span> 即可重新显示侧边栏。
 zen-toggle-compact-mode-button = 
-    .label = 简洁模式
-    .tooltiptext = 切换简洁模式
+    .label = 紧凑模式
+    .tooltiptext = 切换紧凑模式
 
 # note: Do not translate the "<br/>" tags in the following string
 

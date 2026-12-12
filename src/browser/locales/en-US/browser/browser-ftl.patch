@@ -1,0 +1,15 @@
+diff --git a/browser/locales/en-US/browser/browser.ftl b/browser/locales/en-US/browser/browser.ftl
+index b9c1f3c6b3e1d71a1451189514e572a0dee785ca..6609209bf2fda782702897b828243709bd89d5c2 100644
+--- a/browser/locales/en-US/browser/browser.ftl
++++ b/browser/locales/en-US/browser/browser.ftl
+@@ -680,6 +680,10 @@ urlbar-result-action-visit = Visit
+ # Variables
+ # $container (String): the name of the target container
+ urlbar-result-action-switch-tab-with-container = Switch to Tab · <span>{ $container }</span>
++# Used when the target tab is in a Zen workspace.
++# Variables
++# $workspace (String): the name of the target workspace, with its icon if it has one
++urlbar-result-action-switch-tab-in-workspace = Switch to Tab in { $workspace }
+ # Used when the target tab is in a tab group that doesn't have a label.
+ urlbar-result-action-tab-group-unnamed = Unnamed group
+ # Allows the user to visit a URL that was previously copied to the clipboard.

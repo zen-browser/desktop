@@ -209,6 +209,7 @@ window.gZenCompactModeManager = {
       "open",
       "breakout-extend",
       "zen-floating-urlbar",
+      "zen-integrations-open",
     ];
     this.sidebarObserverId = ZenHasPolyfill.observeSelectorExistence(
       this.sidebar,
@@ -218,6 +219,9 @@ window.gZenCompactModeManager = {
             ":where([panelopen], [open], [breakout-extend])" +
             ":not(#urlbar[zen-floating-urlbar='true']):not(tab):not(.zen-compact-mode-ignore)",
         },
+        // The integrations panel lives in the popupset, so moving the pointer
+        // onto it leaves the sidebar. Keep the sidebar open while it is shown.
+        { selector: "tab[zen-integrations-open]" },
       ],
       "zen-compact-mode-active",
       attributes

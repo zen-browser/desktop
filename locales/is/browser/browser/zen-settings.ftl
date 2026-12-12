@@ -11,12 +11,13 @@ zen-settings-window-restart-note = Takes effect after restarting { -brand-short-
 zen-settings-window-pane-general = Almennt
 zen-settings-window-pane-appearance = Útlit
 zen-settings-window-pane-tabs = Flipar
+zen-settings-window-pane-integrations = Samþættingar
 zen-settings-window-pane-containers = Containers
 zen-settings-window-pane-links = Tenglar
 zen-settings-window-pane-search = Leita
 zen-settings-window-pane-language = Tungumál
 zen-settings-window-pane-shortcuts = Flýtileiðir
-zen-settings-window-pane-advanced = Advanced
+zen-settings-window-pane-advanced = Ítarlegt
 zen-settings-window-filter = 
     .placeholder = Leita
 zen-settings-window-filter-results = Leitarniðurstöður
@@ -73,7 +74,7 @@ zen-settings-window-backdrop-mica =
 zen-settings-window-backdrop-mica-alt = 
     .label = Mica Alt
 zen-settings-window-backdrop-acrylic = 
-    .label = Acrylic
+    .label = Akrýl
 
 ## Tabs
 
@@ -94,9 +95,16 @@ zen-settings-window-ctrl-tab-header = Ctrl+Tab
 zen-settings-window-tabs-ctrl-tab-recent = Cycle through tabs in recently used order
 zen-settings-window-tabs-ctrl-tab-ignore-pending = Skip tabs that aren’t loaded
 zen-settings-window-tabs-ctrl-tab-ignore-essentials = Skip Essentials
-zen-settings-window-pinned-header = Pinned Tabs
+zen-settings-window-pinned-header = Festir flipar
 zen-settings-window-pinned-restore = Restore pinned tabs to their pinned page on startup
 zen-settings-window-pinned-separate-essentials = Keep separate Essentials for each container
+zen-settings-window-integrations-description = Hover a pinned tab or an Essential to see what is new on it, read with that tab’s own session. Nothing is sent anywhere else.
+zen-settings-window-integrations-enabled = Show live previews when hovering pinned tabs and Essentials
+zen-settings-window-integrations-services-header = Þjónustur
+zen-settings-window-integrations-calendar = Today’s events on Google Calendar tabs
+zen-settings-window-integrations-gmail = Unread mail on Gmail tabs
+zen-settings-window-integrations-notion = Recent pages on Notion tabs
+zen-settings-window-integrations-figma = Recent files on Figma tabs
 zen-settings-window-spaces-header = Spaces
 zen-settings-window-spaces-sync-pinned-only = Only sync pinned tabs between windows
 zen-settings-window-spaces-force-container = Switch to the space where a container is set as default when opening container tabs
@@ -140,7 +148,7 @@ zen-settings-window-space-routing-button = Space Routing…
 
 ## Search
 
-zen-settings-window-search-engine = Default search engine
+zen-settings-window-search-engine = Sjálfgefin leitarvél
 zen-settings-window-search-suggestions = Show search suggestions
 zen-settings-window-search-suggestions-private = Show search suggestions in private windows
 zen-settings-window-search-engines-header = Leitarvélar
@@ -150,7 +158,7 @@ zen-settings-window-search-keyword =
     .aria-label = Stikkorð
 zen-settings-window-search-engine-remove = 
     .title = Fjarlægja
-zen-settings-window-search-add = Add Search Engine…
+zen-settings-window-search-add = Bæta við leitarvél…
 zen-settings-window-search-restore = Endurheimta sjálfgefið
 
 ## Language

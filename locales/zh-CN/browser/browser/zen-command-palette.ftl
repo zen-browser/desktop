@@ -2,7 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-zen-action-toggle-compact-mode = 切换简洁模式
+zen-action-toggle-compact-mode = 切换紧凑模式
 zen-action-open-theme-picker = 打开主题选择器
 zen-action-open-library = 打开资料库
 zen-action-new-split-view = 新建分屏视图

@@ -3,6 +3,8 @@
 
 "use strict";
 
+const COLLAPSE_ON_TAB_SWITCH_PREF = "zen.folders.collapse-on-tab-switch";
+
 add_task(async function test_Not_Visible_Collapsed() {
   const tab = BrowserTestUtils.addTab(gBrowser, "data:text/html,tab1");
   const folder = await gZenFolders.createFolder([tab]);
@@ -85,7 +87,7 @@ add_task(async function test_Visible_Not_Selected() {
 
 add_task(async function test_Hide_Tabs_When_Leaving_Collapsed_Folder() {
   await SpecialPowers.pushPrefEnv({
-    set: [["zen.folders.collapse-on-tab-switch", true]],
+    set: [[COLLAPSE_ON_TAB_SWITCH_PREF, true]],
   });
   const outsideTab = gBrowser.selectedTab;
   const childTab = BrowserTestUtils.addTab(gBrowser, "data:text/html,child");
@@ -133,3 +135,136 @@ add_task(async function test_Hide_Tabs_When_Leaving_Collapsed_Folder() {
     await SpecialPowers.popPrefEnv();
   }
 });
+
+add_task(async function test_Leaving_Folder_Preserves_Multiselection() {
+  await SpecialPowers.pushPrefEnv({
+    set: [[COLLAPSE_ON_TAB_SWITCH_PREF, true]],
+  });
+  const outside = gBrowser.selectedTab;
+  const tab = BrowserTestUtils.addTab(gBrowser, "data:text/html,inside");
+  const folder = await gZenFolders.createFolder([tab], { renameFolder: false });
+  await TestUtils.waitForTick();
+
+  try {
+    gBrowser.selectedTab = tab;
+    folder.collapsed = true;
+    gBrowser.addToMultiSelectedTabs(tab);
+    gBrowser.addToMultiSelectedTabs(outside);
+    // Focusing a multiselected tab in the tab strip preserves the selection.
+    gBrowser.lockClearMultiSelectionOnce();
+    gBrowser.selectedTab = outside;
+    await TestUtils.waitForTick();
+
+    ok(gBrowser.selectedTabs.includes(tab), "The folder tab remains selected");
+    ok(
+      folder.activeTabs.includes(tab),
+      "The folder keeps the selected tab visible"
+    );
+    ok(!folder.groupContainer.hidden, "Multiselected tabs stay on screen");
+  } finally {
+    gBrowser.unlockClearMultiSelection();
+    gBrowser.clearMultiSelectedTabs();
+    await removeFolder(folder);
+    await SpecialPowers.popPrefEnv();
+  }
+});
+
+add_task(async function test_Leaving_Child_Updates_Collapsed_Parent() {
+  await SpecialPowers.pushPrefEnv({
+    set: [[COLLAPSE_ON_TAB_SWITCH_PREF, true]],
+  });
+  const outside = gBrowser.selectedTab;
+  const childTab = BrowserTestUtils.addTab(gBrowser, "data:text/html,child");
+  const parentTab = BrowserTestUtils.addTab(gBrowser, "data:text/html,parent");
+  const hiddenTab = BrowserTestUtils.addTab(gBrowser, "data:text/html,hidden");
+  const child = await gZenFolders.createFolder([childTab], {
+    renameFolder: false,
+  });
+  const parent = await gZenFolders.createFolder([parentTab, hiddenTab], {
+    renameFolder: false,
+  });
+  parentTab.after(child);
+  await TestUtils.waitForTick();
+
+  try {
+    gBrowser.selectedTab = childTab;
+    child.collapsed = true;
+    parent.collapsed = true;
+    ok(
+      parent.activeTabs.includes(childTab),
+      "Parent records the visible child tab"
+    );
+    gBrowser.selectedTab = parentTab;
+    await TestUtils.waitForCondition(
+      () => child.groupContainer.hidden,
+      "The child folder hides its contents"
+    );
+
+    ok(parent.collapsed, "The parent stays collapsed");
+    ok(
+      !childTab.hasAttribute("folder-active"),
+      "The hidden tab is no longer active"
+    );
+    Assert.deepEqual(
+      parent.activeTabs,
+      [parentTab],
+      "The parent lists only visible tabs so search can find the hidden child tab"
+    );
+  } finally {
+    gBrowser.selectedTab = outside;
+    await removeFolder(child);
+    await removeFolder(parent);
+    await SpecialPowers.popPrefEnv();
+  }
+});
+
+add_task(
+  async function test_Leaving_Folder_Restores_Nested_Split_Indentation() {
+    await SpecialPowers.pushPrefEnv({
+      set: [
+        [COLLAPSE_ON_TAB_SWITCH_PREF, true],
+        ["zen.view.sidebar-expanded", true],
+      ],
+    });
+    const outside = gBrowser.selectedTab;
+    const first = BrowserTestUtils.addTab(gBrowser, "data:text/html,first");
+    const second = BrowserTestUtils.addTab(gBrowser, "data:text/html,second");
+    const outerTab = BrowserTestUtils.addTab(gBrowser, "data:text/html,outer");
+    const child = await gZenFolders.createFolder([first, second], {
+      renameFolder: false,
+    });
+    const outer = await gZenFolders.createFolder([outerTab], {
+      renameFolder: false,
+    });
+    outerTab.after(child);
+    await TestUtils.waitForTick();
+
+    try {
+      gBrowser.selectedTab = first;
+      gZenViewSplitter.splitTabs([first, second], "vsep");
+      const split = first.group;
+      const originalMargin = getComputedStyle(split).marginInlineStart;
+      outer.collapsed = true;
+      Assert.equal(
+        split.style.getPropertyValue("--zen-folder-indent"),
+        "0px",
+        "The collapsed outer folder temporarily reduces the split indent"
+      );
+      gBrowser.selectedTab = outside;
+      await TestUtils.waitForCondition(
+        () => outer.groupContainer.hidden,
+        "Switching away hides the split"
+      );
+      outer.collapsed = false;
+      await TestUtils.waitForCondition(
+        () => getComputedStyle(split).marginInlineStart === originalMargin,
+        "Reopening the outer folder restores the split's original indentation"
+      );
+    } finally {
+      gBrowser.selectedTab = outside;
+      await removeFolder(child);
+      await removeFolder(outer);
+      await SpecialPowers.popPrefEnv();
+    }
+  }
+);

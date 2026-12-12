@@ -569,17 +569,14 @@ class nsZenFolders extends nsZenDOMOperatedFeature {
   async on_TabSelect(event) {
     const tab = gZenGlanceManager.getTabOrGlanceParent(event.target);
     if (Services.prefs.getBoolPref("zen.folders.collapse-on-tab-switch")) {
-      const previousTab = gZenGlanceManager.getTabOrGlanceParent(
-        event.detail.previousTab
-      );
-      const folderToCollapse = previousTab
-        ?.closest("zen-folder")
-        ?.activeGroups.findLast(
-          folder =>
-            folder.isZenFolder && folder.collapsed && !folder.contains(tab)
-        );
-      if (folderToCollapse) {
-        this.animateUnloadAll(folderToCollapse).catch(console.error);
+      const previousFolder = gZenGlanceManager
+        .getTabOrGlanceParent(event.detail.previousTab)
+        ?.closest("zen-folder");
+      if (previousFolder?.activeGroups.length) {
+        // Firefox updates the multiselection after dispatching TabSelect.
+        queueMicrotask(() => {
+          this.#collapseFolderOnTabSwitch(previousFolder).catch(console.error);
+        });
       }
     }
 
@@ -604,6 +601,40 @@ class nsZenFolders extends nsZenDOMOperatedFeature {
       collapsedRoot = expanded ? group.rootMostCollapsedFolder : null;
     }
     gBrowser.tabContainer._invalidateCachedTabs();
+  }
+
+  async #collapseFolderOnTabSwitch(previousFolder) {
+    if (!previousFolder.isConnected) {
+      return;
+    }
+    const selectedTabs = gBrowser.selectedTabs.map(tab =>
+      gZenGlanceManager.getTabOrGlanceParent(tab)
+    );
+    const folder = previousFolder.activeGroups.findLast(
+      group =>
+        group.isZenFolder &&
+        group.collapsed &&
+        !selectedTabs.some(tab => group.contains(tab))
+    );
+    if (!folder) {
+      return;
+    }
+
+    const hiddenTabs = new Set([
+      ...folder.activeTabs,
+      ...folder.childActiveGroups.flatMap(child => child.activeTabs),
+    ]);
+    for (const ancestor of folder.activeGroups.slice(1)) {
+      ancestor.activeTabs = ancestor.activeTabs.filter(
+        tab => !hiddenTabs.has(tab)
+      );
+    }
+
+    const animation = this.animateUnloadAll(folder);
+    for (const tab of hiddenTabs) {
+      this.#updateActiveTabIndentation(tab);
+    }
+    await animation;
   }
 
   on_TabOpen(event) {
@@ -2045,26 +2076,7 @@ class nsZenFolders extends nsZenDOMOperatedFeature {
       const activeTabs = group.activeTabs;
       group.removeAttribute("has-active");
       for (const tab of activeTabs) {
-        const tabGroup = tab?.group?.hasAttribute("split-view-group")
-          ? tab?.group?.group
-          : tab?.group;
-        const activeGroup = tabGroup?.activeGroups?.at(-1);
-        if (activeGroup) {
-          this.setFolderIndentation(
-            [tab],
-            activeGroup,
-            /* for collapse = */ true
-          );
-        } else {
-          // Since the folder is now expanded, we should remove active attribute
-          // to the tab that was previously visible
-          tab.removeAttribute("folder-active");
-          if (tab.group?.hasAttribute("split-view-group")) {
-            tab.group.style.removeProperty("--zen-folder-indent");
-          } else {
-            tab.style.removeProperty("--zen-folder-indent");
-          }
-        }
+        this.#updateActiveTabIndentation(tab);
       }
     }
     // Folder has been expanded and has no active tabs
@@ -2106,6 +2118,22 @@ class nsZenFolders extends nsZenDOMOperatedFeature {
     this.#animationCount += 1;
     await Promise.all(animations);
     this.#animationCount -= 1;
+  }
+
+  #updateActiveTabIndentation(tab) {
+    const split = tab.group?.hasAttribute("split-view-group")
+      ? tab.group
+      : null;
+    const tabFolder = split ? split.group : tab.group;
+    const activeGroup = tabFolder?.activeGroups?.findLast(group =>
+      group.activeTabs.includes(tab)
+    );
+    if (activeGroup) {
+      this.setFolderIndentation([tab], activeGroup);
+    } else {
+      tab.removeAttribute("folder-active");
+      (split ?? tab).style.removeProperty("--zen-folder-indent");
+    }
   }
 
   async animateUnloadAll(group) {

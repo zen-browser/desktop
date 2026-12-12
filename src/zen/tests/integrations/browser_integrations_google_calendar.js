@@ -137,15 +137,20 @@ add_task(async function test_fetch_with_the_tabs_session() {
     "The account's own calendar is read from the API"
   );
   Assert.equal(eventsUrl.searchParams.get("singleEvents"), "true");
-  const dayStart = new Date();
-  dayStart.setHours(0, 0, 0, 0);
-  const dayEnd = new Date(dayStart);
-  dayEnd.setDate(dayEnd.getDate() + 1);
-  Assert.equal(eventsUrl.searchParams.get("timeMin"), dayStart.toISOString());
+  const { start, end } = integration.eventsWindow;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const tomorrow = new Date(today);
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  Assert.equal(
+    eventsUrl.searchParams.get("timeMin"),
+    new Date(Math.min(start, today.getTime())).toISOString(),
+    "From today's start, or the window's when it begins yesterday"
+  );
   Assert.equal(
     eventsUrl.searchParams.get("timeMax"),
-    dayEnd.toISOString(),
-    "One day, counted in calendar days"
+    new Date(Math.max(end, tomorrow.getTime())).toISOString(),
+    "To tomorrow's start, counted in calendar days, or the window's end"
   );
 
   await ZenIntegrationsManager.refresh(integration, { force: true });
@@ -307,12 +312,14 @@ add_task(async function test_private_windows_are_left_alone() {
 add_task(function test_no_previews_without_a_key() {
   const uri = Services.io.newURI("https://calendar.google.com/calendar/u/0/r");
   Assert.ok(nsZenGoogleCalendarIntegration.matches(uri), "With a key");
-  const stub = sinon
-    .stub(nsZenGoogleCalendarIntegration, "webKey")
-    .get(() => "");
-  Assert.ok(
-    !nsZenGoogleCalendarIntegration.matches(uri),
-    "A build without the key file has no calendar previews"
+  Assert.equal(
+    nsZenGoogleCalendarIntegration.usableKey("no-google-calendar-api-key"),
+    "",
+    "A build without the key file gets a placeholder, which is no key"
   );
-  stub.restore();
+  Assert.equal(nsZenGoogleCalendarIntegration.usableKey(undefined), "");
+  Assert.equal(
+    nsZenGoogleCalendarIntegration.usableKey("AIza-test"),
+    "AIza-test"
+  );
 });

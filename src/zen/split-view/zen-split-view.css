@@ -112,8 +112,8 @@
   }
 }
 
-:root:not([customizing]) #zen-splitview-overlay {
-  margin-top: calc(var(--zen-split-column-gap) * -1);
+#tabbrowser-tabpanels {
+  anchor-name: --zen-tabpanels;
 }
 
 #tabbrowser-tabpanels[zen-split-view] {
@@ -124,9 +124,9 @@
 
 #zen-splitview-overlay-wrapper {
   position: absolute;
+  position-anchor: --zen-tabpanels;
   pointer-events: none;
-  padding: inherit;
-  inset: 0;
+  inset: anchor(top) anchor(right) anchor(bottom) anchor(left);
 }
 
 #zen-splitview-overlay {

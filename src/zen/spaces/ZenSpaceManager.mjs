@@ -2954,53 +2954,33 @@ class nsZenWorkspaces {
       ctxCommand.removeAttribute("disabled");
     }
 
-    let menuPopupID = "moveTabOptionsMenu";
-    let menuPopup = document.getElementById(menuPopupID);
-    let menubar = document.getElementById("zen-spaces-menubar");
-    if (!menuPopup || !menubar) {
+    const popup = document
+      .getElementById("zen-spaces-menubar")
+      ?.querySelector("menupopup");
+    if (!popup) {
       return;
     }
-    let itemsToFill = [menubar.querySelector("menupopup"), menuPopup];
-    for (const popup of itemsToFill) {
-      let isMoveTabPopup = popup.id === menuPopupID;
-      for (const item of popup.querySelectorAll(
-        ".zen-workspace-context-menu-item"
-      )) {
-        item.remove();
-      }
-      if (!hasMultipleWorkspaces) {
-        continue;
-      }
-      const separator = document.createXULElement("menuseparator");
-      separator.classList.add("zen-workspace-context-menu-item");
-      if (isMoveTabPopup) {
-        popup.prepend(separator);
-      } else {
-        popup.appendChild(separator);
-      }
-      let i = 0;
-      for (let workspace of isMoveTabPopup
-        ? workspaces.reverse()
-        : workspaces) {
-        const menuItem = this.generateMenuItemForWorkspace(
-          workspace,
-          /* disableCurrent = */ isMoveTabPopup
-        );
-        if (isMoveTabPopup) {
-          popup.prepend(menuItem);
-          menuItem.setAttribute("command", "cmd_zenChangeWorkspaceTab");
-        } else {
-          if (i < 10) {
-            menuItem.setAttribute("key", `zen-workspace-switch-${i + 1}`);
-          }
-          menuItem.addEventListener("command", () => {
-            this.changeWorkspace(workspace);
-          });
-          popup.appendChild(menuItem);
-        }
-        i++;
-      }
+    for (const item of popup.querySelectorAll(
+      ".zen-workspace-context-menu-item"
+    )) {
+      item.remove();
     }
+    if (!hasMultipleWorkspaces) {
+      return;
+    }
+    const separator = document.createXULElement("menuseparator");
+    separator.classList.add("zen-workspace-context-menu-item");
+    popup.appendChild(separator);
+    workspaces.forEach((workspace, i) => {
+      const menuItem = this.generateMenuItemForWorkspace(workspace);
+      if (i < 10) {
+        menuItem.setAttribute("key", `zen-workspace-switch-${i + 1}`);
+      }
+      menuItem.addEventListener("command", () => {
+        this.changeWorkspace(workspace);
+      });
+      popup.appendChild(menuItem);
+    });
   }
 
   #createWorkspaceData(name, icon, containerTabId = 0) {
@@ -3472,12 +3452,9 @@ class nsZenWorkspaces {
     }
   }
 
-  async changeTabWorkspace(workspaceID) {
-    const tabs = TabContextMenu.contextTab.multiselected
-      ? gBrowser.selectedTabs
-      : [TabContextMenu.contextTab];
+  async changeTabWorkspace(workspaceID, tabs) {
     document.getElementById("tabContextMenu").hidePopup();
-    this.moveTabsToWorkspace(tabs, workspaceID);
+    this.moveTabsToWorkspace([...tabs], workspaceID);
     // Make sure we select the last tab in the new workspace
     this.lastSelectedWorkspaceTabs[workspaceID] =
       gZenGlanceManager.getTabOrGlanceParent(tabs[tabs.length - 1]);

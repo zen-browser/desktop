@@ -126,8 +126,13 @@ dialog::part(dialog-button) {
     }
 
     @media not (-moz-platform: macos) {
-      border-radius: var(--zen-border-radius-4);
+      border-radius: var(--zen-border-radius-pill);
+      box-shadow: var(--zen-raised-button-shadow);
       background-color: var(--zen-raised-button-background);
+    }
+
+    @media (-moz-platform: windows) {
+      border-radius: var(--zen-border-radius-8);
     }
 
     transition: transform 0.12s ease-in-out;

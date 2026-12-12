@@ -805,6 +805,17 @@
         },
         "type": "boxShadow"
       },
+      "zen-developer-tab-stripe-shadow": {
+        "value": {
+          "x": "0",
+          "y": "0",
+          "blur": "0",
+          "spread": "1px",
+          "color": "#1c1c1e",
+          "type": "innerShadow"
+        },
+        "type": "boxShadow"
+      },
       "zen-browser-toolbar-capture-thumb-shadow": {
         "value": {
           "x": "0",
@@ -1516,11 +1527,11 @@
         "type": "color"
       },
       "zen-raised-button-background": {
-        "value": "#36363a",
+        "value": "#3c3c40",
         "type": "color"
       },
       "zen-raised-button-background-hover": {
-        "value": "#424247",
+        "value": "#48484d",
         "type": "color"
       },
       "zen-compact-mode-toolbar-background": {

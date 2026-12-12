@@ -1582,12 +1582,14 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
           gZenUIManager.showToast("zen-split-view-limit-toast");
           return;
         }
-        // An essential or pinned tab joining a split of ordinary tabs is
-        // copied into it, so that it stays where it is. The group's own tabs
-        // are never touched: duplicating one would add the copy to the same
-        // group, growing it by two for every tab dropped on it.
+        const groupIsEssential = group.tabs[0].hasAttribute("zen-essential");
+        const groupIsPinned = group.tabs[0].pinned;
         for (let i = 0; i < joining.length; i++) {
-          if (joining[i].pinned) {
+          if (
+            joining[i].pinned &&
+            (joining[i].hasAttribute("zen-essential") !== groupIsEssential ||
+              !groupIsPinned)
+          ) {
             joining[i] = gBrowser.duplicateTab(joining[i], true);
           }
         }

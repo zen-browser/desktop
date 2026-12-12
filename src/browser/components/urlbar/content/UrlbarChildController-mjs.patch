@@ -1,5 +1,5 @@
 diff --git a/browser/components/urlbar/content/UrlbarChildController.mjs b/browser/components/urlbar/content/UrlbarChildController.mjs
-index 113ea0175abe918c79c53e309f03d84c5e2be0b8..6e097bf9688f6972a807f90e78e0049f689b61bf 100644
+index f6ed91d6677cb62343a9b629ba327998ef4ba8f9..e1030e6e9d53c0ff495c4655ff595a3b8b284f60 100644
 --- a/browser/components/urlbar/content/UrlbarChildController.mjs
 +++ b/browser/components/urlbar/content/UrlbarChildController.mjs
 @@ -386,7 +386,6 @@ export class UrlbarChildController {
@@ -10,7 +10,17 @@ index 113ea0175abe918c79c53e309f03d84c5e2be0b8..6e097bf9688f6972a807f90e78e0049f
        this.view.isOpen &&
        event.ctrlKey &&
        (event.key == "n" || event.key == "p")
-@@ -587,6 +586,8 @@ export class UrlbarChildController {
+@@ -568,7 +567,8 @@ export class UrlbarChildController {
+           this.input.focusedViaMousedown ||
+           this.input.searchMode?.isPreview ||
+           this.input.searchMode?.source == UrlbarShared.RESULT_SOURCE.ACTIONS ||
+-          this.view.selectedElement ||
++          (this.view.selectedElement &&
++            (this.input.value || this.userSelectionBehavior != "none")) ||
+           (this.input.value &&
+             this.input.getAttribute("pageproxystate") != "valid");
+         if (
+@@ -587,6 +587,8 @@ export class UrlbarChildController {
              });
            }
            event.preventDefault();
@@ -19,7 +29,7 @@ index 113ea0175abe918c79c53e309f03d84c5e2be0b8..6e097bf9688f6972a807f90e78e0049f
          }
          break;
        }
-@@ -824,6 +825,10 @@ export class UrlbarChildController {
+@@ -824,6 +826,10 @@ export class UrlbarChildController {
        }
        reuseEmpty = true;
      }
@@ -30,7 +40,7 @@ index 113ea0175abe918c79c53e309f03d84c5e2be0b8..6e097bf9688f6972a807f90e78e0049f
      // The browser window exists only in chrome; a content-process input has no
      // tab to reuse, so `gBrowser` is absent and the reuse is skipped.
      if (
-@@ -833,6 +838,14 @@ export class UrlbarChildController {
+@@ -833,6 +839,14 @@ export class UrlbarChildController {
      ) {
        where = "current";
      }

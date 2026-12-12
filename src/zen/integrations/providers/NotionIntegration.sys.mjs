@@ -50,9 +50,14 @@ export class nsZenNotionIntegration extends nsZenIntegration {
   }
 
   itemUrl(item) {
-    return item.id
-      ? `${this.#origin}/${item.id.replace(/-/g, "")}`
-      : this.homeUrl;
+    if (!item.id) {
+      return this.homeUrl;
+    }
+    const slug = (item.title ?? "")
+      .replace(/[^\p{L}\p{N}]+/gu, "-")
+      .replace(/^-|-$/g, "");
+    const id = item.id.replace(/-/g, "");
+    return `${this.#origin}/p/${slug ? `${slug}-${id}` : id}`;
   }
 
   async #post(path, body) {

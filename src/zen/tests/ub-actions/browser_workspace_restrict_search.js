@@ -131,7 +131,7 @@ add_task(async function test_Workspace_Restrict_Search() {
     resultDetails.every(
       ({ result, source }) =>
         source == UrlbarShared.RESULT_SOURCE.WORKSPACES &&
-        result.providerName == "ZenUrlbarProviderGlobalActions"
+        result.providerName == "ZenUrlbarProviderSpaces"
     ),
     "Typing the workspace token should limit results to workspace actions"
   );

@@ -118,6 +118,42 @@ add_task(async function test_Splitting_With_An_Essential_Split_Duplicates_It() {
   });
 });
 
+add_task(async function test_Essentials_Join_An_Essential_Split() {
+  const essentials = [];
+  for (let i = 0; i < 4; i++) {
+    const tab = await addTabTo(gBrowser, `http://mochi.test:8888/?ess${i}`);
+    gZenPinnedTabManager.addToEssentials(tab);
+    essentials.push(tab);
+  }
+  const tabCount = gBrowser.tabs.length;
+  gBrowser.selectedTab = essentials[0];
+
+  for (const tab of essentials.slice(1)) {
+    gZenViewSplitter.contextSplitTabs(tab);
+  }
+
+  const group = essentials[0].group;
+  Assert.equal(gBrowser.tabs.length, tabCount, "No tab was duplicated");
+  Assert.deepEqual(
+    [...group.tabs],
+    essentials,
+    "Every essential joined the same split"
+  );
+  ok(
+    group.parentNode.classList.contains("zen-essentials-container"),
+    "The split stays in the essentials"
+  );
+  for (const tab of essentials) {
+    ok(tab.hasAttribute("zen-essential"), "The tab is still an essential");
+    ok(tab.pinned, "And still pinned");
+  }
+
+  gZenPinnedTabManager.removeEssentials(group, true);
+  for (const tab of essentials) {
+    await BrowserTestUtils.removeTab(tab);
+  }
+});
+
 add_task(async function test_Split_Group_To_Essentials() {
   await basicSplitNTabs(async tabs => {
     const group = tabs[0].group;

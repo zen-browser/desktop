@@ -212,7 +212,7 @@
 .zen-integrations-event {
   --zen-integrations-event-background: color-mix(in srgb, var(--zen-integrations-event-color) 30%, var(--arrowpanel-background));
   --zen-integrations-event-background-hover: color-mix(in srgb, var(--zen-integrations-event-color) 45%, var(--arrowpanel-background));
-  --zen-integrations-event-text: color-mix(in srgb, var(--zen-integrations-event-color) 68%, var(--arrowpanel-color));
+  --zen-integrations-event-text: color-mix(in srgb, var(--zen-integrations-event-color) 50%, var(--arrowpanel-color));
   --zen-integrations-event-column-width: calc((100% - var(--zen-integrations-day-gutter) - var(--zen-space-6)) / var(--zen-integrations-event-columns));
   --zen-integrations-event-left: calc(var(--zen-integrations-day-gutter) + var(--zen-integrations-event-column-width) * var(--zen-integrations-event-column));
   --zen-integrations-event-width: calc(var(--zen-integrations-event-column-width) - var(--zen-space-2));
@@ -225,7 +225,6 @@
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  justify-content: center;
   gap: var(--zen-space-2);
   padding: var(--zen-space-2) var(--zen-space-7);
   border: 0;
@@ -287,8 +286,8 @@
 .zen-integrations-now {
   position: absolute;
   top: calc(var(--zen-integrations-now-minutes) * var(--zen-integrations-minute-height));
-  left: var(--zen-space-6);
-  right: 0;
+  left: var(--zen-integrations-day-gutter);
+  right: var(--zen-space-6);
   height: var(--zen-size-2);
   background-color: var(--zen-integrations-now-color);
   pointer-events: none;
@@ -296,7 +295,7 @@
   &::before {
     content: "";
     position: absolute;
-    left: 0;
+    left: calc(-1 * var(--zen-size-10) / 2);
     top: calc(-1 * var(--zen-space-4));
     width: var(--zen-size-10);
     height: var(--zen-size-10);

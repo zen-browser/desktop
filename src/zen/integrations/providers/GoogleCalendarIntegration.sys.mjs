@@ -31,7 +31,15 @@ export class nsZenGoogleCalendarIntegration extends nsZenGoogleIntegration {
   static app = "calendar";
 
   static get webKey() {
-    const key = AppConstants.MOZ_GOOGLE_CALENDAR_API_KEY ?? "";
+    return this.usableKey(AppConstants.MOZ_GOOGLE_CALENDAR_API_KEY);
+  }
+
+  /**
+   * @param {string} [key] - What the build substituted for the key.
+   * @returns {string} The key, or an empty string for the placeholder a
+   *   build without the key file gets.
+   */
+  static usableKey(key = "") {
     return key.startsWith("no-") && key.endsWith("-key") ? "" : key;
   }
 
@@ -147,8 +155,11 @@ export class nsZenGoogleCalendarIntegration extends nsZenGoogleIntegration {
   async fetchItems() {
     const source = await this.#source();
     const { start, end } = this.eventsWindow;
-    const items = await this.#fetchFromApi(source, start);
-    return items.filter(item => item.allDay || item.start < end);
+    const items = await this.#fetchFromApi(source, start, end);
+    const now = Date.now();
+    return items.filter(item =>
+      item.allDay ? item.end > now : item.start < end
+    );
   }
 
   /**
@@ -156,16 +167,20 @@ export class nsZenGoogleCalendarIntegration extends nsZenGoogleIntegration {
    *
    * @param {string} source - The calendar to read, the account's own.
    * @param {number} start - The window's start, in ms.
+   * @param {number} end - The window's end, in ms.
    * @returns {Promise<object[]>}
    */
-  async #fetchFromApi(source, start) {
+  async #fetchFromApi(source, start, end) {
     const auth = await this.authorization();
     if (!auth) {
       throw this.#signedOut();
     }
-    const dayStart = new Date(start).setHours(0, 0, 0, 0);
-    const dayEnd = new Date(dayStart);
-    dayEnd.setDate(dayEnd.getDate() + 1);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const tomorrow = new Date(today);
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    const dayStart = Math.min(start, today.getTime());
+    const dayEnd = new Date(Math.max(end, tomorrow.getTime()));
     const params = new URLSearchParams({
       calendarId: source,
       singleEvents: "true",

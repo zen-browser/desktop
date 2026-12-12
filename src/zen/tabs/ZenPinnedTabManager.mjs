@@ -778,12 +778,16 @@ class nsZenPinnedTabManager extends nsZenDOMOperatedFeature {
       .getElementById("context_zen-replace-pinned-url-with-current")
       .addEventListener("command", () => this.replacePinnedUrlWithCurrent());
 
-    const element = window.MozXULElement.parseXULToFragment(`
+    document.getElementById("moveTabOptionsMenu").prepend(
+      window.MozXULElement.parseXULToFragment(`
             <menuitem id="context_zen-add-essential"
-                      data-l10n-id="tab-context-zen-add-essential"
+                      data-l10n-id="tab-context-zen-move-to-essentials"
                       hidden="true"
                       disabled="true"
                       command="cmd_contextZenAddToEssentials"/>
+        `)
+    );
+    const element = window.MozXULElement.parseXULToFragment(`
             <menuitem id="context_zen-remove-essential"
                       data-lazy-l10n-id="tab-context-zen-remove-essential"
                       hidden="true"

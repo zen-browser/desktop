@@ -1,0 +1,32 @@
+diff --git a/browser/components/urlbar/content/SmartbarInput.mjs b/browser/components/urlbar/content/SmartbarInput.mjs
+index 40206fe47f3b885e9c67db35f8dd1f84acda1a5b..c7b42bb77403028931643cc3eccc85c4e01b0440 100644
+--- a/browser/components/urlbar/content/SmartbarInput.mjs
++++ b/browser/components/urlbar/content/SmartbarInput.mjs
+@@ -2627,17 +2627,22 @@ ${
+         break;
+       }
+       case UrlbarShared.RESULT_TYPE.TAB_SWITCH: {
+-        // Behaviour is reversed with SecondaryActions, default behaviour is to navigate
+-        // and button is provided to switch to tab.
++        // Behaviour is reversed with SecondaryActions, default behaviour is to open
++        // a new tab and button is provided to switch to tab.
+         if (
+           this.hasAttribute("action-override") ||
+-          ((UrlbarPrefs.get("secondaryActions.switchToTab") ||
+-            isSplitViewActive) &&
+-            element?.dataset.action !== "tabswitch")
++          (isSplitViewActive && element?.dataset.action !== "tabswitch")
+         ) {
+           where = "current";
+           break;
+         }
++        if (
++          UrlbarPrefs.get("secondaryActions.switchToTab") &&
++          element?.dataset.action !== "tabswitch"
++        ) {
++          where = "tab";
++          break;
++        }
+ 
+         // Keep the searchMode for telemetry since handleRevert sets it to null.
+         const searchMode = this.searchMode;

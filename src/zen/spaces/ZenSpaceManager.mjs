@@ -3626,8 +3626,8 @@ class nsZenWorkspaces {
   }
 
   /**
-   * @param {Element[]} containers - Tab sections whose children are tabs or
-   *   tab groups
+   * @param {Element[]} containers - Tab sections whose children are tabs,
+   *   tab groups or split views
    * @returns {MozTabbrowserTab[]} Their tabs, each followed by its glance
    */
   #tabsInContainers(containers) {
@@ -3639,6 +3639,10 @@ class nsZenWorkspaces {
         } else if (gBrowser.isTabGroup(tab)) {
           for (const groupTab of tab.tabs) {
             this.#pushTabAndGlance(tabs, groupTab);
+          }
+        } else if (gBrowser.isSplitViewWrapper(tab)) {
+          for (const splitTab of tab.tabs) {
+            this.#pushTabAndGlance(tabs, splitTab);
           }
         }
       }

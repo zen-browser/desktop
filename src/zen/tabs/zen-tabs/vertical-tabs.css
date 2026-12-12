@@ -339,7 +339,7 @@ zen-library {
     /* Firefox's vertical tabs make the tab a single-column grid, which would push the DnD split placeholder below .tab-stack. */
     display: flex !important;
 
-    &[glance-closing] {
+    &:is([hidden], [glance-closing]) {
       display: none !important;
     }
 

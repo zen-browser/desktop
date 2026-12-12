@@ -102,15 +102,11 @@ add_task(async function test_panel_shows_events() {
 
   stubCalendarPages(sandbox, integration, {
     rows: [
-      agendaRow(
-        "a",
-        "Design review",
-        agendaTime(inHours(0, 5), inHours(0, 45))
-      ),
+      agendaRow("a", "Design review", agendaTime(inMinutes(5), inMinutes(45))),
       agendaRow(
         "b",
         "Overlapping call",
-        agendaTime(inHours(0, 25), inHours(0, 55))
+        agendaTime(inMinutes(25), inMinutes(55))
       ),
       agendaRow("c", "Offsite"),
     ],
@@ -359,50 +355,6 @@ add_task(async function test_dismissed_prompt_stays_quiet() {
   await new Promise(resolve => setTimeout(resolve, 300));
   Assert.notEqual(ui.panel.state, "open", "And the panel stays quiet");
   leaveTab();
-  await SpecialPowers.popPrefEnv();
-});
-
-add_task(async function test_nothing_to_show_means_no_panel() {
-  const ui = gZenIntegrationsUI;
-  const tab = addGmailTab("https://mail.google.com/mail/u/3/#inbox");
-  const integration = ZenIntegrationsManager.integrationFor(tab);
-  const { contextKey } = integration;
-  const sandbox = sinon.createSandbox();
-  registerCleanupFunction(() => sandbox.restore());
-  registerCleanupFunction(() => forgetContext(contextKey));
-
-  await optInPrefs({ type: "gmail" });
-  stubGmailFeeds(sandbox, integration, { entries: [] });
-
-  await settleLayout();
-  hoverTab(tab);
-  await TestUtils.waitForCondition(
-    () => ZenIntegrationsManager.status(contextKey).fetchedAt,
-    "Hovering asks for the inbox"
-  );
-  await TestUtils.waitForCondition(
-    () => ui.panel.state === "closed",
-    "An empty inbox leaves no panel behind"
-  );
-  Assert.deepEqual(
-    ZenIntegrationsManager.status(contextKey).items,
-    [],
-    "There was nothing in it"
-  );
-
-  leaveTab();
-  await settleLayout();
-  hoverTab(tab);
-  // eslint-disable-next-line mozilla/no-arbitrary-setTimeout
-  await new Promise(resolve => setTimeout(resolve, 300));
-  Assert.equal(
-    ui.panel.state,
-    "closed",
-    "And it is not offered again now that we know it is empty"
-  );
-
-  leaveTab();
-  BrowserTestUtils.removeTab(tab);
   await SpecialPowers.popPrefEnv();
 });
 

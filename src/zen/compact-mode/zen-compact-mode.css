@@ -19,6 +19,14 @@
     outline: 1px solid var(--zen-compact-mode-toolbar-outline-color);
     outline-offset: -1px;
     background-attachment: fixed !important;
+    background-size: 100vw 100vh !important;
+  }
+
+  :root[zen-right-side='true'] & {
+    &::before,
+    &::after {
+      background-position: right top;
+    }
   }
 
   &,

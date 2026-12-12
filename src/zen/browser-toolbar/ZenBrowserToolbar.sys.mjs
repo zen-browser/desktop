@@ -362,19 +362,21 @@ export class ZenBrowserToolbar extends ZenUIComponent {
   }
 
   #updateDeveloperMode(browser, uri) {
-    const active =
+    const allowed =
       Services.prefs.getBoolPref(ENABLED_PREF, false) &&
       !Services.prefs.getBoolPref(POLICY_DISABLED_PREF, false) &&
       isDeveloperModeAllowed(uri);
     if (
-      active &&
+      allowed &&
       !Services.prefs.getBoolPref("zen.developer-mode.unlocked", false)
     ) {
       Services.prefs.setBoolPref("zen.developer-mode.unlocked", true);
     }
-    this.window.gBrowser
-      .getTabForBrowser(browser)
-      ?.toggleAttribute("zen-developer-mode", active);
+    const active =
+      allowed && !this.window.gZenVerticalTabsManager.hidesTabsToolbar;
+    const tab = this.window.gBrowser.getTabForBrowser(browser);
+    tab?.toggleAttribute("zen-developer-mode", active);
+    this.#updateDeveloperHost(tab, uri, active);
     this.toggle(browser, "developer", active);
     if (
       active &&
@@ -382,6 +384,37 @@ export class ZenBrowserToolbar extends ZenUIComponent {
       Services.prefs.getBoolPref("zen.developer-mode.show-callout", false)
     ) {
       this.#showCallout(browser);
+    }
+  }
+
+  /**
+   * Shows the page's hostname as the tab's sublabel while it is in developer
+   * mode, so developer tabs are told apart even when they are not selected.
+   *
+   * @param {MozTabbrowserTab | null} tab
+   * @param {nsIURI} uri
+   * @param {boolean} active
+   */
+  #updateDeveloperHost(tab, uri, active) {
+    if (!tab) {
+      return;
+    }
+    const label = tab.querySelector(".zen-tab-sublabel");
+    if (active) {
+      const host = (uri.hostPort || uri.host).replace(/^www\./, "");
+      tab.setAttribute("zen-developer-sublabel", "true");
+      tab.setAttribute("zen-show-sublabel", host);
+      if (label) {
+        this.document.l10n.setArgs(label, { tabSubtitle: host });
+      }
+    } else if (tab.hasAttribute("zen-developer-sublabel")) {
+      tab.removeAttribute("zen-developer-sublabel");
+      tab.removeAttribute("zen-show-sublabel");
+      if (label) {
+        this.document.l10n.setArgs(label, {
+          tabSubtitle: "zen-default-pinned",
+        });
+      }
     }
   }
 

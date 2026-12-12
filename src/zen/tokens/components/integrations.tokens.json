@@ -1,6 +1,6 @@
 {
   "size": {
-    "--zen-integrations-panel-width": { "value": "256px" },
+    "--zen-integrations-panel-width": { "value": "232px" },
     "--zen-integrations-day-hour-height": { "value": "46px" },
     "--zen-integrations-day-gutter": { "value": "44px", "also": ["space"] },
     "--zen-integrations-action-size": { "value": "32px" },
@@ -9,6 +9,7 @@
     "--zen-integrations-event-width": { "external": true }
   },
   "space": {
+    "--zen-integrations-day-offset": { "external": true },
     "--zen-integrations-event-left": { "external": true }
   },
   "background-color": {

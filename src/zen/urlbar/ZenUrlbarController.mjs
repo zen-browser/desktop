@@ -83,6 +83,9 @@ export class nsZenUrlbarController {
       attributeFilter: ["breakout-extend"],
     });
     new ResizeObserver(sync).observe(gURLBar);
+    window.addEventListener("resize", () => {
+      window.promiseDocumentFlushed(() => {}).then(sync);
+    });
   }
 
   get #newtabButtons() {

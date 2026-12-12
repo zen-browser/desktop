@@ -39,6 +39,12 @@ export class nsZenIntegration {
   static kind = "events";
 
   /**
+   * An integration that only shows what another feature fetched. No prompt
+   * to enable it, no settings, no options menu.
+   */
+  static alwaysOn = false;
+
+  /**
    * @param {nsIURI} _uri - The tab's pinned or current URL.
    * @returns {boolean} Whether this provider handles the tab.
    */
@@ -55,6 +61,15 @@ export class nsZenIntegration {
    */
   static scope(uri) {
     return uri.host;
+  }
+
+  /**
+   * @param {MozTabbrowserTab} _tab - A pinned tab or Essential whose URL
+   *   this provider matches.
+   * @returns {boolean} Whether the tab gets a preview.
+   */
+  static anchorsTab(_tab) {
+    return true;
   }
 
   static contextKey(uri, userContextId) {
@@ -105,9 +120,10 @@ export class nsZenIntegration {
    * @returns {{start: number, end: number, hours: number}}
    */
   get eventsWindow() {
-    const hours = 6;
+    const hours = 7;
     const start = new Date();
     start.setMinutes(0, 0, 0);
+    start.setHours(start.getHours() - 1);
     return {
       start: start.getTime(),
       end: start.getTime() + hours * 60 * 60 * 1000,
@@ -161,13 +177,20 @@ export class nsZenIntegration {
    * @param {object} [options]
    * @param {number} [options.maxContentLength]
    * @param {number} [options.timeout]
+   * @param {string} [options.body] - A request body, which makes it a POST.
+   * @param {Record<string, string>} [options.headers]
    * @returns {Promise<{status: number|null, text: string, finalUrl: string}>}
    */
-  fetch(url, { maxContentLength = 2 * 1024 * 1024, timeout = 15000 } = {}) {
+  fetch(
+    url,
+    { maxContentLength = 2 * 1024 * 1024, timeout = 15000, body, headers } = {}
+  ) {
     return lazy.fetchWithContainer(url, {
       userContextId: this.userContextId,
       maxContentLength,
       timeout,
+      body,
+      headers,
     });
   }
 }

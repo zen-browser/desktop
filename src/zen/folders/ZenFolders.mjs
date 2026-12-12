@@ -849,10 +849,14 @@ class nsZenFolders extends nsZenDOMOperatedFeature {
         gBrowser.pinTab(otherTab);
       }
       this._piningFolder = false;
-      gBrowser.pinnedTabsContainer.insertBefore(
-        group,
-        gBrowser.pinnedTabsContainer.lastChild
-      );
+      if (group.hasAttribute("zen-essential")) {
+        gZenWorkspaces.getEssentialsSection(tab).appendChild(group);
+      } else {
+        gBrowser.pinnedTabsContainer.insertBefore(
+          group,
+          gBrowser.pinnedTabsContainer.lastChild
+        );
+      }
       gBrowser.tabContainer._invalidateCachedTabs();
       return true;
     }

@@ -3,11 +3,17 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 EXTRA_JS_MODULES.zen.integrations += [
+    "providers/FigmaIntegration.sys.mjs",
+    "providers/GithubPullIntegration.sys.mjs",
     "providers/GmailIntegration.sys.mjs",
     "providers/GoogleCalendarIntegration.sys.mjs",
     "providers/GoogleIntegration.sys.mjs",
+    "providers/NotionIntegration.sys.mjs",
+    "providers/ZenFigmaApi.sys.mjs",
+    "providers/ZenGithubPulls.sys.mjs",
     "providers/ZenGmailFeed.sys.mjs",
     "providers/ZenGoogleCalendarAgenda.sys.mjs",
+    "providers/ZenNotionApi.sys.mjs",
     "ZenIntegration.sys.mjs",
     "ZenIntegrationsManager.sys.mjs",
     "ZenIntegrationsUI.sys.mjs",

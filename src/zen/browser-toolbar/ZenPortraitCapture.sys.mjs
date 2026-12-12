@@ -358,7 +358,7 @@ export class ZenPortraitCapture {
     const { width, height, cardX, cardY, cardWidth, cardHeight } =
       this.#layout();
     const radius = cardY * 0.04;
-    const outline = Math.max(4 / scale, cardWidth * 0.006);
+    const outline = Math.max(3 / scale, cardWidth * 0.0045);
     const blurRadius = outline * 2;
     const target = { mode: this.#mode, hue: this.#hue };
     const blend = from && progress < 1;
@@ -421,7 +421,7 @@ export class ZenPortraitCapture {
       this.#paintBackground(smallContext, width, height, target, false, null);
       context.drawImage(small, 0, 0, width, height);
     }
-    context.fillStyle = "rgba(255, 255, 255, 0.25)";
+    context.fillStyle = "rgba(255, 255, 255, 0.18)";
     context.fillRect(0, 0, width, height);
     context.restore();
 

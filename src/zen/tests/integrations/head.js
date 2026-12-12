@@ -6,6 +6,8 @@
 ChromeUtils.defineESModuleGetters(this, {
   ZenIntegrationsManager:
     "resource:///modules/zen/integrations/ZenIntegrationsManager.sys.mjs",
+  ZenLiveFoldersManager:
+    "resource:///modules/zen/ZenLiveFoldersManager.sys.mjs",
   findAccountEmail:
     "resource:///modules/zen/integrations/ZenGoogleCalendarAgenda.sys.mjs",
   messageIdOf: "resource:///modules/zen/integrations/ZenGmailFeed.sys.mjs",
@@ -13,11 +15,13 @@ ChromeUtils.defineESModuleGetters(this, {
     "resource:///modules/zen/integrations/GoogleCalendarIntegration.sys.mjs",
   nsZenIntegration:
     "resource:///modules/zen/integrations/ZenIntegration.sys.mjs",
-  parseAgenda:
+  parseEvents:
     "resource:///modules/zen/integrations/ZenGoogleCalendarAgenda.sys.mjs",
   parseInboxFeed: "resource:///modules/zen/integrations/ZenGmailFeed.sys.mjs",
-  parseTimeRange:
-    "resource:///modules/zen/integrations/ZenGoogleCalendarAgenda.sys.mjs",
+  parseRecentFiles: "resource:///modules/zen/integrations/ZenFigmaApi.sys.mjs",
+  parseRecentPages: "resource:///modules/zen/integrations/ZenNotionApi.sys.mjs",
+  pullItem: "resource:///modules/zen/integrations/ZenGithubPulls.sys.mjs",
+  workspacesOf: "resource:///modules/zen/integrations/ZenNotionApi.sys.mjs",
   sinon: "resource://testing-common/Sinon.sys.mjs",
 });
 
@@ -27,6 +31,11 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 // inserted under the pointer can open its panel before a test has stubbed
 // the fetch, so every fetch fails until a test answers it.
 add_setup(() => {
+  // Test builds get no key file; any key turns the calendar on.
+  const keyStub = sinon
+    .stub(nsZenGoogleCalendarIntegration, "webKey")
+    .get(() => "test-calendar-key");
+  registerCleanupFunction(() => keyStub.restore());
   const { prototype } = nsZenIntegration;
   const realFetch = prototype.fetch;
   prototype.fetch = async () => {
@@ -59,39 +68,26 @@ function isToday(date) {
   return date.getDate() === new Date().getDate();
 }
 
-/** "9:30am – 10:15am", as the English agenda page prints a time column. */
+/** A timed event's span, for agendaRow. */
 function agendaTime(start, end) {
-  const clock = date =>
-    new Intl.DateTimeFormat("en-US", {
-      hour: "numeric",
-      minute: "2-digit",
-    })
-      .format(date)
-      .toLowerCase()
-      .replace(" ", "");
-  return `${clock(start)} – ${clock(end)}`;
+  return { start, end };
 }
 
-function agendaRow(eid, title, time = "") {
-  return { eid, title, time };
-}
-
-/** The agenda page with one day holding the rows. */
-function agendaHtml(rows) {
-  const events = rows
-    .map(
-      ({ eid, title, time }) =>
-        `<tr class="event"><td class="event-time">${time}</td>` +
-        `<td class="event-eventInfo"><div class="event-summary">` +
-        `<a class="event-link" href="event?eid=${eid}&amp;ctz=Europe/Madrid" target="_blank">` +
-        `<span class="event-summary">${title}</span></a></div></td></tr>`
-    )
-    .join("");
-  return (
-    `<html><body><div class="view-container">` +
-    `<div class="date-section date-section-even date-section-0"><div class="date">Today</div>` +
-    `<table class="events">${events}</table></div></div></body></html>`
-  );
+/** An event as the Calendar web API lists it; no time makes it all-day. */
+function agendaRow(eid, title, time = null) {
+  const day = date =>
+    `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+  const today = new Date();
+  const tomorrow = new Date(today);
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  return {
+    id: eid,
+    status: "confirmed",
+    summary: title,
+    htmlLink: `https://calendar.google.com/calendar/u/0/r/eventedit/${eid}`,
+    start: time ? { dateTime: time.start.toISOString() } : { date: day(today) },
+    end: time ? { dateTime: time.end.toISOString() } : { date: day(tomorrow) },
+  };
 }
 
 function appPageHtml(email) {
@@ -114,6 +110,12 @@ function stubCalendarPages(
   if (Object.hasOwn(integration, "fetch")) {
     integration.fetch.restore();
   }
+  if (Object.hasOwn(integration, "authorization")) {
+    integration.authorization.restore();
+  }
+  sandbox
+    .stub(integration, "authorization")
+    .resolves(signedIn ? "SAPISIDHASH 1_test" : "");
   return sandbox.stub(integration, "fetch").callsFake(async url => {
     if (!signedIn) {
       return {
@@ -128,8 +130,15 @@ function stubCalendarPages(
       const page = appPageHtml(accounts[slot] ?? accounts[0]);
       return { status: 200, finalUrl: url, text: page };
     }
-    Assert.ok(url.includes("/htmlembed?"), `An agenda page is fetched: ${url}`);
-    return { status: 200, finalUrl: url, text: agendaHtml(rows) };
+    Assert.ok(
+      url.startsWith("https://clients6.google.com/calendar/v3/calendars/"),
+      `The events are fetched: ${url}`
+    );
+    return {
+      status: 200,
+      finalUrl: url,
+      text: JSON.stringify({ items: rows }),
+    };
   });
 }
 
@@ -197,6 +206,79 @@ function stubGmailFeeds(
   });
 }
 
+/** A loadUserContent answer listing the workspaces, in Notion's nested record form. */
+function notionUserContent(workspaces) {
+  const space = {};
+  const space_view = {};
+  workspaces.forEach(({ id, name }, index) => {
+    space[id] = { value: { value: { id, name, version: 1 }, role: "editor" } };
+    space_view[`view-${index}`] = {
+      value: { value: { id: `view-${index}`, space_id: id }, role: "editor" },
+    };
+  });
+  return { recordMap: { __version__: 3, space, space_view } };
+}
+
+/** A getRecentPageVisits answer. */
+function notionRecentPages(pages) {
+  return {
+    pages: pages.map(({ id, name, icon = "", time = Date.now() }) => ({
+      id,
+      name,
+      iconEmoji: icon,
+      visitedAt: time,
+    })),
+    spaceRole: "editor",
+    recordMap: {},
+  };
+}
+
+/**
+ * Answers the Notion integration's POSTs
+ *
+ * @returns {sinon.SinonStub}
+ */
+function stubNotionApi(
+  sandbox,
+  integration,
+  {
+    workspaces = [{ id: "space-1", name: "Zen" }],
+    pages = [],
+    signedIn = true,
+  } = {}
+) {
+  if (Object.hasOwn(integration, "fetch")) {
+    integration.fetch.restore();
+  }
+  return sandbox.stub(integration, "fetch").callsFake(async (url, options) => {
+    if (!signedIn) {
+      return {
+        status: 401,
+        finalUrl: url,
+        text: '{"name":"UnauthorizedError"}',
+      };
+    }
+    const path = /\/api\/v3\/(\w+)$/.exec(url)?.[1];
+    Assert.ok(path, `A Notion API call: ${url}`);
+    Assert.equal(typeof options.body, "string", "Sent as a POST with a body");
+    const request = JSON.parse(options.body);
+    let answer;
+    if (path === "loadUserContent") {
+      answer = notionUserContent(workspaces);
+    } else if (path === "getRecentPageVisits") {
+      Assert.equal(
+        request.spaceId,
+        workspaces[0].id,
+        "For the first workspace"
+      );
+      answer = notionRecentPages(pages);
+    } else {
+      return { status: 400, finalUrl: url, text: "{}" };
+    }
+    return { status: 200, finalUrl: url, text: JSON.stringify(answer) };
+  });
+}
+
 /** A pinned lazy tab, removed when the test file ends. */
 function addIntegrationTab(url, { essential = false } = {}) {
   const tab = BrowserTestUtils.addTab(gBrowser, url, {
@@ -225,6 +307,115 @@ function addCalendarTab(
 
 function addGmailTab(url = "https://mail.google.com/mail/u/0/#inbox", options) {
   return addIntegrationTab(url, options);
+}
+
+function addNotionTab(url = "https://app.notion.com/", options) {
+  return addIntegrationTab(url, options);
+}
+
+function addFigmaTab(url = "https://www.figma.com/files/recent", options) {
+  return addIntegrationTab(url, options);
+}
+
+/** A recent_files answer from Figma. */
+function figmaRecentFiles(files) {
+  return {
+    error: false,
+    status: 200,
+    meta: {
+      recent_files: files.map(({ key, name, time = Date.now() }) => ({
+        key,
+        name,
+        touched_at: new Date(time).toISOString(),
+        updated_at: new Date(time).toISOString(),
+        team_id: "team-1",
+        folder_id: "folder-1",
+      })),
+      recent_repos: [],
+    },
+    i18n: null,
+  };
+}
+
+/**
+ * Answers the Figma integration's fetch of the recent files.
+ *
+ * @returns {sinon.SinonStub}
+ */
+/** A pull request as the GitHub dashboard JSON lists it. */
+function dashboardPull(
+  number,
+  {
+    repo = "zen-browser/desktop",
+    title = "Change",
+    author = "alice",
+    id = `PR_${number}`,
+    state = "OPEN",
+    isDraft = false,
+  } = {}
+) {
+  return {
+    id,
+    number,
+    repoNameWithOwner: repo,
+    title,
+    author: { displayLogin: author },
+    permalink: `https://github.com/${repo}/pull/${number}`,
+    state,
+    displayState: state,
+    isDraft,
+    commentCount: 0,
+    updatedAt: new Date().toISOString(),
+  };
+}
+
+/** A pinned pull request tab, marked as a live folder item unless told not to. */
+function addPullTab(
+  url = "https://github.com/zen-browser/desktop/pull/42",
+  { inLiveFolder = true, ...options } = {}
+) {
+  const tab = addIntegrationTab(url, options);
+  if (inLiveFolder) {
+    tab.setAttribute("zen-live-folder-item-id", `test:${url}`);
+  }
+  return tab;
+}
+
+/** Pretends a GitHub live folder fetched the given pull request items. */
+function fakeGithubLiveFolder(details) {
+  const folder = {
+    constructor: { type: "github" },
+    items: details.map(entry => ({
+      id: `${entry.repo}#${entry.number}`,
+      details: entry,
+    })),
+  };
+  ZenLiveFoldersManager.liveFolders.set("test-github-folder", folder);
+  registerCleanupFunction(() =>
+    ZenLiveFoldersManager.liveFolders.delete("test-github-folder")
+  );
+  return folder;
+}
+
+function stubFigmaApi(
+  sandbox,
+  integration,
+  { files = [], signedIn = true } = {}
+) {
+  if (Object.hasOwn(integration, "fetch")) {
+    integration.fetch.restore();
+  }
+  return sandbox.stub(integration, "fetch").callsFake(async url => {
+    if (!signedIn) {
+      return { status: 200, finalUrl: "https://www.figma.com/login", text: "" };
+    }
+    Assert.ok(url.endsWith("/api/recent_files"), `Recent files: ${url}`);
+    return {
+      status: 200,
+      finalUrl: url,
+      text: JSON.stringify(figmaRecentFiles(files)),
+    };
+  });
 }
 
 /** Drops everything a test stored for a context. */

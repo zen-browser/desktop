@@ -358,8 +358,27 @@
     transform-origin: center bottom;
   }
 
-  &:hover:not(:active) {
+  &:hover:not(:active):not([expanded]) {
     scale: 1.05;
+  }
+
+  & .zen-workspace-scroll-to-tab-label {
+    width: 0;
+    margin: 0;
+    margin-inline-start: calc(-1 * var(--zen-space-4));
+    opacity: 0;
+    scale: 0.85;
+    overflow: hidden;
+    white-space: nowrap;
+    font-size: var(--zen-font-size-12);
+    font-weight: 500;
+    pointer-events: none;
+
+    transform-origin: left center;
+
+    &:-moz-locale-dir(rtl) {
+      transform-origin: right center;
+    }
   }
 
   & .zen-workspace-scroll-to-tab-icon {

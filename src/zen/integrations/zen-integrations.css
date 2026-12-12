@@ -45,8 +45,10 @@
   justify-content: center;
   align-items: center;
 
-  &.zen-raised-button::before {
-    border-radius: var(--zen-border-radius-round);
+  @media (-moz-platform: macos) {
+    &.zen-raised-button::before {
+      border-radius: var(--zen-border-radius-round);
+    }
   }
 
   .toolbarbutton-text {
@@ -65,6 +67,18 @@
   }
 }
 
+.zen-integrations-action.zen-integrations-settings {
+  &.zen-raised-button::before {
+    background: var(--zen-raised-button-background);
+    border: none;
+    box-shadow: none;
+  }
+
+  &.zen-raised-button:hover::before {
+    background: var(--zen-raised-button-background-hover);
+  }
+}
+
 .zen-integrations-body {
   display: flex;
   flex-direction: column;
@@ -77,6 +91,15 @@
   gap: var(--zen-space-8);
   padding: var(--zen-space-12);
   text-align: center;
+
+  .zen-integrations-body[with-actions] & {
+    box-sizing: border-box;
+    min-height: calc(var(--zen-integrations-action-size) + 2 * var(--zen-space-8));
+    justify-content: center;
+    align-items: flex-start;
+    padding-inline-end: calc(2 * var(--zen-integrations-action-size) + var(--zen-space-6) + var(--zen-space-12));
+    text-align: start;
+  }
 }
 
 .zen-integrations-message-icon {
@@ -151,13 +174,22 @@
   }
 }
 
+.zen-integrations-day-view {
+  --zen-integrations-minute-height: calc(var(--zen-integrations-day-hour-height) / 60);
+  --zen-integrations-day-offset: calc(-1 * var(--zen-integrations-day-skip) * var(--zen-integrations-minute-height));
+  overflow: hidden;
+}
+
 .zen-integrations-day-grid {
   position: relative;
+  height: calc(var(--zen-integrations-day-hours) * var(--zen-integrations-day-hour-height));
+  margin-top: var(--zen-integrations-day-offset);
   overflow: hidden;
 }
 
 .zen-integrations-hour {
   position: absolute;
+  top: calc(var(--zen-integrations-hour-index) * var(--zen-integrations-day-hour-height));
   left: 0;
   right: 0;
   height: var(--zen-integrations-day-hour-height);
@@ -180,13 +212,16 @@
 .zen-integrations-event {
   --zen-integrations-event-background: color-mix(in srgb, var(--zen-integrations-event-color) 30%, var(--arrowpanel-background));
   --zen-integrations-event-background-hover: color-mix(in srgb, var(--zen-integrations-event-color) 45%, var(--arrowpanel-background));
+  --zen-integrations-event-text: color-mix(in srgb, var(--zen-integrations-event-color) 68%, var(--arrowpanel-color));
   --zen-integrations-event-column-width: calc((100% - var(--zen-integrations-day-gutter) - var(--zen-space-6)) / var(--zen-integrations-event-columns));
   --zen-integrations-event-left: calc(var(--zen-integrations-day-gutter) + var(--zen-integrations-event-column-width) * var(--zen-integrations-event-column));
   --zen-integrations-event-width: calc(var(--zen-integrations-event-column-width) - var(--zen-space-2));
   appearance: none;
   position: absolute;
+  top: calc(var(--zen-integrations-event-start) * var(--zen-integrations-minute-height));
   left: var(--zen-integrations-event-left);
   width: var(--zen-integrations-event-width);
+  height: calc(var(--zen-integrations-event-minutes) * var(--zen-integrations-minute-height) - var(--zen-space-2));
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
@@ -195,8 +230,10 @@
   padding: var(--zen-space-2) var(--zen-space-7);
   border: 0;
   border-radius: var(--zen-border-radius-5);
+  /* A deliberate accent tint of the panel text, not a single design token. */
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
+  color: var(--zen-integrations-event-text);
   background-color: var(--zen-integrations-event-background);
-  color: inherit;
   font: inherit;
   text-align: start;
   overflow: hidden;
@@ -214,14 +251,42 @@
   text-overflow: ellipsis;
 }
 
-.zen-integrations-event-time {
-  font-size: var(--zen-font-size-10);
+.zen-integrations-event-camera {
+  position: absolute;
+  top: var(--zen-space-4);
+  right: var(--zen-space-4);
+  width: var(--zen-size-13);
+  height: var(--zen-size-13);
+  background-color: currentColor;
   opacity: var(--zen-opacity-70);
-  white-space: nowrap;
+  mask: url("chrome://browser/skin/zen-icons/video-fill.svg") center / contain
+    no-repeat;
+}
+
+.zen-integrations-join-meeting {
+  margin: var(--zen-space-8);
+  padding: var(--zen-space-8);
+  justify-content: center;
+
+  &::after {
+    content: "";
+    position: absolute;
+    left: calc(-1 * var(--zen-space-8));
+    right: calc(-1 * var(--zen-space-8));
+    bottom: calc(-1 * var(--zen-space-8));
+    border-bottom: 1px solid color-mix(in srgb, currentColor, transparent 92%);
+  }
+
+  .toolbarbutton-text {
+    position: relative;
+    z-index: 1;
+    margin: 0;
+  }
 }
 
 .zen-integrations-now {
   position: absolute;
+  top: calc(var(--zen-integrations-now-minutes) * var(--zen-integrations-minute-height));
   left: var(--zen-space-6);
   right: 0;
   height: var(--zen-size-2);
@@ -242,9 +307,9 @@
 
 /* Messages */
 
+/* The buttons float over the last rows rather than sitting under them. */
 .zen-integrations-messages {
   max-height: var(--zen-integrations-messages-max-height);
-  padding-bottom: calc(var(--zen-integrations-action-size) + var(--zen-space-12));
   overflow-y: auto;
 }
 
@@ -262,6 +327,10 @@
   color: inherit;
   font: inherit;
   text-align: start;
+
+  &:last-child {
+    border-bottom: 0;
+  }
 
   &:hover {
     background-color: color-mix(in srgb, currentColor, transparent 94%);
@@ -306,6 +375,122 @@
   overflow: hidden;
 }
 
+/* Pages */
+
+.zen-integrations-page {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: var(--zen-space-10);
+  padding: var(--zen-space-8) var(--zen-space-12);
+  border: 0;
+  border-bottom: 1px solid color-mix(in srgb, currentColor, transparent 92%);
+  border-radius: 0;
+  background-color: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+
+  &:last-child {
+    border-bottom: 0;
+  }
+
+  &:hover {
+    background-color: color-mix(in srgb, currentColor, transparent 94%);
+  }
+}
+
+.zen-integrations-page-icon {
+  flex: none;
+  width: var(--zen-size-22);
+  height: var(--zen-size-22);
+  font-size: var(--zen-font-size-16);
+  line-height: var(--zen-size-22);
+  text-align: center;
+
+  &[empty] {
+    background: url("chrome://browser/skin/zen-icons/page-portrait.svg") center / var(--zen-size-18) no-repeat;
+    -moz-context-properties: fill;
+    fill: currentColor;
+  }
+}
+
+.zen-integrations-page-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--zen-space-2);
+  min-width: 0;
+}
+
+.zen-integrations-page-title {
+  font-size: var(--zen-font-size-12);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.zen-integrations-page-age {
+  font-size: var(--zen-font-size-11);
+  opacity: var(--zen-opacity-60);
+}
+
+/* Pull request */
+
+.zen-integrations-pull {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: 100%;
+  gap: var(--zen-space-6);
+  padding: var(--zen-space-12) var(--zen-space-12) var(--zen-space-12);
+  border: 0;
+  background-color: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+
+  &:hover {
+    background-color: color-mix(in srgb, currentColor, transparent 94%);
+  }
+}
+
+.zen-integrations-pull-title {
+  font-size: var(--zen-font-size-13);
+  font-weight: var(--zen-font-weight-medium);
+  line-height: 1.35;
+}
+
+.zen-integrations-pull-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--zen-space-6);
+  font-size: var(--zen-font-size-11);
+  opacity: var(--zen-opacity-70);
+  white-space: nowrap;
+
+  > span + span::before {
+    content: "·";
+    margin-inline-end: var(--zen-space-6);
+  }
+}
+
+.zen-integrations-pull-avatar {
+  width: var(--zen-size-18);
+  height: var(--zen-size-18);
+  border-radius: var(--zen-border-radius-round);
+
+  + span::before {
+    content: none;
+  }
+}
+
+/* The favicon slides up to make room for the pill, and back when it goes. */
+.tabbrowser-tab[zen-essential] .tab-icon-stack {
+  transition: transform 0.2s ease-in-out;
+}
+
 .tabbrowser-tab[zen-integrations-pill] .tab-content {
   position: relative;
 
@@ -327,4 +512,11 @@
   line-height: 1.5;
   white-space: nowrap;
   pointer-events: none;
+  opacity: 1;
+  transition: opacity 0.2s ease-in-out, transform 0.2s ease-in-out;
+
+  @starting-style {
+    opacity: 0;
+    transform: translate(-50%, var(--zen-space-2));
+  }
 }

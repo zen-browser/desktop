@@ -351,6 +351,11 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
   // eslint-disable-next-line complexity
   onBrowserDragOverToSplit(event) {
     gBrowser.tabContainer.tabDragAndDrop.clearSpaceSwitchTimer();
+    if (this._fakeBrowserOpened) {
+      // A fast drag can leave the preview before it finishes opening, and then
+      // no dragleave fires on it. This cancels it if the pointer is outside.
+      this.onBrowserDragEndToSplit(event);
+    }
     if (this.fakeBrowser || !this.canSplit) {
       return;
     }
@@ -553,6 +558,7 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
           this.onBrowserDragEndToSplit
         );
         this._canDrop = true;
+        this._fakeBrowserOpened = true;
       });
     }
   }
@@ -1493,6 +1499,9 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
     // state to all the tabs
     const allArePinned = tabs.every(tab => tab.pinned);
     const thereIsOnePinned = tabs.some(tab => tab.pinned);
+    const allAreEssential = tabs.every(tab =>
+      tab.hasAttribute("zen-essential")
+    );
     const thereIsOneEssential = tabs.some(tab =>
       tab.hasAttribute("zen-essential")
     );
@@ -1501,7 +1510,7 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
     );
 
     if (
-      thereIsOneEssential ||
+      (thereIsOneEssential && !allAreEssential) ||
       (thereIsOnePinned && !allArePinned) ||
       thereIsOneLiveFolder
     ) {
@@ -1548,7 +1557,17 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
         return;
       }
 
-      const existingSplitTab = tabs.find(tab => tab.splitView);
+      const splitTab = tabs.find(tab => tab.splitView);
+      const existingGroup = splitTab
+        ? this._data.find(group => group.tabs.includes(splitTab))
+        : null;
+      const joining =
+        existingGroup?.tabs &&
+        tabs.filter(tab => !existingGroup.tabs.includes(tab));
+      const joinsEssentialSplit =
+        existingGroup?.tabs.some(tab => tab.hasAttribute("zen-essential")) &&
+        joining.some(tab => !tab.hasAttribute("zen-essential"));
+      const existingSplitTab = joinsEssentialSplit ? null : splitTab;
       let shouldActivateSplit =
         activate &&
         (initialIndex >= 0 || tabs.includes(window.gBrowser.selectedTab)) &&
@@ -1563,8 +1582,20 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
           gZenUIManager.showToast("zen-split-view-limit-toast");
           return;
         }
-        this.#useTabsToSplit(tabs);
-        this.#moveTabsToContainer(tabs, tabs[tabIndexToUse]);
+        // An essential or pinned tab joining a split of ordinary tabs is
+        // copied into it, so that it stays where it is. The group's own tabs
+        // are never touched: duplicating one would add the copy to the same
+        // group, growing it by two for every tab dropped on it.
+        for (let i = 0; i < joining.length; i++) {
+          if (joining[i].pinned) {
+            joining[i] = gBrowser.duplicateTab(joining[i], true);
+          }
+        }
+        tabs = tabs.filter(tab => group.tabs.includes(tab)).concat(joining);
+        this.#moveTabsToContainer(
+          tabs,
+          tabs[Math.min(tabIndexToUse, tabs.length - 1)]
+        );
         const gridTypeChange = gridType && group.gridType !== gridType;
         const newTabsAdded = tabs.find(t => !group.tabs.includes(t));
         if (gridTypeChange && !newTabsAdded) {
@@ -1589,6 +1620,7 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
             }
           }
         }
+        this.#updateSplitGroupOrientation(group);
         this.#dispatchItemEvent("ZenSplitViewTabsSplit", group.tabs[0].group);
         if (!shouldActivateSplit) {
           return group;
@@ -1620,6 +1652,7 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
         layoutTree: this.calculateLayoutTree(tabs, gridType),
       };
       this._data.push(splitData);
+      this.#updateSplitGroupOrientation(splitData);
       if (shouldActivateSplit) {
         window.gBrowser.selectedTab = tabs[tabIndexToUse] ?? tabs[0];
         this.activateSplitView(splitData);
@@ -1732,6 +1765,7 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
       .setAttribute("zen-split-view", "true");
 
     this.applyGridLayout(splitData.layoutTree);
+    this.#updateSplitGroupOrientation(splitData);
     this.setTabsDocShellState(splitData.tabs, true);
     this.toggleWrapperDisplay(true);
     window.dispatchEvent(new CustomEvent("ZenViewSplitter:SplitViewActivated"));
@@ -1792,6 +1826,46 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
       window.gZenBrowserToolbar?.toggle(tab.linkedBrowser, "split", true);
       this.styleContainer(container);
     });
+  }
+
+  #updateSplitGroupOrientation(splitData) {
+    const group =
+      (splitData.groupId && document.getElementById(splitData.groupId)) ||
+      splitData.tabs?.find(t => t.group?.hasAttribute("split-view-group"))
+        ?.group;
+    if (!group) {
+      return;
+    }
+
+    if (splitData.layoutTree) {
+      const orderedTabs = [];
+      const collectLeaves = node => {
+        if (node.tab) {
+          orderedTabs.push(node.tab);
+        } else if (node.children) {
+          for (const child of node.children) {
+            collectLeaves(child);
+          }
+        }
+      };
+      collectLeaves(splitData.layoutTree);
+
+      const currentTabs = group.tabs;
+      if (
+        orderedTabs.length === currentTabs.length &&
+        orderedTabs.some((tab, i) => currentTabs[i] !== tab)
+      ) {
+        const container = group.groupContainer;
+        for (const tab of orderedTabs) {
+          container.appendChild(tab);
+        }
+        gBrowser.tabContainer._invalidateCachedTabs();
+      }
+    }
+
+    if (group.hasAttribute("zen-essential")) {
+      gZenPinnedTabManager.setEssentialTabIcon(group);
+    }
   }
 
   #ensureUnloadButton(group) {
@@ -2103,6 +2177,12 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
    * @returns {boolean} whether any pane moved
    */
   applyGridLayout(splitNode) {
+    if (!splitNode.parent) {
+      const splitData = this._data.find(g => g.layoutTree === splitNode);
+      if (splitData) {
+        this.#updateSplitGroupOrientation(splitData);
+      }
+    }
     if (!splitNode.positionToRoot) {
       splitNode.positionToRoot = { top: 0, bottom: 0, left: 0, right: 0 };
     }
@@ -2522,6 +2602,7 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
     if (this.fakeBrowser) {
       delete this._canDrop;
       delete this._hasAnimated;
+      delete this._fakeBrowserOpened;
       this.fakeBrowser.remove();
       delete this.fakeBrowser;
       if (select) {
@@ -2622,11 +2703,17 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
       let tempTabs = [draggedTab, droppedOnTab];
       const allArePinned = tempTabs.every(tab => tab.pinned);
       const thereIsOnePinned = tempTabs.some(tab => tab.pinned);
+      const allAreEssential = tempTabs.every(tab =>
+        tab.hasAttribute("zen-essential")
+      );
       const thereIsOneEssential = tempTabs.some(tab =>
         tab.hasAttribute("zen-essential")
       );
 
-      if (thereIsOneEssential || (thereIsOnePinned && !allArePinned)) {
+      if (
+        (thereIsOneEssential && !allAreEssential) ||
+        (thereIsOnePinned && !allArePinned)
+      ) {
         for (let i = 0; i < tempTabs.length; i++) {
           const tab = tempTabs[i];
           if (tab.pinned) {
@@ -2776,7 +2863,10 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
    * @returns {TabGroup} The tab group for split view tabs
    */
   _getSplitViewGroup(tabs, id = null) {
-    if (tabs.some(tab => tab.hasAttribute("zen-essential"))) {
+    if (
+      tabs.some(tab => tab.hasAttribute("zen-essential")) &&
+      !tabs.every(tab => tab.hasAttribute("zen-essential"))
+    ) {
       return null;
     }
 
@@ -2897,6 +2987,7 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
           splitData.tabs.every(tab => restoredTabs.has(tab))
         ) {
           splitData.layoutTree = layout;
+          this.#updateSplitGroupOrientation(splitData);
         }
       } catch (e) {
         console.error("Error restoring split view session data:", e);

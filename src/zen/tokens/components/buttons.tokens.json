@@ -17,6 +17,14 @@
       "value": "var(--color-white-alpha-80)"
     }
   },
+  "background-color": {
+    "--zen-raised-button-background": {
+      "value": { "light": "rgb(236, 236, 238)", "dark": "rgb(54, 54, 58)" }
+    },
+    "--zen-raised-button-background-hover": {
+      "value": { "light": "rgb(224, 224, 228)", "dark": "rgb(66, 66, 71)" }
+    }
+  },
   "font-size": {
     "--zen-big-accent-button-font-size": { "value": "1.2rem" }
   }

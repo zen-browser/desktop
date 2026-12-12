@@ -46,6 +46,7 @@ export class nsZenLiveFolderProvider {
   async #fetchLiveFolder() {
     try {
       const items = await this.fetchItems();
+      this.items = Array.isArray(items) ? items : [];
       this.state.lastFetched = Date.now();
       this.requestSave();
 

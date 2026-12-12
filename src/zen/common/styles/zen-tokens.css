@@ -242,6 +242,10 @@
   --zen-button-cancel-shortcut-color: light-dark(var(--color-black-alpha-70), var(--color-white-alpha-60));
   --zen-big-accent-button-primary-active-color: var(--color-white-alpha-80);
 
+  /** components/buttons: background-color **/
+  --zen-raised-button-background: light-dark(rgb(236, 236, 238), rgb(54, 54, 58));
+  --zen-raised-button-background-hover: light-dark(rgb(224, 224, 228), rgb(66, 66, 71));
+
   /** components/buttons: font-size **/
   --zen-big-accent-button-font-size: 1.2rem;
 
@@ -272,7 +276,7 @@
   --zen-icons-media-blocked-fill: rgb(224, 41, 29);
 
   /** components/integrations: size **/
-  --zen-integrations-panel-width: 256px;
+  --zen-integrations-panel-width: 232px;
   --zen-integrations-day-hour-height: 46px;
   --zen-integrations-day-gutter: 44px;
   --zen-integrations-action-size: 32px;

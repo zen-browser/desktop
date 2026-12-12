@@ -49,22 +49,47 @@ function formatTime(ms) {
 const HOUR_MS = 60 * 60 * 1000;
 
 /**
- * How long ago a message arrived, as a short l10n id and its argument.
+ * The word for where a pull request stands.
+ *
+ * @param {object} pr
+ * @returns {string} A Fluent id.
+ */
+function pullStatusId(pr) {
+  if (pr.isDraft) {
+    return "zen-integrations-pull-draft";
+  }
+  if (pr.state === "MERGED" || pr.state === "CLOSED") {
+    return `zen-integrations-pull-${pr.state.toLowerCase()}`;
+  }
+  return "zen-integrations-pull-open";
+}
+
+/**
+ * How long ago something happened, as an l10n id and its argument: the
+ * short "5m" form for a column, or the spelt out "5 minutes ago" form.
  *
  * @param {number} time
  * @param {number} now
+ * @param {boolean} [long]
  * @returns {[string, object]}
  */
-function ageOf(time, now) {
+function ageOf(time, now, long = false) {
+  const suffix = long ? "-ago" : "";
   const minutes = Math.max(0, Math.round((now - time) / 60000));
+  if (long && minutes < 1) {
+    return ["zen-integrations-age-just-now", {}];
+  }
   if (minutes < 60) {
-    return ["zen-integrations-age-minutes", { minutes }];
+    return [`zen-integrations-age-minutes${suffix}`, { minutes }];
   }
   const hours = Math.floor(minutes / 60);
   if (hours < 24) {
-    return ["zen-integrations-age-hours", { hours }];
+    return [`zen-integrations-age-hours${suffix}`, { hours }];
   }
-  return ["zen-integrations-age-days", { days: Math.floor(hours / 24) }];
+  return [
+    `zen-integrations-age-days${suffix}`,
+    { days: Math.floor(hours / 24) },
+  ];
 }
 
 /**
@@ -80,7 +105,6 @@ export class ZenIntegrationsUI extends ZenUIComponent {
   #showTimer = null;
   #hideTimer = null;
   #pillTimer = null;
-  #renderPending = false;
   /** The sublabel last asked for per tab, so a slower format cannot win. */
   #sublabels = new WeakMap();
 
@@ -91,7 +115,7 @@ export class ZenIntegrationsUI extends ZenUIComponent {
     this.#panel = this.document.getElementById("zen-integrations-panel");
     this.#panel.addEventListener("mouseover", this);
     this.#panel.addEventListener("mouseout", this);
-    this.#panel.addEventListener("popupshown", this);
+    this.#panel.addEventListener("popupshowing", this);
     this.#panel.addEventListener("popuphidden", this);
     this.#panel.addEventListener("click", this);
     this.#menu = this.document.getElementById("zen-integrations-menu");
@@ -136,25 +160,6 @@ export class ZenIntegrationsUI extends ZenUIComponent {
     }
     this.updatePills();
     if (this.isOpen && this.#integration?.contextKey === contextKey) {
-      this.#renderWhenShown();
-    }
-  }
-
-  /**
-   * Re-rendering resizes the popup, which cuts its opening animation short,
-   * so an update that arrives while it is still opening waits for popupshown.
-   */
-  #renderWhenShown() {
-    if (this.#panel.state === "showing") {
-      this.#renderPending = true;
-    } else {
-      this.#render();
-    }
-  }
-
-  on_popupshown(event) {
-    if (event.target === this.#panel && this.#renderPending) {
-      this.#renderPending = false;
       this.#render();
     }
   }
@@ -172,17 +177,31 @@ export class ZenIntegrationsUI extends ZenUIComponent {
       const integration = this.manager.isAnchorTab(tab)
         ? this.manager.integrationFor(tab)
         : null;
+      // Most tabs are neither anchors nor marked by an earlier sweep, so
+      // they are left without touching their DOM.
+      if (
+        !integration &&
+        !tab.hasAttribute("zen-integrations-pill") &&
+        !tab.hasAttribute("zen-integrations-sublabel")
+      ) {
+        continue;
+      }
       const essential = tab.hasAttribute("zen-essential");
+      const inSplit = !!tab.group?.hasAttribute("split-view-group");
       let pill = null;
       let sublabel = null;
-      if (integration && this.manager.isActive(integration)) {
+      if (integration && !inSplit && this.manager.isActive(integration)) {
         const { items } = this.manager.status(integration.contextKey);
         if (integration.kind === "events") {
           if (this.manager.isPillEnabled(integration.contextKey)) {
             pill = essential ? this.#pillFor(items, now) : null;
             sublabel = essential ? null : this.#nextEventSublabel(items, now);
           }
-        } else if (!essential && items.length) {
+        } else if (
+          integration.kind === "messages" &&
+          !essential &&
+          items.length
+        ) {
           sublabel = [
             "zen-integrations-sublabel-unread",
             { count: items.length },
@@ -346,6 +365,10 @@ export class ZenIntegrationsUI extends ZenUIComponent {
   }
 
   on_popupshowing(event) {
+    if (event.target === this.#panel) {
+      this.#render();
+      return;
+    }
     if (event.target.id === "tabbrowser-tab-tooltip") {
       // The panel takes the tooltip's place on a tab it opens for.
       if (this.#hoveredTab && this.#canShowFor(this.#hoveredTab)) {
@@ -370,15 +393,18 @@ export class ZenIntegrationsUI extends ZenUIComponent {
         : null;
     pillItem.hidden =
       integration?.kind !== "events" || !this.manager.isActive(integration);
+    pillItem.dataset.contextKey = integration?.contextKey ?? "";
     if (integration) {
       this.document.l10n.setAttributes(
         pillItem,
         "zen-integrations-context-pill"
       );
-      pillItem.setAttribute(
-        "checked",
-        this.manager.isPillEnabled(integration.contextKey)
-      );
+      // Menus only read checked="true"; an empty value counts as off.
+      if (this.manager.isPillEnabled(integration.contextKey)) {
+        pillItem.setAttribute("checked", "true");
+      } else {
+        pillItem.removeAttribute("checked");
+      }
     }
   }
 
@@ -389,11 +415,10 @@ export class ZenIntegrationsUI extends ZenUIComponent {
       }
       return;
     }
-    const tab = this.window.TabContextMenu.contextTab;
-    const integration = tab && this.manager.integrationFor(tab);
-    if (integration && event.target.id === "context_zenIntegrationsPill") {
+    const { contextKey } = event.target.dataset;
+    if (contextKey && event.target.id === "context_zenIntegrationsPill") {
       this.manager.setPillEnabled(
-        integration.contextKey,
+        contextKey,
         event.target.getAttribute("checked") === "true"
       );
     }
@@ -424,7 +449,14 @@ export class ZenIntegrationsUI extends ZenUIComponent {
     ) {
       return false;
     }
-    return !!this.manager.integrationFor(tab);
+    const integration = this.manager.integrationFor(tab);
+    if (!integration) {
+      return false;
+    }
+    return (
+      !integration.constructor.alwaysOn ||
+      !!this.manager.status(integration.contextKey).items.length
+    );
   }
 
   on_TabHoverStart(event) {
@@ -438,7 +470,10 @@ export class ZenIntegrationsUI extends ZenUIComponent {
       return;
     }
     this.#cancelHide();
-    if (this.isOpen && this.#tab === tab) {
+    if (this.isOpen) {
+      if (this.#tab !== tab) {
+        this.show(tab);
+      }
       return;
     }
     this.#showTimer = lazy.setTimeout(() => {
@@ -478,7 +513,6 @@ export class ZenIntegrationsUI extends ZenUIComponent {
     if (event.target !== this.#panel) {
       return;
     }
-    this.#renderPending = false;
     this.#tab?.removeAttribute("zen-integrations-open");
     this.#tab = null;
     this.#integration = null;
@@ -535,14 +569,12 @@ export class ZenIntegrationsUI extends ZenUIComponent {
     if (!integration) {
       return;
     }
-    if (this.isOpen && this.#tab !== tab) {
-      this.#panel.hidePopup();
-    }
+    const moving = this.isOpen && this.#tab !== tab;
+    this.#tab?.removeAttribute("zen-integrations-open");
     this.#tab = tab;
     this.#integration = integration;
     this.#panel.setAttribute("kind", integration.kind);
     tab.setAttribute("zen-integrations-open", "true");
-    this.#render();
 
     const isRightSide = this.window.gZenVerticalTabsManager._prefsRightSide;
     this.#panel.setAttribute("side", isRightSide ? "right" : "left");
@@ -558,11 +590,15 @@ export class ZenIntegrationsUI extends ZenUIComponent {
     if (isRightSide) {
       gap = -gap;
     }
-    this.#panel.openPopup(tab, {
-      position: essential ? corners.essential : corners.pinned,
-      x: gap,
-      y: 0,
-    });
+    const position = essential ? corners.essential : corners.pinned;
+    if (moving) {
+      // Like the tab hover preview: the open panel is redrawn for the new
+      // tab and slides over to it rather than closing and reopening.
+      this.#render();
+      this.#panel.moveToAnchor(tab, position, gap, 0);
+    } else {
+      this.#panel.openPopup(tab, { position, x: gap, y: 0 });
+    }
     this.manager.refresh(integration);
   }
 
@@ -573,16 +609,8 @@ export class ZenIntegrationsUI extends ZenUIComponent {
       this.#menu.hidePopup();
     }
     if (this.isOpen) {
-      this.#panel.hidePopup();
+      this.#panel.hidePopup(true);
     }
-  }
-
-  get #hourHeight() {
-    return parseFloat(
-      this.window
-        .getComputedStyle(this.#panel)
-        .getPropertyValue("--zen-integrations-day-hour-height")
-    );
   }
 
   #onAction(action, element) {
@@ -637,6 +665,14 @@ export class ZenIntegrationsUI extends ZenUIComponent {
         }
         break;
       }
+      case "join": {
+        const item = this.#itemFor(element);
+        if (item?.meetUrl) {
+          this.hide();
+          this.window.openTrustedLinkIn(item.meetUrl, "tab");
+        }
+        break;
+      }
     }
   }
 
@@ -681,11 +717,14 @@ export class ZenIntegrationsUI extends ZenUIComponent {
     const active = this.manager.isActive(integration);
     const compose = this.#panel.querySelector(".zen-integrations-compose");
     compose.hidden = !integration.composeUrl || !active;
-    this.#panel.querySelector(".zen-integrations-settings").hidden = !active;
-    this.document.l10n.setAttributes(
-      compose,
-      `zen-integrations-compose-${kind}`
-    );
+    this.#panel.querySelector(".zen-integrations-settings").hidden =
+      !active || integration.constructor.alwaysOn;
+    if (integration.composeUrl) {
+      this.document.l10n.setAttributes(
+        compose,
+        `zen-integrations-compose-${kind}`
+      );
+    }
     this.document.l10n.setAttributes(
       this.#menu.querySelector('[data-action="home"]'),
       "zen-integrations-menu-open",
@@ -698,8 +737,12 @@ export class ZenIntegrationsUI extends ZenUIComponent {
 
     const body = this.#panel.querySelector(".zen-integrations-body");
     body.replaceChildren();
+    body.toggleAttribute(
+      "with-actions",
+      active && !integration.constructor.alwaysOn
+    );
 
-    const args = { provider, hours: integration.eventsWindow.hours };
+    const args = { provider };
     if (!active) {
       if (integration.iconURL) {
         const icon = this.#element("img", "zen-integrations-message-icon");
@@ -717,7 +760,7 @@ export class ZenIntegrationsUI extends ZenUIComponent {
       ]);
     } else if (status.items.length) {
       this.#renderers[kind].call(this, body, status.items);
-    } else if (status.loading && !status.fetchedAt) {
+    } else if (!status.fetchedAt && !status.error) {
       this.#renderMessage(body, "zen-integrations-loading", args);
     } else if (status.error === "sign-in") {
       this.#renderMessage(body, `zen-integrations-sign-in-${kind}`, args, [
@@ -731,6 +774,9 @@ export class ZenIntegrationsUI extends ZenUIComponent {
       this.#renderMessage(body, `zen-integrations-failed-${kind}`, args, [
         ["zen-integrations-retry", "retry"],
       ]);
+    } else if (kind === "events") {
+      // A free afternoon still shows the hours going by.
+      this.#renderEvents(body, []);
     } else {
       this.#renderMessage(body, `zen-integrations-empty-${kind}`, args);
     }
@@ -742,7 +788,73 @@ export class ZenIntegrationsUI extends ZenUIComponent {
   }
 
   get #renderers() {
-    return { events: this.#renderEvents, messages: this.#renderMessages };
+    return {
+      events: this.#renderEvents,
+      messages: this.#renderMessages,
+      pages: this.#renderPages,
+      files: this.#renderPages,
+      pull: this.#renderPull,
+    };
+  }
+
+  #renderPull(body, items) {
+    const [pr] = items;
+    const card = this.#element("button", "zen-integrations-pull");
+    card.dataset.action = "open";
+    card.dataset.index = 0;
+    card.appendChild(
+      this.#element("span", "zen-integrations-pull-title", pr.title)
+    );
+
+    const meta = this.#element("span", "zen-integrations-pull-meta");
+    if (pr.avatarUrl) {
+      const avatar = this.#element("img", "zen-integrations-pull-avatar");
+      avatar.src = pr.avatarUrl;
+      avatar.alt = "";
+      meta.appendChild(avatar);
+    }
+    if (pr.author) {
+      meta.appendChild(this.#element("span", "", pr.author));
+    }
+    const status = this.#element("span", "zen-integrations-pull-status");
+    status.dataset.state = pr.isDraft ? "draft" : pr.state.toLowerCase();
+    this.document.l10n.setAttributes(status, pullStatusId(pr));
+    meta.appendChild(status);
+    meta.appendChild(this.#element("span", "", `#${pr.number}`));
+    card.appendChild(meta);
+
+    body.appendChild(card);
+  }
+
+  #renderPages(body, items) {
+    const now = Date.now();
+    const list = this.#element("div", "zen-integrations-messages");
+    items.forEach((item, index) => {
+      const row = this.#element("button", "zen-integrations-page");
+      row.dataset.action = "open";
+      row.dataset.index = index;
+      // An emoji, the generic page glyph for a missing one, or nothing
+      // when the service has no icon per item.
+      if (item.icon !== null) {
+        const icon = this.#element(
+          "span",
+          "zen-integrations-page-icon",
+          item.icon
+        );
+        icon.toggleAttribute("empty", !item.icon);
+        row.appendChild(icon);
+      }
+      const text = this.#element("span", "zen-integrations-page-text");
+      text.appendChild(
+        this.#element("span", "zen-integrations-page-title", item.title)
+      );
+      const age = this.#element("span", "zen-integrations-page-age");
+      this.document.l10n.setAttributes(age, ...ageOf(item.time, now, true));
+      text.appendChild(age);
+      row.appendChild(text);
+      list.appendChild(row);
+    });
+    body.appendChild(list);
   }
 
   #renderMessages(body, items) {
@@ -811,13 +923,32 @@ export class ZenIntegrationsUI extends ZenUIComponent {
   #renderEvents(body, items) {
     const now = Date.now();
     const { start, end, hours } = this.#integration.eventsWindow;
-    const hourHeight = this.#hourHeight;
-    const minuteHeight = hourHeight / 60;
+
+    const liveIndex = items.findIndex(
+      item =>
+        !item.allDay && item.meetUrl && item.start <= now && item.end > now
+    );
+    if (liveIndex !== -1) {
+      const banner = this.#button(
+        "zen-raised-button zen-squircle-before zen-integrations-join-meeting",
+        "zen-integrations-join-meeting",
+        "join",
+        liveIndex
+      );
+      body.appendChild(banner);
+    }
+    // Geometry is handed to CSS in minutes, so the hour height token is
+    // never read back from computed style, which would flush the window.
+    const minutesFrom = ms => (ms - start) / 60000;
 
     const allDay = this.#element("div", "zen-integrations-all-day");
     const timed = [];
     items.forEach((item, index) => {
-      if (item.allDay || item.end <= start || item.start >= end) {
+      if (!item.allDay && (item.end <= start || item.start >= end)) {
+        // Over already, or beyond the window: nothing to draw.
+        return;
+      }
+      if (item.allDay) {
         const chip = this.#element(
           "button",
           "zen-integrations-chip",
@@ -838,10 +969,10 @@ export class ZenIntegrationsUI extends ZenUIComponent {
     }
 
     const grid = this.#element("div", "zen-integrations-day-grid");
-    grid.style.height = `${hours * hourHeight}px`;
+    grid.style.setProperty("--zen-integrations-day-hours", hours);
     for (let hour = 0; hour < hours; hour++) {
       const row = this.#element("div", "zen-integrations-hour");
-      row.style.top = `${hour * hourHeight}px`;
+      row.style.setProperty("--zen-integrations-hour-index", hour);
       row.appendChild(
         this.#element(
           "span",
@@ -853,11 +984,10 @@ export class ZenIntegrationsUI extends ZenUIComponent {
     }
 
     const blocks = timed.map(({ item, index }) => {
-      const top =
-        ((Math.max(item.start, start) - start) / 60000) * minuteHeight;
-      const bottom = ((Math.min(item.end, end) - start) / 60000) * minuteHeight;
-      const height = Math.max(hourHeight / 2, bottom - top - 2);
-      return { item, index, top, bottom: top + height, height };
+      const top = minutesFrom(Math.max(item.start, start));
+      const bottom = minutesFrom(Math.min(item.end, end));
+      const minutes = Math.max(30, bottom - top);
+      return { item, index, top, bottom: top + minutes, minutes };
     });
     this.#layoutColumns(blocks);
     for (const block of blocks) {
@@ -865,8 +995,8 @@ export class ZenIntegrationsUI extends ZenUIComponent {
       const node = this.#element("button", "zen-integrations-event");
       node.dataset.action = "open";
       node.dataset.index = block.index;
-      node.style.top = `${block.top}px`;
-      node.style.height = `${block.height}px`;
+      node.style.setProperty("--zen-integrations-event-start", block.top);
+      node.style.setProperty("--zen-integrations-event-minutes", block.minutes);
       node.style.setProperty("--zen-integrations-event-column", block.column);
       node.style.setProperty("--zen-integrations-event-columns", block.columns);
       if (item.color) {
@@ -875,22 +1005,24 @@ export class ZenIntegrationsUI extends ZenUIComponent {
       node.appendChild(
         this.#element("span", "zen-integrations-event-title", item.title)
       );
-      if (block.height >= hourHeight * 0.8) {
+      if (item.meetUrl) {
         node.appendChild(
-          this.#element(
-            "span",
-            "zen-integrations-event-time",
-            `${formatTime(item.start)} – ${formatTime(item.end)}`
-          )
+          this.#element("span", "zen-integrations-event-camera")
         );
       }
       grid.appendChild(node);
     }
 
     const line = this.#element("div", "zen-integrations-now");
-    line.style.top = `${((now - start) / 60000) * minuteHeight}px`;
+    line.style.setProperty("--zen-integrations-now-minutes", minutesFrom(now));
     grid.appendChild(line);
-    body.appendChild(grid);
+    const view = this.#element("div", "zen-integrations-day-view");
+    view.style.setProperty(
+      "--zen-integrations-day-skip",
+      Math.max(0, Math.round(minutesFrom(now)) - 15)
+    );
+    view.appendChild(grid);
+    body.appendChild(view);
   }
 
   /**

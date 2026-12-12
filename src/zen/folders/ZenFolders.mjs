@@ -420,14 +420,13 @@ class nsZenFolders extends nsZenDOMOperatedFeature {
   }
 
   async #moveTabsToFolder(tabs, folder) {
-    if (
-      folder.getAttribute("zen-workspace-id") === gZenWorkspaces.activeWorkspace
-    ) {
-      folder.addTabs(tabs);
-      return;
-    }
+    const moved = new Set();
     for (const tab of tabs) {
-      await this.pinTabToFolder(tab, folder);
+      const item = this.#splitOrTab(tab);
+      if (!moved.has(item)) {
+        moved.add(item);
+        await this.pinTabToFolder(tab, folder);
+      }
     }
   }
 

@@ -103,13 +103,11 @@ add_task(async function test_renamed_tab_is_searchable_right_away() {
   );
 
   const rows = await searchSidebarRows("zenrenamedpin");
-  Assert.equal(
-    rows.length,
-    1,
+  Assert.deepEqual(
+    rows.map(({ result }) => [result.payload.url, result.payload.title]),
+    [[TAB_URL, "zenrenamedpin"]],
     "The renamed tab is found before the session is saved again"
   );
-  Assert.equal(rows[0].result.payload.url, TAB_URL);
-  Assert.equal(rows[0].result.payload.title, "zenrenamedpin");
 
   await UrlbarTestUtils.promisePopupClose(window);
   gBrowser.unpinTab(tab);

@@ -8,8 +8,12 @@
   condition: "defined(XP_WIN)"
 
 # 1 = DWMSBT_MAINWINDOW
-# 2 = DWMSBT_TRANSIENTWINDOW (default, also used for popups)
-# 3 = DWMSBT_TABBEDWINDOW
+# 2 = DWMSBT_TRANSIENTWINDOW (acrylic, meant for popups/transient surfaces)
+# 3 = DWMSBT_TABBEDWINDOW (default, matches upstream Firefox)
+# The transient (acrylic) backdrop on the top-level window can leave DWM
+# presenting stale frames until the window is minimized and restored, and
+# causes dropped video frames (gh-15580). Acrylic stays available in
+# Settings > Appearance > Window backdrop.
 - name: widget.windows.mica.toplevel-backdrop
-  value: 2
+  value: 3
   condition: "defined(XP_WIN)"

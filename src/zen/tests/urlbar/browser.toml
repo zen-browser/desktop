@@ -17,6 +17,8 @@ support-files = [
 
 ["browser_stale_workspace_switch_tab.js"]
 
+["browser_switchtab_secondary_actions.js"]
+
 ["browser_switchtab_workspace_indicator.js"]
 
 ["browser_top_sites_shortcuts.js"]

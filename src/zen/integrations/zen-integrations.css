@@ -45,9 +45,11 @@
   justify-content: center;
   align-items: center;
 
-  @media (-moz-platform: macos) {
-    &.zen-raised-button::before {
-      border-radius: var(--zen-border-radius-round);
+  &.zen-raised-button::before {
+    border-radius: var(--zen-border-radius-round);
+
+    @media not (-moz-platform: macos) {
+      box-shadow: var(--zen-integrations-action-shadow);
     }
   }
 
@@ -71,7 +73,10 @@
   &.zen-raised-button::before {
     background: var(--zen-raised-button-background);
     border: none;
-    box-shadow: none;
+
+    @media (-moz-platform: macos) {
+      box-shadow: none;
+    }
   }
 
   &.zen-raised-button:hover::before {
@@ -256,15 +261,16 @@
   right: var(--zen-space-4);
   width: var(--zen-size-13);
   height: var(--zen-size-13);
-  background-color: currentColor;
   opacity: var(--zen-opacity-70);
-  mask: url("chrome://browser/skin/zen-icons/video-fill.svg") center / contain
-    no-repeat;
+  -moz-context-properties: fill;
+  fill: currentColor;
 }
 
 .zen-integrations-join-meeting {
   margin: var(--zen-space-8);
-  padding: var(--zen-space-8);
+  padding: var(--zen-space-6) var(--zen-space-8) var(--zen-space-10);
+  font-size: var(--zen-font-size-14);
+  font-weight: var(--font-weight-bold);
   justify-content: center;
 
   &::after {
@@ -280,6 +286,7 @@
     position: relative;
     z-index: 1;
     margin: 0;
+    opacity: var(--zen-opacity-85);
   }
 }
 
@@ -506,6 +513,7 @@
   padding: 0 var(--zen-space-5);
   border-radius: var(--zen-border-radius-pill);
   background-color: var(--zen-integrations-pill-background);
+  color: var(--zen-integrations-pill-color);
   font-size: var(--zen-font-size-10);
   font-weight: var(--zen-font-weight-medium);
   line-height: 1.5;
@@ -517,5 +525,107 @@
   @starting-style {
     opacity: 0;
     transform: translate(-50%, var(--zen-space-2));
+  }
+}
+
+.zen-integrations-meeting {
+  position: relative;
+  padding-inline: var(--zen-toolbox-padding);
+  -moz-window-dragging: no-drag;
+
+  :root:not([zen-sidebar-expanded="true"]) & {
+    display: none;
+  }
+
+  &[leaving] {
+    overflow: clip;
+    pointer-events: none;
+  }
+}
+
+.zen-integrations-meeting-content {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--zen-space-10);
+  min-height: var(--tab-min-height);
+  padding-inline: var(--tab-padding-inline) var(--zen-space-6);
+  border-radius: var(--border-radius-medium);
+  font-weight: var(--zen-font-weight-medium);
+
+  .zen-integrations-meeting:hover & {
+    background-color: var(--tab-background-color-hover);
+  }
+}
+
+.zen-integrations-meeting-icon {
+  flex-shrink: 0;
+  width: var(--zen-size-18);
+  height: var(--zen-size-18);
+  --zen-integrations-meeting-icon-color: var(--button-background-color-primary);
+  -moz-context-properties: fill;
+  fill: var(--zen-integrations-meeting-icon-color);
+}
+
+.zen-integrations-meeting-title {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.zen-integrations-meeting-dismiss {
+  appearance: none;
+  display: flex;
+  flex-shrink: 0;
+  margin: 0;
+  margin-inline-start: auto;
+  padding: var(--zen-space-3);
+  border: none;
+  border-radius: var(--zen-border-radius-5);
+  background: none;
+  color: inherit;
+  opacity: 0;
+
+  .zen-integrations-meeting:is(:hover, :focus-within) & {
+    opacity: var(--zen-opacity-60);
+  }
+
+  .zen-integrations-meeting &:hover {
+    opacity: 1;
+    background-color: var(--tab-background-color-hover);
+  }
+
+  img {
+    width: var(--zen-size-10);
+    height: var(--zen-size-10);
+    -moz-context-properties: fill;
+    fill: currentColor;
+  }
+}
+
+.zen-integrations-meeting-join {
+  appearance: none;
+  flex-shrink: 0;
+  margin: 0;
+  padding: var(--zen-space-2) var(--zen-space-8);
+  border: none;
+  border-radius: var(--zen-border-radius-5);
+  background-color: var(--button-background-color-primary);
+  color: var(--button-text-color-primary);
+  font: inherit;
+  font-size: var(--zen-font-size-11);
+  font-weight: var(--zen-font-weight-medium);
+  box-shadow: var(--zen-integrations-meeting-join-shadow);
+
+  &:hover {
+    background-color: var(--color-accent-primary-hover);
+  }
+
+  &:active {
+    background-color: var(--color-accent-primary-active);
+    transform: scale(0.96);
   }
 }

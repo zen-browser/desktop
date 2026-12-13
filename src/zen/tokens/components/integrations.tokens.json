@@ -12,16 +12,27 @@
     "--zen-integrations-day-offset": { "external": true },
     "--zen-integrations-event-left": { "external": true }
   },
+  "box-shadow": {
+    "--zen-integrations-meeting-join-shadow": { "value": "0 1px 1px light-dark(rgba(0, 0, 0, 0.08), rgba(0, 0, 0, 0.25))" },
+    "--zen-integrations-action-shadow": {
+      "value": "0 2px 6px light-dark(rgba(0, 0, 0, 0.18), rgba(0, 0, 0, 0.5)), 0 0 0 1px light-dark(rgba(0, 0, 0, 0.08), rgba(255, 255, 255, 0.1))"
+    }
+  },
+  "text-color": {
+    "--zen-integrations-pill-color": {
+      "value": { "light": "currentColor", "dark": "black" }
+    }
+  },
+  "icon-color": {
+    "--zen-integrations-meeting-icon-color": { "external": true }
+  },
   "background-color": {
     "--zen-integrations-event-color": { "external": true },
     "--zen-integrations-event-background": { "external": true },
     "--zen-integrations-event-background-hover": { "external": true },
     "--zen-integrations-now-color": { "external": true },
     "--zen-integrations-pill-background": {
-      "value": {
-        "light": "rgba(255, 255, 255, 0.92)",
-        "dark": "rgba(72, 72, 78, 0.95)"
-      }
+      "value": { "light": "transparent", "dark": "rgba(255, 255, 255, 0.75)" }
     }
   }
 }

@@ -302,23 +302,7 @@ class nsZenLiveFoldersManager extends nsZenProviderManager {
   }
 
   #maybeShowPromotion(folder, icon) {
-    let labelElement = folder.labelElement;
-    labelElement.setAttribute("live-folder-animation", "true");
-    labelElement.style.backgroundPositionX = "0%";
-    folder.documentGlobal.gZenUIManager.motion
-      .animate(
-        labelElement,
-        {
-          backgroundPositionX: ["0%", "-50%"],
-        },
-        {
-          duration: 1,
-        }
-      )
-      .then(() => {
-        labelElement.style.backgroundPositionX = "";
-        labelElement.removeAttribute("live-folder-animation");
-      });
+    folder.documentGlobal.gZenUIManager.revealText(folder.labelElement);
 
     if (Services.prefs.getBoolPref("zen.live-folders.promotion.shown", false)) {
       return;

@@ -89,3 +89,9 @@
 
 - name: services.sync.prefs.sync.zen.integrations.figma.enabled
   value: true
+
+- name: services.sync.prefs.sync.zen.integrations.meeting-reminder.enabled
+  value: true
+
+- name: services.sync.prefs.sync.zen.integrations.meeting-countdown.enabled
+  value: true

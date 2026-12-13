@@ -11,6 +11,12 @@
 - name: zen.integrations.poll-interval
   value: 60000 # ms
 
+- name: zen.integrations.meeting-reminder.enabled
+  value: true
+
+- name: zen.integrations.meeting-countdown.enabled
+  value: true
+
 - name: zen.integrations.google-calendar.enabled
   value: true
 

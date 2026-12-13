@@ -89,8 +89,8 @@ zen-move-tab-default-profile =
     .label = Default Profile
 zen-move-tab-pinned =
     .label = Pinned
-zen-move-tab-today =
-    .label = Today
+zen-move-tab-unpinned =
+    .label = Unpinned
 
 zen-workspaces-delete-workspace-title = Delete Space?
 zen-workspaces-delete-workspace-body = Are you sure you want to delete { $name }? This action cannot be undone.

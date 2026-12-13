@@ -99,7 +99,7 @@ add_task(async function test_Move_Tab_Menu_Tree() {
     labelsOf(homePopup),
     [
       "Pinned",
-      "Today",
+      "Unpinned",
       "---",
       "Parent",
       "\u2003\u2002Child",
@@ -108,18 +108,19 @@ add_task(async function test_Move_Tab_Menu_Tree() {
     ],
     "A space lists its sections, then its folders by depth, then New Folder"
   );
-  const [pinnedItem, todayItem, , parentItem, childItem] = homePopup.children;
+  const [pinnedItem, unpinnedItem, , parentItem, childItem] =
+    homePopup.children;
   Assert.equal(
     parentItem.getAttribute("image"),
     "chrome://browser/skin/zen-icons/folder.svg",
     "A top level folder carries the folder icon"
   );
   ok(!childItem.hasAttribute("image"), "A subfolder is only indented");
-  ok(todayItem.disabled, "An unpinned tab is already in Today");
+  ok(unpinnedItem.disabled, "An unpinned tab is already in Unpinned");
   ok(!pinnedItem.disabled);
   Assert.deepEqual(
     labelsOf(spaceMenu(menu, "Work").menupopup),
-    ["Pinned", "Today", "---", "Remote", "---", "New Folder"],
+    ["Pinned", "Unpinned", "---", "Remote", "---", "New Folder"],
     "Another space lists its own folders"
   );
 
@@ -138,7 +139,7 @@ add_task(async function test_Move_Tab_Menu_Tree() {
   popup = spaceMenu(menu, home.name).menupopup;
   ok(popup.children[0].disabled, "A pinned tab is already in Pinned");
   popup.children[1].doCommand();
-  ok(!tab.pinned, "Today unpins the tab");
+  ok(!tab.pinned, "Unpinned unpins the tab");
   closeMoveTabMenu();
 
   Assert.equal(

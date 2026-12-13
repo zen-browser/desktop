@@ -5,9 +5,3 @@
 zen-space-routing-settings = 
     .label = Socruithe Ródaithe Spáis
 zen-space-routing-tab-routed-toast = Osclaíodh cluaisín nua i { $targetWorkspace }
-tab-context-zen-add-domain-to-sr = 
-    .label =
-        { $tabCount ->
-            [one] Cuir Bealach leis don Fhearann
-           *[other] Cuir Bealach leis do Fhearainn
-        }

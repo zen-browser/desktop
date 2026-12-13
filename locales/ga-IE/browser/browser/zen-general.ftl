@@ -11,8 +11,8 @@ tab-context-zen-reset-pinned-tab =
            *[false] Athshocraigh an Cluaisín Priontáilte
         }
     .accesskey = R
-tab-context-zen-add-essential = 
-    .label = Cuir leis na Bunriachtanais
+tab-context-zen-move-to-essentials = 
+    .label = Essentials
     .accesskey = E
 tab-context-zen-add-essential-badge = { $num } / { $max } sliotán líonta
 tab-context-zen-remove-essential = 
@@ -31,6 +31,12 @@ tab-context-zen-replace-pinned-url-with-current =
 tab-context-zen-edit-pinned-url = 
     .label = Cuir in eagar…
     .accesskey = E
+tab-context-zen-pinned-url-description = 
+    .label =
+        { $isEssential ->
+            [true] Má athshocraítear an bunriachtanach, cuirtear ar ais chuig an leathanach seo é.
+           *[false] Má athshocraítear an cluaisín, cuirtear ar ais chuig an leathanach seo é.
+        }
 tab-context-zen-edit-title = 
     .label = Athraigh Lipéad...
 tab-context-zen-edit-icon = 

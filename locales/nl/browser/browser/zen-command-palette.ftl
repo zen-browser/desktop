@@ -42,6 +42,7 @@ zen-action-switch-to-light-mode = Schakel naar licht kleurenschema
 zen-action-switch-to-dark-mode = Schakel naar donker kleurenschema
 zen-action-print = Afdrukken
 zen-action-focus-on = Focus op
+zen-action-pin-to-folder = Pin to Folder
 zen-action-extension = Extensie
 zen-action-open = Open
 zen-action-reset-zoom = Reset Zoom Level

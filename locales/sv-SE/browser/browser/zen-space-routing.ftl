@@ -5,9 +5,3 @@
 zen-space-routing-settings = 
     .label = Inställningar för ruttning av utrymme
 zen-space-routing-tab-routed-toast = Ny flik öppnad i { $targetWorkspace }
-tab-context-zen-add-domain-to-sr = 
-    .label =
-        { $tabCount ->
-            [one] Lägg till rutt för domän
-           *[other] Lägg till rutter för domäner
-        }

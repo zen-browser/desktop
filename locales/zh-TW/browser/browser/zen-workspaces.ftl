@@ -62,6 +62,14 @@ zen-workspace-creation-profile = 設定檔
 zen-workspace-creation-header = 建立工作區
 zen-workspace-creation-label = 工作區用於組織您的分頁與工作階段。
 zen-workspace-default-profile = 預設
+zen-move-tab-profile = 
+    .label = { $name } Profile
+zen-move-tab-default-profile = 
+    .label = Default Profile
+zen-move-tab-pinned = 
+    .label = Pinned
+zen-move-tab-today = 
+    .label = Today
 zen-workspaces-delete-workspace-title = 刪除工作區？
 zen-workspaces-delete-workspace-body = 您確定要刪除 { $name } 嗎？此操作無法復原。
 zen-workspaces-remote-delete-title = 刪除已同步的工作區？
@@ -76,3 +84,25 @@ zen-panel-ui-workspaces-change-forward =
     .label = 下一工作區
 zen-panel-ui-workspaces-change-back = 
     .label = 上一工作區
+
+## Locking a space hides its tabs until the user verifies their identity with
+## their computer's sign-in (Touch ID or password on macOS, Windows Hello or
+## PIN on Windows).
+
+zen-space-lock-menu = 
+    .label = 鎖定工作區
+# Disabled menu item that explains what locking does. It sits at the top of the "Lock Space" submenu.
+zen-space-lock-description = 
+    .label = 在確認操作者身分確實為您之前，隱藏此工作區
+zen-space-lock-toggle = 
+    .label = 鎖定此工作區
+zen-space-lock-now = 
+    .label = 開始鎖定
+# Title of the Windows authentication prompt when unlocking spaces.
+zen-space-lock-os-auth-caption = { -brand-full-name }
+# This message is shown in the Windows authentication prompt when unlocking spaces.
+zen-space-lock-os-auth-message-win = 要解鎖工作區，請輸入您的Windows登入資料
+# This message is shown in the macOS authentication prompt when unlocking spaces.
+# On macOS, only provide the reason that account verification is needed. Do not put a complete sentence here
+# (the system adds “Zen is trying to…” before it).
+zen-space-lock-os-auth-message-macosx = 解鎖工作區

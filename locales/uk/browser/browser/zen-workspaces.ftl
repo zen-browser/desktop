@@ -62,6 +62,14 @@ zen-workspace-creation-profile = Профіль
 zen-workspace-creation-header = Створити простір
 zen-workspace-creation-label = Простори використовуються для організації ваших вкладок та сеансів.
 zen-workspace-default-profile = Типово
+zen-move-tab-profile = 
+    .label = { $name } Profile
+zen-move-tab-default-profile = 
+    .label = Default Profile
+zen-move-tab-pinned = 
+    .label = Pinned
+zen-move-tab-today = 
+    .label = Today
 zen-workspaces-delete-workspace-title = Видалити простір?
 zen-workspaces-delete-workspace-body = Упевнені, що хочете видалити { $name }? Цю дію неможливо скасувати.
 zen-workspaces-remote-delete-title = Видалити синхронізований простір?
@@ -76,3 +84,25 @@ zen-panel-ui-workspaces-change-forward =
     .label = Наступний простір
 zen-panel-ui-workspaces-change-back = 
     .label = Попередній простір
+
+## Locking a space hides its tabs until the user verifies their identity with
+## their computer's sign-in (Touch ID or password on macOS, Windows Hello or
+## PIN on Windows).
+
+zen-space-lock-menu = 
+    .label = Заблокувати простір
+# Disabled menu item that explains what locking does. It sits at the top of the "Lock Space" submenu.
+zen-space-lock-description = 
+    .label = Приховує цей простір, доки ви не підтвердите, що це ви
+zen-space-lock-toggle = 
+    .label = Заблокувати цей простір
+zen-space-lock-now = 
+    .label = Заблокувати зараз
+# Title of the Windows authentication prompt when unlocking spaces.
+zen-space-lock-os-auth-caption = { -brand-full-name }
+# This message is shown in the Windows authentication prompt when unlocking spaces.
+zen-space-lock-os-auth-message-win = Щоб розблокувати заблоковані простори, введіть дані для входу у Windows, щоб підтвердити, що це ви.
+# This message is shown in the macOS authentication prompt when unlocking spaces.
+# On macOS, only provide the reason that account verification is needed. Do not put a complete sentence here
+# (the system adds “Zen is trying to…” before it).
+zen-space-lock-os-auth-message-macosx = відкрийте замкнені простори

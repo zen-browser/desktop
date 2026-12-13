@@ -42,6 +42,7 @@ zen-action-switch-to-light-mode = Newid i'r Modd Golau
 zen-action-switch-to-dark-mode = Newid i'r Modd Tywyll
 zen-action-print = Argraffu
 zen-action-focus-on = Canolbwyntio ar
+zen-action-pin-to-folder = Pin to Folder
 zen-action-extension = Estyniad
 zen-action-open = Agor
 zen-action-reset-zoom = Reset Zoom Level

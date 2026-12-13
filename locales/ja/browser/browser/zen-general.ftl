@@ -11,8 +11,8 @@ tab-context-zen-reset-pinned-tab =
            *[false] ピン留めされたタブの遷移をリセット
         }
     .accesskey = R
-tab-context-zen-add-essential = 
-    .label = Essentialsに追加
+tab-context-zen-move-to-essentials = 
+    .label = Essentials
     .accesskey = E
 tab-context-zen-add-essential-badge = { $num } / { $max } スロットを使用中
 tab-context-zen-remove-essential = 
@@ -31,6 +31,12 @@ tab-context-zen-replace-pinned-url-with-current =
 tab-context-zen-edit-pinned-url = 
     .label = 編集…
     .accesskey = E
+tab-context-zen-pinned-url-description = 
+    .label =
+        { $isEssential ->
+            [true] Resetting the Essential returns it to this page.
+           *[false] Resetting the tab returns it to this page.
+        }
 tab-context-zen-edit-title = 
     .label = ラベルを変更する…
 tab-context-zen-edit-icon = 

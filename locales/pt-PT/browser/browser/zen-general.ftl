@@ -11,8 +11,8 @@ tab-context-zen-reset-pinned-tab =
            *[false] Repor Separador Fixado
         }
     .accesskey = R
-tab-context-zen-add-essential = 
-    .label = Adicionar aos Essenciais
+tab-context-zen-move-to-essentials = 
+    .label = Essentials
     .accesskey = E
 tab-context-zen-add-essential-badge = { $num } / { $max } espaços preenchidos
 tab-context-zen-remove-essential = 
@@ -31,6 +31,12 @@ tab-context-zen-replace-pinned-url-with-current =
 tab-context-zen-edit-pinned-url = 
     .label = Editar…
     .accesskey = E
+tab-context-zen-pinned-url-description = 
+    .label =
+        { $isEssential ->
+            [true] Resetting the Essential returns it to this page.
+           *[false] Resetting the tab returns it to this page.
+        }
 tab-context-zen-edit-title = 
     .label = Alterar etiqueta...
 tab-context-zen-edit-icon = 

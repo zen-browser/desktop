@@ -9,8 +9,6 @@ support-files = [
 
 ["browser_settings_containers.js"]
 
-["browser_container_creation_panel.js"]
-
 ["browser_settings_controls.js"]
 
 ["browser_settings_general.js"]

@@ -45,10 +45,8 @@
   justify-content: center;
   align-items: center;
 
-  @media (-moz-platform: macos) {
-    &.zen-raised-button::before {
-      border-radius: var(--zen-border-radius-round);
-    }
+  &.zen-raised-button::before {
+    border-radius: var(--zen-border-radius-round);
   }
 
   .toolbarbutton-text {

@@ -385,6 +385,8 @@
     width: var(--size-item-small);
     height: var(--size-item-small);
     border-radius: var(--border-radius-xsmall);
+    -moz-context-properties: fill;
+    fill: currentColor;
   }
 
   & .zen-workspace-scroll-to-tab-arrow {

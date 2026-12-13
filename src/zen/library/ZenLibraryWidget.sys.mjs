@@ -177,6 +177,11 @@ class ZenLibraryDownloadStack {
     for (const host of [this.#footButtons, this.#downloadsListWrapper]) {
       host.setAttribute("zen-library-stack-open", "true");
     }
+    for (const { download } of this.#entries) {
+      if (download?.succeeded) {
+        download.refresh().catch(console.error);
+      }
+    }
   }
 
   #close() {

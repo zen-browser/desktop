@@ -1,22 +1,17 @@
 diff --git a/browser/components/urlbar/content/UrlbarView.mjs b/browser/components/urlbar/content/UrlbarView.mjs
-index 82852e1a20700ae1d737f0481f28883d3d01c173..4770b6a91211034e9b83de6dcf59c07266f33bc2 100644
+index 82852e1a20700ae1d737f0481f28883d3d01c173..b18fb8ede8b1737e0ade59ed73fb18b5f7584826 100644
 --- a/browser/components/urlbar/content/UrlbarView.mjs
 +++ b/browser/components/urlbar/content/UrlbarView.mjs
-@@ -179,6 +179,13 @@ export class UrlbarView {
-   }
+@@ -180,7 +180,7 @@ export class UrlbarView {
  
    get allowEmptySelection() {
-+    if (
-+      this.#queryContext &&
-+      !this.#queryContext.searchString &&
-+      !this.input.value
-+    ) {
-+      return false;
-+    }
      let { heuristicResult } = this.#queryContext || {};
-     return !heuristicResult || !this.#shouldShowHeuristic(heuristicResult);
+-    return !heuristicResult || !this.#shouldShowHeuristic(heuristicResult);
++    return !!heuristicResult && !this.#shouldShowHeuristic(heuristicResult);
    }
-@@ -846,7 +853,7 @@ export class UrlbarView {
+ 
+   get selectedRowIndex() {
+@@ -846,7 +846,7 @@ export class UrlbarView {
        !this.input.value ||
        this.input.getAttribute("pageproxystate") == "valid"
      ) {
@@ -25,7 +20,7 @@ index 82852e1a20700ae1d737f0481f28883d3d01c173..4770b6a91211034e9b83de6dcf59c072
          // Try to reuse the cached top-sites context. If it's not cached, then
          // there will be a gap of time between when the input is focused and
          // when the view opens that can be perceived as flicker.
-@@ -1006,10 +1013,6 @@ export class UrlbarView {
+@@ -1006,10 +1006,6 @@ export class UrlbarView {
      }
  
      // If search mode isn't active, close the view.
@@ -36,23 +31,47 @@ index 82852e1a20700ae1d737f0481f28883d3d01c173..4770b6a91211034e9b83de6dcf59c072
  
      // Search mode is active. Without results the view has nothing to show but
      // the one-offs, so open it only when they will show.
-@@ -1100,6 +1103,15 @@ export class UrlbarView {
-         // them, resembling tab-to-search. In that case, the input value is
+@@ -1101,6 +1097,7 @@ export class UrlbarView {
          // still associated with the first result.
          this.input.setResultForCurrentValue(firstResult);
-+      } else if (!queryContext.searchString && !this.input.value) {
-+        let firstElement = this.getFirstSelectableElement();
-+        if (firstElement) {
-+          this.#selectElement(firstElement, {
-+            updateInput: false,
-+            setAccessibleFocus:
-+              this.controller.userSelectionBehavior == "arrow",
-+          });
-+        }
        }
++      this.#ensureSelection();
      }
  
-@@ -3428,6 +3440,8 @@ export class UrlbarView {
+     // Announce tab-to-search results to screen readers as the user types.
+@@ -3356,6 +3353,23 @@ export class UrlbarView {
+     return row && !row.hasAttribute("hidden");
+   }
+ 
++  #ensureSelection() {
++    if (this.#selectedElement || this.oneOffSearchButtons?.selectedButton) {
++      return;
++    }
++    let firstResult = this.#queryContext?.results[0];
++    if (firstResult?.heuristic && !this.#shouldShowHeuristic(firstResult)) {
++      return;
++    }
++    let firstElement = this.getFirstSelectableElement();
++    if (firstElement) {
++      this.#selectElement(firstElement, {
++        updateInput: false,
++        setAccessibleFocus: this.controller.userSelectionBehavior == "arrow",
++      });
++    }
++  }
++
+   #removeStaleRows() {
+     let row = this.#rows.lastElementChild;
+     while (row) {
+@@ -3368,6 +3382,7 @@ export class UrlbarView {
+       row = next;
+     }
+     this.#updateIndices();
++    this.#ensureSelection();
+ 
+     // Reset actionmode if we left the actions search mode.
+     // We do this after updating the result rows to ensure the attribute stays
+@@ -3428,6 +3443,8 @@ export class UrlbarView {
        if (row?.hasAttribute("row-selectable")) {
          row?.toggleAttribute("selected", true);
        }
@@ -61,7 +80,7 @@ index 82852e1a20700ae1d737f0481f28883d3d01c173..4770b6a91211034e9b83de6dcf59c072
        if (element != row) {
          row?.toggleAttribute("descendant-selected", true);
        }
-@@ -3447,7 +3461,7 @@ export class UrlbarView {
+@@ -3447,7 +3464,7 @@ export class UrlbarView {
      this.#setAccessibleFocus(setAccessibleFocus && element);
      this.#rawSelectedElement = element;
  
@@ -70,7 +89,7 @@ index 82852e1a20700ae1d737f0481f28883d3d01c173..4770b6a91211034e9b83de6dcf59c072
        let urlOverride = null;
        if (element?.classList?.contains("urlbarView-button")) {
          // Clear the input when a button is selected.
-@@ -4103,7 +4117,7 @@ export class UrlbarView {
+@@ -4103,7 +4120,7 @@ export class UrlbarView {
    }
  
    #enableOrDisableRowWrap() {
@@ -79,7 +98,7 @@ index 82852e1a20700ae1d737f0481f28883d3d01c173..4770b6a91211034e9b83de6dcf59c072
      this.#rows.toggleAttribute("wrap", wrap);
      this.oneOffSearchButtons?.container.toggleAttribute("wrap", wrap);
    }
-@@ -4746,6 +4760,13 @@ export class UrlbarView {
+@@ -4746,6 +4763,13 @@ export class UrlbarView {
    }
  
    on_blur() {

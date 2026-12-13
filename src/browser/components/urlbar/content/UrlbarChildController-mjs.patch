@@ -1,5 +1,5 @@
 diff --git a/browser/components/urlbar/content/UrlbarChildController.mjs b/browser/components/urlbar/content/UrlbarChildController.mjs
-index f6ed91d6677cb62343a9b629ba327998ef4ba8f9..e1030e6e9d53c0ff495c4655ff595a3b8b284f60 100644
+index f6ed91d6677cb62343a9b629ba327998ef4ba8f9..2c55c2bca56537ba68223a6894052d9968ed0458 100644
 --- a/browser/components/urlbar/content/UrlbarChildController.mjs
 +++ b/browser/components/urlbar/content/UrlbarChildController.mjs
 @@ -386,7 +386,6 @@ export class UrlbarChildController {
@@ -10,7 +10,22 @@ index f6ed91d6677cb62343a9b629ba327998ef4ba8f9..e1030e6e9d53c0ff495c4655ff595a3b
        this.view.isOpen &&
        event.ctrlKey &&
        (event.key == "n" || event.key == "p")
-@@ -568,7 +567,8 @@ export class UrlbarChildController {
+@@ -476,6 +475,14 @@ export class UrlbarChildController {
+         event.preventDefault();
+         break;
+       case KeyEvent.DOM_VK_TAB: {
++        if (
++          this.#input.browserWindow?.gZenUIManager.maybeEnterSiteSearch(
++            event,
++            executeAction
++          )
++        ) {
++          break;
++        }
+         if (!this.view.visibleRowCount) {
+           // Leave it to the default behaviour if there are not results.
+           break;
+@@ -568,7 +575,8 @@ export class UrlbarChildController {
            this.input.focusedViaMousedown ||
            this.input.searchMode?.isPreview ||
            this.input.searchMode?.source == UrlbarShared.RESULT_SOURCE.ACTIONS ||
@@ -20,7 +35,7 @@ index f6ed91d6677cb62343a9b629ba327998ef4ba8f9..e1030e6e9d53c0ff495c4655ff595a3b
            (this.input.value &&
              this.input.getAttribute("pageproxystate") != "valid");
          if (
-@@ -587,6 +587,8 @@ export class UrlbarChildController {
+@@ -587,6 +595,8 @@ export class UrlbarChildController {
              });
            }
            event.preventDefault();
@@ -29,7 +44,7 @@ index f6ed91d6677cb62343a9b629ba327998ef4ba8f9..e1030e6e9d53c0ff495c4655ff595a3b
          }
          break;
        }
-@@ -824,6 +826,10 @@ export class UrlbarChildController {
+@@ -824,6 +834,10 @@ export class UrlbarChildController {
        }
        reuseEmpty = true;
      }
@@ -40,7 +55,7 @@ index f6ed91d6677cb62343a9b629ba327998ef4ba8f9..e1030e6e9d53c0ff495c4655ff595a3b
      // The browser window exists only in chrome; a content-process input has no
      // tab to reuse, so `gBrowser` is absent and the reuse is skipped.
      if (
-@@ -833,6 +839,14 @@ export class UrlbarChildController {
+@@ -833,6 +847,14 @@ export class UrlbarChildController {
      ) {
        where = "current";
      }

@@ -91,6 +91,19 @@ add_task(async function test_empty_query_selects_first_and_keeps_text() {
         gURLBar.searchMode?.source == UrlbarShared.RESULT_SOURCE.ZEN_ACTIONS,
       "Tab still opens the commands with the first result selected for you"
     );
+    await UrlbarTestUtils.promiseSearchComplete(window);
+    Assert.equal(
+      UrlbarTestUtils.getSelectedRowIndex(window),
+      0,
+      "The first command is selected without a heuristic"
+    );
+    EventUtils.sendString("new");
+    await UrlbarTestUtils.promiseSearchComplete(window);
+    Assert.equal(
+      UrlbarTestUtils.getSelectedRowIndex(window),
+      0,
+      "And stays selected while filtering the commands"
+    );
     gURLBar.searchMode = null;
 
     await PlacesTestUtils.addVisits("https://example.com/typed-into");

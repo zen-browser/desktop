@@ -637,6 +637,43 @@
   font-size: var(--zen-font-size-14);
 }
 
+#urlbar-search-mode-indicator {
+  --zen-urlbar-pill-color: oklch(from var(--zen-primary-color) clamp(0.55, l, 0.8) c h);
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- the accent, or the color of the site being searched */
+  background-color: var(--zen-urlbar-pill-color) !important;
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- a glow in the pill's own color */
+  box-shadow: 0 0 12px
+    light-dark(
+      color-mix(in srgb, var(--zen-urlbar-pill-color) 20%, transparent),
+      color-mix(in srgb, var(--zen-urlbar-pill-color) 55%, transparent)
+    );
+}
+
+#zen-site-search-hint {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: var(--zen-space-8);
+  margin-inline: var(--zen-space-8);
+  font-size: var(--zen-font-size-14);
+  font-weight: var(--font-weight-semibold);
+  white-space: nowrap;
+  color: var(--zen-color-contrast-70);
+  opacity: var(--zen-opacity-60);
+  cursor: pointer;
+
+  &[hidden] {
+    display: none;
+  }
+
+  & kbd {
+    padding: var(--zen-space-2) var(--zen-space-6);
+    border-radius: var(--zen-border-radius-6);
+    background-color: color-mix(in srgb, currentColor 25%, transparent);
+    font: inherit;
+  }
+}
+
 .urlbarView-row {
   --urlbarview-row-padding-inline: 8px;
   --urlbarview-row-padding-block: 10px;
@@ -721,7 +758,10 @@
 }
 
 #urlbar-search-mode-indicator-title {
-  font-weight: var(--font-weight-semibold);
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- white, or black on a light pill */
+  color: oklch(from var(--zen-urlbar-pill-color) clamp(0, (0.72 - l) * 1000, 1) 0 0);
+  font-size: var(--zen-font-size-13);
+  font-weight: var(--zen-font-weight-medium);
   padding: 0;
 }
 

@@ -53,6 +53,8 @@ class nsZenFolders extends nsZenDOMOperatedFeature {
 
   #animationCount = 0;
 
+  #allFoldersUpdate = Promise.resolve();
+
   init() {
     this.#foldersEnabled = !gZenWorkspaces.privateWindowOrDisabled;
 
@@ -667,8 +669,12 @@ class nsZenFolders extends nsZenDOMOperatedFeature {
       return;
     }
 
-    await this.animateCollapse(group);
-    this.#finishedAnimating(group);
+    try {
+      await this.animateCollapse(group);
+    } finally {
+      // Always fire, a queued collapse/expand all run waits on this event
+      this.#finishedAnimating(group);
+    }
   }
 
   #queueCollapsedRelayout(group) {
@@ -742,8 +748,11 @@ class nsZenFolders extends nsZenDOMOperatedFeature {
       return;
     }
 
-    await this.animateExpand(group);
-    this.#finishedAnimating(group);
+    try {
+      await this.animateExpand(group);
+    } finally {
+      this.#finishedAnimating(group);
+    }
   }
 
   #finishedAnimating(group) {
@@ -2613,8 +2622,18 @@ class nsZenFolders extends nsZenDOMOperatedFeature {
     await this.#setAllFoldersCollapsed(false);
   }
 
-  async #setAllFoldersCollapsed(collapsed) {
+  #setAllFoldersCollapsed(collapsed) {
+    // Read now, the active space may have changed once a queued run starts
     const folders = this.activeSpaceFolders;
+    // Held shortcuts repeat, and overlapping runs would collapse a parent
+    // while its subfolders are still animating
+    this.#allFoldersUpdate = this.#allFoldersUpdate
+      .then(() => this.#runSetAllFoldersCollapsed(folders, collapsed))
+      .catch(e => console.error("ZenFolders: Could not update all folders", e));
+    return this.#allFoldersUpdate;
+  }
+
+  async #runSetAllFoldersCollapsed(folders, collapsed) {
     if (collapsed) {
       // Innermost folders first, so each one is still visible when its
       // collapsed height gets measured. Expanding goes the other way around,

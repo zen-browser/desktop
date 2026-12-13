@@ -149,6 +149,8 @@
     // Folders
     cmd_zenOpenFolderCreation: () =>
       gZenFolders.createFolder([], { renameFolder: true }),
+    cmd_zenCollapseAllFolders: () => gZenFolders.collapseAllFolders(),
+    cmd_zenExpandAllFolders: () => gZenFolders.expandAllFolders(),
     cmd_zenNewLiveFolder: event =>
       lazy.ZenLiveFoldersManager.handleEvent(event),
 

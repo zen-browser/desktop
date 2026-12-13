@@ -5,9 +5,3 @@
 zen-space-routing-settings = 
     .label = Innstillinger for område routing
 zen-space-routing-tab-routed-toast = Ny fane åpnet i { $targetWorkspace }
-tab-context-zen-add-domain-to-sr = 
-    .label =
-        { $tabCount ->
-            [one] Legg til route for domene
-           *[other] Legg til route for domener
-        }

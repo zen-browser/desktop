@@ -1,0 +1,19 @@
+diff --git a/toolkit/components/extensions/parent/ext-contextualIdentities.js b/toolkit/components/extensions/parent/ext-contextualIdentities.js
+--- a/toolkit/components/extensions/parent/ext-contextualIdentities.js
++++ b/toolkit/components/extensions/parent/ext-contextualIdentities.js
+@@ -71,6 +71,15 @@ function getContainerColor(colorName) {
+ }
+ 
+ const convertIdentity = identity => {
++  // Zen creates identities without going through this API (sync, migration),
++  // and a record carrying an unknown icon/color would otherwise make every
++  // query() throw; fall back to a default icon/color for those. gh-17240.
++  if (!CONTAINER_ICONS.has(identity.icon)) {
++    identity = { ...identity, icon: "circle" };
++  }
++  if (!CONTAINER_COLORS.has(identity.color)) {
++    identity = { ...identity, color: "toolbar" };
++  }
+   let result = {
+     name: ContextualIdentityService.getUserContextLabel(identity.userContextId),
+     icon: identity.icon,

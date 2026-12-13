@@ -39,6 +39,46 @@ ChromeUtils.defineESModuleGetters(lazy, {
 
 const FIRST_SYNC_ANIMATION_PREF = "zen.spaces-sync.first-sync-animation-shown";
 
+// The extension API rejects identities whose icon/color fall outside these
+// sets, and a single such record makes query() throw for every container
+// (gh-17240). Incoming records are created outside that API, so normalize
+// them on the way in -- the convertIdentity fallback in
+// ext-contextualIdentities covers records written before this landed.
+const CONTAINER_ICONS = new Set([
+  "briefcase",
+  "cart",
+  "circle",
+  "dollar",
+  "fence",
+  "fingerprint",
+  "gift",
+  "vacation",
+  "food",
+  "fruit",
+  "pet",
+  "tree",
+  "chill",
+]);
+const CONTAINER_COLORS = new Set([
+  "blue",
+  "turquoise",
+  "green",
+  "yellow",
+  "orange",
+  "red",
+  "pink",
+  "purple",
+  "toolbar",
+]);
+
+function validContainerIcon(icon) {
+  return CONTAINER_ICONS.has(icon) ? icon : "circle";
+}
+
+function validContainerColor(color) {
+  return CONTAINER_COLORS.has(color) ? color : "toolbar";
+}
+
 /**
  * Applies batches of incoming Spaces records to the local browser.
  */
@@ -268,14 +308,14 @@ class nsZenSpacesSyncApplier {
           lazy.ContextualIdentityService.update(
             mapped,
             data.name,
-            data.icon,
-            data.color
+            validContainerIcon(data.icon),
+            validContainerColor(data.color)
           );
         } else {
           const identity = lazy.ContextualIdentityService.create(
             data.name,
-            data.icon,
-            data.color
+            validContainerIcon(data.icon),
+            validContainerColor(data.color)
           );
           ZenSpacesSyncModel.registerContainerGuid(
             guid,

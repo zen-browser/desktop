@@ -62,6 +62,14 @@ zen-workspace-creation-profile = Perfil
 zen-workspace-creation-header = Criar um Espaço
 zen-workspace-creation-label = Os espaços são usados para organizar os seus separadores e sessões.
 zen-workspace-default-profile = Predefinido
+zen-move-tab-profile = 
+    .label = { $name } Profile
+zen-move-tab-default-profile = 
+    .label = Default Profile
+zen-move-tab-pinned = 
+    .label = Pinned
+zen-move-tab-today = 
+    .label = Today
 zen-workspaces-delete-workspace-title = Eliminar Espaço de Trabalho?
 zen-workspaces-delete-workspace-body = Tem certeza que deseja eliminar { $name }? Esta ação não pode ser desfeita.
 zen-workspaces-remote-delete-title = Excluir Espaço Sincronizado?
@@ -76,3 +84,25 @@ zen-panel-ui-workspaces-change-forward =
     .label = Espaço seguinte
 zen-panel-ui-workspaces-change-back = 
     .label = Espaço anterior
+
+## Locking a space hides its tabs until the user verifies their identity with
+## their computer's sign-in (Touch ID or password on macOS, Windows Hello or
+## PIN on Windows).
+
+zen-space-lock-menu = 
+    .label = Lock Space
+# Disabled menu item that explains what locking does. It sits at the top of the "Lock Space" submenu.
+zen-space-lock-description = 
+    .label = Hides this space until you confirm it’s you
+zen-space-lock-toggle = 
+    .label = Lock This Space
+zen-space-lock-now = 
+    .label = Lock Now
+# Title of the Windows authentication prompt when unlocking spaces.
+zen-space-lock-os-auth-caption = { -brand-full-name }
+# This message is shown in the Windows authentication prompt when unlocking spaces.
+zen-space-lock-os-auth-message-win = To unlock your locked spaces, enter your Windows sign-in details to confirm it’s you.
+# This message is shown in the macOS authentication prompt when unlocking spaces.
+# On macOS, only provide the reason that account verification is needed. Do not put a complete sentence here
+# (the system adds “Zen is trying to…” before it).
+zen-space-lock-os-auth-message-macosx = unlock your locked spaces

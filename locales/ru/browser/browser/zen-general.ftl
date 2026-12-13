@@ -11,9 +11,9 @@ tab-context-zen-reset-pinned-tab =
            *[false] Сбросить закрепленную вкладку
         }
     .accesskey = К
-tab-context-zen-add-essential = 
-    .label = Добавить в важное
-    .accesskey = У
+tab-context-zen-move-to-essentials = 
+    .label = Essentials
+    .accesskey = E
 tab-context-zen-add-essential-badge = { $num }/{ $max } мест занято
 tab-context-zen-remove-essential = 
     .label = Удалить из важного
@@ -31,6 +31,12 @@ tab-context-zen-replace-pinned-url-with-current =
 tab-context-zen-edit-pinned-url = 
     .label = Редактировать…
     .accesskey = У
+tab-context-zen-pinned-url-description = 
+    .label =
+        { $isEssential ->
+            [true] Resetting the Essential returns it to this page.
+           *[false] Resetting the tab returns it to this page.
+        }
 tab-context-zen-edit-title = 
     .label = Переименовать...
 tab-context-zen-edit-icon = 

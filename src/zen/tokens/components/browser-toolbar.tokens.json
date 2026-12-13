@@ -30,6 +30,9 @@
     }
   },
   "box-shadow": {
+    "--zen-developer-tab-stripe-shadow": {
+      "value": "inset 0 0 0 1px #1c1c1e"
+    },
     "--zen-browser-toolbar-capture-thumb-shadow": {
       "value": "0 1.5px 4px rgba(0, 0, 0, 0.25)"
     }

@@ -9,6 +9,10 @@ support-files = [
   "!/browser/components/urlbar/tests/browser/head.js",
 ]
 
+["browser_commands_learner.js"]
+
+["browser_empty_query_selection.js"]
+
 ["browser_floating_urlbar.js"]
 
 ["browser_issue_7385.js"]

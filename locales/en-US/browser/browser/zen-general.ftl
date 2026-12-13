@@ -12,8 +12,8 @@ tab-context-zen-reset-pinned-tab =
            *[false] Reset Pinned Tab
         }
     .accesskey = R
-tab-context-zen-add-essential =
-    .label = Add to Essentials
+tab-context-zen-move-to-essentials =
+    .label = Essentials
     .accesskey = E
 tab-context-zen-add-essential-badge = { $num } / { $max }
 tab-context-zen-remove-essential =

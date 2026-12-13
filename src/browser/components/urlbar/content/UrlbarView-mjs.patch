@@ -1,8 +1,22 @@
 diff --git a/browser/components/urlbar/content/UrlbarView.mjs b/browser/components/urlbar/content/UrlbarView.mjs
-index e1dd88342ed104792adf44c8a6ab03cf881178e1..eece106ebf5fad2804fd557e9b103862ca7da42d 100644
+index 82852e1a20700ae1d737f0481f28883d3d01c173..4770b6a91211034e9b83de6dcf59c07266f33bc2 100644
 --- a/browser/components/urlbar/content/UrlbarView.mjs
 +++ b/browser/components/urlbar/content/UrlbarView.mjs
-@@ -846,7 +846,7 @@ export class UrlbarView {
+@@ -179,6 +179,13 @@ export class UrlbarView {
+   }
+ 
+   get allowEmptySelection() {
++    if (
++      this.#queryContext &&
++      !this.#queryContext.searchString &&
++      !this.input.value
++    ) {
++      return false;
++    }
+     let { heuristicResult } = this.#queryContext || {};
+     return !heuristicResult || !this.#shouldShowHeuristic(heuristicResult);
+   }
+@@ -846,7 +853,7 @@ export class UrlbarView {
        !this.input.value ||
        this.input.getAttribute("pageproxystate") == "valid"
      ) {
@@ -11,7 +25,7 @@ index e1dd88342ed104792adf44c8a6ab03cf881178e1..eece106ebf5fad2804fd557e9b103862
          // Try to reuse the cached top-sites context. If it's not cached, then
          // there will be a gap of time between when the input is focused and
          // when the view opens that can be perceived as flicker.
-@@ -1006,10 +1006,6 @@ export class UrlbarView {
+@@ -1006,10 +1013,6 @@ export class UrlbarView {
      }
  
      // If search mode isn't active, close the view.
@@ -22,7 +36,23 @@ index e1dd88342ed104792adf44c8a6ab03cf881178e1..eece106ebf5fad2804fd557e9b103862
  
      // Search mode is active. Without results the view has nothing to show but
      // the one-offs, so open it only when they will show.
-@@ -3429,6 +3425,8 @@ export class UrlbarView {
+@@ -1100,6 +1103,15 @@ export class UrlbarView {
+         // them, resembling tab-to-search. In that case, the input value is
+         // still associated with the first result.
+         this.input.setResultForCurrentValue(firstResult);
++      } else if (!queryContext.searchString && !this.input.value) {
++        let firstElement = this.getFirstSelectableElement();
++        if (firstElement) {
++          this.#selectElement(firstElement, {
++            updateInput: false,
++            setAccessibleFocus:
++              this.controller.userSelectionBehavior == "arrow",
++          });
++        }
+       }
+     }
+ 
+@@ -3428,6 +3440,8 @@ export class UrlbarView {
        if (row?.hasAttribute("row-selectable")) {
          row?.toggleAttribute("selected", true);
        }
@@ -31,7 +61,16 @@ index e1dd88342ed104792adf44c8a6ab03cf881178e1..eece106ebf5fad2804fd557e9b103862
        if (element != row) {
          row?.toggleAttribute("descendant-selected", true);
        }
-@@ -4104,7 +4102,7 @@ export class UrlbarView {
+@@ -3447,7 +3461,7 @@ export class UrlbarView {
+     this.#setAccessibleFocus(setAccessibleFocus && element);
+     this.#rawSelectedElement = element;
+ 
+-    if (updateInput) {
++    if (updateInput && this.#queryContext?.searchString) {
+       let urlOverride = null;
+       if (element?.classList?.contains("urlbarView-button")) {
+         // Clear the input when a button is selected.
+@@ -4103,7 +4117,7 @@ export class UrlbarView {
    }
  
    #enableOrDisableRowWrap() {
@@ -40,7 +79,7 @@ index e1dd88342ed104792adf44c8a6ab03cf881178e1..eece106ebf5fad2804fd557e9b103862
      this.#rows.toggleAttribute("wrap", wrap);
      this.oneOffSearchButtons?.container.toggleAttribute("wrap", wrap);
    }
-@@ -4722,6 +4720,13 @@ export class UrlbarView {
+@@ -4746,6 +4760,13 @@ export class UrlbarView {
    }
  
    on_blur() {

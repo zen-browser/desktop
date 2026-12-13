@@ -8,6 +8,7 @@ EXTRA_JS_MODULES.zen += [
   "ZenSpaceAddSwipe.mjs",
   "ZenSpaceCreation.mjs",
   "ZenSpaceIcons.mjs",
+  "ZenSpaceLock.sys.mjs",
   "ZenSpaceManager.mjs",
   "ZenSpacesSwipe.mjs",
 ]

@@ -61,6 +61,7 @@ class nsHasPolyfill {
       observer,
       element,
       attributeFilter,
+      updateState,
     });
     return observerId;
   }
@@ -83,6 +84,7 @@ class nsHasPolyfill {
           ? observer.attributeFilter
           : undefined,
       });
+      observer.updateState();
     }
   }
 

@@ -44,6 +44,26 @@
 
   &:not([zen-little-window-urlbar-only]) {
     --zen-toolbar-height: calc(34px + 2 * var(--zen-space-6));
+
+    #urlbar-container,
+    #urlbar,
+    #urlbar .urlbar-input {
+      -moz-window-dragging: drag;
+    }
+
+    #urlbar .urlbarView,
+    #urlbar .urlbar-input-container > :not(.urlbar-input-box),
+    #urlbar[breakout-extend] :is(.urlbar-input, #urlbar-scheme) {
+      -moz-window-dragging: no-drag;
+    }
+
+    #urlbar:not([breakout-extend]) :is(.urlbar-input, #urlbar-scheme) {
+      pointer-events: none;
+    }
+
+    #urlbar:not([breakout-extend]) .urlbar-input-box {
+      cursor: default;
+    }
   }
 
   &:not([zen-window-buttons-reversed]) #nav-bar {
@@ -386,7 +406,10 @@
   min-width: var(--zen-little-window-urlbar-width, 0) !important;
   max-width: var(--zen-little-window-urlbar-width, none) !important;
   min-height: var(--zen-little-window-urlbar-height, 0) !important;
-  max-height: var(--zen-little-window-urlbar-height, none) !important;
+
+  @media not (-moz-platform: linux) {
+    max-height: var(--zen-little-window-urlbar-height, none) !important;
+  }
 }
 
 :root[zen-little-window-expanding] #browser {

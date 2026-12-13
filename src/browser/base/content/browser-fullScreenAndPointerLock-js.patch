@@ -1,8 +1,8 @@
 diff --git a/browser/base/content/browser-fullScreenAndPointerLock.js b/browser/base/content/browser-fullScreenAndPointerLock.js
-index ca4833a5e946005eaa2586d62f7cf7886b558bcb..ef6ce036201285db0fa28db03fd44afa5e4872bc 100644
+index 37c3b45c049f506d0db8651955155d57b433ed27..f99e2609ddadae69b788f0774eb873af0134be20 100644
 --- a/browser/base/content/browser-fullScreenAndPointerLock.js
 +++ b/browser/base/content/browser-fullScreenAndPointerLock.js
-@@ -523,19 +523,11 @@ var FullScreen = {
+@@ -527,29 +527,11 @@ var FullScreen = {
      // _menubarShift originates from Cocoa widget code as a very precise
      // double. We don't need that kind of precision in our CSS.
      shiftSize = shiftSize.toFixed(2);
@@ -16,8 +16,18 @@ index ca4833a5e946005eaa2586d62f7cf7886b558bcb..ef6ce036201285db0fa28db03fd44afa
 -      gNavToolbox,
 -      document.getElementById("vertical-tabs"),
 -    ];
+-    if (
+-      !Services.prefs.getBoolPref(
+-        "layout.css.anchor-positioning.follows-transforms.enabled"
+-      )
+-    ) {
+-      let searchbar = document.getElementById("searchbar-new");
+-      elementsToTranslate.push(gURLBar.panel, searchbar?.panel);
+-    }
 -    for (let element of elementsToTranslate) {
--      element.style.translate = translate;
+-      if (element) {
+-        element.style.translate = translate;
+-      }
 -    }
      this._currentToolbarShift = shiftSize;
    },

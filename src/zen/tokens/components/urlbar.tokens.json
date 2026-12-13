@@ -30,7 +30,8 @@
   "size": {
     "--zen-urlbar-single-toolbar-open-width": { "value": "min(90%, 40rem)" },
     "--zen-urlbar-floating-min-width": { "value": "min(90%, 62rem)" },
-    "--zen-urlbar-results-max-height": { "value": "244px" }
+    "--zen-urlbar-results-max-height": { "value": "244px" },
+    "--zen-urlbar-notification-height": { "value": "56px" }
   },
   "text-color": {
     "--zen-urlbar-view-url-color": {

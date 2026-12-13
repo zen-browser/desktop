@@ -1376,6 +1376,12 @@ zen-library-history-section {
   flex-direction: column;
   flex: 0 0 auto !important;
 
+  .zen-library-space[locked] & {
+    filter: blur(6px);
+    opacity: var(--zen-opacity-60);
+    pointer-events: none;
+  }
+
   &::after,
   & #tabbrowser-arrowscrollbox-periphery-copy {
     display: none !important;

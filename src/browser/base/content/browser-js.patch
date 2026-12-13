@@ -1,5 +1,5 @@
 diff --git a/browser/base/content/browser.js b/browser/base/content/browser.js
-index 7ce8e235dd4dafde6ed1bfa8c81c4dc1409141f1..b2423a1d07c9dd4348fa16ef291ecc5a0aa389af 100644
+index 4f02b7de11ac8b48780edccb8a2c2829696ef6bc..1602f2066b3cd6ce441cf9438f5e3234635e4c9e 100644
 --- a/browser/base/content/browser.js
 +++ b/browser/base/content/browser.js
 @@ -33,6 +33,7 @@ ChromeUtils.defineESModuleGetters(this, {
@@ -10,7 +10,7 @@ index 7ce8e235dd4dafde6ed1bfa8c81c4dc1409141f1..b2423a1d07c9dd4348fa16ef291ecc5a
    DevToolsSocketStatus:
      "resource://devtools/shared/security/DevToolsSocketStatus.sys.mjs",
    DownloadUtils: "resource://gre/modules/DownloadUtils.sys.mjs",
-@@ -883,7 +884,12 @@ function UpdateBackForwardCommands(aWebNavigation) {
+@@ -893,7 +894,12 @@ function UpdateBackForwardCommands(aWebNavigation) {
  
    var backDisabled = backCommand.hasAttribute("disabled");
    var forwardDisabled = forwardCommand.hasAttribute("disabled");
@@ -24,7 +24,18 @@ index 7ce8e235dd4dafde6ed1bfa8c81c4dc1409141f1..b2423a1d07c9dd4348fa16ef291ecc5a
      if (backDisabled) {
        backCommand.removeAttribute("disabled");
      } else {
-@@ -4035,7 +4041,7 @@ function warnAboutClosingWindow() {
+@@ -3592,7 +3598,9 @@ const DynamicShortcutTooltip = {
+   },
+ 
+   updateText(aTooltip) {
+-    let nodeId = aTooltip.triggerNode.id;
++    let nodeId =
++      aTooltip.triggerNode.getAttribute("zen-shortcut-tooltip-id") ||
++      aTooltip.triggerNode.id;
+     aTooltip.setAttribute("label", this.getText(nodeId));
+   },
+ 
+@@ -4043,7 +4051,7 @@ function warnAboutClosingWindow() {
  
    if (!isPBWindow && !toolbar.visible) {
      return gBrowser.warnAboutClosingTabs(
@@ -33,7 +44,7 @@ index 7ce8e235dd4dafde6ed1bfa8c81c4dc1409141f1..b2423a1d07c9dd4348fa16ef291ecc5a
        Tabbrowser.closingTabsEnum.ALL
      );
    }
-@@ -4075,7 +4081,7 @@ function warnAboutClosingWindow() {
+@@ -4083,7 +4091,7 @@ function warnAboutClosingWindow() {
      return (
        isPBWindow ||
        gBrowser.warnAboutClosingTabs(
@@ -42,7 +53,7 @@ index 7ce8e235dd4dafde6ed1bfa8c81c4dc1409141f1..b2423a1d07c9dd4348fa16ef291ecc5a
          Tabbrowser.closingTabsEnum.ALL
        )
      );
-@@ -4100,7 +4106,7 @@ function warnAboutClosingWindow() {
+@@ -4108,7 +4116,7 @@ function warnAboutClosingWindow() {
      AppConstants.platform != "macosx" ||
      isPBWindow ||
      gBrowser.warnAboutClosingTabs(
@@ -51,7 +62,7 @@ index 7ce8e235dd4dafde6ed1bfa8c81c4dc1409141f1..b2423a1d07c9dd4348fa16ef291ecc5a
        Tabbrowser.closingTabsEnum.ALL
      )
    );
-@@ -4813,9 +4819,13 @@ var gDialogBox = {
+@@ -4837,9 +4845,13 @@ var gDialogBox = {
      // Bring the window to the front in case we're minimized or occluded:
      window.focus();
  
@@ -68,7 +79,7 @@ index 7ce8e235dd4dafde6ed1bfa8c81c4dc1409141f1..b2423a1d07c9dd4348fa16ef291ecc5a
      }
  
      try {
-@@ -4841,6 +4851,10 @@ var gDialogBox = {
+@@ -4865,6 +4877,10 @@ var gDialogBox = {
        this._updateMenuAndCommandState(true /* to enable */);
        this._dialog = null;
        UpdatePopupNotificationsVisibility();
@@ -79,7 +90,7 @@ index 7ce8e235dd4dafde6ed1bfa8c81c4dc1409141f1..b2423a1d07c9dd4348fa16ef291ecc5a
      }
      if (this._queued.length) {
        setTimeout(() => this._openNextDialog(), 0);
-@@ -5026,6 +5040,16 @@ var ConfirmationHint = {
+@@ -5068,6 +5084,16 @@ var ConfirmationHint = {
      }
  
      document.l10n.setAttributes(this._message, messageId, l10nArgs);

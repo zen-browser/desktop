@@ -1,8 +1,16 @@
 diff --git a/toolkit/modules/moz.build b/toolkit/modules/moz.build
-index 71290eebecf1c67196baf78dc0bae2e0f7ea5e2c..cdbdae60c67c66147d076b14ccfb570f9537a638 100644
+index e9bd9a48607e08d852b32883cd21a93d0658546d..2f04bba5bfbe3f7c813d2269dbd062d1847bec59 100644
 --- a/toolkit/modules/moz.build
 +++ b/toolkit/modules/moz.build
-@@ -291,6 +291,7 @@ for var in (
+@@ -299,6 +299,7 @@ for var in (
+     "MOZ_BACKGROUNDTASK_ACTIVATABLE_CLASS_ID",
+     "MOZ_BING_API_CLIENTID",
+     "MOZ_BING_API_KEY",
++    "MOZ_GOOGLE_CALENDAR_API_KEY",
+     "MOZ_GOOGLE_SAFEBROWSING_API_KEY",
+     "MOZ_MACBUNDLE_ID",
+     "MOZ_MACBUNDLE_NAME",
+@@ -308,6 +309,7 @@ for var in (
      "DLL_SUFFIX",
      "DEBUG_JS_MODULES",
      "OMNIJAR_NAME",

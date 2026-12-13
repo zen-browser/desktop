@@ -88,6 +88,11 @@ and standing behind every line of it.
   review and impossible to revert cleanly.
 - Say how you tested it. If the change touches chrome JS or CSS, a mochitest
   under `src/zen/tests/` is the strongest thing you can add.
+- Run `npm run lint` and `npm run typecheck`. Between them they cover most of
+  the [coding style](./docs/coding-style/README.md), which is Firefox's. Read
+  that for the rules a linter cannot check, and
+  [docs/typescript](./docs/typescript/README.md) for how type checking works
+  here.
 
 ## Slash commands
 

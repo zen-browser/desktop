@@ -37,4 +37,6 @@ interface nsIZenBoostsBackend : nsISupports {
    */
   void setWorkspaceAccent(in BrowsingContext aChromeBrowsingContext,
                           in octet aRed, in octet aGreen, in octet aBlue);
+  unsigned long resolveColor(in BrowsingContext aBrowsingContext,
+                             in unsigned long aColor);
 };

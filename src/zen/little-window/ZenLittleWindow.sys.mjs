@@ -10,6 +10,8 @@ ChromeUtils.defineESModuleGetters(lazy, {
   BrowserWindowTracker: "resource:///modules/BrowserWindowTracker.sys.mjs",
   PictureInPicture:
     "moz-src:///toolkit/components/pictureinpicture/PictureInPicture.sys.mjs",
+  TabStateFlusher:
+    "moz-src:///browser/components/sessionstore/TabStateFlusher.sys.mjs",
   ZenSessionStore: "resource:///modules/zen/ZenSessionManager.sys.mjs",
   ZenWindowSync: "resource:///modules/zen/ZenWindowSync.sys.mjs",
 });
@@ -129,6 +131,9 @@ class nsZenLittleWindowService {
     extraOptions.setPropertyAsBool(LITTLE_WINDOW_ATTRIBUTE, true);
     if (!url) {
       extraOptions.setPropertyAsBool(LITTLE_WINDOW_URLBAR_ONLY_ATTRIBUTE, true);
+    }
+    if (fromAnotherApplication) {
+      extraOptions.setPropertyAsBool("fromExternal", true);
     }
     const args = Cc["@mozilla.org/array;1"].createInstance(Ci.nsIMutableArray);
     args.appendElement(uriToLoad);
@@ -272,6 +277,11 @@ class nsZenLittleWindowService {
     const spaceId = aSpaceId ?? workspaces.activeWorkspace;
     if (workspaces.activeWorkspace !== spaceId) {
       await workspaces.changeWorkspaceWithID(spaceId);
+    }
+
+    await lazy.TabStateFlusher.flushWindow(aLittleWindow);
+    if (aLittleWindow.closed) {
+      return null;
     }
 
     const spaceContainerId =

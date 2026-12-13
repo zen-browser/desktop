@@ -1,8 +1,18 @@
 diff --git a/browser/components/sidebar/browser-sidebar.js b/browser/components/sidebar/browser-sidebar.js
-index ef7b67413392840720c8f09b6f22b0413ccf4435..ebbc15722ffb410050dd1923e8bb49d8cd5b6a9e 100644
+index 6d99d798528a4edba7d6498ef5dd9ff7f005aa8e..1657a53067cca382e0dadd3685c69674bbee682f 100644
 --- a/browser/components/sidebar/browser-sidebar.js
 +++ b/browser/components/sidebar/browser-sidebar.js
-@@ -850,7 +850,7 @@ var SidebarController = {
+@@ -448,7 +448,8 @@ var SidebarController = {
+     return (
+       !window.toolbar.visible ||
+       window.document.documentElement.hasAttribute("taskbartab") ||
+-      window.document.documentElement.hasAttribute("mini-window")
++      window.document.documentElement.hasAttribute("mini-window") ||
++      window.document.documentElement.hasAttribute("zen-little-window")
+     );
+   },
+ 
+@@ -1033,7 +1034,7 @@ var SidebarController = {
    setPosition() {
      // First reset all ordinals to match DOM ordering.
      let contentArea = document.getElementById("tabbrowser-tabbox");

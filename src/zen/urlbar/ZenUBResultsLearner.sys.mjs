@@ -2,119 +2,119 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
-
 const lazy = {};
 
-let lazyDatabaseData = {};
+ChromeUtils.defineESModuleGetters(lazy, {
+  JSONFile: "resource://gre/modules/JSONFile.sys.mjs",
+});
 
-const DEFAULT_DB_DATA = "{}";
-const DEPRIORITIZE_MAX = -5;
-const PRIORITIZE_MAX = 5;
-
-function addDataToLazy(data) {
-  try {
-    lazyDatabaseData = JSON.parse(data);
-  } catch {}
-}
-
-XPCOMUtils.defineLazyPreferenceGetter(
-  lazy,
-  "rawDatabase",
-  "zen.urlbar.suggestions-learner",
-  DEFAULT_DB_DATA,
-  (_aPreference, _previousValue, newValue) => {
-    addDataToLazy(newValue);
-  }
-);
+const LEGACY_PREF = "zen.urlbar.suggestions-learner";
+const HALF_LIFE_MS = 30 * 24 * 60 * 60 * 1000;
+const HABIT_THRESHOLD = 0.5;
+const FORGET_BELOW = 0.05;
+const MAX_INPUT_LENGTH = 24;
+const MAX_INPUTS_PER_COMMAND = 16;
 
 /**
- * A class that manages the learning of URL bar results for commands,
- * can be used for any ID that can be executed in the URL bar.
- *
- * The schema would be something like:
- * {
- *   "<command id>": <priority number>,
- * }
- *
- * If the current command is not on the list is because the user
- * has *seen* the command but never executed it. If the number is
- * less than -2, that means the user will most likely never use it.
- *
- * The priority number is incremented each time the command is executed.
+ * @param {[number, number]} entry A pick count and when it was last updated.
+ * @param {number} now
  */
-class ZenUrlbarResultsLearner {
-  constructor() {
-    addDataToLazy(lazy.rawDatabase);
+function decayed([count, lastUsed], now) {
+  return count * 0.5 ** (Math.max(now - lastUsed, 0) / HALF_LIFE_MS);
+}
+
+export class ZenUrlbarResultsLearner {
+  #path;
+  #file = null;
+  #loading = null;
+
+  /**
+   * @param {string} path
+   */
+  constructor(path) {
+    this.#path = path;
   }
 
-  get database() {
-    return lazyDatabaseData;
+  load() {
+    this.#loading ??= this.#load();
+    return this.#loading;
   }
 
-  saveDatabase(db) {
-    Services.prefs.setStringPref(
-      "zen.urlbar.suggestions-learner",
-      JSON.stringify(db || DEFAULT_DB_DATA)
-    );
+  async #load() {
+    const file = new lazy.JSONFile({ path: this.#path });
+    await file.load();
+    file.data.picks ??= {};
+    this.#file = file;
+    this.#migrateLegacyPref();
   }
 
-  recordExecution(commandId, seenCommands = []) {
-    const db = this.database;
-    if (commandId) {
-      const numberOfUsages = Math.min((db[commandId] || 0) + 1, PRIORITIZE_MAX);
-      db[commandId] = numberOfUsages;
+  #migrateLegacyPref() {
+    if (!Services.prefs.prefHasUserValue(LEGACY_PREF)) {
+      return;
     }
-    for (const cmd of seenCommands) {
-      if (cmd !== commandId) {
-        if (!db[cmd]) {
-          db[cmd] = -1;
-        } else {
-          const newIndex = Math.max(db[cmd] - 1, DEPRIORITIZE_MAX);
-          db[cmd] = newIndex;
-          if (newIndex === 0) {
-            // Save some space by deleting commands that are not used
-            // and have a neutral score.
-            delete db[cmd];
-          }
+    try {
+      const legacy = JSON.parse(Services.prefs.getStringPref(LEGACY_PREF));
+      const now = Date.now();
+      for (const [commandId, score] of Object.entries(legacy)) {
+        if (typeof score == "number" && score > 0) {
+          (this.#file.data.picks[commandId] ??= {})[""] ??= [score, now];
         }
       }
-    }
-    this.saveDatabase(db);
-  }
-
-  shouldPrioritize(commandId) {
-    if (!commandId) {
-      return false;
-    }
-    const db = this.database;
-    return !!db[commandId] && db[commandId] > 0;
-  }
-
-  getDeprioritizeIndex(commandId) {
-    if (!commandId) {
-      return 1;
-    }
-    const db = this.database;
-    if (db[commandId] < 0) {
-      return Math.abs(db[commandId]);
-    }
-    // This will most likely never run, since
-    // positive commands are prioritized.
-    return 1;
+    } catch {}
+    Services.prefs.clearUserPref(LEGACY_PREF);
+    this.#file.saveSoon();
   }
 
   /**
-   * Sorts the given commands by their priority in the database.
-   *
-   * @param {*} commands
+   * @param {string} commandId
+   * @param {string} input What was typed when the command was picked.
+   * @param {number} [now]
    */
-  sortCommandsByPriority(commands) {
-    const db = this.database;
-    return commands.sort(
-      (a, b) => (db[b.commandId] || 0) - (db[a.commandId] || 0)
-    );
+  record(commandId, input, now = Date.now()) {
+    if (!this.#file || !commandId) {
+      return;
+    }
+    const inputs = (this.#file.data.picks[commandId] ??= {});
+    const key = input.trim().toLowerCase().slice(0, MAX_INPUT_LENGTH);
+    inputs[key] = [(inputs[key] ? decayed(inputs[key], now) : 0) + 1, now];
+
+    const kept = Object.entries(inputs)
+      .filter(([, entry]) => decayed(entry, now) >= FORGET_BELOW)
+      .sort(([, a], [, b]) => decayed(b, now) - decayed(a, now))
+      .slice(0, MAX_INPUTS_PER_COMMAND);
+    this.#file.data.picks[commandId] = Object.fromEntries(kept);
+    this.#file.saveSoon();
+  }
+
+  /**
+   * @param {string} commandId
+   * @param {string} query The trimmed, lower case search string.
+   * @param {number} [now]
+   * @returns {{ score: number, habitual: boolean }}
+   */
+  rank(commandId, query, now = Date.now()) {
+    let score = 0;
+    let habit = 0;
+    const inputs = this.#file?.data.picks[commandId] ?? {};
+    for (const [input, entry] of Object.entries(inputs)) {
+      const typedPast = query.startsWith(input);
+      if (!typedPast && !input.startsWith(query)) {
+        continue;
+      }
+      const value = decayed(entry, now);
+      score += value;
+      if (typedPast && input) {
+        habit += value;
+      }
+    }
+    return { score, habitual: habit >= HABIT_THRESHOLD };
+  }
+
+  async finalize() {
+    await this.#file?.finalize();
   }
 }
 
-export const zenUrlbarResultsLearner = new ZenUrlbarResultsLearner();
+export const zenUrlbarResultsLearner = new ZenUrlbarResultsLearner(
+  PathUtils.join(PathUtils.profileDir, "zen-urlbar-commands.json")
+);

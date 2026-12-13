@@ -133,6 +133,9 @@ jobs:
             rustup target add x86_64-apple-darwin
           fi
 
+      - name: Fetch site search dump
+        run: sh scripts/fetch-site-search-dump.sh
+
       - name: Import
         env:
           SURFER_COMPAT: ${{ matrix.arch }}
@@ -182,6 +185,7 @@ jobs:
           ZEN_RELEASE_BRANCH: ${{ inputs.release-branch }}
           ZEN_SAFEBROWSING_API_KEY: ${{ secrets.ZEN_SAFEBROWSING_API_KEY }}
           ZEN_MOZILLA_API_KEY: ${{ secrets.ZEN_MOZILLA_API_KEY }}
+          ZEN_GOOGLE_CALENDAR_API_KEY: ${{ secrets.ZEN_GOOGLE_CALENDAR_API_KEY }}
           ZEN_GOOGLE_LOCATION_SERVICE_API_KEY: ${{ secrets.ZEN_GOOGLE_LOCATION_SERVICE_API_KEY }}
         run: |
           set -x

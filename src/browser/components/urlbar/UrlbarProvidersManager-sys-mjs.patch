@@ -1,24 +1,25 @@
 diff --git a/browser/components/urlbar/UrlbarProvidersManager.sys.mjs b/browser/components/urlbar/UrlbarProvidersManager.sys.mjs
-index d7b24b171c784276f1e8fa7f4df1ccde89419cf0..976ff8ea51ad39971d5d58a6bfe71069ad4bb4cf 100644
+index 27f6fea9f9fffc317c4878e4b225190bf0122a00..fb5e26fbf7e05bcbbee8b914faaa507f44e8d8e4 100644
 --- a/browser/components/urlbar/UrlbarProvidersManager.sys.mjs
 +++ b/browser/components/urlbar/UrlbarProvidersManager.sys.mjs
-@@ -935,6 +935,7 @@ export class Query {
+@@ -935,6 +935,8 @@ export class Query {
      if (
        result.heuristic &&
        this.context.searchMode &&
 +      !(this.context.searchMode.source === lazy.UrlbarShared.RESULT_SOURCE.ZEN_ACTIONS && result.payload?.zenAction) &&
++      result.source !== lazy.UrlbarShared.RESULT_SOURCE.ZEN_SITE_SEARCH &&
        (!this.context.trimmedSearchString ||
          (!this.context.searchMode.engineName && !result.autofill))
      ) {
-@@ -1092,6 +1093,7 @@ function updateSourcesIfEmpty(context) {
-             lazy.UrlbarShared.TOKEN_TYPE.RESTRICT_TITLE,
-             lazy.UrlbarShared.TOKEN_TYPE.RESTRICT_URL,
+@@ -1090,6 +1092,7 @@ function updateSourcesIfEmpty(context) {
+             lazy.UrlbarShared.TOKEN_TYPE.RESTRICT_OPENPAGE,
+             lazy.UrlbarShared.TOKEN_TYPE.RESTRICT_SEARCH,
              lazy.UrlbarShared.TOKEN_TYPE.RESTRICT_ACTION,
 +            lazy.UrlbarShared.TOKEN_TYPE.RESTRICT_WORKSPACE,
            ]).includes(t.type)
          );
  
-@@ -1151,6 +1153,14 @@ function updateSourcesIfEmpty(context) {
+@@ -1143,6 +1146,14 @@ function updateSourcesIfEmpty(context) {
            acceptedSources.push(source);
          }
          break;

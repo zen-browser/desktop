@@ -317,9 +317,9 @@ zen-folder[collapsed] > .tab-group-container {
   align-items: center;
   direction: ltr;
   padding: 0 var(--tab-padding-inline);
-  border-radius: var(--zen-border-radius-6);
+  border-radius: var(--zen-border-radius-4);
   margin: var(--zen-space-4) 0;
-  --zen-folder-tabs-list-item-edge-radius: max(calc(var(--panel-border-radius) - 2px), 4px);
+  --zen-folder-tabs-list-item-edge-radius: max(calc(var(--panel-border-radius) - 4px), 4px);
 
   .folders-tabs-list-item[selected] & {
     background-color: color-mix(in srgb, currentColor, transparent 90%);

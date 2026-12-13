@@ -42,6 +42,8 @@ async function basicSplitNTabs(callback, type = "grid", n = 2) {
   await createSplitView(tabs, type);
   await callback(tabs);
   for (const tab of tabs) {
-    await BrowserTestUtils.removeTab(tab);
+    if (tab.isConnected) {
+      await BrowserTestUtils.removeTab(tab);
+    }
   }
 }

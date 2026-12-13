@@ -1,7 +1,10 @@
+Set Firefox for the User Agent string
+---
 diff --git a/toolkit/moz.configure b/toolkit/moz.configure
+index ad629b0067..4ca6962e8f 100644
 --- a/toolkit/moz.configure
 +++ b/toolkit/moz.configure
-@@ -28,7 +28,7 @@ project_flag(
+@@ -26,7 +26,7 @@ project_flag(
  
  project_flag(
      env="MOZ_APP_UA_NAME",

@@ -14,6 +14,8 @@ ChromeUtils.defineESModuleGetters(lazy, {
   ShortcutUtils: "resource://gre/modules/ShortcutUtils.sys.mjs",
   ZenLittleWindow:
     "resource:///modules/zen/littlewindow/ZenLittleWindow.sys.mjs",
+  ZenKeyboardShortcuts:
+    "resource:///modules/zen/kbs/ZenKeyboardShortcuts.sys.mjs",
 });
 
 ChromeUtils.defineLazyGetter(
@@ -30,6 +32,7 @@ const URLBAR_ONLY_ATTRIBUTE = "zen-little-window-urlbar-only";
 const URLBAR_NAVIGATION_TOPIC = "urlbar-user-start-navigation";
 const URLBAR_ONLY_WIDTH_PROPERTY = "--zen-little-window-urlbar-width";
 const URLBAR_ONLY_HEIGHT_PROPERTY = "--zen-little-window-urlbar-height";
+const URLBAR_ONLY_CENTERED_HEIGHT = 320;
 
 const UNSUPPORTED_COMMANDS = [
   "cmd_CustomizeToolbars",
@@ -138,6 +141,14 @@ class nsZenLittleWindow extends nsZenDOMOperatedFeature {
         `${Math.ceil(widestSide)}px`
       );
     }).observe(inputBox);
+    container.addEventListener("click", event => {
+      if (
+        event.button == 0 &&
+        (event.target == container || event.target == inputBox)
+      ) {
+        document.getElementById("Browser:OpenLocation").doCommand();
+      }
+    });
   }
 
   async #watchDownloads() {
@@ -235,7 +246,10 @@ class nsZenLittleWindow extends nsZenDOMOperatedFeature {
     const statusLabel = card.querySelector(
       ".zen-little-window-download-status"
     );
-    const hasFailed = download.stopped && !download.succeeded;
+    const hasFailed =
+      download.stopped &&
+      !download.succeeded &&
+      (!!download.error || download.canceled);
     card.toggleAttribute("failed", hasFailed);
     if (hasFailed) {
       statusLabel.value = this.#failureText(download);
@@ -517,7 +531,11 @@ class nsZenLittleWindow extends nsZenDOMOperatedFeature {
     if (window.closed) {
       return;
     }
-    const height = this.#fitToUrlbar() ?? window.outerHeight;
+    this.#maybeShowShortcutNotice();
+    const height = Math.max(
+      this.#fitToUrlbar() ?? window.outerHeight,
+      URLBAR_ONLY_CENTERED_HEIGHT
+    );
     this.#shownHeight = height;
     const { availLeft, availTop, availWidth, availHeight } = window.screen;
     window.moveTo(
@@ -527,6 +545,61 @@ class nsZenLittleWindow extends nsZenDOMOperatedFeature {
     this.#isWaitingToShow = false;
     this.#baseWindow.visibility = true;
     window.focus();
+  }
+
+  /**
+   * Tells someone who opened the URL bar from another application that the
+   * shortcut works everywhere and lets them turn that off, until they dismiss
+   * it.
+   */
+  #maybeShowShortcutNotice() {
+    if (
+      !window._zenReturnsToPreviousApplication ||
+      !Services.prefs.getBoolPref(
+        "zen.keyboard.global-shortcuts.enabled",
+        false
+      ) ||
+      Services.prefs.getBoolPref(
+        "zen.little-window.global-shortcut-notice-dismissed",
+        false
+      )
+    ) {
+      return;
+    }
+    const shortcut = lazy.ZenKeyboardShortcuts.getShortcutDisplayFromCommand(
+      window,
+      "cmd_zenNewLittleWindow"
+    );
+    const dismiss = () =>
+      Services.prefs.setBoolPref(
+        "zen.little-window.global-shortcut-notice-dismissed",
+        true
+      );
+    gZenUIManager.showUrlbarNotification({
+      title: {
+        id: shortcut
+          ? "zen-little-window-shortcut-notice-title-key"
+          : "zen-little-window-shortcut-notice-title",
+        args: { shortcut },
+      },
+      description: { id: "zen-little-window-shortcut-notice-description" },
+      buttons: [
+        {
+          l10nId: "zen-little-window-shortcut-notice-turn-off",
+          command: () => {
+            Services.prefs.setBoolPref(
+              "zen.keyboard.global-shortcuts.enabled",
+              false
+            );
+            dismiss();
+          },
+        },
+        {
+          l10nId: "zen-little-window-shortcut-notice-dismiss",
+          command: dismiss,
+        },
+      ],
+    });
   }
 
   async #urlbarPlaceholderSettled() {
@@ -637,6 +710,7 @@ class nsZenLittleWindow extends nsZenDOMOperatedFeature {
     this.#urlbarOnlyObserver.disconnect();
     this.#urlbarOnlyObserver = null;
     this.#stopWatchingUrlbar();
+    gZenUIManager.removeUrlbarNotification();
     gURLBar.view.close();
     gBrowser.removeTabsProgressListener(this.#urlbarOnlyProgressListener);
     this.#urlbarOnlyProgressListener = null;

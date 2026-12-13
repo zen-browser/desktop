@@ -3,259 +3,261 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 zen-settings-window-title = 
-    .title = Settings
-zen-settings-window-restart-note = Takes effect after restarting { -brand-short-name }
+    .title = Inställningar
+zen-settings-window-restart-note = Tar effekt efter att { -brand-short-name } startats om
 
 ## Sidebar
 
-zen-settings-window-pane-general = General
-zen-settings-window-pane-appearance = Appearance
-zen-settings-window-pane-tabs = Tabs
-zen-settings-window-pane-containers = Containers
-zen-settings-window-pane-links = Links
-zen-settings-window-pane-search = Search
-zen-settings-window-pane-language = Language
-zen-settings-window-pane-shortcuts = Shortcuts
-zen-settings-window-pane-advanced = Advanced
+zen-settings-window-pane-general = Allmänna
+zen-settings-window-pane-appearance = Utseende
+zen-settings-window-pane-tabs = Flikar
+zen-settings-window-pane-containers = Behållare
+zen-settings-window-pane-links = Länkar
+zen-settings-window-pane-search = Sök
+zen-settings-window-pane-language = Språk
+zen-settings-window-pane-shortcuts = Genvägar
+zen-settings-window-pane-advanced = Avancerade
 zen-settings-window-filter = 
-    .placeholder = Search
-zen-settings-window-filter-results = Search Results
-zen-settings-window-filter-no-results = No settings match your search.
-zen-settings-window-filter-more = Search in More Settings
-zen-settings-window-link-privacy = Privacy & Security
-zen-settings-window-link-passwords = Passwords & Autofill
-zen-settings-window-link-permissions = Permissions
-zen-settings-window-link-accessibility = Accessibility
-zen-settings-window-link-mods = Mods
-zen-settings-window-link-more = More Settings
-zen-settings-window-link-donate = Donate
-zen-settings-window-link-about = About { -brand-short-name }
+    .placeholder = Sök
+zen-settings-window-filter-results = Sökresultat
+zen-settings-window-filter-no-results = Inga inställningar matchar din sökning.
+zen-settings-window-filter-more = Sök efter fler inställningar
+zen-settings-window-link-privacy = Integritet & Säkerhet
+zen-settings-window-link-passwords = Lösenord & Autofyll
+zen-settings-window-link-permissions = Behörigheter
+zen-settings-window-link-accessibility = Tillgänglighet
+zen-settings-window-link-mods = Moddar
+zen-settings-window-link-more = Mer inställningar
+zen-settings-window-link-donate = Donera
+zen-settings-window-link-about = Om { -brand-short-name }
 
 ## General
 
-zen-settings-window-default-browser = { -brand-short-name } works best as your default browser
-zen-settings-window-default-browser-button = Set { -brand-short-name } as Default
-zen-settings-window-startup-header = Startup
-zen-settings-window-launch-on-login = Open { -brand-short-name } automatically when your computer starts up
-zen-settings-window-restore-session = Open previous windows and tabs
-zen-settings-window-continue-where-left-off = Continue where you left off
-zen-settings-window-check-default-browser = Always check if { -brand-short-name } is your default browser
-zen-settings-window-downloads-header = Downloads
-zen-settings-window-download-location = Download location
+zen-settings-window-default-browser = { -brand-short-name } fungerar bäst som din standardwebbläsare
+zen-settings-window-default-browser-button = Ställ in { -brand-short-name } som standard
+zen-settings-window-startup-header = Uppstart
+zen-settings-window-launch-on-login = Öppna { -brand-short-name } automatiskt när datorn startar
+zen-settings-window-restore-session = Öppna tidigare fönster och flikar
+zen-settings-window-continue-where-left-off = Fortsätt där du slutade
+zen-settings-window-check-default-browser = Kontrollera alltid om { -brand-short-name } är din standardwebbläsare
+zen-settings-window-downloads-header = Nedladdningar
+zen-settings-window-download-location = Nedladdningsplats
 zen-settings-window-download-location-other = 
-    .label = Other…
+    .label = Annat…
 zen-settings-window-download-location-ask = 
-    .label = Ask every time
-zen-settings-window-download-location-picker = Choose Download Folder
-zen-settings-window-updates-header = Updates
+    .label = Fråga varje gång
+zen-settings-window-download-location-picker = Välj nedladdningsmapp
+zen-settings-window-updates-header = Uppdateringar
 zen-settings-window-update-version = Version { $version }
-zen-settings-window-update-check = Check for Updates…
-zen-settings-window-update-history = Update history
-zen-settings-window-update-history-button = Show…
+zen-settings-window-update-check = Sök efter uppdateringar…
+zen-settings-window-update-history = Uppdateringshistorik
+zen-settings-window-update-history-button = Visa…
 
 ## Appearance
 
 zen-settings-window-layout-header = Layout
-zen-settings-window-layout = Toolbar layout
-zen-settings-window-layout-single = Single toolbar
-zen-settings-window-layout-multiple = Multiple toolbars
-zen-settings-window-layout-collapsed = Collapsed sidebar
-zen-settings-window-tabs-right = Show tabs on the right
-zen-settings-window-newtab-button = Show the new tab button in the tab list
-zen-settings-window-newtab-button-top = Keep the new tab button above the tabs
-zen-settings-window-backdrop-header = Window
-zen-settings-window-backdrop = Window backdrop
-zen-settings-window-backdrop-description = The material Windows draws behind { -brand-short-name }’s windows
+zen-settings-window-layout = Verktygsfälts layout
+zen-settings-window-layout-single = Enstaka verktygsfält
+zen-settings-window-layout-multiple = Flera verktygsfält
+zen-settings-window-layout-collapsed = Hopfällt sidofält
+zen-settings-window-tabs-right = Visa flikar till höger
+zen-settings-window-newtab-button = Visa den nya fliken knappen i fliklistan
+zen-settings-window-newtab-button-top = Behåll den nya flikknappen ovanför flikarna
+zen-settings-window-toolbar-tint = Färga verktygsfält med sidfärg
+zen-settings-window-toolbar-tint-description = I delad vy, varje ruta verktygsfält tar färgen på sin sida.
+zen-settings-window-backdrop-header = Fönster
+zen-settings-window-backdrop = Fönsterbakgrund
+zen-settings-window-backdrop-description = Det material som Windows ritar bakom { -brand-short-name } s fönster
 zen-settings-window-backdrop-mica = 
     .label = Mica
 zen-settings-window-backdrop-mica-alt = 
-    .label = Mica Alt
+    .label = Mica alternativt
 zen-settings-window-backdrop-acrylic = 
-    .label = Acrylic
+    .label = Akryl
 
 ## Tabs
 
-zen-settings-window-tabs-header = Behavior
-zen-settings-window-tabs-links-in-tabs = Open links in tabs instead of new windows
-zen-settings-window-tabs-switch-to-new = When opening links or media in a new tab, switch to it immediately
-zen-settings-window-tabs-app-links-next-to-active = Open links from apps next to your active tab
-zen-settings-window-tabs-recently-used-on-close = Go to the most recently used tab when closing a tab
-zen-settings-window-tabs-close-on-back = Close a tab when going back with no history
-zen-settings-window-tabs-warn-on-close = Ask before closing multiple tabs
+zen-settings-window-tabs-header = Beteende
+zen-settings-window-tabs-links-in-tabs = Öppna länkar i flikar istället för nya fönster
+zen-settings-window-tabs-switch-to-new = När du öppnar länkar eller media i en ny flik, växla till det omedelbart
+zen-settings-window-tabs-app-links-next-to-active = Öppna länkar från appar bredvid din aktiva flik
+zen-settings-window-tabs-recently-used-on-close = Gå till den senast använda fliken när en flik stängs
+zen-settings-window-tabs-close-on-back = Stäng en flik när du går tillbaka utan historik
+zen-settings-window-tabs-warn-on-close = Fråga innan du stänger flera flikar
 zen-settings-window-tabs-warn-on-quit =
     { PLATFORM() ->
-        [macos] Warn before quitting with ⌘Q
-        [windows] Warn before quitting with Ctrl+Shift+Q
-       *[other] Warn before quitting with Ctrl+Q
+        [macos] Varna innan avslut med ⌘Q
+        [windows] Varna innan avslut med Ctrl+Shift+Q
+       *[other] Varna innan avslut med Ctrl+Q
     }
 zen-settings-window-ctrl-tab-header = Ctrl+Tab
-zen-settings-window-tabs-ctrl-tab-recent = Cycle through tabs in recently used order
-zen-settings-window-tabs-ctrl-tab-ignore-pending = Skip tabs that aren’t loaded
-zen-settings-window-tabs-ctrl-tab-ignore-essentials = Skip Essentials
-zen-settings-window-pinned-header = Pinned Tabs
-zen-settings-window-pinned-restore = Restore pinned tabs to their pinned page on startup
-zen-settings-window-pinned-separate-essentials = Keep separate Essentials for each container
-zen-settings-window-spaces-header = Spaces
-zen-settings-window-spaces-sync-pinned-only = Only sync pinned tabs between windows
-zen-settings-window-spaces-force-container = Switch to the space where a container is set as default when opening container tabs
-zen-settings-window-spaces-hide-default-container = Hide the container indicator for a space’s default container
+zen-settings-window-tabs-ctrl-tab-recent = Cykla igenom flikar i nyligen använd ordning
+zen-settings-window-tabs-ctrl-tab-ignore-pending = Hoppa över flikar som inte är laddade
+zen-settings-window-tabs-ctrl-tab-ignore-essentials = Hoppa över Essentials
+zen-settings-window-pinned-header = Fästa flikar
+zen-settings-window-pinned-restore = Återställ fästa flikar till deras fästa sida vid uppstart
+zen-settings-window-pinned-separate-essentials = Behåll separata Essentials för varje behållare
+zen-settings-window-spaces-header = Utrymmen
+zen-settings-window-spaces-sync-pinned-only = Synkronisera endast fästa flikar mellan fönster
+zen-settings-window-spaces-force-container = Växla till det utrymme där en behållare är inställd som standard vid öppnandet av behållarflikar
+zen-settings-window-spaces-hide-default-container = Dölj behållarindikatorn för ett utrymmes standardbehållare
 
 ## Containers
 
-zen-settings-window-containers-description = Containers keep cookies and logins separate. Drag to reorder them.
-zen-settings-window-containers-add = Add Container…
+zen-settings-window-containers-description = Behållare håller kakor och inloggningar separerade. Dra för att ordna om dem.
+zen-settings-window-containers-add = Lägg till behållare…
 zen-settings-window-containers-edit = 
-    .title = Edit
+    .title = Redigera
 zen-settings-window-containers-remove = 
-    .title = Remove
-zen-settings-window-containers-remove-title = Remove this container?
+    .title = Ta bort
+zen-settings-window-containers-remove-title = Ta bort denna behållare?
 # Variables:
 #   $count (Number): number of tabs that will be closed
 zen-settings-window-containers-remove-body =
     { $count ->
-        [one] Removing this container closes { $count } container tab.
-       *[other] Removing this container closes { $count } container tabs.
+        [one] Om du tar bort den här behållaren stängs { $count } behållarflik.
+       *[other] Om du tar bort den här behållaren stängs { $count } behållarflikar.
     }
-zen-settings-window-containers-remove-confirm = Remove
-zen-settings-window-containers-remove-cancel = Cancel
+zen-settings-window-containers-remove-confirm = Ta bort
+zen-settings-window-containers-remove-cancel = Avbryt
 
 ## Links
 
-zen-settings-window-little-header = Little { -brand-short-name }
-zen-settings-window-little-description = Little { -brand-short-name } is a smaller, simpler { -brand-short-name } window, perfect for links from other apps or temporary links you don’t want in the main { -brand-short-name } window.
-zen-settings-window-little-global-shortcut = Open Little { -brand-short-name } with its shortcut from any app
+zen-settings-window-little-header = Liten { -brand-short-name }
+zen-settings-window-little-description = Liten { -brand-short-name } är ett mindre, enklare { -brand-short-name } fönster, perfekt för länkar från andra appar eller tillfälliga länkar som du inte vill ha med i huvudsamlingen { -brand-short-name } window.
+zen-settings-window-little-global-shortcut = Öppna liten { -brand-short-name } med en genväg från vilken app som helst
 # Variables:
 #   $shortcut (String): the keyboard shortcut, e.g. ⌥⌘N
-zen-settings-window-little-global-shortcut-key = Open Little { -brand-short-name } when I press { $shortcut } in any app
-zen-settings-window-little-external-links = Links from other apps open in Little { -brand-short-name }
-zen-settings-window-glance-header = Glance
-zen-settings-window-glance-description = Glance opens a link in a preview on top of the current tab. It’s perfect for quick lookups.
-zen-settings-window-glance-trigger = Open Glance when clicking on links with { $shortcut } held
-zen-settings-window-glance-external-links = Open Glance when clicking on links to other sites
-zen-settings-window-glance-external-links-note = This only affects Essentials and pinned tabs
-zen-settings-window-space-routing = Choose where links open inside { -brand-short-name }.
-zen-settings-window-space-routing-button = Space Routing…
+zen-settings-window-little-global-shortcut-key = Öppna liten { -brand-short-name } när jag trycker { $shortcut } i valfri app
+zen-settings-window-little-external-links = Länkar från andra appar öppnar i liten { -brand-short-name }
+zen-settings-window-glance-header = Överblick
+zen-settings-window-glance-description = Överblick öppnar en länk i en förhandsvisning på toppen av den aktuella fliken. Det är perfekt för snabba sökningar.
+zen-settings-window-glance-trigger = Öppna överblick när du klickar på länkar med { $shortcut } hålls
+zen-settings-window-glance-external-links = Öppna överblick när du klickar på länkar till andra webbplatser
+zen-settings-window-glance-external-links-note = Detta påverkar endast Essentials och fästa flikar
+zen-settings-window-space-routing = Välj var länkar öppnas inuti { -brand-short-name }.
+zen-settings-window-space-routing-button = Platsrutning…
 
 ## Search
 
-zen-settings-window-search-engine = Default search engine
-zen-settings-window-search-suggestions = Show search suggestions
-zen-settings-window-search-suggestions-private = Show search suggestions in private windows
-zen-settings-window-search-engines-header = Search Engines
-zen-settings-window-search-engines-description = Type an engine’s keyword in the address bar to search with it. Turn an engine off to hide it from search.
+zen-settings-window-search-engine = Standard sökmotor
+zen-settings-window-search-suggestions = Visa sökförslag
+zen-settings-window-search-suggestions-private = Visa sökförslag i privata fönster
+zen-settings-window-search-engines-header = Sökmotorer
+zen-settings-window-search-engines-description = Skriv en motors sökord i adressfältet för att söka med den. Stäng av motorn för att dölja den från sökning.
 zen-settings-window-search-keyword = 
-    .placeholder = Keyword
-    .aria-label = Keyword
+    .placeholder = Nyckelord
+    .aria-label = Nyckelord
 zen-settings-window-search-engine-remove = 
-    .title = Remove
-zen-settings-window-search-add = Add Search Engine…
-zen-settings-window-search-restore = Restore Defaults
+    .title = Ta bort
+zen-settings-window-search-add = Lägg till sökmotor…
+zen-settings-window-search-restore = Återställ standard
 
 ## Language
 
-zen-settings-window-language = { -brand-short-name } language
-zen-settings-window-language-note = Changing it could make it easier for websites to track you.
+zen-settings-window-language = { -brand-short-name } språk
+zen-settings-window-language-note = Att ändra detta kan göra det lättare för webbplatser att spåra dig.
 zen-settings-window-language-more = 
-    .label = More Languages…
-zen-settings-window-website-languages = Preferred languages for websites
-zen-settings-window-website-languages-button = Choose…
-zen-settings-window-translations-header = Translations
-zen-settings-window-translations-enabled = Translate web pages
-zen-settings-window-translations-offer = Offer to translate pages in other languages
-zen-settings-window-translations-languages = Languages to always or never translate
-zen-settings-window-translations-button = Translation Settings…
-zen-settings-window-spelling-header = Spell check
-zen-settings-window-spellcheck = Check your spelling as you type
-zen-settings-window-dictionaries = Dictionaries
-zen-settings-window-dictionaries-download = Download Dictionaries…
+    .label = Mer språk…
+zen-settings-window-website-languages = Föredraget språk för webbplatser
+zen-settings-window-website-languages-button = Välj…
+zen-settings-window-translations-header = Översättningar
+zen-settings-window-translations-enabled = Översätt webbsidor
+zen-settings-window-translations-offer = Erbjud att översätta webbsidor till andra språk
+zen-settings-window-translations-languages = Språk att alltid eller aldrig översätta
+zen-settings-window-translations-button = Översättningsinställningar…
+zen-settings-window-spelling-header = Stavningskontroll
+zen-settings-window-spellcheck = Kontrollera din stavning när du skriver
+zen-settings-window-dictionaries = Ordböcker
+zen-settings-window-dictionaries-download = Ladda ner ordböcker…
 
 ## Shortcuts
 
 zen-settings-window-shortcuts-search = 
-    .placeholder = Type a feature name or shortcut
-zen-settings-window-shortcuts-header = Keyboard Shortcuts
-zen-settings-window-shortcuts-description = Select a shortcut, then click its keys to record new ones. Press Delete to remove it or Escape to cancel.
-zen-settings-window-shortcuts-customized = Your Shortcuts
+    .placeholder = Ange ett egenskapsnamn eller genväg
+zen-settings-window-shortcuts-header = Tangentbordsgenvägar
+zen-settings-window-shortcuts-description = Välj en genväg och klicka sedan på dess tangenter för att spela in nya. Tryck på Delete för att ta bort den eller Escape för att avbryta.
+zen-settings-window-shortcuts-customized = Dina genvägar
 zen-settings-window-shortcuts-conflict = 
-    .aria-label = When a website uses the same shortcut
+    .aria-label = När en webbplats använder samma genväg
 zen-settings-window-shortcuts-conflict-both = 
-    .label = Use Both
+    .label = Använd båda
 zen-settings-window-shortcuts-conflict-zen = 
-    .label = Prefer { -brand-short-name }
+    .label = Föredra { -brand-short-name }
 zen-settings-window-shortcuts-conflict-website = 
-    .label = Prefer Website
-zen-settings-window-shortcuts-conflict-both-description = Press a shortcut once to use the website’s shortcut. Press it twice to use { -brand-short-name }’s shortcut.
-zen-settings-window-shortcuts-conflict-zen-description = When a website uses the same shortcut, { -brand-short-name }’s shortcut always runs.
-zen-settings-window-shortcuts-conflict-website-description = When a website uses the same shortcut, the website’s shortcut always runs.
-zen-settings-window-shortcuts-conflict-reserved-description = { -brand-short-name } always runs this shortcut, so websites can’t take it over.
-zen-settings-window-shortcuts-reset-one = Reset Shortcut to Default
+    .label = Föredra webbplats
+zen-settings-window-shortcuts-conflict-both-description = Tryck på en genväg en gång för att använda webbplatsens genväg. Tryck på den två gånger för att använda { -brand-short-name } s genväg.
+zen-settings-window-shortcuts-conflict-zen-description = När en webbplats använder samma genväg kör { -brand-short-name } s genväg alltid.
+zen-settings-window-shortcuts-conflict-website-description = När en webbplats använder samma genväg, webbplatsens genväg körs alltid.
+zen-settings-window-shortcuts-conflict-reserved-description = { -brand-short-name } kör alltid denna genväg, så webbplatser kan inte ta över den.
+zen-settings-window-shortcuts-reset-one = Återställ genväg till standard
 zen-settings-window-shortcuts-more = •••
-    .title = More
+    .title = Mer
 zen-settings-window-shortcuts-menu-remove = 
-    .label = Remove Shortcut
+    .label = Ta bort genväg
 zen-settings-window-shortcuts-menu-reset-all = 
-    .label = Reset All Shortcuts
+    .label = Återställ alla genvägar
 zen-settings-window-shortcuts-menu-extensions = 
-    .label = Extension Shortcuts…
+    .label = Tilläggsgenvägar…
 zen-settings-window-shortcuts-unassigned = ---
-zen-settings-window-shortcuts-recording = Press keys…
-zen-settings-window-shortcuts-no-window = Open a { -brand-short-name } window to see and change its shortcuts.
-zen-settings-window-shortcuts-no-results = No shortcuts match your search.
+zen-settings-window-shortcuts-recording = Tryck på tangenter…
+zen-settings-window-shortcuts-no-window = Öppna ett { -brand-short-name } fönster för att se och ändra genvägar.
+zen-settings-window-shortcuts-no-results = Inga genvägar matchar din sökning.
 
 ## Sync
 
-zen-settings-window-sync-signed-out = Take { -brand-short-name } with you
-zen-settings-window-sync-signed-out-description = Sign in to sync your spaces, bookmarks, passwords and more across devices.
-zen-settings-window-sync-sign-in = Sign In…
-zen-settings-window-sync-account-header = Account
-zen-settings-window-sync-manage-account = Manage Account
-zen-settings-window-sync-not-verified = This account needs to be verified
-zen-settings-window-sync-login-failed = Sign in again to keep syncing
-zen-settings-window-sync-sign-in-again = Sign In Again…
-zen-settings-window-sync-header = Sync
-zen-settings-window-sync-settings = Sync Settings…
-zen-settings-window-dialog-done = Done
+zen-settings-window-sync-signed-out = Ta { -brand-short-name } med dig
+zen-settings-window-sync-signed-out-description = Logga in för att synkronisera dina utrymmen, bokmärken, lösenord och mer på olika enheter.
+zen-settings-window-sync-sign-in = Logga in…
+zen-settings-window-sync-account-header = Konto
+zen-settings-window-sync-manage-account = Hantera konto
+zen-settings-window-sync-not-verified = Detta konto måste verifieras
+zen-settings-window-sync-login-failed = Logga in igen för att fortsätta synkronisera
+zen-settings-window-sync-sign-in-again = Logga in igen…
+zen-settings-window-sync-header = Synkronisera
+zen-settings-window-sync-settings = Synkroniseringsinställningar…
+zen-settings-window-dialog-done = Klart
 zen-settings-window-dialog-close = 
-    .title = Close
-    .aria-label = Close
-zen-settings-window-sync-off = Sync is turned off
-zen-settings-window-sync-turn-on = Turn On Sync…
+    .title = Stäng
+    .aria-label = Stäng
+zen-settings-window-sync-off = Synkronisering är avstängd
+zen-settings-window-sync-turn-on = Slå på synkronisering…
 zen-settings-window-sync-status = Status
-zen-settings-window-sync-status-syncing = Syncing…
-zen-settings-window-sync-status-never = Not synced yet
-zen-settings-window-sync-status-just-now = Updated just now
+zen-settings-window-sync-status-syncing = Synkroniserar…
+zen-settings-window-sync-status-never = Inte synkroniserad än
+zen-settings-window-sync-status-just-now = Uppdaterad just nu
 # Variables:
 #   $date (Date): when the last sync finished
-zen-settings-window-sync-status-date = Updated { DATETIME($date, dateStyle: "medium", timeStyle: "short") }
-zen-settings-window-sync-now = Sync Now
-zen-settings-window-sync-engine-spaces = Spaces
-zen-settings-window-sync-spaces-unpinned = Include unpinned tabs
-zen-settings-window-sync-spaces-unpinned-description = Also sync the regular tabs of each space, not just your pinned tabs and folders.
-zen-settings-window-sync-engine-bookmarks = Bookmarks
-zen-settings-window-sync-engine-history = History
-zen-settings-window-sync-engine-tabs = Open tabs
-zen-settings-window-sync-engine-passwords = Passwords
-zen-settings-window-sync-engine-addons = Add-ons
-zen-settings-window-sync-engine-prefs = Settings
-zen-settings-window-sync-note = Synced data is end-to-end encrypted.
-zen-settings-window-sync-connect-device = Connect Another Device…
-zen-settings-window-sync-sign-out = Sign Out…
-zen-settings-window-sync-more = More Sync Settings…
+zen-settings-window-sync-status-date = Uppdaterad { DATETIME($date, dateStyle: "medium", tidStil: "kort") }
+zen-settings-window-sync-now = Synkronisera nu
+zen-settings-window-sync-engine-spaces = Utrymmen
+zen-settings-window-sync-spaces-unpinned = Inkludera ej fästa flikar
+zen-settings-window-sync-spaces-unpinned-description = Synkronisera också de vanliga flikarna i varje utrymme, inte bara dina fästa flikar och mappar.
+zen-settings-window-sync-engine-bookmarks = Bokmärken
+zen-settings-window-sync-engine-history = Historik
+zen-settings-window-sync-engine-tabs = Öppna flikar
+zen-settings-window-sync-engine-passwords = Lösenord
+zen-settings-window-sync-engine-addons = Tillägg
+zen-settings-window-sync-engine-prefs = Inställningar
+zen-settings-window-sync-note = Synkroniserad data krypteras från början till slut.
+zen-settings-window-sync-connect-device = Anslut en annan enhet…
+zen-settings-window-sync-sign-out = Logga ut…
+zen-settings-window-sync-more = Mer synkroniseringsinställningar…
 
 ## Advanced
 
-zen-settings-window-browsing-header = Browsing
-zen-settings-window-smooth-scroll = Use smooth scrolling
-zen-settings-window-autoscroll = Use autoscrolling
-zen-settings-window-caret-browsing = Always use the cursor keys to navigate within pages
-zen-settings-window-find-as-you-type = Search for text when you start typing
+zen-settings-window-browsing-header = Surfning
+zen-settings-window-smooth-scroll = Använd mjuk rullning
+zen-settings-window-autoscroll = Använd automatisk rullning
+zen-settings-window-caret-browsing = Använd alltid piltangenterna för att navigera på sidor
+zen-settings-window-find-as-you-type = Sök efter text när du börjar skriva
 zen-settings-window-media-header = Media
-zen-settings-window-drm = Play DRM-controlled content
-zen-settings-window-pip-toggle = Show picture-in-picture video controls
-zen-settings-window-pip-auto = Enable picture-in-picture when you leave a video tab
-zen-settings-window-window-header = Window
-zen-settings-window-haptic-feedback = Haptic feedback when reordering tabs
-zen-settings-window-drag-from-content = Drag the window from the top of the page
-zen-settings-window-compact-flash-popup = Briefly show the toolbar when switching tabs in compact mode
-zen-settings-window-performance-header = Performance
-zen-settings-window-more-settings = More Settings…
+zen-settings-window-drm = Spela upp DRM-kontrollerat innehåll
+zen-settings-window-pip-toggle = Visa bild-i-bild videokontroller
+zen-settings-window-pip-auto = Aktivera bild-i-bild när du lämnar en videoflik
+zen-settings-window-window-header = Fönster
+zen-settings-window-haptic-feedback = Haptisk feedback vid omsortering av flikar
+zen-settings-window-drag-from-content = Dra fönstret från toppen av sidan
+zen-settings-window-compact-flash-popup = Visa i korthet verktygsfältet vid byte av flikar i kompakt läge
+zen-settings-window-performance-header = Prestanda
+zen-settings-window-more-settings = Mer inställningar…

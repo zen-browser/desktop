@@ -260,9 +260,9 @@ zen-library {
   --tab-border-radius: 8px;
 
   min-width: var(--zen-toolbox-min-width);
-  margin-top: 0;
+  margin-top: 0 !important;
   border: none;
-  order: 0;
+  order: 0 !important;
   display: flex;
 }
 
@@ -336,6 +336,13 @@ zen-library {
   }
 
   & .tabbrowser-tab {
+    /* Firefox's vertical tabs make the tab a single-column grid, which would push the DnD split placeholder below .tab-stack. */
+    display: flex !important;
+
+    &:is([hidden], [glance-closing]) {
+      display: none !important;
+    }
+
     @media not (prefers-reduced-motion: reduce) {
       &,
       & .tab-content > :is(image, .tab-close-button, .tab-reset-button) {
@@ -346,11 +353,11 @@ zen-library {
     }
 
     :root[zen-sidebar-expanded="true"] &:not([zen-glance-tab]) {
-      margin-inline-start: var(--zen-folder-indent);
+      margin-inline-start: var(--zen-folder-indent) !important;
     }
 
     &[zen-empty-tab] {
-      display: none;
+      display: none !important;
     }
 
     &[drag-image] .tab-background {
@@ -411,7 +418,7 @@ zen-library {
       & .tab-background {
         background: var(--zen-toolbar-element-bg);
         margin-block: 0;
-        margin-inline: 0;
+        margin-inline: 0 !important;
         box-shadow: none;
         border-radius: calc(var(--border-radius-medium) - 2px);
       }
@@ -741,7 +748,7 @@ zen-library {
 }
 
 #navigator-toolbox:not([zen-sidebar-expanded="true"]) {
-  max-width: var(--zen-toolbox-max-width);
+  max-width: var(--zen-toolbox-max-width) !important;
   min-width: var(--zen-toolbox-max-width);
   padding-bottom: var(--zen-toolbox-padding);
 
@@ -922,8 +929,8 @@ zen-library {
   display: none !important;
 }
 
-:root[zen-right-side="true"] #navigator-toolbox {
-  order: 10;
+#navigator-toolbox[zen-right-side="true"] {
+  order: 10 !important;
 }
 
 #tabbrowser-tabs {
@@ -1149,7 +1156,7 @@ zen-library {
 
 #tabs-newtab-button {
   display: none;
-  -moz-user-focus: ignore;
+  -moz-user-focus: ignore !important;
 }
 
 @media -moz-pref("zen.tabs.show-newtab-vertical") {

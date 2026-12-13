@@ -6,6 +6,12 @@ import { UrlbarShared } from "chrome://browser/content/urlbar/UrlbarShared.mjs";
 
 const SEARCH_MODE_ANIMATION_RESET_MS = 1000;
 
+const lazy = {};
+
+ChromeUtils.defineESModuleGetters(lazy, {
+  ZenSiteSearch: "resource:///modules/ZenSiteSearch.sys.mjs",
+});
+
 /**
  * Zen's behaviour on top of Firefox's URL bar.
  */
@@ -22,6 +28,8 @@ export class nsZenUrlbarController {
   // Search mode animation.
   #animatingSearchMode = false;
   #animatingSearchModeTimeout = null;
+
+  #siteSearchHint = null;
 
   constructor() {
     XPCOMUtils.defineLazyPreferenceGetter(
@@ -53,10 +61,120 @@ export class nsZenUrlbarController {
     window.addEventListener("Zen:UrlbarSearchModeChanged", event =>
       this.#onSearchModeChanged(event)
     );
+
+    this.#initAcrylicUnderlay();
+    this.#initSiteSearch();
+  }
+
+  #initAcrylicUnderlay() {
+    const wrapper = document.getElementById("zen-main-app-wrapper");
+    if (!wrapper) {
+      return;
+    }
+    const underlay = document.createXULElement("box");
+    underlay.id = "zen-urlbar-underlay";
+    wrapper.append(underlay);
+
+    const sync = () => {
+      if (!gURLBar.hasAttribute("breakout-extend")) {
+        underlay.removeAttribute("shown");
+        return;
+      }
+      const rect = window.windowUtils.getBoundsWithoutFlushing(gURLBar);
+      underlay.style.top = `${rect.top}px`;
+      underlay.style.left = `${rect.left}px`;
+      underlay.style.width = `${rect.width}px`;
+      underlay.style.height = `${rect.height}px`;
+      underlay.setAttribute("shown", "true");
+    };
+
+    new MutationObserver(sync).observe(gURLBar, {
+      attributeFilter: ["breakout-extend"],
+    });
+    new ResizeObserver(sync).observe(gURLBar);
+    window.addEventListener("resize", () => {
+      window.promiseDocumentFlushed(() => {}).then(sync);
+    });
   }
 
   get #newtabButtons() {
     return gNavToolbox.querySelectorAll("#tabs-newtab-button");
+  }
+
+  // Section: notification
+
+  /**
+   * Shows a strip along the bottom of the URL bar, replacing the one that is
+   * there. Every button removes it after running its command.
+   *
+   * @param {object} options
+   * @param {{id: string, args?: object}} options.title
+   * @param {{id: string, args?: object}} [options.description]
+   * @param {{l10nId: string, command?: function(): void}[]} [options.buttons]
+   * @returns {Element} The notification.
+   */
+  showNotification({ title, description, buttons = [] }) {
+    document.getElementById("zen-urlbar-notification")?.remove();
+    const fragment = window.MozXULElement.parseXULToFragment(`
+      <hbox id="zen-urlbar-notification" align="center">
+        <image id="zen-urlbar-notification-icon" />
+        <vbox id="zen-urlbar-notification-text" flex="1">
+          <label id="zen-urlbar-notification-title" crop="end" />
+          <label id="zen-urlbar-notification-description" crop="end" />
+        </vbox>
+      </hbox>
+    `);
+    const notification = fragment.firstElementChild;
+    document.l10n.setAttributes(
+      fragment.querySelector("#zen-urlbar-notification-title"),
+      title.id,
+      title.args
+    );
+    const descriptionLabel = fragment.querySelector(
+      "#zen-urlbar-notification-description"
+    );
+    if (description) {
+      document.l10n.setAttributes(
+        descriptionLabel,
+        description.id,
+        description.args
+      );
+    } else {
+      descriptionLabel.remove();
+    }
+    for (const { l10nId, command } of buttons) {
+      const button = document.createXULElement("button");
+      document.l10n.setAttributes(button, l10nId);
+      button.addEventListener("command", () => {
+        command?.();
+        this.removeNotification();
+        gURLBar.focus();
+      });
+      notification.append(button);
+    }
+    gURLBar.setAttribute("zen-urlbar-notification", "true");
+    gURLBar.append(fragment);
+    requestAnimationFrame(() => notification.setAttribute("shown", "true"));
+    return notification;
+  }
+
+  removeNotification() {
+    const notification = document.getElementById("zen-urlbar-notification");
+    if (!notification) {
+      return;
+    }
+    const remove = () => {
+      notification.remove();
+      if (!document.getElementById("zen-urlbar-notification")) {
+        gURLBar.removeAttribute("zen-urlbar-notification");
+      }
+    };
+    if (!notification.hasAttribute("shown")) {
+      remove();
+      return;
+    }
+    notification.addEventListener("transitionend", remove, { once: true });
+    notification.removeAttribute("shown");
   }
 
   // Section: new tab replacement
@@ -142,6 +260,14 @@ export class nsZenUrlbarController {
     }
 
     this.#prevUrlbarLabel = gURLBar._untrimmedValue || "";
+
+    // A new tab starts from a clean urlbar: drop any one-off search mode
+    // (e.g. the Tabs "%" filter) left over from searching in the previous
+    // tab, otherwise Enter in the new tab bar stays scoped to that mode.
+    // Fixes gh-17257.
+    if (gURLBar.searchMode) {
+      gURLBar.searchMode = null;
+    }
 
     gURLBar._zenHandleUrlbarClose = (onSwitch, onElementPicked) =>
       this.handleUrlbarClose(closeSeq, onSwitch, onElementPicked);
@@ -310,6 +436,7 @@ export class nsZenUrlbarController {
   }
 
   onUrlbarClose() {
+    gURLBar.removeAttribute("zen-inline-urlbar");
     if (gURLBar.getAttribute("had-proxystate") == "true") {
       gURLBar.setPageProxyState("valid", false);
     }
@@ -361,16 +488,141 @@ export class nsZenUrlbarController {
         isPreview: true,
       };
     }
-    gURLBar.removeAttribute("animate-searchmode");
-    if (this.#animatingSearchModeTimeout) {
-      clearTimeout(this.#animatingSearchModeTimeout);
-      this.#animatingSearchModeTimeout = null;
-    }
+    this.#resetSearchModeAnimation();
     gURLBar.searchMode = searchMode;
     gURLBar.startQuery({
       allowAutofill: false,
       event,
     });
+  }
+
+  #resetSearchModeAnimation() {
+    gURLBar.removeAttribute("animate-searchmode");
+    if (this.#animatingSearchModeTimeout) {
+      clearTimeout(this.#animatingSearchModeTimeout);
+      this.#animatingSearchModeTimeout = null;
+    }
+  }
+
+  // Section: site search
+
+  #initSiteSearch() {
+    const fragment = window.MozXULElement.parseXULToFragment(`
+      <html:div id="zen-site-search-hint" hidden="">
+        <html:span id="zen-site-search-hint-label" />
+        <html:kbd data-l10n-id="zen-site-search-hint-key" />
+      </html:div>
+    `);
+    this.#siteSearchHint = fragment.firstElementChild;
+    gURLBar.querySelector(".urlbar-input-box").after(fragment);
+
+    this.#siteSearchHint.addEventListener("mousedown", event => {
+      event.preventDefault();
+      const site = this.#siteSearchCandidate;
+      if (site) {
+        this.#enterSiteSearch(site, event);
+      }
+    });
+
+    const updateHint = () => this.#updateSiteSearchHint();
+    for (const type of ["input", "keyup", "focus", "blur"]) {
+      gURLBar.inputField.addEventListener(type, updateHint);
+    }
+    gURLBar.controller.addListener({ onQueryResults: updateHint });
+    gURLBar.addEventListener("searchmodechanged", () =>
+      this.#syncSiteSearchMode()
+    );
+  }
+
+  /**
+   * The site the URL bar would search if Tab was pressed now.
+   *
+   * @returns {?object}
+   */
+  get #siteSearchCandidate() {
+    if (
+      !gURLBar.focused ||
+      !gURLBar.hasAttribute("breakout-extend") ||
+      gURLBar.searchMode
+    ) {
+      return null;
+    }
+    const value = gURLBar.value;
+    return lazy.ZenSiteSearch.match(
+      gURLBar._autofillPlaceholder
+        ? value.slice(0, gURLBar.inputField.selectionStart)
+        : value,
+      value
+    );
+  }
+
+  #updateSiteSearchHint() {
+    const site = this.#siteSearchCandidate;
+    if (site) {
+      document.l10n.setAttributes(
+        this.#siteSearchHint.firstElementChild,
+        "zen-site-search-hint",
+        { name: site.engineName ?? site.name }
+      );
+    }
+    this.#siteSearchHint.hidden = !site;
+  }
+
+  #syncSiteSearchMode() {
+    const siteId = gURLBar.searchMode?.zenSiteSearch;
+    const site = siteId && lazy.ZenSiteSearch.getById(siteId);
+    if (siteId && !site) {
+      gURLBar.searchMode = null;
+      return;
+    }
+    if (site) {
+      gURLBar.style.setProperty("--zen-primary-color", site.color);
+      gURLBar._searchModeIndicatorTitle.textContent = site.name;
+      document.l10n.setAttributes(
+        gURLBar.inputField,
+        "urlbar-placeholder-search-mode-other-engine",
+        { name: site.name }
+      );
+    } else {
+      gURLBar.style.removeProperty("--zen-primary-color");
+    }
+    this.#updateSiteSearchHint();
+  }
+
+  #enterSiteSearch(site, event) {
+    this.#resetSearchModeAnimation();
+    gURLBar.searchMode = site.engineName
+      ? { engineName: site.engineName, isPreview: false }
+      : {
+          source: UrlbarShared.RESULT_SOURCE.ZEN_SITE_SEARCH,
+          zenSiteSearch: site.id,
+          isPreview: false,
+        };
+    gURLBar.value = "";
+    gURLBar.userTypedValue = "";
+    gURLBar.startQuery({ allowAutofill: false, event });
+  }
+
+  /**
+   * Turns a Tab press into a search of the site the URL bar is pointing at.
+   *
+   * @param {KeyboardEvent} event
+   * @param {boolean} executeAction - False when the key is only being checked.
+   * @returns {boolean} Whether the key was taken.
+   */
+  maybeEnterSiteSearch(event, executeAction) {
+    if (event.shiftKey || event.ctrlKey || event.altKey || event.metaKey) {
+      return false;
+    }
+    const site = this.#siteSearchCandidate;
+    if (!site) {
+      return false;
+    }
+    event.preventDefault();
+    if (executeAction) {
+      this.#enterSiteSearch(site, event);
+    }
+    return true;
   }
 
   // Section: URL display and link handling

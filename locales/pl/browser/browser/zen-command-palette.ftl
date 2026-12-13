@@ -42,6 +42,7 @@ zen-action-switch-to-light-mode = Przełącz na tryb jasny
 zen-action-switch-to-dark-mode = Przełącz na tryb ciemny
 zen-action-print = Drukuj
 zen-action-focus-on = Przejdź do
+zen-action-pin-to-folder = Przypnij do folderu
 zen-action-extension = Rozszerzenie
 zen-action-open = Otwórz
 zen-action-reset-zoom = Resetuj poziom powiększenia

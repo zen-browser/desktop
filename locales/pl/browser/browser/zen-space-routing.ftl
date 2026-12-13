@@ -5,9 +5,3 @@
 zen-space-routing-settings = 
     .label = Ustawienia przekierowywania do przestrzeni
 zen-space-routing-tab-routed-toast = Nowa karta otwarta w { $targetWorkspace }
-tab-context-zen-add-domain-to-sr = 
-    .label =
-        { $tabCount ->
-            [one] Dodaj regułę przekierowania dla domeny
-           *[other] Dodaj regułę przekierowania dla domen
-        }

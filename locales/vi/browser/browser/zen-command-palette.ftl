@@ -42,6 +42,7 @@ zen-action-switch-to-light-mode = Switch to Light Mode
 zen-action-switch-to-dark-mode = Switch to Dark Mode
 zen-action-print = Print
 zen-action-focus-on = Focus on
+zen-action-pin-to-folder = Pin to Folder
 zen-action-extension = Extension
 zen-action-open = Open
 zen-action-reset-zoom = Reset Zoom Level

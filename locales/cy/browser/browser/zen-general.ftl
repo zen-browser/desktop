@@ -11,9 +11,9 @@ tab-context-zen-reset-pinned-tab =
            *[false] Ailosod y Tab wedi'i Binio
         }
     .accesskey = A
-tab-context-zen-add-essential = 
-    .label = Ychwanegu at Hanfodion
-    .accesskey = H
+tab-context-zen-move-to-essentials = 
+    .label = Essentials
+    .accesskey = E
 tab-context-zen-add-essential-badge = { $num } / { $max } slotiau wedi'u llenwi
 tab-context-zen-remove-essential = 
     .label = Dileu o'r Hanfodion
@@ -31,6 +31,12 @@ tab-context-zen-replace-pinned-url-with-current =
 tab-context-zen-edit-pinned-url = 
     .label = Golygu…
     .accesskey = G
+tab-context-zen-pinned-url-description = 
+    .label =
+        { $isEssential ->
+            [true] Resetting the Essential returns it to this page.
+           *[false] Resetting the tab returns it to this page.
+        }
 tab-context-zen-edit-title = 
     .label = Newid Label…
 tab-context-zen-edit-icon = 

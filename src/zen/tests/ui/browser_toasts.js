@@ -128,7 +128,7 @@ add_task(async function test_button() {
   });
   const [toast] = toasts();
   ok(toast.hasAttribute("button"), "The toast is marked as having a button");
-  const button = toast.querySelector("button");
+  const button = toast.querySelector("toolbarbutton");
   is(button?.id, "zen-test-toast-button", "The button has the given id");
   button.doCommand();
   is(clicks, 1, "The button command runs");
@@ -142,8 +142,12 @@ add_task(async function test_button() {
     },
   });
   is(toasts().length, 1, "Still a single toast");
-  is(toast.querySelectorAll("button").length, 1, "Only one button remains");
-  is(toast.querySelector("button").id, "zen-test-toast-button-2");
+  is(
+    toast.querySelectorAll("toolbarbutton").length,
+    1,
+    "Only one button remains"
+  );
+  is(toast.querySelector("toolbarbutton").id, "zen-test-toast-button-2");
   await waitForToastsGone();
 });
 

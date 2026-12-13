@@ -535,7 +535,12 @@ class nsZenUIManager {
     ) {
       this.#constrainNativePopoverHeight(showEvent.target);
     }
-    const target = showEvent.explicitOriginalTarget;
+    const target = showEvent.target.hasAttribute?.("zen-track-anchor")
+      ? showEvent.target.anchorNode
+      : showEvent.explicitOriginalTarget;
+    if (!target) {
+      return;
+    }
     for (const el of this.#popupTrackingElements) {
       // target may be inside a shadow root, not directly under the element
       // we also ignore menus inside panels
@@ -715,6 +720,10 @@ class nsZenUIManager {
 
   enableCommandsMode(event) {
     this.#urlbar.enableCommandsMode(event);
+  }
+
+  maybeEnterSiteSearch(event, executeAction) {
+    return this.#urlbar.maybeEnterSiteSearch(event, executeAction);
   }
 
   showUrlbarNotification(options) {

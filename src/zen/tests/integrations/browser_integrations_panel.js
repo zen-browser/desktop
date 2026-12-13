@@ -623,7 +623,10 @@ add_task(async function test_panel_shows_pages() {
   EventUtils.synthesizeMouseAtCenter(rows[0], {});
   await hidden;
   await TestUtils.waitForCondition(() => loadStub.called);
-  Assert.deepEqual(loadStub.firstCall.args, [tab, "https://app.notion.com/p1"]);
+  Assert.deepEqual(loadStub.firstCall.args, [
+    tab,
+    "https://app.notion.com/p/Roadmap-p1",
+  ]);
 });
 
 add_task(async function test_context_menu_toggle_survives_native_order() {
@@ -768,7 +771,7 @@ add_task(async function test_panel_shows_a_pull_request() {
   await closePanel();
 });
 
-add_task(async function test_hovering_another_tab_moves_the_panel() {
+add_task(async function test_hovering_another_tab_reopens_the_panel() {
   const ui = gZenIntegrationsUI;
   const first = addCalendarTab("https://calendar.google.com/calendar/u/11/r");
   const second = addCalendarTab("https://calendar.google.com/calendar/u/12/r");
@@ -798,14 +801,12 @@ add_task(async function test_hovering_another_tab_moves_the_panel() {
   ui.panel.addEventListener("popuphidden", () => (hidden = true), {
     once: true,
   });
+  const shown = BrowserTestUtils.waitForEvent(ui.panel, "popupshown");
   hoverTab(second);
-  await TestUtils.waitForCondition(
-    () => second.hasAttribute("zen-integrations-open"),
-    "Hovering another tab moves the panel there at once"
-  );
+  await shown;
+  Assert.ok(hidden, "Hovering another tab closes the panel first");
   Assert.ok(!first.hasAttribute("zen-integrations-open"));
-  Assert.ok(!hidden, "Without closing it");
-  Assert.equal(ui.panel.state, "open");
+  Assert.ok(second.hasAttribute("zen-integrations-open"), "Then reopens it");
   Assert.equal(
     ui.panel.querySelector(".zen-integrations-chip").textContent,
     "Second",
@@ -840,4 +841,72 @@ add_task(async function test_no_panel_for_a_pull_request_without_data() {
     "Until the live folder has fetched the pull request, hovering shows nothing"
   );
   leaveTab();
+});
+
+add_task(async function test_join_button_shows_before_the_meeting() {
+  const ui = gZenIntegrationsUI;
+  const tab = addCalendarTab("https://calendar.google.com/calendar/u/13/r");
+  const integration = ZenIntegrationsManager.integrationFor(tab);
+  registerCleanupFunction(() => forgetContext(integration.contextKey));
+  const sandbox = sinon.createSandbox();
+  registerCleanupFunction(() => sandbox.restore());
+  const meeting = (minutes, id) => ({
+    ...agendaRow(
+      id,
+      "Sync",
+      agendaTime(inMinutes(minutes), inMinutes(minutes + 30))
+    ),
+    hangoutLink: "https://meet.google.com/abc-defg-hij",
+  });
+
+  stubCalendarPages(sandbox, integration, { rows: [meeting(8, "soon")] });
+  await ZenIntegrationsManager.refresh(integration, { force: true });
+  await openPanelFor(tab);
+  Assert.ok(
+    ui.panel.querySelector(".zen-integrations-join-meeting"),
+    "A meeting starting in a few minutes can already be joined"
+  );
+  await closePanel();
+
+  stubCalendarPages(sandbox, integration, { rows: [meeting(40, "later")] });
+  await ZenIntegrationsManager.refresh(integration, { force: true });
+  await openPanelFor(tab);
+  Assert.ok(
+    !ui.panel.querySelector(".zen-integrations-join-meeting"),
+    "One further out cannot yet"
+  );
+  await closePanel();
+});
+
+add_task(async function test_tab_hover_preview_yields_to_the_panel() {
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      ["browser.tabs.hoverPreview.enabled", true],
+      ["ui.tooltip.delay_ms", 0],
+    ],
+  });
+  const ui = gZenIntegrationsUI;
+  const tab = addCalendarTab("https://calendar.google.com/calendar/u/14/r");
+  const integration = ZenIntegrationsManager.integrationFor(tab);
+  registerCleanupFunction(() => forgetContext(integration.contextKey));
+  const sandbox = sinon.createSandbox();
+  registerCleanupFunction(() => sandbox.restore());
+  stubCalendarPages(sandbox, integration, {
+    rows: [agendaRow("a", "Holiday")],
+  });
+  await ZenIntegrationsManager.refresh(integration, { force: true });
+
+  const preview = document.getElementById("tab-preview-panel");
+  let previewShown = false;
+  const onShown = () => (previewShown = true);
+  preview.addEventListener("popupshown", onShown);
+  await openPanelFor(tab);
+  // eslint-disable-next-line mozilla/no-arbitrary-setTimeout
+  await new Promise(resolve => setTimeout(resolve, 500));
+  preview.removeEventListener("popupshown", onShown);
+  Assert.ok(!previewShown, "Firefox's tab preview stays away from the panel");
+  Assert.equal(preview.state, "closed");
+  Assert.equal(ui.panel.state, "open");
+  await closePanel();
+  await SpecialPowers.popPrefEnv();
 });

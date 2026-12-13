@@ -32,9 +32,17 @@ add_task(async function test_matching_tabs() {
       Assert.equal(integration.homeUrl, `${origin}/`);
       Assert.equal(integration.composeUrl, `${origin}/new`, "A new page");
       Assert.equal(
+        integration.itemUrl({
+          id: "422245c5-3d78-8041-9e5a-e36592f6151b",
+          title: "Today's Reminders",
+        }),
+        `${origin}/p/Today-s-Reminders-422245c53d7880419e5ae36592f6151b`,
+        "A page opens on the host the tab uses, under its title slug"
+      );
+      Assert.equal(
         integration.itemUrl({ id: "4320100a-719f-8000-98f8-ed1ffbac809a" }),
-        `${origin}/4320100a719f800098f8ed1ffbac809a`,
-        "A page opens on the host the tab uses, by its bare id"
+        `${origin}/p/4320100a719f800098f8ed1ffbac809a`,
+        "An untitled page opens by its bare id"
       );
       forgetContext(integration.contextKey);
     }

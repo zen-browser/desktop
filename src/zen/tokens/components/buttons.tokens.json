@@ -19,10 +19,15 @@
   },
   "background-color": {
     "--zen-raised-button-background": {
-      "value": { "light": "rgb(236, 236, 238)", "dark": "rgb(54, 54, 58)" }
+      "value": { "light": "rgb(236, 236, 238)", "dark": "rgb(60, 60, 64)" }
     },
     "--zen-raised-button-background-hover": {
-      "value": { "light": "rgb(224, 224, 228)", "dark": "rgb(66, 66, 71)" }
+      "value": { "light": "rgb(224, 224, 228)", "dark": "rgb(72, 72, 77)" }
+    }
+  },
+  "box-shadow": {
+    "--zen-raised-button-shadow": {
+      "value": "0 1px 2px light-dark(rgba(0, 0, 0, 0.12), rgba(0, 0, 0, 0.3))"
     }
   },
   "font-size": {

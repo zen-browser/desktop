@@ -135,11 +135,229 @@ function payloadAndSimpleHighlights(tokens, payloadInfo) {
 }
 
 /**
+ * A VS Code-style fuzzy scoring algorithm.
+ *
+ * @param {string} target The string to score against.
+ * @param {string} query The user's search query.
+ * @returns {number} A score representing the match quality.
+ *
+ * -credits: Thanks a lot @BibekBhusal0 on GitHub for this implementation!
+ */
+function calculateFuzzyScore(target, query) {
+  if (!target || !query) {
+    return 0;
+  }
+  const targetLower = target.toLowerCase();
+  const queryLower = query.toLowerCase();
+  const targetLen = target.length;
+  const queryLen = query.length;
+  if (queryLen > targetLen) {
+    return 0;
+  }
+  if (queryLen === 0) {
+    return 0;
+  }
+  // 1. Exact match gets the highest score.
+  if (targetLower === queryLower) {
+    return EXACT_MATCH_SCORE;
+  }
+  // 2. Exact prefix matches are heavily prioritized.
+  if (targetLower.startsWith(queryLower)) {
+    return PREFIX_MATCH_SCORE + queryLen;
+  }
+  let score = 0;
+  let queryIndex = 0;
+  let lastMatchIndex = -1;
+  let consecutiveMatches = 0;
+  for (let targetIndex = 0; targetIndex < targetLen; targetIndex++) {
+    if (
+      queryIndex < queryLen &&
+      targetLower[targetIndex] === queryLower[queryIndex]
+    ) {
+      let bonus = 10;
+      // Bonus for matching at the beginning of a word
+      if (
+        targetIndex === 0 ||
+        [" ", "-", "_"].includes(targetLower[targetIndex - 1])
+      ) {
+        bonus += 15;
+      }
+      // Bonus for consecutive matches
+      if (lastMatchIndex === targetIndex - 1) {
+        consecutiveMatches++;
+        bonus += 20 * consecutiveMatches;
+      } else {
+        consecutiveMatches = 0;
+      }
+      // Penalty for distance from the last match
+      if (lastMatchIndex !== -1) {
+        const distance = targetIndex - lastMatchIndex;
+        bonus -= Math.min(distance - 1, 10); // Cap penalty
+      }
+      score += bonus;
+      lastMatchIndex = targetIndex;
+      queryIndex++;
+    }
+  }
+  return queryIndex === queryLen ? score : 0;
+}
+
+/**
+ * @param {string} target The text an entry is found by.
+ * @param {string} query The user's search query.
+ * @param {boolean} isPrefixed Whether the query runs inside a Zen search mode.
+ * @returns {number} The match score, or 0 when the entry should not be shown.
+ */
+export function scoreActionMatch(target, query, isPrefixed) {
+  if (isPrefixed && !query.length) {
+    return 100;
+  }
+  const score = calculateFuzzyScore(target, query);
+  return score >
+    (isPrefixed ? MINIMUM_PREFIXED_QUERY_SCORE : MINIMUM_QUERY_SCORE)
+    ? score
+    : 0;
+}
+
+/**
+ * @param {Window} window
+ * @param {object} action
+ * @param {object} options
+ * @param {string} options.query
+ * @param {Values<typeof UrlbarShared.RESULT_SOURCE>} [options.source]
+ * @param {boolean} [options.heuristic]
+ * @param {number} [options.suggestedIndex]
+ * @returns {UrlbarResult}
+ */
+export function makeActionResult(
+  window,
+  action,
+  {
+    query,
+    source = UrlbarShared.RESULT_SOURCE.ZEN_ACTIONS,
+    heuristic = false,
+    suggestedIndex,
+  }
+) {
+  const { payload, payloadHighlights } = payloadAndSimpleHighlights([], {
+    suggestion: action.label,
+    title: action.label,
+    zenCommand: action.command,
+    dynamicType: DYNAMIC_TYPE_NAME,
+    zenAction: true,
+    query,
+    icon: action.icon,
+    shortcutContent: lazy.ZenKeyboardShortcuts.getShortcutDisplayFromCommand(
+      window,
+      action.command
+    ),
+    keywords: action.label.split(" "),
+    ...action.extraPayload,
+  });
+  return new lazy.UrlbarResult({
+    type: UrlbarShared.RESULT_TYPE.DYNAMIC,
+    source,
+    payload,
+    highlights: payloadHighlights,
+    heuristic,
+    suggestedIndex,
+  });
+}
+
+export function actionViewUpdate(result) {
+  const prettyIconIsSvg =
+    result.payload.prettyIcon &&
+    (result.payload.prettyIcon.endsWith(".svg") ||
+      result.payload.prettyIcon.endsWith(".png"));
+  return {
+    icon: {
+      attributes: {
+        src: result.payload.icon || "chrome://browser/skin/trending.svg",
+      },
+    },
+    titleStrong: {
+      textContent: result.payload.title,
+      attributes: { dir: "ltr" },
+    },
+    shortcutContent: {
+      textContent: result.payload.shortcutContent || "",
+    },
+    prettyName: {
+      attributes: {
+        hidden: !result.payload.prettyName,
+        style: `--zen-primary-color: ${result.payload.accentColor || "currentColor"}`,
+      },
+    },
+    prettyNameTitle: {
+      /* eslint-disable-next-line no-nested-ternary */
+      textContent: result.payload.prettyName
+        ? prettyIconIsSvg || !result.payload.prettyIcon
+          ? result.payload.prettyName
+          : `${result.payload.prettyIcon}  ${result.payload.prettyName}`
+        : "",
+      attributes: { dir: "ltr" },
+    },
+    prettyNameIcon: {
+      attributes: {
+        src: result.payload.prettyIcon || "",
+        hidden: !prettyIconIsSvg || !result.payload.prettyIcon,
+      },
+    },
+  };
+}
+
+export function actionViewTemplate() {
+  return {
+    attributes: {
+      selectable: true,
+    },
+    children: [
+      {
+        name: "icon",
+        tag: "img",
+        classList: ["urlbarView-favicon"],
+      },
+      {
+        name: "title",
+        tag: "span",
+        classList: ["urlbarView-title"],
+        children: [
+          {
+            name: "titleStrong",
+            tag: "strong",
+          },
+        ],
+      },
+      {
+        tag: "span",
+        classList: ["urlbarView-prettyName"],
+        hidden: true,
+        name: "prettyName",
+        children: [
+          {
+            tag: "img",
+            name: "prettyNameIcon",
+            attributes: { hidden: true },
+          },
+          {
+            name: "prettyNameTitle",
+            tag: "span",
+          },
+        ],
+      },
+      {
+        name: "shortcutContent",
+        tag: "span",
+        classList: ["urlbarView-shortcutContent"],
+      },
+    ],
+  };
+}
+
+/**
  * A provider that lets the user view all available global actions for a query.
  */
 export class ZenUrlbarProviderGlobalActions extends UrlbarProvider {
-  #seenCommands = new Set();
-
   get name() {
     return "ZenUrlbarProviderGlobalActions";
   }
@@ -161,8 +379,6 @@ export class ZenUrlbarProviderGlobalActions extends UrlbarProvider {
   async isActive(queryContext) {
     return (
       queryContext.searchMode?.source ==
-        UrlbarShared.RESULT_SOURCE.WORKSPACES ||
-      queryContext.searchMode?.source ==
         UrlbarShared.RESULT_SOURCE.ZEN_ACTIONS ||
       (lazy.enabledPref &&
         queryContext.searchString &&
@@ -170,37 +386,6 @@ export class ZenUrlbarProviderGlobalActions extends UrlbarProvider {
         queryContext.searchString.length > 2 &&
         !lazy.UrlUtils.REGEXP_LIKE_PROTOCOL.test(queryContext.searchString))
     );
-  }
-
-  #getWorkspaceActions(window) {
-    if (window.gZenWorkspaces.privateWindowOrDisabled) {
-      return [];
-    }
-    const workspaces = window.gZenWorkspaces.getWorkspaces();
-    if (!workspaces?.length) {
-      return [];
-    }
-    let actions = [];
-    const activeSpaceUUID = window.gZenWorkspaces.activeWorkspace;
-    for (const workspace of workspaces) {
-      if (workspace.uuid !== activeSpaceUUID) {
-        const accentColor = window.gZenWorkspaces
-          .workspaceElement(workspace.uuid)
-          ?.style.getPropertyValue("--zen-primary-color");
-        actions.push({
-          label: labelFor("zen-action-focus-on"),
-          extraPayload: {
-            workspaceId: workspace.uuid,
-            prettyName: workspace.name,
-            prettyIcon: workspace.icon,
-            accentColor,
-          },
-          commandId: `zen:workspace-${workspace.uuid}`,
-          icon: "chrome://browser/skin/zen-icons/forward.svg",
-        });
-      }
-    }
-    return actions;
   }
 
   async #getExtensionActions(window) {
@@ -239,38 +424,26 @@ export class ZenUrlbarProviderGlobalActions extends UrlbarProvider {
   async #getAvailableActions(window) {
     return globalActions
       .filter(a => a.isAvailable(window))
-      .concat(this.#getWorkspaceActions(window))
       .concat(await this.#getExtensionActions(window));
   }
 
   /**
    * Starts a search query amongst the available global actions.
    *
+   * @param {Window} window The window to search actions for.
    * @param {string} query The user's search query.
    * @param {boolean} isPrefixed Whether the query is prefixed.
-   * @param {boolean} isWorkspaceSearch Whether this is a workspace search query
    */
-  async #findMatchingActions(query, isPrefixed, isWorkspaceSearch) {
-    const window = lazy.BrowserWindowTracker.getTopWindow();
-    const actions = isWorkspaceSearch
-      ? this.#getWorkspaceActions(window)
-      : await this.#getAvailableActions(window);
+  async #findMatchingActions(window, query, isPrefixed) {
     let results = [];
-    for (let action of actions) {
-      if (isPrefixed && query.length < 1) {
-        results.push({ action, score: 100 });
-        continue;
-      }
-      const label = action.extraPayload?.prettyName || action.label;
-      const score = this.#calculateFuzzyScore(label, query);
-      if (
-        score >
-        (isPrefixed ? MINIMUM_PREFIXED_QUERY_SCORE : MINIMUM_QUERY_SCORE)
-      ) {
-        results.push({
-          score,
-          action,
-        });
+    for (let action of await this.#getAvailableActions(window)) {
+      const score = scoreActionMatch(
+        action.extraPayload?.prettyName || action.label,
+        query,
+        isPrefixed
+      );
+      if (score) {
+        results.push({ score, action });
       }
     }
     results.sort((a, b) => b.score - a.score);
@@ -281,158 +454,51 @@ export class ZenUrlbarProviderGlobalActions extends UrlbarProvider {
     return results.slice(0, MAX_RECENT_ACTIONS).map(r => r.action);
   }
 
-  /**
-   * A VS Code-style fuzzy scoring algorithm.
-   *
-   * @param {string} target The string to score against.
-   * @param {string} query The user's search query.
-   * @returns {number} A score representing the match quality.
-   *
-   * -credits: Thanks a lot @BibekBhusal0 on GitHub for this implementation!
-   */
-  #calculateFuzzyScore(target, query) {
-    if (!target || !query) {
-      return 0;
-    }
-    const targetLower = target.toLowerCase();
-    const queryLower = query.toLowerCase();
-    const targetLen = target.length;
-    const queryLen = query.length;
-    if (queryLen > targetLen) {
-      return 0;
-    }
-    if (queryLen === 0) {
-      return 0;
-    }
-    // 1. Exact match gets the highest score.
-    if (targetLower === queryLower) {
-      return EXACT_MATCH_SCORE;
-    }
-    // 2. Exact prefix matches are heavily prioritized.
-    if (targetLower.startsWith(queryLower)) {
-      return PREFIX_MATCH_SCORE + queryLen;
-    }
-    let score = 0;
-    let queryIndex = 0;
-    let lastMatchIndex = -1;
-    let consecutiveMatches = 0;
-    for (let targetIndex = 0; targetIndex < targetLen; targetIndex++) {
-      if (
-        queryIndex < queryLen &&
-        targetLower[targetIndex] === queryLower[queryIndex]
-      ) {
-        let bonus = 10;
-        // Bonus for matching at the beginning of a word
-        if (
-          targetIndex === 0 ||
-          [" ", "-", "_"].includes(targetLower[targetIndex - 1])
-        ) {
-          bonus += 15;
-        }
-        // Bonus for consecutive matches
-        if (lastMatchIndex === targetIndex - 1) {
-          consecutiveMatches++;
-          bonus += 20 * consecutiveMatches;
-        } else {
-          consecutiveMatches = 0;
-        }
-        // Penalty for distance from the last match
-        if (lastMatchIndex !== -1) {
-          const distance = targetIndex - lastMatchIndex;
-          bonus -= Math.min(distance - 1, 10); // Cap penalty
-        }
-        score += bonus;
-        lastMatchIndex = targetIndex;
-        queryIndex++;
-      }
-    }
-    return queryIndex === queryLen ? score : 0;
-  }
-
   async startQuery(queryContext, addCallback) {
     const query = queryContext.trimmedLowerCaseSearchString;
-    const isWorkspaceSearch =
-      queryContext.searchMode?.source == UrlbarShared.RESULT_SOURCE.WORKSPACES;
     const isPrefixed =
-      isWorkspaceSearch ||
       queryContext.searchMode?.source == UrlbarShared.RESULT_SOURCE.ZEN_ACTIONS;
 
     if (!query && !isPrefixed) {
       return;
     }
 
+    const ownerGlobal = lazy.BrowserWindowTracker.getTopWindow();
     const actionsResults = await this.#findMatchingActions(
+      ownerGlobal,
       query,
-      isPrefixed,
-      isWorkspaceSearch
+      isPrefixed
     );
     if (!actionsResults.length) {
       return;
     }
 
-    const ownerGlobal = lazy.BrowserWindowTracker.getTopWindow();
-    let finalResults = [];
-    for (const action of actionsResults) {
-      const { payload, payloadHighlights } = payloadAndSimpleHighlights([], {
-        suggestion: action.label,
-        title: action.label,
-        zenCommand: action.command,
-        dynamicType: DYNAMIC_TYPE_NAME,
-        zenAction: true,
-        // eslint-disable-next-line no-nested-ternary
-        query: isWorkspaceSearch
-          ? action.extraPayload.prettyName
-          : isPrefixed
-            ? action.label.trimStart()
-            : queryContext.searchString,
-        icon: action.icon,
-        shortcutContent:
-          lazy.ZenKeyboardShortcuts.getShortcutDisplayFromCommand(
-            ownerGlobal,
-            action.command
-          ),
-        keywords: action.label.split(" "),
-        ...action.extraPayload,
-      });
+    await zenUrlbarResultsLearner.load();
+    const ranked = actionsResults
+      .map(action => ({
+        action,
+        ...zenUrlbarResultsLearner.rank(action.commandId, query),
+      }))
+      .sort((a, b) => b.score - a.score);
 
-      const shouldBePrioritized =
-        zenUrlbarResultsLearner.shouldPrioritize(action.commandId) &&
-        !isPrefixed;
-      let result = new lazy.UrlbarResult({
-        type: UrlbarShared.RESULT_TYPE.DYNAMIC,
-        source: isWorkspaceSearch
-          ? UrlbarShared.RESULT_SOURCE.WORKSPACES
-          : UrlbarShared.RESULT_SOURCE.ZEN_ACTIONS,
-        payload,
-        highlights: payloadHighlights,
-        heuristic: shouldBePrioritized,
-        suggestedIndex: !shouldBePrioritized
-          ? zenUrlbarResultsLearner.getDeprioritizeIndex(action.commandId)
-          : undefined,
+    let shown = 0;
+    ranked.forEach(({ action, habitual }, index) => {
+      // eslint-disable-next-line no-nested-ternary
+      const heuristic = index
+        ? false
+        : isPrefixed
+          ? query.length > 1
+          : habitual;
+      let result = makeActionResult(ownerGlobal, action, {
+        query: isPrefixed
+          ? action.label.trimStart()
+          : queryContext.searchString,
+        heuristic,
+        suggestedIndex: heuristic ? undefined : 1 + shown++,
       });
       result.commandId = action.commandId;
-      if (!(isPrefixed && query.length < 2)) {
-        // We dont want to record prefixed results, as the user explicitly asked for them.
-        // Selecting other results would de-prioritize these actions unfairly.
-        this.#seenCommands.add(action.commandId);
-      }
-      finalResults.push(result);
-    }
-    let i = 0;
-    let shown = 0;
-    zenUrlbarResultsLearner
-      .sortCommandsByPriority(finalResults)
-      .forEach(result => {
-        if (isPrefixed && !isWorkspaceSearch && i === 0 && query.length > 1) {
-          result.heuristic = true;
-          delete result.suggestedIndex;
-        } else if (typeof result.suggestedIndex === "number") {
-          result.suggestedIndex += shown;
-          shown++;
-        }
-        addCallback(this, result);
-        i++;
-      });
+      addCallback(this, result);
+    });
   }
 
   /**
@@ -453,108 +519,20 @@ export class ZenUrlbarProviderGlobalActions extends UrlbarProvider {
    * @returns {object} An object describing the view update.
    */
   getViewUpdate(result) {
-    const prettyIconIsSvg =
-      result.payload.prettyIcon &&
-      (result.payload.prettyIcon.endsWith(".svg") ||
-        result.payload.prettyIcon.endsWith(".png"));
-    return {
-      icon: {
-        attributes: {
-          src: result.payload.icon || "chrome://browser/skin/trending.svg",
-        },
-      },
-      titleStrong: {
-        textContent: result.payload.title,
-        attributes: { dir: "ltr" },
-      },
-      shortcutContent: {
-        textContent: result.payload.shortcutContent || "",
-      },
-      prettyName: {
-        attributes: {
-          hidden: !result.payload.prettyName,
-          style: `--zen-primary-color: ${result.payload.accentColor || "currentColor"}`,
-        },
-      },
-      prettyNameTitle: {
-        /* eslint-disable-next-line no-nested-ternary */
-        textContent: result.payload.prettyName
-          ? prettyIconIsSvg || !result.payload.prettyIcon
-            ? result.payload.prettyName
-            : `${result.payload.prettyIcon}  ${result.payload.prettyName}`
-          : "",
-        attributes: { dir: "ltr" },
-      },
-      prettyNameIcon: {
-        attributes: {
-          src: result.payload.prettyIcon || "",
-          hidden: !prettyIconIsSvg || !result.payload.prettyIcon,
-        },
-      },
-    };
+    return actionViewUpdate(result);
   }
 
   getViewTemplate() {
-    return {
-      attributes: {
-        selectable: true,
-      },
-      children: [
-        {
-          name: "icon",
-          tag: "img",
-          classList: ["urlbarView-favicon"],
-        },
-        {
-          name: "title",
-          tag: "span",
-          classList: ["urlbarView-title"],
-          children: [
-            {
-              name: "titleStrong",
-              tag: "strong",
-            },
-          ],
-        },
-        {
-          tag: "span",
-          classList: ["urlbarView-prettyName"],
-          hidden: true,
-          name: "prettyName",
-          children: [
-            {
-              tag: "img",
-              name: "prettyNameIcon",
-              attributes: { hidden: true },
-            },
-            {
-              name: "prettyNameTitle",
-              tag: "span",
-            },
-          ],
-        },
-        {
-          name: "shortcutContent",
-          tag: "span",
-          classList: ["urlbarView-shortcutContent"],
-        },
-      ],
-    };
+    return actionViewTemplate();
   }
 
-  onSearchSessionEnd(_queryContext, _controller, details) {
-    // We should only record the execution if a result was actually used.
-    // Otherwise we would start de-prioritizing commands that were never used.
-    if (details?.result) {
-      let usedCommand = null;
-      if (details?.provider === this.name) {
-        usedCommand = details.result?.commandId;
-      }
-      zenUrlbarResultsLearner.recordExecution(usedCommand, [
-        ...this.#seenCommands,
-      ]);
+  onSearchSessionEnd(queryContext, _controller, details) {
+    if (details?.result && details.provider === this.name) {
+      zenUrlbarResultsLearner.record(
+        details.result.commandId,
+        queryContext.trimmedLowerCaseSearchString
+      );
     }
-    this.#seenCommands = new Set();
   }
 
   onEngagement(queryContext, controller, details) {
@@ -565,11 +543,6 @@ export class ZenUrlbarProviderGlobalActions extends UrlbarProvider {
     ownerGlobal.gBrowser.selectedBrowser.focus();
     if (typeof command === "function") {
       command(ownerGlobal);
-      return;
-    }
-    // Switch workspace if theres a workspaceId in the payload.
-    if (payload.workspaceId) {
-      ownerGlobal.gZenWorkspaces.changeWorkspaceWithID(payload.workspaceId);
       return;
     }
     if (payload.extensionId) {

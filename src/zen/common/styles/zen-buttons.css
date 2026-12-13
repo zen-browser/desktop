@@ -126,8 +126,13 @@ dialog::part(dialog-button) {
     }
 
     @media not (-moz-platform: macos) {
-      border-radius: var(--zen-border-radius-4);
+      border-radius: var(--zen-border-radius-pill);
+      box-shadow: var(--zen-raised-button-shadow);
       background-color: var(--zen-raised-button-background);
+    }
+
+    @media (-moz-platform: windows) {
+      border-radius: var(--zen-border-radius-8);
     }
 
     transition: transform 0.12s ease-in-out;
@@ -143,7 +148,8 @@ dialog::part(dialog-button) {
   }
 }
 
-:root {
+:root,
+#urlbar {
   --zen-accent-button-color: light-dark(
     oklch(from var(--zen-primary-color) clamp(0.35, l, 0.6) c h),
     oklch(from var(--zen-primary-color) clamp(0.7, l, 0.85) c h)

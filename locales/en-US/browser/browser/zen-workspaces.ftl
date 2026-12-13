@@ -83,6 +83,15 @@ zen-workspace-creation-header = Create a Space
 zen-workspace-creation-label = Spaces are used to organize your tabs and sessions.
 zen-workspace-default-profile = Default
 
+zen-move-tab-profile =
+    .label = { $name } Profile
+zen-move-tab-default-profile =
+    .label = Default Profile
+zen-move-tab-pinned =
+    .label = Pinned
+zen-move-tab-today =
+    .label = Today
+
 zen-workspaces-delete-workspace-title = Delete Space?
 zen-workspaces-delete-workspace-body = Are you sure you want to delete { $name }? This action cannot be undone.
 zen-workspaces-remote-delete-title = Delete Synced Space?

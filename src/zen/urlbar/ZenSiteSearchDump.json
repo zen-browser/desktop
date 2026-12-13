@@ -1,0 +1,76 @@
+{
+  "sites": [
+    {
+      "id": "youtube",
+      "name": "YouTube",
+      "domains": ["youtube.com"],
+      "keywords": ["yt", "youtube"],
+      "searchUrl": "https://www.youtube.com/results?search_query={searchTerms}",
+      "color": "#ff0033"
+    },
+    {
+      "id": "twitter",
+      "name": "Twitter",
+      "domains": ["x.com", "twitter.com"],
+      "keywords": ["tw", "twitter"],
+      "searchUrl": "https://x.com/search?q={searchTerms}",
+      "color": "#1d9bf0"
+    },
+    {
+      "id": "github",
+      "name": "GitHub",
+      "domains": ["github.com"],
+      "keywords": ["gh", "github"],
+      "searchUrl": "https://github.com/search?q={searchTerms}",
+      "color": "#8250df"
+    },
+    {
+      "id": "reddit",
+      "name": "Reddit",
+      "domains": ["reddit.com"],
+      "keywords": ["rd", "reddit"],
+      "searchUrl": "https://www.reddit.com/search/?q={searchTerms}",
+      "color": "#ff4500"
+    },
+    {
+      "id": "wikipedia",
+      "name": "Wikipedia",
+      "domains": ["wikipedia.org", "en.wikipedia.org"],
+      "keywords": ["wiki", "wikipedia"],
+      "searchUrl": "https://en.wikipedia.org/w/index.php?search={searchTerms}",
+      "color": "#72777d"
+    },
+    {
+      "id": "amazon",
+      "name": "Amazon",
+      "domains": ["amazon.com"],
+      "keywords": ["amz", "amazon"],
+      "searchUrl": "https://www.amazon.com/s?k={searchTerms}",
+      "color": "#ff9900"
+    },
+    {
+      "id": "stackoverflow",
+      "name": "Stack Overflow",
+      "domains": ["stackoverflow.com"],
+      "keywords": ["so", "stackoverflow"],
+      "searchUrl": "https://stackoverflow.com/search?q={searchTerms}",
+      "color": "#f48024"
+    },
+    {
+      "id": "twitch",
+      "name": "Twitch",
+      "domains": ["twitch.tv"],
+      "keywords": ["ttv", "twitch"],
+      "searchUrl": "https://www.twitch.tv/search?term={searchTerms}",
+      "color": "#9146ff"
+    },
+    {
+      "id": "spotify",
+      "name": "Spotify",
+      "domains": ["open.spotify.com", "spotify.com"],
+      "keywords": ["sp", "spotify"],
+      "searchUrl": "https://open.spotify.com/search/{searchTerms}",
+      "color": "#1db954"
+    }
+  ]
+}

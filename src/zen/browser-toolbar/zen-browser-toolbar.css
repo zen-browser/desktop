@@ -229,6 +229,7 @@
 .tabbrowser-tab[zen-developer-mode][selected]:not([split-view]) .tab-background {
   outline: calc(2 * var(--border-width)) dashed var(--zen-developer-tab-outline-color);
   outline-offset: calc(-2 * var(--border-width));
+  box-shadow: var(--zen-developer-tab-stripe-shadow);
 }
 
 #urlbar[open][zen-floating-urlbar="true"][zen-inline-urlbar] {

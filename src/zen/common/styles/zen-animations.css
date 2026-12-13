@@ -72,16 +72,8 @@
 @keyframes zen-urlbar-searchmode {
   0% {
     /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- depends on var(); a custom property declared inside @keyframes would animate discretely */
-    box-shadow: 0 0 20px
-      color-mix(
-        in srgb,
-        color-mix(
-          in srgb,
-          var(--zen-primary-color),
-          var(--toolbox-textcolor) 20%
-        ),
-        light-dark(rgba(0, 0, 0, 0.3), transparent) 50%
-      );
+    box-shadow: 0 0 40px 4px
+      oklch(from var(--zen-primary-color) clamp(0.55, l, 0.8) c h);
   }
 
   100% {

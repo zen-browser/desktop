@@ -219,6 +219,7 @@
   --zen-browser-toolbar-capture-swatch-outline: 2px solid transparent;
 
   /** components/browser-toolbar: box-shadow **/
+  --zen-developer-tab-stripe-shadow: inset 0 0 0 1px #1c1c1e;
   --zen-browser-toolbar-capture-thumb-shadow: 0 1.5px 4px rgba(0, 0, 0, 0.25);
 
   /** components/browser-toolbar: space **/
@@ -243,8 +244,11 @@
   --zen-big-accent-button-primary-active-color: var(--color-white-alpha-80);
 
   /** components/buttons: background-color **/
-  --zen-raised-button-background: light-dark(rgb(236, 236, 238), rgb(54, 54, 58));
-  --zen-raised-button-background-hover: light-dark(rgb(224, 224, 228), rgb(66, 66, 71));
+  --zen-raised-button-background: light-dark(rgb(236, 236, 238), rgb(60, 60, 64));
+  --zen-raised-button-background-hover: light-dark(rgb(224, 224, 228), rgb(72, 72, 77));
+
+  /** components/buttons: box-shadow **/
+  --zen-raised-button-shadow: 0 1px 2px light-dark(rgba(0, 0, 0, 0.12), rgba(0, 0, 0, 0.3));
 
   /** components/buttons: font-size **/
   --zen-big-accent-button-font-size: 1.2rem;

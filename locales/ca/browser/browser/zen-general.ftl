@@ -11,8 +11,8 @@ tab-context-zen-reset-pinned-tab =
            *[false] Restableix la pestanya fixada
         }
     .accesskey = R
-tab-context-zen-add-essential = 
-    .label = Afegeix als essencials
+tab-context-zen-move-to-essentials = 
+    .label = Essencials
     .accesskey = E
 tab-context-zen-add-essential-badge = { $num } / { $max }
 tab-context-zen-remove-essential = 
@@ -31,6 +31,12 @@ tab-context-zen-replace-pinned-url-with-current =
 tab-context-zen-edit-pinned-url = 
     .label = Edita…
     .accesskey = E
+tab-context-zen-pinned-url-description = 
+    .label =
+        { $isEssential ->
+            [true] Restablir els essencials us porta de tornada a aquesta pàgina.
+           *[false] Restablir la pestanya la retorna a aquesta pàgina.
+        }
 tab-context-zen-edit-title = 
     .label = Canvia l'etiqueta...
 tab-context-zen-edit-icon = 

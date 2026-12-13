@@ -5,9 +5,3 @@
 zen-space-routing-settings = 
     .label = スペースルーティングの設定
 zen-space-routing-tab-routed-toast = { $targetWorkspace }に新しいタブが開きました
-tab-context-zen-add-domain-to-sr = 
-    .label =
-        { $tabCount ->
-            [one] ルートのドメインを足す
-           *[other] ルートのドメインを足す
-        }

@@ -227,9 +227,9 @@ add_task(
       ],
     });
     const outside = gBrowser.selectedTab;
-    const first = BrowserTestUtils.addTab(gBrowser, "data:text/html,first");
-    const second = BrowserTestUtils.addTab(gBrowser, "data:text/html,second");
-    const outerTab = BrowserTestUtils.addTab(gBrowser, "data:text/html,outer");
+    const first = await addTabTo(gBrowser, "data:text/html,first");
+    const second = await addTabTo(gBrowser, "data:text/html,second");
+    const outerTab = await addTabTo(gBrowser, "data:text/html,outer");
     const child = await gZenFolders.createFolder([first, second], {
       renameFolder: false,
     });
@@ -240,17 +240,27 @@ add_task(
     await TestUtils.waitForTick();
 
     try {
-      gBrowser.selectedTab = first;
+      await BrowserTestUtils.switchTab(gBrowser, first);
+      const splitActivated = BrowserTestUtils.waitForEvent(
+        window,
+        "ZenViewSplitter:SplitViewActivated"
+      );
       gZenViewSplitter.splitTabs([first, second], "vsep");
+      await splitActivated;
       const split = first.group;
       const originalMargin = getComputedStyle(split).marginInlineStart;
+      Assert.greater(
+        parseFloat(originalMargin),
+        0,
+        "The split is indented before collapsing the outer folder"
+      );
       outer.collapsed = true;
       Assert.equal(
         split.style.getPropertyValue("--zen-folder-indent"),
         "0px",
         "The collapsed outer folder temporarily reduces the split indent"
       );
-      gBrowser.selectedTab = outside;
+      await BrowserTestUtils.switchTab(gBrowser, outside);
       await TestUtils.waitForCondition(
         () => outer.groupContainer.hidden,
         "Switching away hides the split"
@@ -259,6 +269,11 @@ add_task(
       await TestUtils.waitForCondition(
         () => getComputedStyle(split).marginInlineStart === originalMargin,
         "Reopening the outer folder restores the split's original indentation"
+      );
+      Assert.equal(
+        split.style.getPropertyValue("--zen-folder-indent"),
+        "",
+        "The temporary split indent is cleared"
       );
     } finally {
       gBrowser.selectedTab = outside;

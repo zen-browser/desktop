@@ -810,7 +810,7 @@
           "x": "0",
           "y": "0",
           "blur": "0",
-          "spread": "1px",
+          "spread": "2px",
           "color": "#1c1c1e",
           "type": "innerShadow"
         },
@@ -1275,7 +1275,7 @@
         "type": "color"
       },
       "zen-integrations-pill-background": {
-        "value": "#ffffffeb",
+        "value": "#00000000",
         "type": "color"
       },
       "zen-library-tab-toggle-background": {
@@ -1555,7 +1555,7 @@
         "type": "color"
       },
       "zen-integrations-pill-background": {
-        "value": "#48484ef2",
+        "value": "#ffffffbf",
         "type": "color"
       },
       "zen-library-tab-toggle-background": {

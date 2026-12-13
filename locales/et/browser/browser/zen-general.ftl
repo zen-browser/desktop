@@ -11,9 +11,9 @@ tab-context-zen-reset-pinned-tab =
            *[false] Reset Pinned Tab
         }
     .accesskey = p
-tab-context-zen-add-essential = 
-    .label = Add to Essentials
-    .accesskey = o
+tab-context-zen-move-to-essentials = 
+    .label = Essentials
+    .accesskey = E
 tab-context-zen-add-essential-badge = { $num } / { $max } slots filled
 tab-context-zen-remove-essential = 
     .label = Eemalda olulistest
@@ -31,6 +31,12 @@ tab-context-zen-replace-pinned-url-with-current =
 tab-context-zen-edit-pinned-url = 
     .label = Muuda…
     .accesskey = E
+tab-context-zen-pinned-url-description = 
+    .label =
+        { $isEssential ->
+            [true] Resetting the Essential returns it to this page.
+           *[false] Resetting the tab returns it to this page.
+        }
 tab-context-zen-edit-title = 
     .label = Muuda silti…
 tab-context-zen-edit-icon = 

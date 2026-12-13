@@ -29,8 +29,7 @@
   & toolbarbutton {
     width: var(--size-item-large);
     height: var(--size-item-large);
-    --zen-glance-control-background: color-mix(in srgb, var(--zen-glance-button-background-base) 96%, var(--zen-primary-color));
-    background: var(--zen-glance-control-background);
+    background: color-mix(in srgb, var(--zen-glance-button-background-base) 96%, var(--zen-primary-color));
     transition:
       background 0.05s ease,
       scale 0.05s ease;
@@ -39,11 +38,10 @@
     box-shadow: var(--zen-glance-button-shadow);
     padding: var(--zen-space-8);
     opacity: 1 !important;
-    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- Icon contrast depends on the button's current background. */
-    color: contrast-color(var(--zen-glance-control-background)) !important;
+    color: color-mix(in srgb, var(--zen-primary-color) 25%, light-dark(white, black)) !important;
 
     &:hover {
-      --zen-glance-control-background: var(--zen-glance-button-hover-background);
+      background: var(--zen-glance-button-hover-background);
       scale: 1.02;
     }
 

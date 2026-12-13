@@ -5,11 +5,3 @@
 zen-space-routing-settings = 
     .label = Srities nukreipimo nustatymai
 zen-space-routing-tab-routed-toast = Nauja kortelė atverta srityje „{ $targetWorkspace }“
-tab-context-zen-add-domain-to-sr = 
-    .label =
-        { $tabCount ->
-            [one] Pridėti nukreipimą domenui
-            [few] Pridėti nukreipimą domenams
-            [many] Pridėti nukreipimą domenui
-           *[other] Pridėti nukreipimą domenams
-        }

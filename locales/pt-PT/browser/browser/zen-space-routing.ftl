@@ -5,9 +5,3 @@
 zen-space-routing-settings = 
     .label = Definições de Roteamento do Espaço
 zen-space-routing-tab-routed-toast = Novo separador aberto em { $targetWorkspace }
-tab-context-zen-add-domain-to-sr = 
-    .label =
-        { $tabCount ->
-            [one] Adicionar Rota para Domínio
-           *[other] Adicionar Rota para Domínios
-        }

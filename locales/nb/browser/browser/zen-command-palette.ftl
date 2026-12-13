@@ -42,6 +42,7 @@ zen-action-switch-to-light-mode = Bytt til lys modus
 zen-action-switch-to-dark-mode = Bytt til mørk modus
 zen-action-print = Skriv ut
 zen-action-focus-on = Fokus på
+zen-action-pin-to-folder = Pin to Folder
 zen-action-extension = Utvidelse
 zen-action-open = Open
 zen-action-reset-zoom = Reset Zoom Level

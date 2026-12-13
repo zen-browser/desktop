@@ -11,8 +11,8 @@ tab-context-zen-reset-pinned-tab =
            *[false] Angehefteten Tab zurücksetzen
         }
     .accesskey = R
-tab-context-zen-add-essential = 
-    .label = Zu Essentials hinzufügen
+tab-context-zen-move-to-essentials = 
+    .label = Essentials
     .accesskey = E
 tab-context-zen-add-essential-badge = { $num } / { $max } Plätzen belegt
 tab-context-zen-remove-essential = 
@@ -31,6 +31,12 @@ tab-context-zen-replace-pinned-url-with-current =
 tab-context-zen-edit-pinned-url = 
     .label = Bearbeiten…
     .accesskey = E
+tab-context-zen-pinned-url-description = 
+    .label =
+        { $isEssential ->
+            [true] Resetting the Essential returns it to this page.
+           *[false] Resetting the tab returns it to this page.
+        }
 tab-context-zen-edit-title = 
     .label = Titel ändern…
 tab-context-zen-edit-icon = 

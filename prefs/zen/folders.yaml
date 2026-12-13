@@ -6,7 +6,7 @@
   value: true
 
 - name: zen.folders.search.hover-delay
-  value: 500 # ms
+  value: 400 # ms
 
 - name: zen.folders.max-subfolders
   value: 5

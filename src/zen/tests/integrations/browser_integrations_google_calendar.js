@@ -128,27 +128,29 @@ add_task(async function test_fetch_with_the_tabs_session() {
   Assert.equal(
     fetchStub.callCount,
     3,
-    "The app page for each slot until one repeats, then the agenda"
+    "The app page for each slot until one repeats, then the events"
   );
-  const agendaUrl = new URL(fetchStub.lastCall.args[0]);
-  Assert.equal(agendaUrl.pathname, "/calendar/u/0/htmlembed");
-  Assert.equal(agendaUrl.searchParams.get("mode"), "AGENDA");
-  Assert.equal(agendaUrl.searchParams.get("hl"), "en", "Times come in English");
-  Assert.equal(agendaUrl.searchParams.get("src"), "mauro@example.com");
+  const eventsUrl = new URL(fetchStub.lastCall.args[0]);
   Assert.equal(
-    agendaUrl.searchParams.get("ctz"),
-    Intl.DateTimeFormat().resolvedOptions().timeZone,
-    "In the local time zone"
+    eventsUrl.pathname,
+    "/calendar/v3/calendars/mauro%40example.com/events",
+    "The account's own calendar is read from the API"
   );
-  const stamp = date =>
-    `${date.getFullYear()}${String(date.getMonth() + 1).padStart(2, "0")}${String(date.getDate()).padStart(2, "0")}`;
+  Assert.equal(eventsUrl.searchParams.get("singleEvents"), "true");
+  const { start, end } = integration.eventsWindow;
   const today = new Date();
+  today.setHours(0, 0, 0, 0);
   const tomorrow = new Date(today);
   tomorrow.setDate(tomorrow.getDate() + 1);
   Assert.equal(
-    agendaUrl.searchParams.get("dates"),
-    `${stamp(today)}/${stamp(tomorrow)}`,
-    "One day, with the exclusive end on the next day"
+    eventsUrl.searchParams.get("timeMin"),
+    new Date(Math.min(start, today.getTime())).toISOString(),
+    "From today's start, or the window's when it begins yesterday"
+  );
+  Assert.equal(
+    eventsUrl.searchParams.get("timeMax"),
+    new Date(Math.max(end, tomorrow.getTime())).toISOString(),
+    "To tomorrow's start, counted in calendar days, or the window's end"
   );
 
   await ZenIntegrationsManager.refresh(integration, { force: true });
@@ -225,7 +227,7 @@ add_task(async function test_accounts_per_tab() {
     "https://calendar.google.com/calendar/u/1/r/day"
   );
   Assert.equal(
-    new URL(fetchStub.lastCall.args[0]).searchParams.get("src"),
+    new URL(fetchStub.lastCall.args[0]).searchParams.get("calendarId"),
     "work@example.com"
   );
 
@@ -242,7 +244,7 @@ add_task(async function test_accounts_per_tab() {
     "And where the tab's pages open"
   );
   Assert.equal(
-    new URL(fetchStub.lastCall.args[0]).searchParams.get("src"),
+    new URL(fetchStub.lastCall.args[0]).searchParams.get("calendarId"),
     "home@example.com"
   );
   sandbox.restore();
@@ -305,4 +307,19 @@ add_task(async function test_private_windows_are_left_alone() {
     "A pinned tab in a private window gets no preview, since a fetch would carry the normal session's cookies"
   );
   await BrowserTestUtils.closeWindow(win);
+});
+
+add_task(function test_no_previews_without_a_key() {
+  const uri = Services.io.newURI("https://calendar.google.com/calendar/u/0/r");
+  Assert.ok(nsZenGoogleCalendarIntegration.matches(uri), "With a key");
+  Assert.equal(
+    nsZenGoogleCalendarIntegration.usableKey("no-google-calendar-api-key"),
+    "",
+    "A build without the key file gets a placeholder, which is no key"
+  );
+  Assert.equal(nsZenGoogleCalendarIntegration.usableKey(undefined), "");
+  Assert.equal(
+    nsZenGoogleCalendarIntegration.usableKey("AIza-test"),
+    "AIza-test"
+  );
 });

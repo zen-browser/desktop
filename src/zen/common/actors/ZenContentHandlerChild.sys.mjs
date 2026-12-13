@@ -84,12 +84,17 @@ export class ZenContentHandlerChild extends JSWindowActorChild {
     // is a parent of the original target, use the anchor element,
     // otherwise use the original target.
     let rect = node.getBoundingClientRect();
-    const originalTargetRect = originalTarget.getBoundingClientRect();
-    if (
-      originalTargetRect.width * originalTargetRect.height >
-      rect.width * rect.height
-    ) {
-      rect = originalTargetRect;
+    // Reading the geometry of the same element twice is pointless, and
+    // getBoundingClientRect forces a layout flush, so only read it again
+    // when the two targets actually differ.
+    if (originalTarget !== node) {
+      const originalTargetRect = originalTarget.getBoundingClientRect();
+      if (
+        originalTargetRect.width * originalTargetRect.height >
+        rect.width * rect.height
+      ) {
+        rect = originalTargetRect;
+      }
     }
     // Change the rect to make sure we take into account zoom.
     const zoom = this.browsingContext.fullZoom;

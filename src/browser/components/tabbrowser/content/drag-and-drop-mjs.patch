@@ -60,12 +60,12 @@ index d17e33fd7f720592ab8fd6b1c8aa7cbf0d50026e..41de26b119a1bde05d3a3a99bdfd30dd
 -      let numPinned = gBrowser.pinnedTabCount;
 +        let isPinned = draggedTab?.group ? draggedTab.group.pinned : draggedTab.pinned;
 +        let numPinned = gBrowser._numVisiblePinTabsWithoutCollapsed;
-+        let essential = draggedTab.hasAttribute("zen-essential");
++        let essential = draggedTab?.group ? draggedTab.group.hasAttribute("zen-essential") : draggedTab.hasAttribute("zen-essential");
        let tabs = this._tabbrowserTabs.dragAndDropElements.slice(
 -        isPinned ? 0 : numPinned,
 -        isPinned ? numPinned : undefined
-+          isPinned ? (essential ? 0 : gBrowser._numZenEssentials) : numPinned,
-+          isPinned ? (essential ? gBrowser._numZenEssentials : numPinned) : undefined
++          isPinned ? (essential ? 0 : gBrowser._numZenEssentialItems) : numPinned,
++          isPinned ? (essential ? gBrowser._numZenEssentialItems : numPinned) : undefined
        );
 +        if (tabs.length == 0) {
 +          tabs = [...movingTabs];

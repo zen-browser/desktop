@@ -79,6 +79,9 @@ zen-integrations-failed-pages = Couldn’t read your { $provider } pages.
 zen-integrations-failed-files = Couldn’t read your { $provider } files.
 zen-integrations-retry =
     .label = Try again
+zen-integrations-empty-messages = No unread mail
+zen-integrations-empty-pages = No recent pages
+zen-integrations-empty-files = No recent files
 
 ## A pull request's state and checks
 

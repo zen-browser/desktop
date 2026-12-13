@@ -120,9 +120,10 @@ export class nsZenIntegration {
    * @returns {{start: number, end: number, hours: number}}
    */
   get eventsWindow() {
-    const hours = 6;
+    const hours = 7;
     const start = new Date();
     start.setMinutes(0, 0, 0);
+    start.setHours(start.getHours() - 1);
     return {
       start: start.getTime(),
       end: start.getTime() + hours * 60 * 60 * 1000,
@@ -177,6 +178,7 @@ export class nsZenIntegration {
    * @param {number} [options.maxContentLength]
    * @param {number} [options.timeout]
    * @param {string} [options.body] - A request body, which makes it a POST.
+   * @param {Record<string, string>} [options.headers]
    * @returns {Promise<{status: number|null, text: string, finalUrl: string}>}
    */
   fetch(

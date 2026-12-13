@@ -805,6 +805,17 @@
         },
         "type": "boxShadow"
       },
+      "zen-developer-tab-stripe-shadow": {
+        "value": {
+          "x": "0",
+          "y": "0",
+          "blur": "0",
+          "spread": "1px",
+          "color": "#1c1c1e",
+          "type": "innerShadow"
+        },
+        "type": "boxShadow"
+      },
       "zen-browser-toolbar-capture-thumb-shadow": {
         "value": {
           "x": "0",
@@ -1235,6 +1246,14 @@
         "value": "#ffffff",
         "type": "color"
       },
+      "zen-raised-button-background": {
+        "value": "#ececee",
+        "type": "color"
+      },
+      "zen-raised-button-background-hover": {
+        "value": "#e0e0e4",
+        "type": "color"
+      },
       "zen-compact-mode-toolbar-background": {
         "value": "#e9e9e9",
         "type": "color"
@@ -1505,6 +1524,14 @@
       },
       "zen-browser-content-background": {
         "value": "#202020",
+        "type": "color"
+      },
+      "zen-raised-button-background": {
+        "value": "#3c3c40",
+        "type": "color"
+      },
+      "zen-raised-button-background-hover": {
+        "value": "#48484d",
         "type": "color"
       },
       "zen-compact-mode-toolbar-background": {

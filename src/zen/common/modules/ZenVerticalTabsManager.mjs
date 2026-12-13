@@ -9,6 +9,8 @@ import { nsZenMultiWindowFeature } from "chrome://browser/content/zen-components
  * combination of preferences.
  */
 window.gZenVerticalTabsManager = {
+  _hasSetSingleToolbar: false,
+
   init() {
     this._multiWindowFeature = new nsZenMultiWindowFeature();
     this._initWaitPromise();
@@ -336,7 +338,6 @@ window.gZenVerticalTabsManager = {
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
         delete this._urlbarHeightRecalcScheduled;
-        gURLBar.removeAttribute("--urlbar-height");
         let height;
         if (!this._hasSetSingleToolbar) {
           height =

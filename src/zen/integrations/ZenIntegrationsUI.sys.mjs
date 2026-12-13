@@ -101,6 +101,7 @@ export class ZenIntegrationsUI extends ZenUIComponent {
   #menu = null;
   #tab = null;
   #integration = null;
+  #nextTab = null;
   #hoveredTab = null;
   #showTimer = null;
   #hideTimer = null;
@@ -125,6 +126,9 @@ export class ZenIntegrationsUI extends ZenUIComponent {
     this.#insertContextMenuItem();
     this.document
       .getElementById("tabbrowser-tab-tooltip")
+      .addEventListener("popupshowing", this);
+    this.document
+      .getElementById("tab-preview-panel")
       .addEventListener("popupshowing", this);
 
     this.addEventListener("TabHoverStart");
@@ -187,9 +191,10 @@ export class ZenIntegrationsUI extends ZenUIComponent {
         continue;
       }
       const essential = tab.hasAttribute("zen-essential");
+      const inSplit = !!tab.group?.hasAttribute("split-view-group");
       let pill = null;
       let sublabel = null;
-      if (integration && this.manager.isActive(integration)) {
+      if (integration && !inSplit && this.manager.isActive(integration)) {
         const { items } = this.manager.status(integration.contextKey);
         if (integration.kind === "events") {
           if (this.manager.isPillEnabled(integration.contextKey)) {
@@ -368,8 +373,10 @@ export class ZenIntegrationsUI extends ZenUIComponent {
       this.#render();
       return;
     }
-    if (event.target.id === "tabbrowser-tab-tooltip") {
-      // The panel takes the tooltip's place on a tab it opens for.
+    if (
+      event.target.id === "tabbrowser-tab-tooltip" ||
+      event.target.id === "tab-preview-panel"
+    ) {
       if (this.#hoveredTab && this.#canShowFor(this.#hoveredTab)) {
         event.preventDefault();
       }
@@ -452,30 +459,9 @@ export class ZenIntegrationsUI extends ZenUIComponent {
     if (!integration) {
       return false;
     }
-    return this.#hasSomethingToShow(integration);
-  }
-
-  /**
-   * Whether the panel has anything to say about an integration.
-   *
-   * @param {object} integration
-   * @returns {boolean}
-   */
-  #hasSomethingToShow(integration) {
-    const status = this.manager.status(integration.contextKey);
-    if (integration.constructor.alwaysOn) {
-      // These speak only for what they found, so that is all they can offer.
-      return !!status.items.length;
-    }
-    if (!this.manager.isActive(integration)) {
-      return true;
-    }
-    return !!(
-      status.items.length ||
-      status.error ||
-      !status.fetchedAt ||
-      // A free afternoon is still worth showing the hours of.
-      integration.kind === "events"
+    return (
+      !integration.constructor.alwaysOn ||
+      !!this.manager.status(integration.contextKey).items.length
     );
   }
 
@@ -536,6 +522,11 @@ export class ZenIntegrationsUI extends ZenUIComponent {
     this.#tab?.removeAttribute("zen-integrations-open");
     this.#tab = null;
     this.#integration = null;
+    const next = this.#nextTab;
+    this.#nextTab = null;
+    if (next?.isConnected) {
+      this.show(next);
+    }
   }
 
   on_click(event) {
@@ -589,7 +580,16 @@ export class ZenIntegrationsUI extends ZenUIComponent {
     if (!integration) {
       return;
     }
-    const moving = this.isOpen && this.#tab !== tab;
+    this.window.gBrowser.tabContainer.previewPanel?.deactivate(null, {
+      force: true,
+    });
+    if (this.isOpen && this.#tab !== tab) {
+      this.#panel.hidePopup(true);
+    }
+    if (this.#panel.state === "hiding") {
+      this.#nextTab = tab;
+      return;
+    }
     this.#tab?.removeAttribute("zen-integrations-open");
     this.#tab = tab;
     this.#integration = integration;
@@ -611,18 +611,12 @@ export class ZenIntegrationsUI extends ZenUIComponent {
       gap = -gap;
     }
     const position = essential ? corners.essential : corners.pinned;
-    if (moving) {
-      // Like the tab hover preview: the open panel is redrawn for the new
-      // tab and slides over to it rather than closing and reopening.
-      this.#render();
-      this.#panel.moveToAnchor(tab, position, gap, 0);
-    } else {
-      this.#panel.openPopup(tab, { position, x: gap, y: 0 });
-    }
+    this.#panel.openPopup(tab, { position, x: gap, y: 0 });
     this.manager.refresh(integration);
   }
 
   hide() {
+    this.#nextTab = null;
     this.#cancelShow();
     this.#cancelHide();
     if (this.#menu.state !== "closed") {
@@ -757,6 +751,10 @@ export class ZenIntegrationsUI extends ZenUIComponent {
 
     const body = this.#panel.querySelector(".zen-integrations-body");
     body.replaceChildren();
+    body.toggleAttribute(
+      "with-actions",
+      active && !integration.constructor.alwaysOn
+    );
 
     const args = { provider };
     if (!active) {
@@ -794,8 +792,7 @@ export class ZenIntegrationsUI extends ZenUIComponent {
       // A free afternoon still shows the hours going by.
       this.#renderEvents(body, []);
     } else {
-      this.hide();
-      return;
+      this.#renderMessage(body, `zen-integrations-empty-${kind}`, args);
     }
     // Replacing the content under the pointer loses its mouseout, so the
     // hide timer checks again whether the pointer is still here.
@@ -943,7 +940,10 @@ export class ZenIntegrationsUI extends ZenUIComponent {
 
     const liveIndex = items.findIndex(
       item =>
-        !item.allDay && item.meetUrl && item.start <= now && item.end > now
+        !item.allDay &&
+        item.meetUrl &&
+        item.start - 10 * 60 * 1000 <= now &&
+        item.end > now
     );
     if (liveIndex !== -1) {
       const banner = this.#button(
@@ -1033,7 +1033,13 @@ export class ZenIntegrationsUI extends ZenUIComponent {
     const line = this.#element("div", "zen-integrations-now");
     line.style.setProperty("--zen-integrations-now-minutes", minutesFrom(now));
     grid.appendChild(line);
-    body.appendChild(grid);
+    const view = this.#element("div", "zen-integrations-day-view");
+    view.style.setProperty(
+      "--zen-integrations-day-skip",
+      Math.max(0, Math.round(minutesFrom(now)) - 15)
+    );
+    view.appendChild(grid);
+    body.appendChild(view);
   }
 
   /**

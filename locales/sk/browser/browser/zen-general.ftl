@@ -11,8 +11,8 @@ tab-context-zen-reset-pinned-tab =
            *[false] Reset Pinned Tab
         }
     .accesskey = R
-tab-context-zen-add-essential = 
-    .label = Pridať medzi hlavné
+tab-context-zen-move-to-essentials = 
+    .label = Essentials
     .accesskey = E
 tab-context-zen-add-essential-badge = Využité pozície: { $num } / { $max }
 tab-context-zen-remove-essential = 
@@ -31,6 +31,12 @@ tab-context-zen-replace-pinned-url-with-current =
 tab-context-zen-edit-pinned-url = 
     .label = Edit…
     .accesskey = E
+tab-context-zen-pinned-url-description = 
+    .label =
+        { $isEssential ->
+            [true] Resetting the Essential returns it to this page.
+           *[false] Resetting the tab returns it to this page.
+        }
 tab-context-zen-edit-title = 
     .label = Zmeniť Označenie...
 tab-context-zen-edit-icon = 

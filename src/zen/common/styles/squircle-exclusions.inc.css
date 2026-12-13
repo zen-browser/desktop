@@ -32,6 +32,7 @@
 .reusable-relay-masks > button,
 .radio-check,
 #zen-loading-progress-bar,
+#urlbar-search-mode-indicator,
 #statuspanel-label {
   corner-shape: round;
 }

@@ -133,6 +133,9 @@ jobs:
             rustup target add x86_64-apple-darwin
           fi
 
+      - name: Fetch site search dump
+        run: sh scripts/fetch-site-search-dump.sh
+
       - name: Import
         env:
           SURFER_COMPAT: ${{ matrix.arch }}

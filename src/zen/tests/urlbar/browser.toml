@@ -19,6 +19,8 @@ support-files = [
 
 ["browser_sidebar_provider.js"]
 
+["browser_site_search.js"]
+
 ["browser_top_sites_shortcuts.js"]
 
 ["browser_urlbar_close_token.js"]

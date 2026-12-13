@@ -256,6 +256,9 @@ jobs:
       - name: Download Firefox source and dependencies
         run: npm run download --verbose
 
+      - name: Fetch site search dump
+        run: sh scripts/fetch-site-search-dump.sh
+
       - name: Import
         run: npm run import -- --verbose
 

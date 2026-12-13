@@ -5,9 +5,3 @@
 zen-space-routing-settings = 
     .label = Stillingar beininga á svæði
 zen-space-routing-tab-routed-toast = Nýr flipi opnaður innan { $targetWorkspace }
-tab-context-zen-add-domain-to-sr = 
-    .label =
-        { $tabCount ->
-            [one] Bæta við tengileið fyrir lén
-           *[other] Bæta við tengileið fyrir lén
-        }

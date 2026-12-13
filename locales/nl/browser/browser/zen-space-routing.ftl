@@ -5,9 +5,3 @@
 zen-space-routing-settings = 
     .label = Ruimte routeringsinstellingen
 zen-space-routing-tab-routed-toast = Nieuw tabblad openen in { $targetWorkspace }
-tab-context-zen-add-domain-to-sr = 
-    .label =
-        { $tabCount ->
-            [one] Route voor domein toevoegen
-           *[other] Route voor domeinen toevoegen
-        }

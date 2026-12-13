@@ -42,6 +42,7 @@ zen-action-switch-to-light-mode = 밝은 모드로 변경
 zen-action-switch-to-dark-mode = 어두운 모드로 변경
 zen-action-print = 인쇄
 zen-action-focus-on = 집중
+zen-action-pin-to-folder = 폴더에 고정
 zen-action-extension = 확장 프로그램
 zen-action-open = 열기
 zen-action-reset-zoom = 확대 수준 초기화

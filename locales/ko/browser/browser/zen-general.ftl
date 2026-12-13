@@ -11,8 +11,8 @@ tab-context-zen-reset-pinned-tab =
            *[false] 고정된 탭 초기화
         }
     .accesskey = R
-tab-context-zen-add-essential = 
-    .label = 에센셜에 추가
+tab-context-zen-move-to-essentials = 
+    .label = 에센셜
     .accesskey = E
 tab-context-zen-add-essential-badge = { $num } / { $max }개 추가됨
 tab-context-zen-remove-essential = 
@@ -31,6 +31,12 @@ tab-context-zen-replace-pinned-url-with-current =
 tab-context-zen-edit-pinned-url = 
     .label = 편집…
     .accesskey = E
+tab-context-zen-pinned-url-description = 
+    .label =
+        { $isEssential ->
+            [true] 에센셜을 초기화하면 이 페이지로 돌아옵니다.
+           *[false] 탭을 초기화하면 이 페이지로 돌아옵니다.
+        }
 tab-context-zen-edit-title = 
     .label = 라벨 편집...
 tab-context-zen-edit-icon = 

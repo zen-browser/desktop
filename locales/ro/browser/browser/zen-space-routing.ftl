@@ -5,9 +5,3 @@
 zen-space-routing-settings = 
     .label = Setări Rutare Spații
 zen-space-routing-tab-routed-toast = Filă nouă deschisă în { $targetWorkspace }
-tab-context-zen-add-domain-to-sr = 
-    .label =
-        { $tabCount ->
-            [one] Adaugă ruta pentru domeniu
-           *[other] Adaugă ruta pentru domenii
-        }

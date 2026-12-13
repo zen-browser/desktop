@@ -42,6 +42,7 @@ zen-action-switch-to-light-mode = Schimbă în modul luminos
 zen-action-switch-to-dark-mode = Schimbă în modul întunecat
 zen-action-print = Tipărește
 zen-action-focus-on = Focalizare pe
+zen-action-pin-to-folder = Pin to Folder
 zen-action-extension = Extensie
 zen-action-open = Deschide
 zen-action-reset-zoom = Reset Zoom Level

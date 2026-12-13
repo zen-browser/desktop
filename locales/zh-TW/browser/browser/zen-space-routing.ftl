@@ -5,9 +5,3 @@
 zen-space-routing-settings = 
     .label = 網址導向設定
 zen-space-routing-tab-routed-toast = 已於 { $targetWorkspace }工作區開啟分頁
-tab-context-zen-add-domain-to-sr = 
-    .label =
-        { $tabCount ->
-            [one] 為網站加入導向規則
-           *[other] 為網站加入導向規則
-        }

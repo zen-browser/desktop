@@ -11,8 +11,8 @@ tab-context-zen-reset-pinned-tab =
            *[false] Rögzített lap visszaállítása
         }
     .accesskey = R
-tab-context-zen-add-essential = 
-    .label = Felvétel az alapvetőkbe
+tab-context-zen-move-to-essentials = 
+    .label = Essentials
     .accesskey = E
 tab-context-zen-add-essential-badge = { $num } / { $max } hely foglalt
 tab-context-zen-remove-essential = 
@@ -31,6 +31,12 @@ tab-context-zen-replace-pinned-url-with-current =
 tab-context-zen-edit-pinned-url = 
     .label = Módosítás…
     .accesskey = E
+tab-context-zen-pinned-url-description = 
+    .label =
+        { $isEssential ->
+            [true] Resetting the Essential returns it to this page.
+           *[false] Resetting the tab returns it to this page.
+        }
 tab-context-zen-edit-title = 
     .label = Címke módosítása...
 tab-context-zen-edit-icon = 

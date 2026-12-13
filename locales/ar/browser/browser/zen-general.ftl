@@ -11,8 +11,8 @@ tab-context-zen-reset-pinned-tab =
            *[false] إعادة تعيين التبويب المثبت
         }
     .accesskey = ر
-tab-context-zen-add-essential = 
-    .label = أضف إلى الأساسيات
+tab-context-zen-move-to-essentials = 
+    .label = Essentials
     .accesskey = E
 tab-context-zen-add-essential-badge = { $num } / { $max } مملؤة
 tab-context-zen-remove-essential = 
@@ -31,6 +31,12 @@ tab-context-zen-replace-pinned-url-with-current =
 tab-context-zen-edit-pinned-url = 
     .label = Edit…
     .accesskey = E
+tab-context-zen-pinned-url-description = 
+    .label =
+        { $isEssential ->
+            [true] Resetting the Essential returns it to this page.
+           *[false] Resetting the tab returns it to this page.
+        }
 tab-context-zen-edit-title = 
     .label = تغيير الاسم...
 tab-context-zen-edit-icon = 

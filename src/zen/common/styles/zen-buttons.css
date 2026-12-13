@@ -148,7 +148,8 @@ dialog::part(dialog-button) {
   }
 }
 
-:root {
+:root,
+#urlbar {
   --zen-accent-button-color: light-dark(
     oklch(from var(--zen-primary-color) clamp(0.35, l, 0.6) c h),
     oklch(from var(--zen-primary-color) clamp(0.7, l, 0.85) c h)

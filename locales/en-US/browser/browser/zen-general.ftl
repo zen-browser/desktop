@@ -108,6 +108,17 @@ zen-emojis-picker-search =
   .placeholder = Search emojis
 
 urlbar-search-mode-zen_actions = Actions
+
+# Shown at the end of the address bar, next to the name of the key that starts
+# a search on the website.
+# Variables:
+#   $name (String) - The name of the website, e.g. "YouTube".
+zen-site-search-hint = Search { $name }
+zen-site-search-hint-key = Tab
+# Variables:
+#   $name (String) - The name of the website, e.g. "YouTube".
+#   $query (String) - What the user typed.
+zen-site-search-result = Search { $name } for “{ $query }”
 zen-site-data-settings = Settings
 
 zen-generic-manage = Manage

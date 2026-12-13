@@ -5,9 +5,3 @@
 zen-space-routing-settings = 
     .label = Ajustes del enrutamiento del espacio
 zen-space-routing-tab-routed-toast = Nueva pestaña abierta en { $targetWorkspace }
-tab-context-zen-add-domain-to-sr = 
-    .label =
-        { $tabCount ->
-            [one] Añadir ruta para el dominio
-           *[other] Añadir ruta para los dominios
-        }

@@ -17,6 +17,8 @@ support-files = [
 
 ["browser_issue_7385.js"]
 
+["browser_newtab_clears_search_mode.js"]
+
 ["browser_sidebar_provider.js"]
 
 ["browser_site_search.js"]

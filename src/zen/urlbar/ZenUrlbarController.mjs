@@ -261,6 +261,14 @@ export class nsZenUrlbarController {
 
     this.#prevUrlbarLabel = gURLBar._untrimmedValue || "";
 
+    // A new tab starts from a clean urlbar: drop any one-off search mode
+    // (e.g. the Tabs "%" filter) left over from searching in the previous
+    // tab, otherwise Enter in the new tab bar stays scoped to that mode.
+    // Fixes gh-17257.
+    if (gURLBar.searchMode) {
+      gURLBar.searchMode = null;
+    }
+
     gURLBar._zenHandleUrlbarClose = (onSwitch, onElementPicked) =>
       this.handleUrlbarClose(closeSeq, onSwitch, onElementPicked);
     this.#owner = closeSeq;

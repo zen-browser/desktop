@@ -5,9 +5,3 @@
 zen-space-routing-settings = 
     .label = Alan yönlendirme ayarları
 zen-space-routing-tab-routed-toast = { $targetWorkspace } alanında yeni sekme açıldı
-tab-context-zen-add-domain-to-sr = 
-    .label =
-        { $tabCount ->
-            [one] Alan adı için yönlendirme ekle
-           *[other] Alan adları için yönlendirme ekle
-        }

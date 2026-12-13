@@ -5,9 +5,3 @@
 zen-space-routing-settings = 
     .label = Configuració de l'encaminament d'espais
 zen-space-routing-tab-routed-toast = Nova pestanya oberta a { $targetWorkspace }
-tab-context-zen-add-domain-to-sr = 
-    .label =
-        { $tabCount ->
-            [one] Afegeix una ruta per al domini
-           *[other] Afegeix una ruta per als dominis
-        }

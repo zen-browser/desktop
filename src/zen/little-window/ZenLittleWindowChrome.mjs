@@ -141,10 +141,16 @@ class nsZenLittleWindow extends nsZenDOMOperatedFeature {
         `${Math.ceil(widestSide)}px`
       );
     }).observe(inputBox);
+    let pressedAt = null;
+    container.addEventListener("mousedown", () => {
+      pressedAt = { x: window.screenX, y: window.screenY };
+    });
     container.addEventListener("click", event => {
       if (
         event.button == 0 &&
-        (event.target == container || event.target == inputBox)
+        (event.target == container || event.target == inputBox) &&
+        pressedAt?.x == window.screenX &&
+        pressedAt?.y == window.screenY
       ) {
         document.getElementById("Browser:OpenLocation").doCommand();
       }

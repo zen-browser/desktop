@@ -23,4 +23,6 @@ support-files = [
 
 ["browser_little_window_toolbar.js"]
 
+["browser_little_window_urlbar_drag.js"]
+
 ["browser_little_window_urlbar_only.js"]

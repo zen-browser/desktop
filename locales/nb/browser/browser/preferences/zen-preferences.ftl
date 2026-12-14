@@ -181,6 +181,7 @@ zenCKSOption-group-zen-split-view = Splittet visning
 zenCKSOption-group-zen-layout = Layout
 zen-text-action-copy-url-shortcut = Kopier gjeldende nettadresse
 zen-text-action-copy-url-markdown-shortcut = Kopier gjeldende nettadresse som Markdown
+zen-rename-tab-shortcut = Rename Tab
 zen-toggle-pin-tab-shortcut = Veksle festet fane
 zen-compact-mode-shortcut-show-sidebar = Veksle flytende sidepanel
 zen-compact-mode-shortcut-toggle = Veksle kompakt modus

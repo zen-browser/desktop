@@ -5,6 +5,12 @@
 #ifndef mozilla_nsZenLibraryRecents_h_
 #define mozilla_nsZenLibraryRecents_h_
 
+#include <functional>
+
+#include "mozilla/AlreadyAddRefed.h"
+#include "mozilla/UniquePtr.h"
+#include "nsError.h"
+#include "nsISupportsImpl.h"
 #include "nsString.h"
 #include "nsTArray.h"
 
@@ -26,9 +32,33 @@ bool HasWantedExtension(const nsAString& aLeafName,
                         const nsTArray<nsString>& aExtensions);
 
 #if defined(XP_MACOSX)
+bool CanShareFile(const nsAString& aPath, const nsAString& aService);
+nsresult ShareFile(const nsAString& aPath, const nsAString& aService);
+
 void FindRecentFiles(const nsAString& aHome,
                      const nsTArray<nsString>& aExtensions, uint32_t aMaxItems,
                      nsTArray<RecentFile>& aFound);
+
+class RecentsWatch final {
+ public:
+  NS_INLINE_DECL_THREADSAFE_REFCOUNTING(RecentsWatch)
+
+  using Listener = std::function<void(nsTArray<RecentFile>&& aAdded,
+                                      nsTArray<nsString>&& aRemoved)>;
+
+  static already_AddRefed<RecentsWatch> Start(const nsAString& aHome,
+                                              nsTArray<nsString>&& aExtensions,
+                                              Listener&& aListener);
+  void Stop();
+
+  struct State;
+
+ private:
+  explicit RecentsWatch(mozilla::UniquePtr<State> aState);
+  ~RecentsWatch();
+
+  mozilla::UniquePtr<State> mState;
+};
 #endif
 
 }  // namespace zen

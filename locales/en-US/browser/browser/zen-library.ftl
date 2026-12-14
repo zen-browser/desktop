@@ -90,6 +90,20 @@ library-media-menu-open =
     .label = Open
 library-media-menu-copy =
     .label = Copy
+library-media-menu-copy-image =
+    .label = Copy Image
+library-media-menu-send-messages =
+    .label = Send via Messages
+library-media-menu-airdrop =
+    .label = AirDrop
+library-media-menu-hide =
+    .label = Hide from Zen
+library-media-menu-show =
+    .label =
+        { PLATFORM() ->
+            [macos] Show in Finder
+           *[other] Show in Folder
+        }
 library-history-opened-in-background = Opened tab in a new tab
 library-history-forget-button =
     .title = Remove from history

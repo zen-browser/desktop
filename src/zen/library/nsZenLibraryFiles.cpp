@@ -212,6 +212,44 @@ void DeliverFound(
       }));
 }
 
+nsTArray<FoundFile> FoundFromRecents(nsTArray<RecentFile>&& aRecents) {
+  nsTArray<FoundFile> found(aRecents.Length());
+  for (RecentFile& recent : aRecents) {
+    FoundFile file;
+    file.mPath = std::move(recent.mPath);
+    file.mLastModified = recent.mAdded;
+    file.mSize = recent.mSize;
+    file.mCloudPlaceholder = recent.mCloudPlaceholder;
+    found.AppendElement(std::move(file));
+  }
+  return found;
+}
+
+#if defined(XP_MACOSX)
+class ZenRecentsWatcher final : public nsIZenRecentsWatcher {
+  NS_DECL_ISUPPORTS
+
+ public:
+  explicit ZenRecentsWatcher(RefPtr<RecentsWatch>&& aWatch)
+      : mWatch(std::move(aWatch)) {}
+
+  NS_IMETHOD Stop() override {
+    if (mWatch) {
+      mWatch->Stop();
+      mWatch = nullptr;
+    }
+    return NS_OK;
+  }
+
+ private:
+  ~ZenRecentsWatcher() { Stop(); }
+
+  RefPtr<RecentsWatch> mWatch;
+};
+
+NS_IMPL_ISUPPORTS(ZenRecentsWatcher, nsIZenRecentsWatcher)
+#endif
+
 }  // namespace
 
 bool HasWantedExtension(const nsAString& aLeafName,
@@ -325,18 +363,82 @@ nsZenLibraryFiles::FindRecents(const nsTArray<nsString>& aExtensions,
            aMaxItems, callback]() {
             nsTArray<RecentFile> recents;
             FindRecentFiles(home, extensions, aMaxItems, recents);
-            nsTArray<FoundFile> found(recents.Length());
-            for (RecentFile& recent : recents) {
-              FoundFile file;
-              file.mPath = std::move(recent.mPath);
-              file.mLastModified = recent.mAdded;
-              file.mSize = recent.mSize;
-              file.mCloudPlaceholder = recent.mCloudPlaceholder;
-              found.AppendElement(std::move(file));
-            }
-            DeliverFound(std::move(found), callback);
+            DeliverFound(FoundFromRecents(std::move(recents)), callback);
           }),
       nsIEventTarget::DISPATCH_EVENT_MAY_BLOCK);
+#else
+  return NS_ERROR_NOT_IMPLEMENTED;
+#endif
+}
+
+NS_IMETHODIMP
+nsZenLibraryFiles::WatchRecents(const nsTArray<nsString>& aExtensions,
+                                nsIZenRecentsListener* aListener,
+                                nsIZenRecentsWatcher** aWatcher) {
+#if defined(XP_MACOSX)
+  NS_ENSURE_ARG_POINTER(aListener);
+  NS_ENSURE_ARG_POINTER(aWatcher);
+  NS_ENSURE_TRUE(NS_IsMainThread(), NS_ERROR_NOT_SAME_THREAD);
+
+  nsCOMPtr<nsIFile> homeFolder;
+  nsresult rv =
+      NS_GetSpecialDirectory(NS_OS_HOME_DIR, getter_AddRefs(homeFolder));
+  NS_ENSURE_SUCCESS(rv, rv);
+  nsString home;
+  rv = homeFolder->GetPath(home);
+  NS_ENSURE_SUCCESS(rv, rv);
+
+  nsTArray<nsString> extensions(aExtensions.Clone());
+  for (nsString& extension : extensions) {
+    ToLowerCase(extension);
+  }
+
+  nsMainThreadPtrHandle<nsIZenRecentsListener> listener(
+      new nsMainThreadPtrHolder<nsIZenRecentsListener>("zen::RecentsListener",
+                                                       aListener));
+  RefPtr<RecentsWatch> watch = RecentsWatch::Start(
+      home, std::move(extensions),
+      [listener](nsTArray<RecentFile>&& aAdded, nsTArray<nsString>&& aRemoved) {
+        NS_DispatchToMainThread(NS_NewRunnableFunction(
+            "zen::RecentsChanged",
+            [listener, found = FoundFromRecents(std::move(aAdded)),
+             removed = std::move(aRemoved)]() {
+              nsTArray<RefPtr<nsIZenMediaFile>> added(found.Length());
+              for (const FoundFile& file : found) {
+                added.AppendElement(new ZenMediaFile(file));
+              }
+              listener->OnRecentsChanged(added, removed);
+            }));
+      });
+  NS_ENSURE_TRUE(watch, NS_ERROR_FAILURE);
+  nsCOMPtr<nsIZenRecentsWatcher> watcher =
+      new ZenRecentsWatcher(std::move(watch));
+  watcher.forget(aWatcher);
+  return NS_OK;
+#else
+  return NS_ERROR_NOT_IMPLEMENTED;
+#endif
+}
+
+NS_IMETHODIMP
+nsZenLibraryFiles::CanShareFile(const nsAString& aPath,
+                                const nsAString& aService, bool* aCanShare) {
+  NS_ENSURE_ARG_POINTER(aCanShare);
+#if defined(XP_MACOSX)
+  NS_ENSURE_TRUE(NS_IsMainThread(), NS_ERROR_NOT_SAME_THREAD);
+  *aCanShare = zen::CanShareFile(aPath, aService);
+#else
+  *aCanShare = false;
+#endif
+  return NS_OK;
+}
+
+NS_IMETHODIMP
+nsZenLibraryFiles::ShareFile(const nsAString& aPath,
+                             const nsAString& aService) {
+#if defined(XP_MACOSX)
+  NS_ENSURE_TRUE(NS_IsMainThread(), NS_ERROR_NOT_SAME_THREAD);
+  return zen::ShareFile(aPath, aService);
 #else
   return NS_ERROR_NOT_IMPLEMENTED;
 #endif

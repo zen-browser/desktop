@@ -12,8 +12,12 @@ ChromeUtils.defineESModuleGetters(lazy, {
   FileUtils: "resource://gre/modules/FileUtils.sys.mjs",
   canDrawThumbnail: "moz-src:///zen/library/ZenLibraryUtils.sys.mjs",
   extensionOf: "moz-src:///zen/library/ZenLibraryUtils.sys.mjs",
+  hiddenMediaPaths: "moz-src:///zen/library/ZenLibraryUtils.sys.mjs",
+  hideMediaPath: "moz-src:///zen/library/ZenLibraryUtils.sys.mjs",
+  isDocument: "moz-src:///zen/library/ZenLibraryUtils.sys.mjs",
   MEDIA_EXTENSIONS: "moz-src:///zen/library/ZenLibraryUtils.sys.mjs",
   mediaKindOf: "moz-src:///zen/library/ZenLibraryUtils.sys.mjs",
+  ZenRecentFiles: "moz-src:///zen/library/ZenLibraryUtils.sys.mjs",
   PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
 });
 
@@ -29,6 +33,8 @@ const HTML_NS = "http://www.w3.org/1999/xhtml";
 const FOLDERS_PREF = "zen.library.media.folders";
 const ENABLED_PREF = "zen.library.media.enabled";
 const RECENTS_PREF = "zen.library.media.recents";
+const HIDDEN_PREF = "zen.library.media.hidden";
+const DOCUMENTS_PREF = "zen.library.media.recents.documents";
 const RECENTS = "recents";
 
 const FOLDERS = {
@@ -52,12 +58,13 @@ function kindFor(fileName) {
   if (kind === "image") {
     return lazy.canDrawThumbnail(fileName) ? "image" : "file";
   }
-  return null;
+  return lazy.isDocument(fileName) ? "file" : null;
 }
 
 const MAX_DEPTH = 2;
 const MAX_FOLDERS = 60;
 const MAX_ITEMS = 300;
+const RECENTS_WAIT_MS = 8000;
 
 export class ZenLibraryMediaSection extends ZenLibrarySearchSection {
   static id = "media";
@@ -85,6 +92,10 @@ export class ZenLibraryMediaSection extends ZenLibrarySearchSection {
   #scanId = 0;
   #sources = [];
   #scanHandle = null;
+  #scanning = false;
+  #folderPaths = [];
+  #folderFiles = [];
+  #unsubscribeRecents = null;
   #thumbObserver = null;
   #cardItems = new WeakMap();
 
@@ -133,12 +144,46 @@ export class ZenLibraryMediaSection extends ZenLibrarySearchSection {
     this.requestUpdate();
   }
 
+  onShown() {
+    super.onShown();
+    this.#refresh();
+  }
+
+  onLibraryOpened() {
+    super.onLibraryOpened();
+    this.#refresh();
+  }
+
+  #refresh() {
+    if (this.#enabled && !this.#scanHandle && !this.#scanning) {
+      this.#scan();
+    }
+  }
+
   #enabledObserver = { observe: () => this.#onEnabledChanged() };
+  #hiddenObserver = {
+    observe: () => {
+      this.#hiddenPaths = null;
+      this.#show();
+    },
+  };
+  #hiddenPaths = null;
+
+  get #hidden() {
+    this.#hiddenPaths ??= lazy.hiddenMediaPaths();
+    return this.#hiddenPaths;
+  }
+
+  #hide(item) {
+    lazy.hideMediaPath(item.path);
+  }
 
   connectedCallback() {
     super.connectedCallback();
     Services.prefs.addObserver(ENABLED_PREF, this.#enabledObserver);
     Services.prefs.addObserver(RECENTS_PREF, this.#enabledObserver);
+    Services.prefs.addObserver(DOCUMENTS_PREF, this.#enabledObserver);
+    Services.prefs.addObserver(HIDDEN_PREF, this.#hiddenObserver);
     if (!this.#enabled) {
       this.loading = false;
       return;
@@ -171,6 +216,7 @@ export class ZenLibraryMediaSection extends ZenLibrarySearchSection {
    */
   #onEnabledChanged() {
     this.#stopScan();
+    this.#stopRecents();
     if (this.#enabled) {
       this.loading = true;
       this.requestUpdate();
@@ -181,6 +227,7 @@ export class ZenLibraryMediaSection extends ZenLibrarySearchSection {
     this.#preview = null;
     this.items = [];
     this.#sources = [];
+    this.#folderFiles = [];
     this.loading = false;
     this.requestUpdate();
   }
@@ -188,6 +235,7 @@ export class ZenLibraryMediaSection extends ZenLibrarySearchSection {
   /** Forgets any scan under way, so that its results are dropped. */
   #stopScan() {
     this.#scanId++;
+    this.#scanning = false;
     if (this.#scanHandle) {
       window.cancelIdleCallback(this.#scanHandle);
       this.#scanHandle = null;
@@ -198,7 +246,10 @@ export class ZenLibraryMediaSection extends ZenLibrarySearchSection {
     super.disconnectedCallback();
     Services.prefs.removeObserver(ENABLED_PREF, this.#enabledObserver);
     Services.prefs.removeObserver(RECENTS_PREF, this.#enabledObserver);
+    Services.prefs.removeObserver(DOCUMENTS_PREF, this.#enabledObserver);
+    Services.prefs.removeObserver(HIDDEN_PREF, this.#hiddenObserver);
     this.#stopScan();
+    this.#stopRecents();
     this.#thumbObserver?.disconnect();
     this.#thumbObserver = null;
     this.#preview?.destroy();
@@ -241,22 +292,76 @@ export class ZenLibraryMediaSection extends ZenLibrarySearchSection {
     return [...new Set(paths)];
   }
 
+  get #recents() {
+    return this.#unsubscribeRecents ? lazy.ZenRecentFiles.files : new Map();
+  }
+
   async #scan() {
     const scanId = ++this.#scanId;
     this.#scanHandle = null;
-    this.loading = true;
+    this.#scanning = true;
+    this.loading = !this.items.length;
     const folders = this.#folders();
-    const wantsRecents = this.#wantsRecents;
-    this.#sources = wantsRecents ? [...folders, RECENTS] : folders;
-    const [files, recents] = await Promise.all([
-      this.#scanFolders(folders),
-      wantsRecents ? this.#findRecents() : [],
-    ]);
+    let pruned = null;
+    if (this.#wantsRecents) {
+      this.#startRecents();
+      pruned = lazy.ZenRecentFiles.prune();
+    } else {
+      this.#stopRecents();
+    }
+    const files = await this.#scanFolders(folders);
     if (scanId !== this.#scanId) {
       return;
     }
+    this.#folderPaths = folders;
+    this.#folderFiles = files;
+    if (pruned) {
+      await Promise.all([
+        pruned,
+        lazy.ZenRecentFiles.whenReady(RECENTS_WAIT_MS),
+      ]);
+      if (scanId !== this.#scanId) {
+        return;
+      }
+    }
+    this.#show();
+    this.loading = false;
+    this.#scanning = false;
+  }
+
+  #startRecents() {
+    this.#unsubscribeRecents ??= lazy.ZenRecentFiles.subscribe(removed =>
+      this.#onRecentsChanged(removed)
+    );
+  }
+
+  #stopRecents() {
+    this.#unsubscribeRecents?.();
+    this.#unsubscribeRecents = null;
+  }
+
+  #onRecentsChanged(removed) {
+    if (removed.length) {
+      const gone = new Set(removed);
+      this.#folderFiles = this.#folderFiles.filter(
+        file => !gone.has(file.path)
+      );
+    }
+    this.#show();
+    if (this.#recents.size) {
+      this.loading = false;
+    }
+  }
+
+  #show() {
+    const folders = this.#folderPaths;
+    this.#sources = this.#recents.size ? [...folders, RECENTS] : folders;
     const found = new Map();
+    const hidden = this.#hidden;
     const add = (file, source) => {
+      if (hidden.has(file.path)) {
+        return;
+      }
       const known = found.get(file.path);
       if (known) {
         known.sources.add(source);
@@ -280,14 +385,13 @@ export class ZenLibraryMediaSection extends ZenLibrarySearchSection {
         url: PathUtils.toFileURI(file.path),
       });
     };
-    for (const file of files) {
+    for (const file of this.#folderFiles) {
       add(file, file.root);
     }
-    for (const file of recents) {
+    for (const file of this.#recents.values()) {
       add(file, RECENTS);
     }
     this.items = [...found.values()].sort((a, b) => b.modified - a.modified);
-    this.loading = false;
   }
 
   /**
@@ -316,21 +420,6 @@ export class ZenLibraryMediaSection extends ZenLibrarySearchSection {
     });
   }
 
-  #findRecents() {
-    return new Promise(resolve => {
-      try {
-        lazy.zenLibraryFiles.findRecents(
-          lazy.MEDIA_EXTENSIONS,
-          MAX_ITEMS,
-          resolve
-        );
-      } catch (error) {
-        console.error("ZenLibraryMediaSection: no recent files", error);
-        resolve([]);
-      }
-    });
-  }
-
   // Interaction
 
   #onDragStart(event, item) {
@@ -347,12 +436,16 @@ export class ZenLibraryMediaSection extends ZenLibrarySearchSection {
   }
 
   #onItemContextMenu(event, item) {
-    this.#preview ??= new ZenLibraryMediaPreview(window);
+    this.#preview ??= new ZenLibraryMediaPreview(window, {
+      onHide: hidden => this.#hide(hidden),
+    });
     this.#preview.openContextMenu(event, item);
   }
 
   #onItemClick(event, item) {
-    this.#preview ??= new ZenLibraryMediaPreview(window);
+    this.#preview ??= new ZenLibraryMediaPreview(window, {
+      onHide: hidden => this.#hide(hidden),
+    });
     const shown = this.#shown;
     this.#preview.open({
       items: shown,

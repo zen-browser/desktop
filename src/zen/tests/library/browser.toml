@@ -19,6 +19,8 @@ prefs = [
 
 ["browser_library_folder_first_expand.js"]
 
+["browser_library_media_menu.js"]
+
 ["browser_library_media_recents.js"]
 
 ["browser_library_rapid_toggle.js"]
@@ -28,3 +30,5 @@ prefs = [
 ["browser_library_spaces_refresh.js"]
 
 ["browser_library_toggle_sidebar_width.js"]
+
+["browser_library_widget_recents.js"]

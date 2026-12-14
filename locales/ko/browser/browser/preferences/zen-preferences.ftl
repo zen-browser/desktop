@@ -181,6 +181,7 @@ zenCKSOption-group-zen-split-view = 분할 탭
 zenCKSOption-group-zen-layout = 레이아웃
 zen-text-action-copy-url-shortcut = 현재 URL 복사
 zen-text-action-copy-url-markdown-shortcut = 마크다운 형식으로 현재 URL 복사하기
+zen-rename-tab-shortcut = 탭 이름 변경
 zen-toggle-pin-tab-shortcut = 탭 고정 토글
 zen-compact-mode-shortcut-show-sidebar = 떠 있는 사이드바 켜기/끄기
 zen-compact-mode-shortcut-toggle = 사이드바 축소 모드 켜기/끄기

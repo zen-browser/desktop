@@ -62,6 +62,14 @@ zen-workspace-creation-profile = Próifíl
 zen-workspace-creation-header = Cruthaigh Spás
 zen-workspace-creation-label = Úsáidtear spásanna chun do chluaisíní agus do sheisiúin a eagrú.
 zen-workspace-default-profile = Réamhshocrú
+zen-move-tab-profile = 
+    .label = Próifíl { $name }
+zen-move-tab-default-profile = 
+    .label = Próifíl Réamhshocraithe
+zen-move-tab-pinned = 
+    .label = Bioraithe
+zen-move-tab-unpinned = 
+    .label = Unpinned
 zen-workspaces-delete-workspace-title = Scrios an spás?
 zen-workspaces-delete-workspace-body = An bhfuil tú cinnte gur mian leat { $name } a scriosadh? Ní féidir an gníomh seo a chealú.
 zen-workspaces-remote-delete-title = An bhfuil fonn ort spás sioncronaithe a scriosadh?
@@ -76,3 +84,25 @@ zen-panel-ui-workspaces-change-forward =
     .label = An Chéad Spás Eile
 zen-panel-ui-workspaces-change-back = 
     .label = Spás Roimhe Seo
+
+## Locking a space hides its tabs until the user verifies their identity with
+## their computer's sign-in (Touch ID or password on macOS, Windows Hello or
+## PIN on Windows).
+
+zen-space-lock-menu = 
+    .label = Glasáil Spás
+# Disabled menu item that explains what locking does. It sits at the top of the "Lock Space" submenu.
+zen-space-lock-description = 
+    .label = Folaíonn sé an spás seo go dtí go ndeimhneoidh tú gur tusa atá ann
+zen-space-lock-toggle = 
+    .label = Glasáil an Spás Seo
+zen-space-lock-now = 
+    .label = Glasáil Anois
+# Title of the Windows authentication prompt when unlocking spaces.
+zen-space-lock-os-auth-caption = { -brand-full-name }
+# This message is shown in the Windows authentication prompt when unlocking spaces.
+zen-space-lock-os-auth-message-win = Chun do spásanna faoi ghlas a dhíghlasáil, cuir isteach sonraí logáil isteach Windows chun a dheimhniú gurb tusa atá ann.
+# This message is shown in the macOS authentication prompt when unlocking spaces.
+# On macOS, only provide the reason that account verification is needed. Do not put a complete sentence here
+# (the system adds “Zen is trying to…” before it).
+zen-space-lock-os-auth-message-macosx = díghlasáil do spásanna faoi ghlas

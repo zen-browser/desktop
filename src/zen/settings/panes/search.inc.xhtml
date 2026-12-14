@@ -19,6 +19,16 @@
                 <html:span class="zen-settings-row-text" data-l10n-id="zen-settings-window-search-suggestions-private"/>
                 <html:moz-toggle class="zen-settings-toggle" data-pref="browser.search.suggest.enabled.private"/>
               </html:div>
+              <html:div class="zen-settings-row">
+                <html:div class="zen-settings-row-text">
+                  <html:span id="zen-settings-site-search-key-label" data-l10n-id="zen-settings-window-site-search-key"/>
+                  <html:span class="zen-settings-row-description" data-l10n-id="zen-settings-window-site-search-key-description"/>
+                </html:div>
+                <radiogroup id="zen-settings-site-search-key" orient="horizontal" data-pref="zen.urlbar.site-search.space-key" aria-labelledby="zen-settings-site-search-key-label">
+                  <radio value="false" data-l10n-id="zen-settings-window-site-search-key-tab"/>
+                  <radio value="true" data-l10n-id="zen-settings-window-site-search-key-tab-or-space"/>
+                </radiogroup>
+              </html:div>
             </html:div>
             <html:div class="zen-settings-actions">
               <html:button class="zen-settings-button" data-action="open-search-settings" data-l10n-id="zen-settings-window-more-settings"/>

@@ -11,8 +11,8 @@ tab-context-zen-reset-pinned-tab =
            *[false] Athshocraigh an Cluaisín Priontáilte
         }
     .accesskey = R
-tab-context-zen-add-essential = 
-    .label = Cuir leis na Bunriachtanais
+tab-context-zen-move-to-essentials = 
+    .label = Bunriachtanais
     .accesskey = E
 tab-context-zen-add-essential-badge = { $num } / { $max } sliotán líonta
 tab-context-zen-remove-essential = 
@@ -31,6 +31,12 @@ tab-context-zen-replace-pinned-url-with-current =
 tab-context-zen-edit-pinned-url = 
     .label = Cuir in eagar…
     .accesskey = E
+tab-context-zen-pinned-url-description = 
+    .label =
+        { $isEssential ->
+            [true] Má athshocraítear an bunriachtanach, cuirtear ar ais chuig an leathanach seo é.
+           *[false] Má athshocraítear an cluaisín, cuirtear ar ais chuig an leathanach seo é.
+        }
 tab-context-zen-edit-title = 
     .label = Athraigh Lipéad...
 tab-context-zen-edit-icon = 
@@ -89,6 +95,16 @@ zen-icons-picker-svg =
 zen-emojis-picker-search = 
     .placeholder = Cuardaigh emojis
 urlbar-search-mode-zen_actions = Gníomhartha
+# Shown at the end of the address bar, next to the name of the key that starts
+# a search on the website.
+# Variables:
+#   $name (String) - The name of the website, e.g. "YouTube".
+zen-site-search-hint = Cuardaigh { $name }
+zen-site-search-hint-key = Tab
+# Variables:
+#   $name (String) - The name of the website, e.g. "YouTube".
+#   $query (String) - What the user typed.
+zen-site-search-result = Cuardaigh “{ $query }” i { $name }
 zen-site-data-settings = Socruithe
 zen-generic-manage = Bainistigh
 zen-generic-more = Tuilleadh

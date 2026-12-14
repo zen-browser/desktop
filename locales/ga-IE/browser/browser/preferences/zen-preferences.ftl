@@ -181,6 +181,7 @@ zenCKSOption-group-zen-split-view = Radharc Scoilte
 zenCKSOption-group-zen-layout = Leagan amach
 zen-text-action-copy-url-shortcut = Cóipeáil an URL reatha
 zen-text-action-copy-url-markdown-shortcut = Cóipeáil an URL reatha mar Markdown
+zen-rename-tab-shortcut = Athainmnigh an Cluaisín
 zen-toggle-pin-tab-shortcut = Cluaisín bioráin a scoránaigh
 zen-compact-mode-shortcut-show-sidebar = Scoránaigh Barra Taoibh Snámh
 zen-compact-mode-shortcut-toggle = Scoránaigh Mód Dlúth

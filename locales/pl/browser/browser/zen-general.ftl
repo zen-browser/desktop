@@ -11,8 +11,8 @@ tab-context-zen-reset-pinned-tab =
            *[false] Zresetuj przypiętą kartę
         }
     .accesskey = R
-tab-context-zen-add-essential = 
-    .label = Dodaj do niezbędnych
+tab-context-zen-move-to-essentials = 
+    .label = Niezbędne
     .accesskey = E
 tab-context-zen-add-essential-badge = { $num } / { $max }
 tab-context-zen-remove-essential = 
@@ -31,6 +31,12 @@ tab-context-zen-replace-pinned-url-with-current =
 tab-context-zen-edit-pinned-url = 
     .label = Edytuj…
     .accesskey = E
+tab-context-zen-pinned-url-description = 
+    .label =
+        { $isEssential ->
+            [true] Po zresetowaniu niezbędna karta wróci do tej strony.
+           *[false] Po zresetowaniu karta wróci do tej strony.
+        }
 tab-context-zen-edit-title = 
     .label = Zmień nazwę...
 tab-context-zen-edit-icon = 
@@ -91,6 +97,16 @@ zen-icons-picker-svg =
 zen-emojis-picker-search = 
     .placeholder = Szukaj emoji
 urlbar-search-mode-zen_actions = Akcje
+# Shown at the end of the address bar, next to the name of the key that starts
+# a search on the website.
+# Variables:
+#   $name (String) - The name of the website, e.g. "YouTube".
+zen-site-search-hint = Wyszukaj { $name}
+zen-site-search-hint-key = Tab
+# Variables:
+#   $name (String) - The name of the website, e.g. "YouTube".
+#   $query (String) - What the user typed.
+zen-site-search-result = { $name }: szukaj “{ $query }”
 zen-site-data-settings = Ustawienia
 zen-generic-manage = Zarządzaj
 zen-generic-more = Więcej

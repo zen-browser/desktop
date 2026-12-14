@@ -181,6 +181,7 @@ zenCKSOption-group-zen-split-view = Osztott nézet
 zenCKSOption-group-zen-layout = Layout
 zen-text-action-copy-url-shortcut = Jelenlegi URL másolása
 zen-text-action-copy-url-markdown-shortcut = Jelenlegi URL másolása Markdownként
+zen-rename-tab-shortcut = Rename Tab
 zen-toggle-pin-tab-shortcut = Lap rögzítése/feloldása
 zen-compact-mode-shortcut-show-sidebar = Lebegő oldalsáv kapcsolása
 zen-compact-mode-shortcut-toggle = Kompakt mód kapcsolása

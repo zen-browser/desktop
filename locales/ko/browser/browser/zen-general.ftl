@@ -11,8 +11,8 @@ tab-context-zen-reset-pinned-tab =
            *[false] 고정된 탭 초기화
         }
     .accesskey = R
-tab-context-zen-add-essential = 
-    .label = 에센셜에 추가
+tab-context-zen-move-to-essentials = 
+    .label = 에센셜
     .accesskey = E
 tab-context-zen-add-essential-badge = { $num } / { $max }개 추가됨
 tab-context-zen-remove-essential = 
@@ -31,6 +31,12 @@ tab-context-zen-replace-pinned-url-with-current =
 tab-context-zen-edit-pinned-url = 
     .label = 편집…
     .accesskey = E
+tab-context-zen-pinned-url-description = 
+    .label =
+        { $isEssential ->
+            [true] 에센셜을 초기화하면 이 페이지로 돌아옵니다.
+           *[false] 탭을 초기화하면 이 페이지로 돌아옵니다.
+        }
 tab-context-zen-edit-title = 
     .label = 라벨 편집...
 tab-context-zen-edit-icon = 
@@ -89,6 +95,16 @@ zen-icons-picker-svg =
 zen-emojis-picker-search = 
     .placeholder = 이모지 검색
 urlbar-search-mode-zen_actions = 액션
+# Shown at the end of the address bar, next to the name of the key that starts
+# a search on the website.
+# Variables:
+#   $name (String) - The name of the website, e.g. "YouTube".
+zen-site-search-hint = { $name }에서 검색
+zen-site-search-hint-key = Tab
+# Variables:
+#   $name (String) - The name of the website, e.g. "YouTube".
+#   $query (String) - What the user typed.
+zen-site-search-result = { $name }에서 "{ $query }" 검색
 zen-site-data-settings = 설정
 zen-generic-manage = 관리
 zen-generic-more = 더 보기

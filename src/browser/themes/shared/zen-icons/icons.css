@@ -583,10 +583,18 @@
 
 #identity-permission-box,
 :root:not([zen-has-empty-tab="true"]) #urlbar:not([breakout-extend]) #identity-icon-box:not([open]),
-:root[zen-has-empty-tab="true"] #zen-site-data-icon-button,
 :root[zen-browser-toolbar-navigation] #zen-site-data-icon-button,
 #urlbar[breakout-extend] #zen-site-data-icon-button {
   display: none !important;
+}
+
+/* The site data button also opens extensions unless they have their own button. */
+:root[zen-has-empty-tab="true"] #zen-site-data-icon-button {
+  pointer-events: auto;
+
+  @media not -moz-pref("zen.theme.hide-unified-extensions-button") {
+    display: none !important;
+  }
 }
 
 #zen-site-data-icon-button {

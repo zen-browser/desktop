@@ -42,6 +42,7 @@ zen-action-switch-to-light-mode = Perjungti į šviesųjį režimą
 zen-action-switch-to-dark-mode = Perjungti į tamsųjį režimą
 zen-action-print = Spausdinti
 zen-action-focus-on = Židinti ant
+zen-action-pin-to-folder = Prisegti prie aplanko
 zen-action-extension = Plėtinys
 zen-action-open = Open
 zen-action-reset-zoom = Reset Zoom Level

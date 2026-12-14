@@ -426,7 +426,6 @@ function forgetContext(contextKey) {
     ZenIntegrationsManager.saveConfig(integration);
   }
   ZenIntegrationsManager.integrations.delete(contextKey);
-  ZenIntegrationsManager.setPillEnabled(contextKey, true);
 }
 
 function optInPrefs({

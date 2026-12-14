@@ -378,7 +378,7 @@ class nsZenFolders extends nsZenDOMOperatedFeature {
         () => this.#moveTabsToSection(tabs, space.uuid, false),
         isActiveSpace && tabs.every(tab => !tab.pinned)
       ),
-      "zen-move-tab-today"
+      "zen-move-tab-unpinned"
     );
 
     const spaceFolders = folders.filter(
@@ -1756,7 +1756,7 @@ class nsZenFolders extends nsZenDOMOperatedFeature {
     }
     const animation = item.animate([from, to], {
       duration: duration * 1000,
-      easing: ease === "easeInOut" ? "ease-in-out" : "ease",
+      easing: ease === "easeInOut" ? "cubic-bezier(0.32, 0.72, 0, 1)" : "ease",
     });
     this.#itemAnimations.set(item, animation);
     try {
@@ -1840,11 +1840,11 @@ class nsZenFolders extends nsZenDOMOperatedFeature {
   }
 
   get #folderAnimationDuration() {
-    return this._dontAnimateFolder ? 0 : 0.18;
+    return this._dontAnimateFolder ? 0 : 0.24;
   }
 
   get #folderRevealDuration() {
-    return this._dontAnimateFolder ? 0 : 0.2;
+    return this._dontAnimateFolder ? 0 : 0.26;
   }
 
   async animateCollapse(group) {

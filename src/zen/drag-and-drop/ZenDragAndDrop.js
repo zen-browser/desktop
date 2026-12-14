@@ -710,6 +710,12 @@
     }
 
     handle_dragover(event) {
+      if (gZenViewSplitter.getDraggedSplitTab(event)) {
+        event.preventDefault();
+        event.stopPropagation();
+        event.dataTransfer.dropEffect = "move";
+        return;
+      }
       super.handle_dragover(event);
       if (!gZenVerticalTabsManager._prefsSidebarExpanded) {
         return;
@@ -1152,7 +1158,40 @@
       });
     }
 
+    #dropSplitTab(event, tab) {
+      event.preventDefault();
+      event.stopPropagation();
+      const source = tab.documentGlobal;
+      // Detaching a pane can replace the split row with several tabs.
+      const target = this._getDragTarget(event);
+      const elementIndex = this._getDropIndex(event);
+      const before = target && elementIndex === target.elementIndex;
+      source.gZenViewSplitter.detachDraggedTab(event);
+      if (source !== window) {
+        // Let synced windows ungroup their copy before adoptTab moves it.
+        const selectTab = !event.shiftKey;
+        requestAnimationFrame(() => {
+          if (tab.isConnected && !source.closed) {
+            gBrowser.adoptTab(tab, { elementIndex, selectTab });
+          }
+        });
+      } else if (!target) {
+        gBrowser.moveTabToEnd(tab);
+      } else if (target.isConnected) {
+        if (before) {
+          gBrowser.moveTabBefore(tab, target);
+        } else {
+          gBrowser.moveTabAfter(tab, target);
+        }
+      }
+    }
+
     handle_drop(event) {
+      const pane = gZenViewSplitter.getDraggedSplitTab(event);
+      if (pane) {
+        this.#dropSplitTab(event, pane);
+        return;
+      }
       const ownerGlobal = event.dataTransfer.mozGetDataAt(
         TAB_DROP_TYPE,
         0

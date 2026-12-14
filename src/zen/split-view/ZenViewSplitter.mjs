@@ -6,6 +6,8 @@
 
 import { nsZenDOMOperatedFeature } from "chrome://browser/content/zen-components/ZenCommonUtils.mjs";
 
+const SPLIT_TAB_DROP_TYPE = "application/x-zen-split-tab";
+
 class nsSplitLeafNode {
   /**
    * The percentage of the size of the parent the node takes up, dependent on parent direction this is either
@@ -862,10 +864,7 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
     }
 
     browser.style.opacity = ".2";
-    event.dataTransfer.setData(
-      "text/plain",
-      browser.closest(".browserSidebarContainer").id
-    );
+    event.dataTransfer.mozSetDataAt(SPLIT_TAB_DROP_TYPE, tab, 0);
     this._draggingTab = tab;
     this.#draggedContainer = browser.closest(".browserSidebarContainer");
     this.#draggedContainer.setAttribute("zen-split-dragging", "true");
@@ -2830,31 +2829,29 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
     );
   }
 
-  handleTabDrop(event, urls, replace) {
-    if (replace || urls.length !== 1) {
-      return false;
+  getDraggedSplitTab({ dataTransfer }) {
+    if (!dataTransfer.types.includes(SPLIT_TAB_DROP_TYPE)) {
+      return null;
     }
-    const url = urls[0];
-    if (!url.startsWith("panel-")) {
-      return false;
+    const tab = dataTransfer.mozGetDataAt(SPLIT_TAB_DROP_TYPE, 0);
+    const source = tab?.documentGlobal;
+    if (
+      !tab?.splitView ||
+      source?.gZenViewSplitter?._dragState?.tab !== tab ||
+      source.gZenWorkspaces.isPrivateWindow !== gZenWorkspaces.isPrivateWindow ||
+      source.gMultiProcessBrowser !== gMultiProcessBrowser ||
+      source.gFissionBrowser !== gFissionBrowser
+    ) {
+      return null;
     }
-    const browserContainer = document.getElementById(url);
-    const browser = browserContainer?.querySelector("browser");
-    if (!browser) {
-      return false;
-    }
-    const tab = gBrowser.getTabForBrowser(browser);
-    if (!tab) {
-      return false;
-    }
-    if (tab.splitView) {
-      // Unsplit the tab and exit from the drag view
-      this.#releaseDraggedContainer(true);
-      this.disableTabRearrangeView(event);
-      this.removeTabFromSplit(event, browserContainer);
-      return true;
-    }
-    return false;
+    return tab;
+  }
+
+  detachDraggedTab(event) {
+    const container = this.#draggedContainer;
+    this.onBrowserDragEnd(event);
+    this.disableTabRearrangeView(event);
+    this.removeTabFromSplit(event, container);
   }
 
   /**

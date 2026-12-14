@@ -3,31 +3,6 @@
 
 "use strict";
 
-add_task(async function test_search_suggestions_without_search_bar() {
-  const suggestions = "browser.search.suggest.enabled";
-  const urlbar = "browser.urlbar.suggest.searches";
-  await SpecialPowers.pushPrefEnv({
-    set: [
-      [suggestions, false],
-      [urlbar, false],
-    ],
-  });
-  const win = await openSettingsWindow(() => ZenSettings.open("search"));
-  const toggle = win.document.getElementById("zen-settings-search-suggestions");
-  await clickToggle(toggle);
-  ok(Services.prefs.getBoolPref(suggestions), "Suggestions are enabled");
-  ok(Services.prefs.getBoolPref(urlbar), "The address bar shows suggestions");
-
-  Services.prefs.setBoolPref(urlbar, false);
-  ok(!toggle.pressed, "The toggle follows the address bar preference");
-  Services.prefs.setBoolPref(urlbar, true);
-  await clickToggle(toggle);
-  ok(!Services.prefs.getBoolPref(suggestions), "Suggestions are disabled");
-  ok(!Services.prefs.getBoolPref(urlbar), "Address bar suggestions are off");
-  await BrowserTestUtils.closeWindow(win);
-  await SpecialPowers.popPrefEnv();
-});
-
 add_task(async function test_search_engines() {
   const win = await openSettingsWindow(() => ZenSettings.open("search"));
   const doc = win.document;

@@ -181,6 +181,7 @@ zenCKSOption-group-zen-split-view = Vue fractionnée
 zenCKSOption-group-zen-layout = Disposition
 zen-text-action-copy-url-shortcut = Copier l’adresse actuelle
 zen-text-action-copy-url-markdown-shortcut = Copier l’adresse actuelle au format Markdown
+zen-rename-tab-shortcut = Renommer l'onglet
 zen-toggle-pin-tab-shortcut = Activer/désactiver Épingler l'onglet
 zen-compact-mode-shortcut-show-sidebar = Activer/désactiver la barre latérale flottante
 zen-compact-mode-shortcut-toggle = Activer/désactiver le mode compact

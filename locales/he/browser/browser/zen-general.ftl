@@ -11,9 +11,9 @@ tab-context-zen-reset-pinned-tab =
            *[false] Reset Pinned Tab
         }
     .accesskey = ר
-tab-context-zen-add-essential = 
-    .label = הוספה לחיוניות
-    .accesskey = ק
+tab-context-zen-move-to-essentials = 
+    .label = Essentials
+    .accesskey = E
 tab-context-zen-add-essential-badge = { $num } / { $max } מקומות מלאים
 tab-context-zen-remove-essential = 
     .label = הסרה מהחיוניות
@@ -31,6 +31,12 @@ tab-context-zen-replace-pinned-url-with-current =
 tab-context-zen-edit-pinned-url = 
     .label = Edit…
     .accesskey = E
+tab-context-zen-pinned-url-description = 
+    .label =
+        { $isEssential ->
+            [true] Resetting the Essential returns it to this page.
+           *[false] Resetting the tab returns it to this page.
+        }
 tab-context-zen-edit-title = 
     .label = שינוי תווית...
 tab-context-zen-edit-icon = 
@@ -87,6 +93,16 @@ zen-icons-picker-svg =
 zen-emojis-picker-search = 
     .placeholder = Search emojis
 urlbar-search-mode-zen_actions = פעולות
+# Shown at the end of the address bar, next to the name of the key that starts
+# a search on the website.
+# Variables:
+#   $name (String) - The name of the website, e.g. "YouTube".
+zen-site-search-hint = Search { $name }
+zen-site-search-hint-key = Tab
+# Variables:
+#   $name (String) - The name of the website, e.g. "YouTube".
+#   $query (String) - What the user typed.
+zen-site-search-result = Search { $name } for “{ $query }”
 zen-site-data-settings = הגדרות
 zen-generic-manage = ניהול
 zen-generic-more = עוד

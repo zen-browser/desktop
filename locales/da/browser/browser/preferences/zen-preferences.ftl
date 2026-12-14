@@ -181,6 +181,7 @@ zenCKSOption-group-zen-split-view = Delt Visning
 zenCKSOption-group-zen-layout = Layout
 zen-text-action-copy-url-shortcut = Kopiér nuværende URL
 zen-text-action-copy-url-markdown-shortcut = Kopiér nuværende URL som Markdown
+zen-rename-tab-shortcut = Rename Tab
 zen-toggle-pin-tab-shortcut = Slå fanen Fastgør til/fra
 zen-compact-mode-shortcut-show-sidebar = Flydende sidepanel til/fra
 zen-compact-mode-shortcut-toggle = Kompakt tilstand til/fra

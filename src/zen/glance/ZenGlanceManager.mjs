@@ -1451,7 +1451,8 @@ class nsZenGlanceManager extends nsZenDOMOperatedFeature {
    * @param {string} glanceID - The glance being closed
    */
   #cleanupGlanceElements(glanceID) {
-    const { tab, parentTab, browser } = this.#glances.get(glanceID);
+    const { tab, parentTab, browser, closeOptions } =
+      this.#glances.get(glanceID);
     const overlay = browser.closest(".browserSidebarContainer");
     overlay.classList.remove("zen-glance-overlay");
     gBrowser
@@ -1481,6 +1482,7 @@ class nsZenGlanceManager extends nsZenDOMOperatedFeature {
     tab.dispatchEvent(new Event("GlanceClose", { bubbles: true }));
     gBrowser.removeTab(tab, {
       animate: true,
+      ...closeOptions,
       skipPermitUnload: true,
     });
     gBrowser.tabContainer._invalidateCachedTabs();
@@ -1714,10 +1716,10 @@ class nsZenGlanceManager extends nsZenDOMOperatedFeature {
    * Manage tab close for glance tabs
    *
    * @param {Tab} tab - The tab being closed
-   * @param {boolean} inMultiselection - Part of a bulk tab close
+   * @param {object} options - Original removeTab options
    * @returns {boolean} Whether to stop the original tab close
    */
-  manageTabClose(tab, inMultiselection = false) {
+  manageTabClose(tab, options = {}) {
     const glanceID = tab.getAttribute("glance-id");
     const glance = this.#glances.get(glanceID);
     if (!glance) {
@@ -1725,18 +1727,26 @@ class nsZenGlanceManager extends nsZenDOMOperatedFeature {
     }
 
     const active = glanceID === this.#currentGlanceID;
+    const bulkParent = options.inMultiselection && tab === glance.parentTab;
     if (active && this._animating) {
-      // The animation still owns the overlay. A bulk close includes both
-      // tabs, so retry only the parent once the animation has released it.
-      if (inMultiselection ? tab === glance.parentTab : this.animatingOpen) {
-        glance.animation.then(() =>
-          gBrowser.removeTab(tab, { inMultiselection })
-        );
+      // A bulk close can target either tab or both. The parent covers both.
+      if (!bulkParent && (!this.animatingOpen || glance.pendingClose)) {
+        return true;
       }
+      if (!glance.pendingClose) {
+        glance.animation.then(() => {
+          const retry = glance.pendingClose;
+          delete glance.pendingClose;
+          retry();
+        });
+      }
+      glance.pendingClose = () => gBrowser.removeTab(tab, options);
       return true;
     }
-    if (active && (!inMultiselection || tab === glance.tab)) {
-      this.closeGlance({ onTabClose: true });
+    if (active && !bulkParent) {
+      if (this.closeGlance({ onTabClose: true })) {
+        glance.closeOptions = options;
+      }
       return true;
     }
 
@@ -1748,6 +1758,7 @@ class nsZenGlanceManager extends nsZenDOMOperatedFeature {
     if (active) {
       this.quickCloseGlance();
     }
+    glance.closeOptions = options;
     this.#cleanupGlanceElements(glanceID);
     return tab === glance.tab;
   }

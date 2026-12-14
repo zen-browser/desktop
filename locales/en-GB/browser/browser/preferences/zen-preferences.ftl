@@ -181,6 +181,7 @@ zenCKSOption-group-zen-split-view = Zen-split-view-modifier-header
 zenCKSOption-group-zen-layout = Layout
 zen-text-action-copy-url-shortcut = Copy current URL
 zen-text-action-copy-url-markdown-shortcut = Copy current URL as Markdown
+zen-rename-tab-shortcut = Rename Tab
 zen-toggle-pin-tab-shortcut = Toggle Pin Tab
 zen-compact-mode-shortcut-show-sidebar = Toggle Floating Sidebar
 zen-compact-mode-shortcut-toggle = Toggle Compact Mode

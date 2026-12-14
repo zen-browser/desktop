@@ -198,6 +198,15 @@ export class ZenLibraryDownloadsSection extends ZenLibrarySearchSection {
 
   onShown() {
     super.onShown();
+    this.#refreshVisibleDownloads();
+  }
+
+  onLibraryOpening() {
+    // Reopening on the same section keeps it mounted and skips onShown.
+    this.#refreshVisibleDownloads();
+  }
+
+  #refreshVisibleDownloads() {
     this.#refreshed = new WeakSet();
     this.requestUpdate();
   }

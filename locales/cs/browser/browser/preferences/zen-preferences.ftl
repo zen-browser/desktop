@@ -181,6 +181,7 @@ zenCKSOption-group-zen-split-view = Rozdělit zobrazení
 zenCKSOption-group-zen-layout = Layout
 zen-text-action-copy-url-shortcut = Kopírovat aktuální URL adresu
 zen-text-action-copy-url-markdown-shortcut = Kopírovat aktuální URL jako Markdown
+zen-rename-tab-shortcut = Rename Tab
 zen-toggle-pin-tab-shortcut = Přepnout připnutí záložky
 zen-compact-mode-shortcut-show-sidebar = Přepnout plovoucí postranní panel
 zen-compact-mode-shortcut-toggle = Přepnout kompaktní režim

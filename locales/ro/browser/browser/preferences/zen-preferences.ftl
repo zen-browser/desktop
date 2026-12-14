@@ -181,6 +181,7 @@ zenCKSOption-group-zen-split-view = Vizualizare Împărțită
 zenCKSOption-group-zen-layout = Layout
 zen-text-action-copy-url-shortcut = Copiază URL-ul curent
 zen-text-action-copy-url-markdown-shortcut = Copiază URL-ul curent ca Markdown
+zen-rename-tab-shortcut = Rename Tab
 zen-toggle-pin-tab-shortcut = Comută Fila Fixată
 zen-compact-mode-shortcut-show-sidebar = Comută Bara Laterală Plutitoare
 zen-compact-mode-shortcut-toggle = Comută Modul Compact

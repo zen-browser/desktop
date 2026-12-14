@@ -76,6 +76,7 @@ library-media-opt-in-button = Show Media
 library-media-opt-in-note = Media never leaves your computer and is not viewable by anyone but you.
 library-media-filter-title = Filter Media…
 library-media-filter-folders = Where to look
+library-media-filter-recents = Recents
 library-media-open-in = Open in { $app }
 library-media-close =
     .title = Close

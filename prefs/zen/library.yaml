@@ -19,3 +19,6 @@
 
 - name: zen.library.media.folders
   value: "downloads,documents,pictures"
+
+- name: zen.library.media.recents
+  value: true

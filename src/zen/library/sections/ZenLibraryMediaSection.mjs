@@ -14,6 +14,7 @@ ChromeUtils.defineESModuleGetters(lazy, {
   extensionOf: "moz-src:///zen/library/ZenLibraryUtils.sys.mjs",
   MEDIA_EXTENSIONS: "moz-src:///zen/library/ZenLibraryUtils.sys.mjs",
   mediaKindOf: "moz-src:///zen/library/ZenLibraryUtils.sys.mjs",
+  PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
 });
 
 XPCOMUtils.defineLazyServiceGetter(
@@ -27,6 +28,8 @@ const FILE_MIME = "application/x-moz-file";
 const HTML_NS = "http://www.w3.org/1999/xhtml";
 const FOLDERS_PREF = "zen.library.media.folders";
 const ENABLED_PREF = "zen.library.media.enabled";
+const RECENTS_PREF = "zen.library.media.recents";
+const RECENTS = "recents";
 
 const FOLDERS = {
   downloads: { key: "DfltDwnld", home: "Downloads" },
@@ -80,7 +83,7 @@ export class ZenLibraryMediaSection extends ZenLibrarySearchSection {
 
   #preview = null;
   #scanId = 0;
-  #scanned = [];
+  #sources = [];
   #scanHandle = null;
   #thumbObserver = null;
   #cardItems = new WeakMap();
@@ -110,17 +113,18 @@ export class ZenLibraryMediaSection extends ZenLibrarySearchSection {
   }
 
   get filterGroups() {
-    if (!this.#enabled || this.#scanned.length < 2) {
+    if (!this.#enabled || this.#sources.length < 2) {
       return [];
     }
     return [
       {
         id: "folder",
         titleL10nId: "library-media-filter-folders",
-        options: this.#scanned.map(path => ({
-          id: path,
-          label: PathUtils.filename(path),
-        })),
+        options: this.#sources.map(source =>
+          source === RECENTS
+            ? { id: RECENTS, l10nId: "library-media-filter-recents" }
+            : { id: source, label: PathUtils.filename(source) }
+        ),
       },
     ];
   }
@@ -134,6 +138,7 @@ export class ZenLibraryMediaSection extends ZenLibrarySearchSection {
   connectedCallback() {
     super.connectedCallback();
     Services.prefs.addObserver(ENABLED_PREF, this.#enabledObserver);
+    Services.prefs.addObserver(RECENTS_PREF, this.#enabledObserver);
     if (!this.#enabled) {
       this.loading = false;
       return;
@@ -146,6 +151,14 @@ export class ZenLibraryMediaSection extends ZenLibrarySearchSection {
   /** @returns {boolean} Whether looking through the folders was agreed to */
   get #enabled() {
     return Services.prefs.getBoolPref(ENABLED_PREF, false);
+  }
+
+  get #wantsRecents() {
+    return (
+      Services.prefs.getBoolPref(RECENTS_PREF, false) &&
+      !lazy.PrivateBrowsingUtils.isWindowPrivate(window) &&
+      lazy.zenLibraryFiles.recentsAvailable
+    );
   }
 
   #enable() {
@@ -167,7 +180,7 @@ export class ZenLibraryMediaSection extends ZenLibrarySearchSection {
     this.#preview?.destroy();
     this.#preview = null;
     this.items = [];
-    this.#scanned = [];
+    this.#sources = [];
     this.loading = false;
     this.requestUpdate();
   }
@@ -184,6 +197,7 @@ export class ZenLibraryMediaSection extends ZenLibrarySearchSection {
   disconnectedCallback() {
     super.disconnectedCallback();
     Services.prefs.removeObserver(ENABLED_PREF, this.#enabledObserver);
+    Services.prefs.removeObserver(RECENTS_PREF, this.#enabledObserver);
     this.#stopScan();
     this.#thumbObserver?.disconnect();
     this.#thumbObserver = null;
@@ -231,20 +245,31 @@ export class ZenLibraryMediaSection extends ZenLibrarySearchSection {
     const scanId = ++this.#scanId;
     this.#scanHandle = null;
     this.loading = true;
-    this.#scanned = this.#folders();
-    const files = await this.#scanFolders(this.#scanned);
+    const folders = this.#folders();
+    const wantsRecents = this.#wantsRecents;
+    this.#sources = wantsRecents ? [...folders, RECENTS] : folders;
+    const [files, recents] = await Promise.all([
+      this.#scanFolders(folders),
+      wantsRecents ? this.#findRecents() : [],
+    ]);
     if (scanId !== this.#scanId) {
       return;
     }
-    const found = [];
-    for (const file of files) {
+    const found = new Map();
+    const add = (file, source) => {
+      const known = found.get(file.path);
+      if (known) {
+        known.sources.add(source);
+        known.modified = Math.max(known.modified, file.lastModified);
+        return;
+      }
       const fileName = PathUtils.filename(file.path);
       const kind = kindFor(fileName);
       if (!kind) {
-        continue;
+        return;
       }
-      found.push({
-        folder: file.root,
+      found.set(file.path, {
+        sources: new Set([source]),
         path: file.path,
         name: fileName,
         extension: lazy.extensionOf(fileName),
@@ -254,8 +279,14 @@ export class ZenLibraryMediaSection extends ZenLibrarySearchSection {
         cloudPlaceholder: file.cloudPlaceholder,
         url: PathUtils.toFileURI(file.path),
       });
+    };
+    for (const file of files) {
+      add(file, file.root);
     }
-    this.items = found;
+    for (const file of recents) {
+      add(file, RECENTS);
+    }
+    this.items = [...found.values()].sort((a, b) => b.modified - a.modified);
     this.loading = false;
   }
 
@@ -280,6 +311,21 @@ export class ZenLibraryMediaSection extends ZenLibrarySearchSection {
         );
       } catch (error) {
         console.error("ZenLibraryMediaSection: the scan went nowhere", error);
+        resolve([]);
+      }
+    });
+  }
+
+  #findRecents() {
+    return new Promise(resolve => {
+      try {
+        lazy.zenLibraryFiles.findRecents(
+          lazy.MEDIA_EXTENSIONS,
+          MAX_ITEMS,
+          resolve
+        );
+      } catch (error) {
+        console.error("ZenLibraryMediaSection: no recent files", error);
         resolve([]);
       }
     });
@@ -422,13 +468,13 @@ export class ZenLibraryMediaSection extends ZenLibrarySearchSection {
 
   /** @returns {object[]} What the grid shows, once the search has its say */
   get #shown() {
-    const folders = this.#scanned.filter(path =>
-      this.isFilterActive("folder", path)
+    const sources = this.#sources.filter(source =>
+      this.isFilterActive("folder", source)
     );
     const query = this.searchQuery.trim().toLowerCase();
     return this.items.filter(
       item =>
-        (!folders.length || folders.includes(item.folder)) &&
+        (!sources.length || sources.some(source => item.sources.has(source))) &&
         (!query || item.name.toLowerCase().includes(query))
     );
   }

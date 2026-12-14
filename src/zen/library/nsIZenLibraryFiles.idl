@@ -78,4 +78,8 @@ interface nsIZenLibraryFiles : nsISupports {
                  in unsigned long maxFolders,
                  in unsigned long maxItems,
                  in nsIZenMediaScanCallback callback);
+  readonly attribute boolean recentsAvailable;
+  void findRecents(in Array<AString> extensions,
+                   in unsigned long maxItems,
+                   in nsIZenMediaScanCallback callback);
 };

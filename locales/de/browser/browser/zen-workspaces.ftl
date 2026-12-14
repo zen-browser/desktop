@@ -62,6 +62,14 @@ zen-workspace-creation-profile = Profil
 zen-workspace-creation-header = Arbeitsbereich erstellen
 zen-workspace-creation-label = Arbeitsbereiche helfen dir, deine Tabs und Sitzungen zu organisieren.
 zen-workspace-default-profile = Standard
+zen-move-tab-profile = 
+    .label = { $name } Profile
+zen-move-tab-default-profile = 
+    .label = Default Profile
+zen-move-tab-pinned = 
+    .label = Pinned
+zen-move-tab-unpinned = 
+    .label = Unpinned
 zen-workspaces-delete-workspace-title = Arbeitsbereich löschen?
 zen-workspaces-delete-workspace-body = Möchtest du { $name } wirklich löschen? Das lässt sich nicht rückgängig machen.
 zen-workspaces-remote-delete-title = Synchronisierten Arbeitsbereich löschen?
@@ -76,3 +84,25 @@ zen-panel-ui-workspaces-change-forward =
     .label = Nächster Arbeitsbereich
 zen-panel-ui-workspaces-change-back = 
     .label = Vorheriger Arbeitsbereich
+
+## Locking a space hides its tabs until the user verifies their identity with
+## their computer's sign-in (Touch ID or password on macOS, Windows Hello or
+## PIN on Windows).
+
+zen-space-lock-menu = 
+    .label = Arbeitsbereich sperren
+# Disabled menu item that explains what locking does. It sits at the top of the "Lock Space" submenu.
+zen-space-lock-description = 
+    .label = Blendet diesen Arbeitsbereich aus, bis du bestätigst, dass du es bist
+zen-space-lock-toggle = 
+    .label = Diesen Arbeitsbereich sperren
+zen-space-lock-now = 
+    .label = Jetzt sperren
+# Title of the Windows authentication prompt when unlocking spaces.
+zen-space-lock-os-auth-caption = { -brand-full-name }
+# This message is shown in the Windows authentication prompt when unlocking spaces.
+zen-space-lock-os-auth-message-win = Gib deine Windows-Anmeldedaten ein, um deine gesperrten Arbeitsbereiche zu entsperren und zu bestätigen, dass du es bist.
+# This message is shown in the macOS authentication prompt when unlocking spaces.
+# On macOS, only provide the reason that account verification is needed. Do not put a complete sentence here
+# (the system adds “Zen is trying to…” before it).
+zen-space-lock-os-auth-message-macosx = deine gesperrten Arbeitsbereiche entsperren

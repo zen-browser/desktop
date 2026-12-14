@@ -181,6 +181,7 @@ zenCKSOption-group-zen-split-view = Klofið yfirlit
 zenCKSOption-group-zen-layout = Framsetning
 zen-text-action-copy-url-shortcut = Afrita fyrirliggjandi slóð
 zen-text-action-copy-url-markdown-shortcut = Afrita fyrirliggjandi slóð sem Markdown
+zen-rename-tab-shortcut = Rename Tab
 zen-toggle-pin-tab-shortcut = Víxla festingu flipa af/á
 zen-compact-mode-shortcut-show-sidebar = Víxla fljótandi hliðarstiku af/á
 zen-compact-mode-shortcut-toggle = Víxla þjöppuðu viðmóti af/á

@@ -3,19 +3,20 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 zen-settings-window-title = 
-    .title = Settings
-zen-settings-window-restart-note = Takes effect after restarting { -brand-short-name }
+    .title = Nustatymai
+zen-settings-window-restart-note = Įsigalioja po „{ -brand-short-name }“ paleidimo iš naujo
 
 ## Sidebar
 
-zen-settings-window-pane-general = General
-zen-settings-window-pane-appearance = Appearance
-zen-settings-window-pane-tabs = Tabs
-zen-settings-window-pane-containers = Containers
-zen-settings-window-pane-links = Links
-zen-settings-window-pane-search = Search
-zen-settings-window-pane-language = Language
-zen-settings-window-pane-shortcuts = Shortcuts
+zen-settings-window-pane-general = Bendrieji
+zen-settings-window-pane-appearance = Išvaizda
+zen-settings-window-pane-tabs = Kortelės
+zen-settings-window-pane-integrations = Integracijos
+zen-settings-window-pane-containers = Konteineriai
+zen-settings-window-pane-links = Nuorodos
+zen-settings-window-pane-search = Paieška
+zen-settings-window-pane-language = Kalba
+zen-settings-window-pane-shortcuts = Spartieji klavišai
 zen-settings-window-pane-advanced = Advanced
 zen-settings-window-filter = 
     .placeholder = Search
@@ -92,12 +93,19 @@ zen-settings-window-tabs-warn-on-quit =
     }
 zen-settings-window-ctrl-tab-header = Ctrl+Tab
 zen-settings-window-tabs-ctrl-tab-recent = Cycle through tabs in recently used order
-zen-settings-window-tabs-ctrl-tab-ignore-pending = Skip tabs that aren’t loaded
-zen-settings-window-tabs-ctrl-tab-ignore-essentials = Skip Essentials
-zen-settings-window-pinned-header = Pinned Tabs
-zen-settings-window-pinned-restore = Restore pinned tabs to their pinned page on startup
-zen-settings-window-pinned-separate-essentials = Keep separate Essentials for each container
-zen-settings-window-spaces-header = Spaces
+zen-settings-window-tabs-ctrl-tab-ignore-pending = Praleisti neįkeltas korteles
+zen-settings-window-tabs-ctrl-tab-ignore-essentials = Praleisti būtiniausius
+zen-settings-window-pinned-header = Prisegtos kortelės
+zen-settings-window-pinned-restore = Atkurti prisegtas korteles į jų prisegtą puslapį paleidimo metu
+zen-settings-window-pinned-separate-essentials = Laikyti atskirus būtiniausius kiekvienam konteineriui
+zen-settings-window-integrations-description = Užveskite pelės žymeklį ant prisegtos kortelės arba būtiniausio, kad pamatytumėte, kas joje naujo, ir skaitykite tos kortelės seansu. Niekas niekur kitur nesiunčiama.
+zen-settings-window-integrations-enabled = Rodyti tiesioginius peržiūras, užvedus ant prisegtų kortelių ir būtiniausių
+zen-settings-window-integrations-services-header = Paslaugos
+zen-settings-window-integrations-calendar = Šiandienos įvykiai „Google“ kalendorių kortelėse
+zen-settings-window-integrations-gmail = Neskaityti laiškai „Gmail“ kortelėse
+zen-settings-window-integrations-notion = Naujausi puslapiai „Notion“ kortelėse
+zen-settings-window-integrations-figma = Naujausi failai „Figma“ kortelėse
+zen-settings-window-spaces-header = Sritys
 zen-settings-window-spaces-sync-pinned-only = Only sync pinned tabs between windows
 zen-settings-window-spaces-force-container = Switch to the space where a container is set as default when opening container tabs
 zen-settings-window-spaces-hide-default-container = Hide the container indicator for a space’s default container

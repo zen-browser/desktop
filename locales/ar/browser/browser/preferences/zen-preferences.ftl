@@ -181,6 +181,7 @@ zenCKSOption-group-zen-split-view = تقسيم العرض
 zenCKSOption-group-zen-layout = Layout
 zen-text-action-copy-url-shortcut = نسخ عنوان URL الحالي
 zen-text-action-copy-url-markdown-shortcut = نسخ الرابط الحالي كـ Markdown
+zen-rename-tab-shortcut = Rename Tab
 zen-toggle-pin-tab-shortcut = قلب علامة التبويب المثبتة
 zen-compact-mode-shortcut-show-sidebar = تبديل الشريط الجانبي العائم
 zen-compact-mode-shortcut-toggle = قلب الوضع المدمج

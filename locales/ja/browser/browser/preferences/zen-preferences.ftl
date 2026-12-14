@@ -181,6 +181,7 @@ zenCKSOption-group-zen-split-view = 分割ビュー
 zenCKSOption-group-zen-layout = Layout
 zen-text-action-copy-url-shortcut = 現在のURLをコピー
 zen-text-action-copy-url-markdown-shortcut = 現在のURLをMarkdownとしてコピー
+zen-rename-tab-shortcut = Rename Tab
 zen-toggle-pin-tab-shortcut = ピン留めさせるタブの切り替え
 zen-compact-mode-shortcut-show-sidebar = フローティングサイドバーの切り替え
 zen-compact-mode-shortcut-toggle = コンパクトモードの切り替え

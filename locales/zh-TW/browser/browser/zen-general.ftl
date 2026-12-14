@@ -7,21 +7,21 @@ unified-extensions-description = 擴充功能可為 { -brand-short-name } 帶來
 tab-context-zen-reset-pinned-tab = 
     .label =
         { $isEssential ->
-            [true] 重置Essentials
+            [true] 重置Essential分頁
            *[false] 重置釘選分頁
         }
     .accesskey = R
-tab-context-zen-add-essential = 
-    .label = 新增至 Essentials
+tab-context-zen-move-to-essentials = 
+    .label = Essential分頁
     .accesskey = E
 tab-context-zen-add-essential-badge = { $num } / { $max }
 tab-context-zen-remove-essential = 
-    .label = 從 Essentials 中移除
+    .label = 還原成一般分頁
     .accesskey = R
 tab-context-zen-edit-pinned-page = 
     .label =
         { $isEssential ->
-            [true] 修改 Essential 的網址
+            [true] 修改 Essential分頁的網址
            *[false] 修改釘選分頁的網址
         }
     .accesskey = P
@@ -31,6 +31,12 @@ tab-context-zen-replace-pinned-url-with-current =
 tab-context-zen-edit-pinned-url = 
     .label = 修改為…
     .accesskey = E
+tab-context-zen-pinned-url-description = 
+    .label =
+        { $isEssential ->
+            [true] 重置Essential分頁將使其回到此頁面
+           *[false] 重置分頁將使其回到此頁面
+        }
 tab-context-zen-edit-title = 
     .label = 重新命名
 tab-context-zen-edit-icon = 
@@ -87,6 +93,16 @@ zen-icons-picker-svg =
 zen-emojis-picker-search = 
     .placeholder = 搜尋emoji
 urlbar-search-mode-zen_actions = 操作
+# Shown at the end of the address bar, next to the name of the key that starts
+# a search on the website.
+# Variables:
+#   $name (String) - The name of the website, e.g. "YouTube".
+zen-site-search-hint = 搜尋{ $name }
+zen-site-search-hint-key = Tab
+# Variables:
+#   $name (String) - The name of the website, e.g. "YouTube".
+#   $query (String) - What the user typed.
+zen-site-search-result = 以 “{ $query }” 搜尋{ $name }
 zen-site-data-settings = 設定
 zen-generic-manage = 管理
 zen-generic-more = 更多

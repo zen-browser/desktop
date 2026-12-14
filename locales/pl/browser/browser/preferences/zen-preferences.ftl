@@ -185,6 +185,7 @@ zenCKSOption-group-zen-split-view = Podziel widok
 zenCKSOption-group-zen-layout = Układ
 zen-text-action-copy-url-shortcut = Skopiuj bieżący adres URL
 zen-text-action-copy-url-markdown-shortcut = Skopiuj bieżący adres URL jako Markdown
+zen-rename-tab-shortcut = Zmień nazwę karty
 zen-toggle-pin-tab-shortcut = Przełącz przypięcie karty
 zen-compact-mode-shortcut-show-sidebar = Przełącz pływający panel boczny
 zen-compact-mode-shortcut-toggle = Przełącz tryb kompaktowy

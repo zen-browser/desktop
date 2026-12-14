@@ -11,8 +11,8 @@ tab-context-zen-reset-pinned-tab =
            *[false] Återställ fäst flik
         }
     .accesskey = R
-tab-context-zen-add-essential = 
-    .label = Lägg till Essentials
+tab-context-zen-move-to-essentials = 
+    .label = Essentials
     .accesskey = E
 tab-context-zen-add-essential-badge = { $num } / { $max } platser fyllda
 tab-context-zen-remove-essential = 
@@ -31,6 +31,12 @@ tab-context-zen-replace-pinned-url-with-current =
 tab-context-zen-edit-pinned-url = 
     .label = Redigera…
     .accesskey = E
+tab-context-zen-pinned-url-description = 
+    .label =
+        { $isEssential ->
+            [true] Återställning av Essential returnerar den till denna sida.
+           *[false] Återställning av fliken returnerar den till den här sidan.
+        }
 tab-context-zen-edit-title = 
     .label = Ändra etikett…
 tab-context-zen-edit-icon = 
@@ -89,6 +95,16 @@ zen-icons-picker-svg =
 zen-emojis-picker-search = 
     .placeholder = Sök emojis
 urlbar-search-mode-zen_actions = Åtgärder
+# Shown at the end of the address bar, next to the name of the key that starts
+# a search on the website.
+# Variables:
+#   $name (String) - The name of the website, e.g. "YouTube".
+zen-site-search-hint = Search { $name }
+zen-site-search-hint-key = Tab
+# Variables:
+#   $name (String) - The name of the website, e.g. "YouTube".
+#   $query (String) - What the user typed.
+zen-site-search-result = Search { $name } for “{ $query }”
 zen-site-data-settings = Inställningar
 zen-generic-manage = Hantera
 zen-generic-more = Mer

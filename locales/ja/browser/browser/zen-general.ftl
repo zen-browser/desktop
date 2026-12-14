@@ -11,8 +11,8 @@ tab-context-zen-reset-pinned-tab =
            *[false] ピン留めされたタブの遷移をリセット
         }
     .accesskey = R
-tab-context-zen-add-essential = 
-    .label = Essentialsに追加
+tab-context-zen-move-to-essentials = 
+    .label = Essentials
     .accesskey = E
 tab-context-zen-add-essential-badge = { $num } / { $max } スロットを使用中
 tab-context-zen-remove-essential = 
@@ -31,6 +31,12 @@ tab-context-zen-replace-pinned-url-with-current =
 tab-context-zen-edit-pinned-url = 
     .label = 編集…
     .accesskey = E
+tab-context-zen-pinned-url-description = 
+    .label =
+        { $isEssential ->
+            [true] Resetting the Essential returns it to this page.
+           *[false] Resetting the tab returns it to this page.
+        }
 tab-context-zen-edit-title = 
     .label = ラベルを変更する…
 tab-context-zen-edit-icon = 
@@ -89,6 +95,16 @@ zen-icons-picker-svg =
 zen-emojis-picker-search = 
     .placeholder = 絵文字を検索
 urlbar-search-mode-zen_actions = アクション
+# Shown at the end of the address bar, next to the name of the key that starts
+# a search on the website.
+# Variables:
+#   $name (String) - The name of the website, e.g. "YouTube".
+zen-site-search-hint = Search { $name }
+zen-site-search-hint-key = Tab
+# Variables:
+#   $name (String) - The name of the website, e.g. "YouTube".
+#   $query (String) - What the user typed.
+zen-site-search-result = Search { $name } for “{ $query }”
 zen-site-data-settings = 設定
 zen-generic-manage = 管理
 zen-generic-more = その他

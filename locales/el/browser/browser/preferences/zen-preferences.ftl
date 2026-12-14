@@ -181,6 +181,7 @@ zenCKSOption-group-zen-split-view = Διαιρεμένη Προβολή
 zenCKSOption-group-zen-layout = Layout
 zen-text-action-copy-url-shortcut = Αντιγραφή τρέχοντος URL
 zen-text-action-copy-url-markdown-shortcut = Αντιγραφή τρέχοντος URL ως Markdown
+zen-rename-tab-shortcut = Rename Tab
 zen-toggle-pin-tab-shortcut = Εναλλαγή Καρφιτσώματος Καρτέλας
 zen-compact-mode-shortcut-show-sidebar = Εναλλαγή Αιωρούμενης Πλευρικής Γραμμής
 zen-compact-mode-shortcut-toggle = Εναλλαγή Συμπαγούς Λειτουργίας

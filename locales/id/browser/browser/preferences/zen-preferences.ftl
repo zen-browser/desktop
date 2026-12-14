@@ -181,6 +181,7 @@ zenCKSOption-group-zen-split-view = Tampilan Belah
 zenCKSOption-group-zen-layout = Layout
 zen-text-action-copy-url-shortcut = Salin URL saat ini
 zen-text-action-copy-url-markdown-shortcut = Salin URL saat ini sebagai Markdown
+zen-rename-tab-shortcut = Rename Tab
 zen-toggle-pin-tab-shortcut = Alihkan Sematan Tab
 zen-compact-mode-shortcut-show-sidebar = Beralih ke Bilah sisi mengambang
 zen-compact-mode-shortcut-toggle = Aktifkan/Sembunyikan Mode Ringkas

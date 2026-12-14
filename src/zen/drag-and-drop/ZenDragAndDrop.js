@@ -1162,10 +1162,15 @@
       event.preventDefault();
       event.stopPropagation();
       const source = tab.documentGlobal;
-      // Detaching a pane can replace the split row with several tabs.
-      const target = this._getDragTarget(event);
+      let target = this._getDragTarget(event);
       const elementIndex = this._getDropIndex(event);
       const before = target && elementIndex === target.elementIndex;
+      // A two-pane split loses its label on detach. Keep the surviving tab
+      // as the anchor for a drop above or below the split's own row.
+      const group = tab.group;
+      if (group && target === group.labelElement && group.tabs.length === 2) {
+        target = group.tabs.find(other => other !== tab);
+      }
       source.gZenViewSplitter.detachDraggedTab(event);
       if (source !== window) {
         // Let synced windows ungroup their copy before adoptTab moves it.

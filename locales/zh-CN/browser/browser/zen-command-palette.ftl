@@ -2,7 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-zen-action-toggle-compact-mode = 切换简洁模式
+zen-action-toggle-compact-mode = 切换紧凑模式
 zen-action-open-theme-picker = 打开主题选择器
 zen-action-open-library = 打开资料库
 zen-action-new-split-view = 新建分屏视图
@@ -42,6 +42,7 @@ zen-action-switch-to-light-mode = 切换到浅色模式
 zen-action-switch-to-dark-mode = 切换到深色模式
 zen-action-print = 打印
 zen-action-focus-on = 切换到
+zen-action-pin-to-folder = 固定至文件夹
 zen-action-extension = 扩展
 zen-action-open = 打开
 zen-action-reset-zoom = 重置缩放

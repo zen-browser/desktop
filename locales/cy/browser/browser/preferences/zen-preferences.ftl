@@ -181,6 +181,7 @@ zenCKSOption-group-zen-split-view = Golwg Hollt
 zenCKSOption-group-zen-layout = Layout
 zen-text-action-copy-url-shortcut = Copïo'r URL cyfredol
 zen-text-action-copy-url-markdown-shortcut = Copïo'r URL cyfredol fel Markdown
+zen-rename-tab-shortcut = Rename Tab
 zen-toggle-pin-tab-shortcut = Toglo Pinio Tab
 zen-compact-mode-shortcut-show-sidebar = Toglo Bar Ochr Arnofiol
 zen-compact-mode-shortcut-toggle = Toglo Modd Cryno

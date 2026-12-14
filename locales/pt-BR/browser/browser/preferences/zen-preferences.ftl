@@ -181,6 +181,7 @@ zenCKSOption-group-zen-split-view = Visão dividida
 zenCKSOption-group-zen-layout = Layout
 zen-text-action-copy-url-shortcut = Copiar URL atual
 zen-text-action-copy-url-markdown-shortcut = Copiar URL corrente como Marcação
+zen-rename-tab-shortcut = Renomear Aba
 zen-toggle-pin-tab-shortcut = Alternar fixação da aba
 zen-compact-mode-shortcut-show-sidebar = Alternar barra lateral flutuante
 zen-compact-mode-shortcut-toggle = Ativar/Desativar Modo Compacto

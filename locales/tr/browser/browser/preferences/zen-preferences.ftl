@@ -181,6 +181,7 @@ zenCKSOption-group-zen-split-view = Bölünmüş Görünüm
 zenCKSOption-group-zen-layout = Düzen
 zen-text-action-copy-url-shortcut = Mevcut URL'yi kopyala
 zen-text-action-copy-url-markdown-shortcut = Mevcut URL'yi işaret olarak kopyala
+zen-rename-tab-shortcut = Sekmeyi yeniden adlandır
 zen-toggle-pin-tab-shortcut = Sekme sabitlemeyi aç/kapat
 zen-compact-mode-shortcut-show-sidebar = Kayan kenar çubuğunu aç/kapat
 zen-compact-mode-shortcut-toggle = Kompakt modu aktifleştir

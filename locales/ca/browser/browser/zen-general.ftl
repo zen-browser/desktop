@@ -11,8 +11,8 @@ tab-context-zen-reset-pinned-tab =
            *[false] Restableix la pestanya fixada
         }
     .accesskey = R
-tab-context-zen-add-essential = 
-    .label = Afegeix als essencials
+tab-context-zen-move-to-essentials = 
+    .label = Essencials
     .accesskey = E
 tab-context-zen-add-essential-badge = { $num } / { $max }
 tab-context-zen-remove-essential = 
@@ -31,6 +31,12 @@ tab-context-zen-replace-pinned-url-with-current =
 tab-context-zen-edit-pinned-url = 
     .label = Edita…
     .accesskey = E
+tab-context-zen-pinned-url-description = 
+    .label =
+        { $isEssential ->
+            [true] Restablir els essencials us porta de tornada a aquesta pàgina.
+           *[false] Restablir la pestanya la retorna a aquesta pàgina.
+        }
 tab-context-zen-edit-title = 
     .label = Canvia l'etiqueta...
 tab-context-zen-edit-icon = 
@@ -89,6 +95,16 @@ zen-icons-picker-svg =
 zen-emojis-picker-search = 
     .placeholder = Cerca emojis
 urlbar-search-mode-zen_actions = Accions
+# Shown at the end of the address bar, next to the name of the key that starts
+# a search on the website.
+# Variables:
+#   $name (String) - The name of the website, e.g. "YouTube".
+zen-site-search-hint = Cerca { $name }
+zen-site-search-hint-key = Pestanya
+# Variables:
+#   $name (String) - The name of the website, e.g. "YouTube".
+#   $query (String) - What the user typed.
+zen-site-search-result = Cerca «{ $query }» a { $name }
 zen-site-data-settings = Configuració
 zen-generic-manage = Gestiona
 zen-generic-more = Més

@@ -181,7 +181,7 @@
 
 .zen-integrations-day-view {
   --zen-integrations-minute-height: calc(var(--zen-integrations-day-hour-height) / 60);
-  --zen-integrations-day-offset: calc(-1 * var(--zen-integrations-day-skip) * var(--zen-integrations-minute-height));
+  --zen-integrations-day-offset: calc(-30 * var(--zen-integrations-minute-height));
   overflow: hidden;
 }
 

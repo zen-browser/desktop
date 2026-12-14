@@ -106,6 +106,8 @@ export class ZenIntegrationsUI extends ZenUIComponent {
   #tab = null;
   #integration = null;
   #nextTab = null;
+  /** Whether the open panel lists items, which then stay put until it closes. */
+  #showsItems = false;
   #hoveredTab = null;
   #showTimer = null;
   #hideTimer = null;
@@ -187,7 +189,11 @@ export class ZenIntegrationsUI extends ZenUIComponent {
       return;
     }
     this.updatePills();
-    if (this.isOpen && this.#integration?.contextKey === contextKey) {
+    if (
+      this.isOpen &&
+      !this.#showsItems &&
+      this.#integration?.contextKey === contextKey
+    ) {
       this.#render();
     }
   }
@@ -729,7 +735,7 @@ export class ZenIntegrationsUI extends ZenUIComponent {
     if (event.target.id === "context_zenIntegrationsPill") {
       Services.prefs.setBoolPref(
         COUNTDOWN_PREF,
-        event.target.getAttribute("checked") === "true"
+        event.target.hasAttribute("checked")
       );
     }
   }
@@ -972,7 +978,7 @@ export class ZenIntegrationsUI extends ZenUIComponent {
       case "meetings":
         Services.prefs.setBoolPref(
           MEETING_PREF,
-          element.getAttribute("checked") === "true"
+          element.hasAttribute("checked")
         );
         break;
       case "feedback":
@@ -1048,6 +1054,7 @@ export class ZenIntegrationsUI extends ZenUIComponent {
     const provider = integration.displayName;
 
     const active = this.manager.isActive(integration);
+    this.#showsItems = active && !!status.items.length;
     const compose = this.#panel.querySelector(".zen-integrations-compose");
     compose.hidden = !integration.composeUrl || !active;
     this.#panel.querySelector(".zen-integrations-settings").hidden =
@@ -1356,10 +1363,6 @@ export class ZenIntegrationsUI extends ZenUIComponent {
     line.style.setProperty("--zen-integrations-now-minutes", minutesFrom(now));
     grid.appendChild(line);
     const view = this.#element("div", "zen-integrations-day-view");
-    view.style.setProperty(
-      "--zen-integrations-day-skip",
-      Math.max(0, Math.round(minutesFrom(now)) - 15)
-    );
     view.appendChild(grid);
     body.appendChild(view);
   }

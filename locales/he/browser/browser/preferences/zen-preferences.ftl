@@ -181,6 +181,7 @@ zenCKSOption-group-zen-split-view = תצוגה מפוצלת
 zenCKSOption-group-zen-layout = Layout
 zen-text-action-copy-url-shortcut = העתק קישור נוכחי
 zen-text-action-copy-url-markdown-shortcut = העתק קישור נוכחי כ-Markdown
+zen-rename-tab-shortcut = Rename Tab
 zen-toggle-pin-tab-shortcut = הצמדת לשונית
 zen-compact-mode-shortcut-show-sidebar = הפעלת/כיבוי סרגל צד מרחף
 zen-compact-mode-shortcut-toggle = הפעלת/כיבוי מצב חסכוני

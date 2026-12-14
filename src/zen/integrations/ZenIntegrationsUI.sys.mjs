@@ -1253,7 +1253,9 @@ export class ZenIntegrationsUI extends ZenUIComponent {
       const row = this.#element("div", "zen-integrations-message-buttons");
       row.toggleAttribute("stacked", buttons.length > 1);
       for (const [buttonL10nId, action, style] of buttons) {
-        row.appendChild(this.#button(style || "", buttonL10nId, action));
+        const button = this.#button(style || "", buttonL10nId, action);
+        this.document.l10n.setArgs(button, args);
+        row.appendChild(button);
       }
       message.appendChild(row);
     }

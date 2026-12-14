@@ -247,9 +247,6 @@
   --zen-raised-button-background: light-dark(rgb(236, 236, 238), rgb(60, 60, 64));
   --zen-raised-button-background-hover: light-dark(rgb(224, 224, 228), rgb(72, 72, 77));
 
-  /** components/buttons: box-shadow **/
-  --zen-raised-button-shadow: 0 1px 2px light-dark(rgba(0, 0, 0, 0.12), rgba(0, 0, 0, 0.3));
-
   /** components/buttons: font-size **/
   --zen-big-accent-button-font-size: 1.2rem;
 
@@ -289,7 +286,7 @@
 
   /** components/integrations: box-shadow **/
   --zen-integrations-meeting-join-shadow: 0 1px 1px light-dark(rgba(0, 0, 0, 0.08), rgba(0, 0, 0, 0.25));
-  --zen-integrations-action-shadow: 0 2px 6px light-dark(rgba(0, 0, 0, 0.18), rgba(0, 0, 0, 0.5)), 0 0 0 1px light-dark(rgba(0, 0, 0, 0.08), rgba(255, 255, 255, 0.1));
+  --zen-integrations-action-shadow: 0 1px 2px light-dark(rgba(0, 0, 0, 0.12), rgba(0, 0, 0, 0.3));
 
   /** components/integrations: text-color **/
   --zen-integrations-pill-color: light-dark(currentColor, black);

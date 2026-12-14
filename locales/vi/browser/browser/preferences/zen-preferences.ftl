@@ -181,6 +181,7 @@ zenCKSOption-group-zen-split-view = Chế độ chia khung
 zenCKSOption-group-zen-layout = Layout
 zen-text-action-copy-url-shortcut = Sao chép địa chỉ hiện tại
 zen-text-action-copy-url-markdown-shortcut = Sao chép địa chỉ dưới dạng Markdown
+zen-rename-tab-shortcut = Rename Tab
 zen-toggle-pin-tab-shortcut = Bật/Tắt ghim thẻ
 zen-compact-mode-shortcut-show-sidebar = Bật/Tắt thanh bên nổi
 zen-compact-mode-shortcut-toggle = Bật/tắt chế độ thu gọn

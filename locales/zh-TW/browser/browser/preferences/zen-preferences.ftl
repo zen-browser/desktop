@@ -181,6 +181,7 @@ zenCKSOption-group-zen-split-view = 分割畫面
 zenCKSOption-group-zen-layout = 版面配置
 zen-text-action-copy-url-shortcut = 複製目前網址
 zen-text-action-copy-url-markdown-shortcut = 將目前網址複製為 Markdown
+zen-rename-tab-shortcut = Rename Tab
 zen-toggle-pin-tab-shortcut = 切換釘選分頁
 zen-compact-mode-shortcut-show-sidebar = 叫出/收回浮動側邊欄
 zen-compact-mode-shortcut-toggle = 切換緊湊模式

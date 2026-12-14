@@ -21,7 +21,7 @@ zen-workspaces-panel-change-name =
 zen-workspaces-panel-change-icon = 
     .label = 變更圖示
 zen-workspaces-panel-context-default-profile = 
-    .label = 指定預設容器
+    .label = 指定容器
 zen-workspaces-panel-unload = 
     .label = 卸載工作區
 zen-workspaces-panel-unload-others = 
@@ -61,11 +61,19 @@ zen-workspace-creation-profile = 設定檔
     .tooltiptext = 設定檔用於隔離不同工作區的 Cookie 和網站資料。
 zen-workspace-creation-header = 建立工作區
 zen-workspace-creation-label = 工作區用於組織您的分頁與工作階段。
-zen-workspace-default-profile = 預設
+zen-workspace-default-profile = 預設容器
+zen-move-tab-profile = 
+    .label = { $name } 容器
+zen-move-tab-default-profile = 
+    .label = 預設容器
+zen-move-tab-pinned = 
+    .label = 釘選分頁
+zen-move-tab-unpinned = 
+    .label = Unpinned
 zen-workspaces-delete-workspace-title = 刪除工作區？
 zen-workspaces-delete-workspace-body = 您確定要刪除 { $name } 嗎？此操作無法復原。
 zen-workspaces-remote-delete-title = 刪除已同步的工作區？
-zen-workspaces-remote-delete-body = { $name } 工作區已於另一個裝置上被刪除。是否也在此裝置上刪除？若選擇保留，它將在另一裝置上恢復。
+zen-workspaces-remote-delete-body = { $name } 工作區已於其它裝置上被刪除。您是否也想在此裝置上刪除？若選擇保留，它也將在其它裝置上恢復。
 # Note that the html tag MUST not be changed or removed, as it is used to better
 # display the shortcut in the toast notification.
 zen-workspaces-close-all-unpinned-tabs-toast = 分頁已關閉！使用 <span>{ $shortcut }</span> 來回復此動作。
@@ -76,3 +84,25 @@ zen-panel-ui-workspaces-change-forward =
     .label = 下一工作區
 zen-panel-ui-workspaces-change-back = 
     .label = 上一工作區
+
+## Locking a space hides its tabs until the user verifies their identity with
+## their computer's sign-in (Touch ID or password on macOS, Windows Hello or
+## PIN on Windows).
+
+zen-space-lock-menu = 
+    .label = 鎖定工作區
+# Disabled menu item that explains what locking does. It sits at the top of the "Lock Space" submenu.
+zen-space-lock-description = 
+    .label = 在確認操作者身分確實為您之前，隱藏此工作區
+zen-space-lock-toggle = 
+    .label = 鎖定此工作區
+zen-space-lock-now = 
+    .label = 開始鎖定
+# Title of the Windows authentication prompt when unlocking spaces.
+zen-space-lock-os-auth-caption = { -brand-full-name }
+# This message is shown in the Windows authentication prompt when unlocking spaces.
+zen-space-lock-os-auth-message-win = 要解鎖工作區，請輸入您的Windows登入資料
+# This message is shown in the macOS authentication prompt when unlocking spaces.
+# On macOS, only provide the reason that account verification is needed. Do not put a complete sentence here
+# (the system adds “Zen is trying to…” before it).
+zen-space-lock-os-auth-message-macosx = 解鎖工作區

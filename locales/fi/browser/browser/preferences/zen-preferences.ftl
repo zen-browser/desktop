@@ -181,6 +181,7 @@ zenCKSOption-group-zen-split-view = Jaettu Näkymä
 zenCKSOption-group-zen-layout = Layout
 zen-text-action-copy-url-shortcut = Kopioi nykyinen URL-osoite
 zen-text-action-copy-url-markdown-shortcut = Kopioi nykyinen URL-osoite Markdownina
+zen-rename-tab-shortcut = Rename Tab
 zen-toggle-pin-tab-shortcut = Kiinnitä välilehti
 zen-compact-mode-shortcut-show-sidebar = Ota käyttöön Kelluva Sivupalkki
 zen-compact-mode-shortcut-toggle = Ota käyttöön Kompaktitila

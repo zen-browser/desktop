@@ -64,6 +64,66 @@ const BUILTIN_CONTAINERS = Object.freeze({
   4: { l10nId: "user-context-shopping2", icon: "cart", color: "pink" },
 });
 
+// Containers are stored through the contextual identities API, which only
+// accepts these icon/color names -- anything else makes
+// browser.contextualIdentities.query() throw for every container
+// (gh-17240). Sync must therefore never emit a value outside these sets
+// (see syncableContainerIcon/Color below and the applier-side check).
+const CONTAINER_ICONS = new Set([
+  "briefcase",
+  "cart",
+  "circle",
+  "dollar",
+  "fence",
+  "fingerprint",
+  "gift",
+  "vacation",
+  "food",
+  "fruit",
+  "pet",
+  "tree",
+  "chill",
+  "robot",
+]);
+const CONTAINER_COLORS = new Set([
+  "blue",
+  "turquoise",
+  "green",
+  "yellow",
+  "orange",
+  "red",
+  "pink",
+  "purple",
+  "toolbar",
+  "violet",
+  "cyan",
+  "gray",
+]);
+
+/**
+ * The icon to sync for a container identity. Empty or unknown icons are
+ * what made query() fail on the receiving device, so fall back to the
+ * neutral "circle" instead of sending "".
+ *
+ * @param {?string} icon
+ * @returns {string}
+ */
+export function syncableContainerIcon(icon) {
+  return CONTAINER_ICONS.has(icon) ? icon : "circle";
+}
+
+/**
+ * The color to sync for a container identity. Same rationale as
+ * syncableContainerIcon: fall back to "toolbar" rather than sending ""
+ * or a legacy-only name.
+ *
+ * @param {?string} color
+ * @returns {string}
+ */
+export function syncableContainerColor(color) {
+  return CONTAINER_COLORS.has(color) ? color : "toolbar";
+}
+
 const STORE_FILE_NAME = "zen-spaces-sync.json";
 const STORE_VERSION = 1;
 
@@ -665,8 +725,8 @@ class nsZenSpacesSyncModel {
         data: {
           guid,
           name: identity.name,
-          icon: identity.icon || "",
-          color: identity.color || "",
+          icon: syncableContainerIcon(identity.icon),
+          color: syncableContainerColor(identity.color),
         },
       });
     }

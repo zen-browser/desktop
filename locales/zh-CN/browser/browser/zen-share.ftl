@@ -3,22 +3,22 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 zen-share-space = 
-    .label = 分享工作区……
+    .label = 分享工作区…
 zen-share-folder = 
-    .label = 分享文件夹……
+    .label = 分享文件夹…
 zen-share-split-view = 
-    .label = 分享分屏视图……
+    .label = 分享分屏视图…
 zen-share-link-copied-toast = 已复制分享链接！
 zen-share-link-expires-description = 任何拥有链接的人均可在 { $date } 前打开
 zen-share-link-permanent-description = 任何拥有链接的人均可打开
-zen-share-error-toast = 无法创建分享链接
+zen-share-error-toast = 无法生成分享链接
 zen-share-error-auth-description = 分享服务器拒绝了您的密钥
 zen-share-error-too-large-description = 分享内容过大，无法上传
 zen-share-error-rate-limited-description = 您分享得过于频繁，请一分钟后重试
 zen-share-error-network-description = 无法连接到分享服务器
 zen-share-error-empty-description = 这里没有可分享的内容
 zen-share-error-server-description = 分享服务器返回错误
-zen-share-overlay-loading = 正在加载分享的标签页……
+zen-share-overlay-loading = 正在加载分享的标签页…
 zen-share-overlay-from-space = 来自 { $name } 的工作区
 zen-share-overlay-from-folder = 来自 { $name } 的文件夹
 zen-share-overlay-shared-with-you = 与您分享

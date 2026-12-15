@@ -2838,7 +2838,8 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
     if (
       !tab?.splitView ||
       source?.gZenViewSplitter?._dragState?.tab !== tab ||
-      source.gZenWorkspaces.isPrivateWindow !== gZenWorkspaces.isPrivateWindow ||
+      source.gZenWorkspaces.isPrivateWindow !==
+        gZenWorkspaces.isPrivateWindow ||
       source.gMultiProcessBrowser !== gMultiProcessBrowser ||
       source.gFissionBrowser !== gFissionBrowser
     ) {

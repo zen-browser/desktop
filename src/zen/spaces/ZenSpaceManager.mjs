@@ -3516,12 +3516,14 @@ class nsZenWorkspaces {
     const containerId = aTab.getAttribute("usercontextid") ?? "0";
     return gBrowser.tabs.filter(
       tab =>
-        !this._shouldShowTab(
+        tab.hasAttribute("discarded-skip-on-close") ||
+        (!this._shouldShowTab(
           tab,
           tabWorkspaceId,
           containerId,
           this._workspaceCache
-        ) && !tab.hasAttribute("zen-empty-tab")
+        ) &&
+          !tab.hasAttribute("zen-empty-tab"))
     );
   }
 

@@ -151,6 +151,49 @@ add_task(async function test_button() {
   await waitForToastsGone();
 });
 
+add_task(async function test_background_tab_button_dismisses_toast() {
+  // Only the command should be able to dismiss the toast in this test.
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      ["ui.popup.disable_autohide", true],
+      ["zen.view.compact.animate-sidebar", false],
+      [
+        "zen.view.compact.enable-at-startup",
+        Services.prefs.getBoolPref("zen.view.compact.enable-at-startup", false),
+      ],
+    ],
+  });
+  const wasCompact = gZenCompactModeManager.preference;
+  try {
+    await BrowserTestUtils.withNewTab(TEST_PAGE_URL, async () => {
+      gZenCompactModeManager.preference = true;
+      await TestUtils.waitForCondition(
+        () =>
+          gZenCompactModeManager.preference &&
+          !gZenCompactModeManager.isSidebarPotentiallyOpen(),
+        "The compact sidebar is hidden"
+      );
+      const tab = BrowserTestUtils.addTab(gBrowser, "about:robots", {
+        inBackground: true,
+      });
+      try {
+        const button = await TestUtils.waitForCondition(
+          () => document.getElementById("zen-open-background-tab-button"),
+          "The background tab toast has an action"
+        );
+        button.doCommand();
+        is(gBrowser.selectedTab, tab, "The background tab is selected");
+        await waitForToastsGone();
+      } finally {
+        BrowserTestUtils.removeTab(tab);
+      }
+    });
+  } finally {
+    gZenCompactModeManager.preference = wasCompact;
+    await SpecialPowers.popPrefEnv();
+  }
+});
+
 add_task(async function test_hover_pauses_auto_hide() {
   await gZenUIManager.showToast(TITLE_ID, { timeout: 200 });
   const [toast] = toasts();

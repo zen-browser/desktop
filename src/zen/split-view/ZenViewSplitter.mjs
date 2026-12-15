@@ -2891,6 +2891,7 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
         forSplitView: true,
       });
       this.#ensureUnloadButton(splitGroup);
+      this.#updateUnloadState(splitGroup);
     }
 
     return splitGroup;

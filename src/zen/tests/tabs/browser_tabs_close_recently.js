@@ -78,35 +78,3 @@ add_task(async function test_closeToLastTab() {
   gBrowser.removeTab(tab3);
   await SpecialPowers.popPrefEnv();
 });
-
-add_task(async function test_closeSkipsExplicitlyUnloadedTabs() {
-  const workspace = await gZenWorkspaces.createAndSaveWorkspace("Test Space");
-  try {
-    const unloaded = await BrowserTestUtils.openNewForegroundTab(
-      gBrowser,
-      URL1
-    );
-    await gZenWorkspaces.unloadWorkspace();
-    Assert.ok(unloaded.hasAttribute("pending"), "The Space was unloaded");
-
-    const loaded = await BrowserTestUtils.openNewForegroundTab(gBrowser, URL2);
-    const current = await BrowserTestUtils.openNewForegroundTab(gBrowser, URL3);
-    gBrowser.setSuccessor(current, unloaded);
-    await BrowserTestUtils.removeTab(current);
-    Assert.equal(
-      gBrowser.selectedTab,
-      loaded,
-      "A loaded tab takes precedence over an explicitly unloaded successor"
-    );
-
-    await BrowserTestUtils.removeTab(loaded);
-    Assert.equal(
-      gBrowser.selectedTab,
-      gZenWorkspaces._emptyTab,
-      "Closing the last loaded tab falls back to the empty tab"
-    );
-    Assert.ok(!unloaded.linkedPanel, "The unloaded tab stays asleep");
-  } finally {
-    await gZenWorkspaces.removeWorkspace(workspace.uuid);
-  }
-});

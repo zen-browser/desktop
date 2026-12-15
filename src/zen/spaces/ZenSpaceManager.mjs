@@ -1834,40 +1834,53 @@ class nsZenWorkspaces {
     });
   }
 
-  async unloadWorkspace() {
+  unloadWorkspace() {
     const workspaceId =
       this.#contextMenuData?.workspaceId || this.activeWorkspace;
-
-    const tabsToUnload = this.allStoredTabs.filter(
-      tab =>
-        tab.getAttribute("zen-workspace-id") === workspaceId &&
-        !tab.hasAttribute("zen-empty-tab") &&
-        !tab.hasAttribute("zen-essential") &&
-        !tab.hasAttribute("pending")
-    );
-
-    if (tabsToUnload.length === 0) {
-      return;
-    }
-
-    this.log("Unloading workspace", workspaceId);
-
-    await gBrowser.explicitUnloadTabs(tabsToUnload); // TODO: unit test this
+    return this.#unloadWorkspaceTabs(id => id === workspaceId);
   }
 
-  async unloadAllOtherWorkspaces() {
+  unloadAllOtherWorkspaces() {
     const workspaceId =
       this.#contextMenuData?.workspaceId || this.activeWorkspace;
+    return this.#unloadWorkspaceTabs(id => id !== workspaceId);
+  }
 
-    const tabsToUnload = this.allStoredTabs.filter(
+  async #unloadWorkspaceTabs(matchesWorkspace) {
+    const tabs = this.allStoredTabs.filter(
       tab =>
-        tab.getAttribute("zen-workspace-id") !== workspaceId &&
+        matchesWorkspace(tab.getAttribute("zen-workspace-id")) &&
         !tab.hasAttribute("zen-empty-tab") &&
-        !tab.hasAttribute("zen-essential") &&
-        !tab.hasAttribute("pending")
+        !tab.hasAttribute("zen-essential")
     );
+    const tabsToUnload = tabs.filter(tab => !tab.hasAttribute("pending"));
 
-    await gBrowser.explicitUnloadTabs(tabsToUnload);
+    const forgetSelection = tab => {
+      const id = tab.getAttribute("zen-workspace-id");
+      if (this.lastSelectedWorkspaceTabs[id] === tab && tabs.includes(tab)) {
+        delete this.lastSelectedWorkspaceTabs[id];
+      }
+    };
+
+    // A space can be revisited before explicitUnloadTabs finishes telemetry.
+    if (tabsToUnload.length) {
+      const onDiscard = event => forgetSelection(event.target);
+      window.addEventListener("TabBrowserDiscarded", onDiscard);
+      try {
+        if (!(await gBrowser.explicitUnloadTabs(tabsToUnload))) {
+          return;
+        }
+      } finally {
+        window.removeEventListener("TabBrowserDiscarded", onDiscard);
+      }
+    }
+
+    // The remembered tab may already have been asleep when we started.
+    for (const tab of Object.values(this.lastSelectedWorkspaceTabs)) {
+      if (!tab.linkedPanel) {
+        forgetSelection(tab);
+      }
+    }
   }
 
   /**

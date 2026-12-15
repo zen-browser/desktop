@@ -48,6 +48,7 @@ add_task(async function test_UnloadAllOtherWorkspace_multipleWorkspaces() {
   const inactiveWorkspaceId = inactiveWorkspace.uuid;
   const activeWorkspaceId = activeWorkspace.uuid;
 
+  await gZenWorkspaces.changeWorkspace(inactiveWorkspace);
   const inactiveWorkspaceTabs = [];
   for (let i = 0; i < 2; i++) {
     const tab = await BrowserTestUtils.openNewForegroundTab(
@@ -56,10 +57,10 @@ add_task(async function test_UnloadAllOtherWorkspace_multipleWorkspaces() {
       true,
       { skipAnimation: true }
     );
-    tab.setAttribute("zen-workspace-id", inactiveWorkspaceId);
     inactiveWorkspaceTabs.push(tab);
   }
 
+  await gZenWorkspaces.changeWorkspace(activeWorkspace);
   const activeWorkspaceTabs = [];
   for (let i = 0; i < 2; i++) {
     const tab = await BrowserTestUtils.openNewForegroundTab(
@@ -68,11 +69,18 @@ add_task(async function test_UnloadAllOtherWorkspace_multipleWorkspaces() {
       true,
       { skipAnimation: true }
     );
-    tab.setAttribute("zen-workspace-id", activeWorkspaceId);
     activeWorkspaceTabs.push(tab);
   }
 
-  await gZenWorkspaces.unloadAllOtherWorkspaces();
+  const discarded = BrowserTestUtils.waitForEvent(
+    inactiveWorkspaceTabs.at(-1),
+    "TabBrowserDiscarded"
+  );
+  const unloading = gZenWorkspaces.unloadAllOtherWorkspaces();
+  // Switch back as soon as the remembered tab is discarded, before telemetry.
+  await discarded;
+  await gZenWorkspaces.changeWorkspace(inactiveWorkspace);
+  await unloading;
 
   for (const tab of activeWorkspaceTabs) {
     ok(
@@ -85,13 +93,26 @@ add_task(async function test_UnloadAllOtherWorkspace_multipleWorkspaces() {
   for (const tab of inactiveWorkspaceTabs) {
     ok(
       tab.hasAttribute("pending"),
-      "Tab in inactive workspace should be unloaded"
+      "Tabs should stay unloaded when returning to the space"
     );
     ok(
       !tab.linkedPanel,
-      "Tab in inactive workspace should not have linked panel"
+      "Returning to the space should not recreate a browser panel"
     );
   }
+
+  // Unload the tabs directly so the space command has nothing left to
+  // discard, but still needs to forget the selected tab.
+  await gBrowser.explicitUnloadTabs(activeWorkspaceTabs);
+  const rememberedTab = activeWorkspaceTabs.at(-1);
+  ok(rememberedTab.hasAttribute("pending"), "The remembered tab is asleep");
+  await gZenWorkspaces.unloadAllOtherWorkspaces();
+  await gZenWorkspaces.changeWorkspace(activeWorkspace);
+  ok(
+    !rememberedTab.linkedPanel,
+    "Returning should not wake a tab that was already unloaded"
+  );
+
   await gZenWorkspaces.removeWorkspace(inactiveWorkspaceId);
   await gZenWorkspaces.removeWorkspace(activeWorkspaceId);
 });

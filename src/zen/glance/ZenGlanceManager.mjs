@@ -1729,18 +1729,18 @@ class nsZenGlanceManager extends nsZenDOMOperatedFeature {
     const active = glanceID === this.#currentGlanceID;
     const bulkParent = options.inMultiselection && tab === glance.parentTab;
     if (active && this._animating) {
-      // A bulk close can target either tab or both. The parent covers both.
-      if (!bulkParent && (!this.animatingOpen || glance.pendingClose)) {
-        return true;
+      // A bulk parent close takes priority because it closes both tabs.
+      const alreadyQueued = !!glance.pendingClose;
+      if (bulkParent || (this.animatingOpen && !alreadyQueued)) {
+        glance.pendingClose = { tab, options };
       }
-      if (!glance.pendingClose) {
+      if (!alreadyQueued && glance.pendingClose) {
         glance.animation.then(() => {
-          const retry = glance.pendingClose;
+          const pending = glance.pendingClose;
           delete glance.pendingClose;
-          retry();
+          gBrowser.removeTab(pending.tab, pending.options);
         });
       }
-      glance.pendingClose = () => gBrowser.removeTab(tab, options);
       return true;
     }
     if (active && !bulkParent) {

@@ -236,10 +236,9 @@ body,
 }
 
 #nav-bar {
-  border-top-color: transparent !important;
+  border-top: none !important;
 
   :root[zen-single-toolbar="true"] & {
-    border-top: none !important;
     --zen-toolbar-height: 37px;
   }
 }

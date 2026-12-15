@@ -16,5 +16,6 @@ EXTRA_JS_MODULES += [
 
 EXTRA_JS_MODULES.zen.urlbar += [
   "ZenSiteSearchDump.json",
+  "ZenSplitNewTab.mjs",
   "ZenUrlbarController.mjs",
 ]

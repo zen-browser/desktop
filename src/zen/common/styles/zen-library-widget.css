@@ -125,6 +125,16 @@
 :root:not([inDOMFullscreen="true"]) #zen-sidebar-foot-buttons[zen-library-badge] {
   & #library-button-badge {
     visibility: visible;
+
+    &:not([downloading]) {
+      background-image: var(--download-image);
+
+      &[preview] {
+        -moz-context-properties: fill, fill-opacity;
+        fill: currentColor;
+        background-image: var(--badge-frame, url("chrome://browser/skin/zen-icons/selectable/image.svg"));
+      }
+    }
   }
 
   &[zen-library-stack-open] {
@@ -147,7 +157,6 @@
 }
 
 .zen-library-download-badge:not([downloading]) {
-  background-image: var(--download-image);
   width: var(--icon-size-medium);
   height: var(--icon-size-medium);
   border-radius: var(--border-radius-xsmall);
@@ -323,6 +332,15 @@
 
     & .zen-library-download-badge {
       margin: auto var(--zen-space-20) auto var(--zen-space-8);
+
+      /* Release animated images once the stack has faded out. */
+      #zen-sidebar-foot-buttons[zen-library-stack-open] &:not([downloading]) {
+        background-image: var(--download-image);
+      }
+
+      #zen-sidebar-foot-buttons:not([zen-library-stack-open]) & {
+        transition: background-image 0s var(--zen-library-open-duration) allow-discrete;
+      }
 
       &[downloading] {
         margin-right: var(--zen-space-15);

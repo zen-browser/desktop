@@ -3181,7 +3181,10 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
   #fillEmptySplitPane(data, emptyTab, pickedTab) {
     const tabs = [pickedTab];
     this.#useTabsToSplit(tabs);
-    const [tab] = tabs;
+    let [tab] = tabs;
+    if (tab.pinned && !data.tabs.find(t => t !== emptyTab)?.pinned) {
+      tab = gBrowser.duplicateTab(tab, true);
+    }
     const leaf = this.getSplitNodeFromTab(emptyTab);
     leaf.tab = tab;
     data.tabs[data.tabs.indexOf(emptyTab)] = tab;

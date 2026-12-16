@@ -1,0 +1,119 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/* Arc-style split panel on Cmd+T. See ZenSplitNewTab.mjs. */
+
+#zen-split-newtab {
+  display: none;
+}
+
+#urlbar[zen-split-newtab] {
+  /* Firefox's own rows stay in the DOM (Enter with nothing picked still uses
+   * the first one), they're just not shown. */
+  & .urlbarView-results,
+  & .search-one-offs {
+    display: none !important;
+  }
+
+  & #zen-split-newtab {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    padding: 6px var(--urlbarview-results-padding, 12px) 10px;
+  }
+}
+
+.zen-split-newtab-column {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+
+  &[data-column="right"] {
+    border-inline-start: 1px solid var(--urlbarview-separator-color);
+    padding-inline-start: 8px;
+  }
+}
+
+.zen-split-newtab-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 8px 6px;
+  font-size: 11px;
+  font-weight: 600;
+  opacity: 0.6;
+}
+
+.zen-split-newtab-hint {
+  font-weight: 500;
+  opacity: 0.8;
+}
+
+.zen-split-newtab-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.zen-split-newtab-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  padding: 0 8px;
+  border-radius: var(--urlbar-inner-border-radius, 8px);
+  cursor: default;
+  min-width: 0;
+
+  &[selected] {
+    background: var(--urlbarview-background-color-hover);
+  }
+
+  &[data-kind="suggestion"] .zen-split-newtab-icon {
+    list-style-image: none;
+    background: url("chrome://global/skin/icons/search-glass.svg") center / 14px
+      no-repeat;
+    -moz-context-properties: fill;
+    fill: currentColor;
+  }
+}
+
+.zen-split-newtab-icon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  border-radius: 4px;
+
+  &:not([src]) {
+    visibility: hidden;
+  }
+
+  [data-kind="suggestion"] > & {
+    visibility: visible;
+  }
+}
+
+.zen-split-newtab-title,
+.zen-split-newtab-url {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.zen-split-newtab-title {
+  flex-shrink: 1;
+}
+
+.zen-split-newtab-url {
+  flex: 1 1 0;
+  min-width: 40px;
+  font-size: 11px;
+  opacity: 0.5;
+}
+
+.zen-split-newtab-empty {
+  padding: 8px;
+  font-size: 12px;
+  opacity: 0.5;
+}

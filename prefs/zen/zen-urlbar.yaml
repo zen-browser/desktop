@@ -56,3 +56,18 @@
 
 - name: zen.urlbar.site-search.space-key
   value: false
+
+# Mark: Arc-style split panel on Cmd+T (src/zen/urlbar/ZenSplitNewTab.mjs)
+
+- name: zen.urlbar.split-newtab
+  value: true
+
+- name: zen.urlbar.split-newtab.max-rows
+  value: 8
+
+# %s is replaced with the typed text. Default is Google AI Mode.
+- name: zen.urlbar.split-newtab.ai-url
+  value: "https://www.google.com/search?udm=50&q=%s"
+
+- name: zen.urlbar.split-newtab.suggest-engine
+  value: "Google"

@@ -3,6 +3,7 @@
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 import { UrlbarShared } from "chrome://browser/content/urlbar/UrlbarShared.mjs";
+import { nsZenSplitNewTab } from "resource:///modules/zen/urlbar/ZenSplitNewTab.mjs";
 
 const SEARCH_MODE_ANIMATION_RESET_MS = 1000;
 const SITE_SEARCH_SPACE_KEY_PREF = "zen.urlbar.site-search.space-key";
@@ -38,6 +39,9 @@ export class nsZenUrlbarController {
 
   #siteSearchHint = null;
 
+  // Arc-style two-column panel shown on Cmd+T.
+  #splitNewTab = new nsZenSplitNewTab();
+
   constructor() {
     XPCOMUtils.defineLazyPreferenceGetter(
       this,
@@ -71,6 +75,7 @@ export class nsZenUrlbarController {
 
     this.#initAcrylicUnderlay();
     this.#initSiteSearch();
+    this.#splitNewTab.init();
   }
 
   #initAcrylicUnderlay() {

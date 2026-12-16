@@ -2,6 +2,8 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
+/* stylelint-disable stylelint-plugin-mozilla/use-design-tokens -- sizes match the existing urlbar rows rather than the shared token scale. */
+
 /* Arc-style split panel on Cmd+T. See ZenSplitNewTab.mjs. */
 
 #zen-split-newtab {

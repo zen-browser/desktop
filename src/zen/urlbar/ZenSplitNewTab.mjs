@@ -296,9 +296,9 @@ export class nsZenSplitNewTab {
    * match. Pages that are already open never show up twice.
    *
    * @param {string} query
-   * @param {object[]} history Rows from queryHistory().
+   * @param {object[]} historyRows Rows from queryHistory().
    */
-  #suggestedItems(query, history) {
+  #suggestedItems(query, historyRows) {
     const spaceTabs = this.#spaceTabs();
     const tabs = query
       ? spaceTabs
@@ -320,11 +320,11 @@ export class nsZenSplitNewTab {
         lazy.pageKey(this.#tabURL(tab))
       )
     );
-    for (const row of history) {
+    for (const row of historyRows) {
       const key = lazy.pageKey(row.url);
-      const open = openByPage.get(key);
-      if (open) {
-        open.frecency = Math.max(open.frecency, row.frecency);
+      const openItem = openByPage.get(key);
+      if (openItem) {
+        openItem.frecency = Math.max(openItem.frecency, row.frecency);
         continue;
       }
       if (skip.has(key)) {
@@ -363,7 +363,7 @@ export class nsZenSplitNewTab {
       return;
     }
     try {
-      const history = await lazy.queryHistory({
+      const historyRows = await lazy.queryHistory({
         tokens: this.#tokens(query),
         days: this.historyDays,
         limit: query ? 30 : 60,
@@ -373,7 +373,7 @@ export class nsZenSplitNewTab {
       }
       const selected =
         this.#column === LEFT ? this.#items.left[this.#index] : null;
-      this.#items.left = this.#suggestedItems(query, history);
+      this.#items.left = this.#suggestedItems(query, historyRows);
       if (selected) {
         // Keep the row you already moved to, wherever it ended up.
         const index = this.#items.left.findIndex(
@@ -578,12 +578,12 @@ export class nsZenSplitNewTab {
     if (item.kind === "history") {
       // It may have been opened since the panel was drawn.
       const key = lazy.pageKey(item.url);
-      const open = this.#spaceTabs().find(
+      const openTab = this.#spaceTabs().find(
         tab => lazy.pageKey(this.#tabURL(tab)) === key
       );
-      if (open) {
+      if (openTab) {
         this.#closeSession();
-        gZenWorkspaces.switchTabIfNeeded(open);
+        gZenWorkspaces.switchTabIfNeeded(openTab);
       } else {
         this.#openURL(item.url);
       }
@@ -606,7 +606,7 @@ export class nsZenSplitNewTab {
 
   #openURL(url) {
     this.#closeSession();
-    openTrustedLinkIn(url, "tab");
+    window.openTrustedLinkIn(url, "tab");
   }
 
   // Section: view

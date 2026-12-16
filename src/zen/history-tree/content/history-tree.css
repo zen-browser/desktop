@@ -2,6 +2,8 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
+/* stylelint-disable stylelint-plugin-mozilla/use-design-tokens -- this page has its own light/dark/Space-theme palette and sizes tuned for a 13px root font; Mozilla's tokens assume a different base. */
+
 :root {
   color-scheme: light dark;
   --ht-bg: #f7f7f8;

@@ -358,24 +358,30 @@ export class ZenLibraryHistorySection extends ZenLibrarySearchSection {
           data-l10n-id="library-filter-button"
         ></span>
       </button>
-      ${hasHistoryTree
-        ? html`
-            <button
-              class="zen-library-filter-button zen-library-icon-button"
-              title=${opensGraph ? "History graph" : "History tree"}
-              aria-label=${opensGraph ? "History graph" : "History tree"}
-              @click=${event => this.#openHistoryTree(event)}
-            >
-              <img
-                src=${opensGraph
-                  ? "chrome://browser/content/zen-history-tree/history-graph-icon.svg"
-                  : "chrome://browser/content/zen-history-tree/history-tree-icon.svg"}
-                draggable="false"
-                alt=""
-              />
-            </button>
-          `
-        : null}
+      ${hasHistoryTree ? this.#renderHistoryTreeButton(opensGraph) : null}
+    `;
+  }
+
+  /**
+   * The button that opens about:historytree, showing the view it opens.
+   *
+   * @param {boolean} opensGraph - Whether the page opens on the graph view
+   * @returns {TemplateResult} The button
+   */
+  #renderHistoryTreeButton(opensGraph) {
+    const label = opensGraph ? "History graph" : "History tree";
+    const icon = opensGraph
+      ? "chrome://browser/content/zen-history-tree/history-graph-icon.svg"
+      : "chrome://browser/content/zen-history-tree/history-tree-icon.svg";
+    return html`
+      <button
+        class="zen-library-filter-button zen-library-icon-button"
+        title=${label}
+        aria-label=${label}
+        @click=${event => this.#openHistoryTree(event)}
+      >
+        <img src=${icon} draggable="false" alt="" />
+      </button>
     `;
   }
 

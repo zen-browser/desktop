@@ -21,6 +21,7 @@ declare var gZenCompactModeManager: any;
 declare var gZenThemePicker: any;
 declare var gZenEmojiPicker: any;
 declare var gZenMediaController: any;
+declare var gZenIntegrationsUI: any;
 declare var gZenStartup: any;
 declare var ZenThemeModifier: any;
 declare var ZenHasPolyfill: any;

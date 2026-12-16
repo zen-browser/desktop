@@ -41,6 +41,7 @@
       element.closest(".zen-current-workspace-indicator") ||
       element.hasAttribute("split-view-group") ||
       element.classList.contains("zen-drop-target") ||
+      element.hasAttribute("zen-drag-placeholder") ||
       isEssentialsPromo(element)
     ) {
       return element;
@@ -60,7 +61,11 @@
     throw new Error(`Element "${element.tagName}" is not expected to move`);
   };
 
-  window.ZenDragAndDrop = class extends window.TabDragAndDrop {
+  const { TabDragAndDrop } = ChromeUtils.importESModule(
+    "chrome://browser/content/tabbrowser/drag-and-drop.mjs",
+    { global: "current" }
+  );
+  window.ZenDragAndDrop = class extends TabDragAndDrop {
     #dragOverBackground = null;
     #lastDropTarget = null;
     originalDragImageArgs = [];
@@ -287,7 +292,10 @@
         event.target.closest("#zen-essentials") &&
         !isEssentialsPromo(event.target)
       ) {
-        if (!isTab(draggedTab)) {
+        const isSplitViewLabel =
+          isTabGroupLabel(draggedTab) &&
+          draggedTab.group?.hasAttribute("split-view-group");
+        if (!isTab(draggedTab) && !isSplitViewLabel) {
           this.clearDragOverVisuals();
           return;
         }
@@ -832,7 +840,7 @@
       }
 
       const draggedTab = dt.mozGetDataAt(TAB_DROP_TYPE, 0);
-      if (draggedTab.hasAttribute("zen-essential")) {
+      if (elementToMove(draggedTab)?.hasAttribute("zen-essential")) {
         return;
       }
       const target = event.target;
@@ -1221,11 +1229,12 @@
      */
     _landDragImageOnElements(elements, placesBefore = null) {
       const landing = [];
+      const settledRects = this.#measureAfterRunningAnimations(elements);
       for (const element of elements) {
-        const { width, height } = element.getBoundingClientRect();
+        const { x, y, width, height } = settledRects.get(element);
         this.ZenDragAndDropService.addDropLandingRect(
-          Math.round(element.screenX),
-          Math.round(element.screenY),
+          Math.round(x),
+          Math.round(y),
           Math.round(width),
           Math.round(height)
         );
@@ -1252,13 +1261,59 @@
       }
     }
 
+    /**
+     * The drop often starts animations that move the dropped tabs, such as a
+     * folder expanding or the essentials grid making room, and the drag image
+     * has to be told where it lands before they have played.
+     *
+     * @param {Element[]} elements
+     * @returns {Map<Element, {x: number, y: number, width: number, height: number}>}
+     *   Where each element is, in screen pixels, once the animations running
+     *   in the sidebar have finished.
+     */
+    #measureAfterRunningAnimations(elements) {
+      const essentials = gZenWorkspaces.getCurrentEssentialsContainer();
+      if (essentials) {
+        const updateWithoutWaitingForNextFrame = { target: essentials };
+        gZenWorkspaces.updateTabsContainers(updateWithoutWaitingForNextFrame);
+      }
+      const seeked = [];
+      for (const animation of document.getAnimations()) {
+        const target = animation.effect?.target;
+        const endTime = animation.effect?.getComputedTiming().endTime;
+        if (
+          animation.playState !== "running" ||
+          !Number.isFinite(endTime) ||
+          !gNavToolbox.contains(target)
+        ) {
+          continue;
+        }
+        seeked.push([animation, animation.currentTime]);
+        animation.currentTime = Math.max(endTime - 0.01, 0);
+      }
+      const rects = new Map();
+      for (const element of elements) {
+        const { width, height } = element.getBoundingClientRect();
+        rects.set(element, {
+          x: element.screenX,
+          y: element.screenY,
+          width,
+          height,
+        });
+      }
+      for (const [animation, currentTime] of seeked) {
+        animation.currentTime = currentTime;
+      }
+      return rects;
+    }
+
     #handle_dropSwitchSpace(event) {
       const dt = event.dataTransfer;
       const activeWorkspace = gZenWorkspaces.activeWorkspace;
       let draggedTab = dt.mozGetDataAt(TAB_DROP_TYPE, 0);
       if (draggedTab.documentGlobal === window) {
         if (
-          !draggedTab.hasAttribute("zen-essential") &&
+          !elementToMove(draggedTab)?.hasAttribute("zen-essential") &&
           draggedTab.getAttribute("zen-workspace-id") != activeWorkspace
         ) {
           if (isTab(draggedTab)) {
@@ -1381,7 +1436,7 @@
               .elementAnimate(
                 ele,
                 { y: [translateY, 0] },
-                { duration: 100, easing: "ease-out" }
+                { duration: 200, easing: "cubic-bezier(0.32, 0.72, 0, 1)" }
               )
               .then(() => {
                 clearStyles();
@@ -1632,7 +1687,7 @@
           let useLastPinned =
             (hoveringPeriphery ||
               (showIndicatorUnderNewTabButton &&
-                !(pinnedTabsCount - gBrowser._numZenEssentials))) &&
+                !(pinnedTabsCount - gBrowser._numZenEssentialItems))) &&
             this._prefsShowNewTabButtonTop;
           dropElement =
             (useLastPinned
@@ -1750,7 +1805,7 @@
           dropElement =
             elementToMove(
               this._tabbrowserTabs.ariaFocusableItems.at(
-                gBrowser._numZenEssentials
+                gBrowser._numZenEssentialItems
               )
             ) || dropElement;
           dropBefore = true;
@@ -1830,8 +1885,11 @@
           return;
       }
 
+      const draggedElement = elementToMove(draggedTab);
+      const draggedIsEssential = draggedElement?.hasAttribute("zen-essential");
+
       if (!this._fakeEssentialTab) {
-        const numEssentials = gBrowser._numZenEssentials;
+        const numEssentials = gBrowser._numZenEssentialItems;
         let pinnedTabs = this._tabbrowserTabs.ariaFocusableItems.slice(
           0,
           numEssentials
@@ -1842,11 +1900,11 @@
         this._fakeEssentialTab.elementIndex = numEssentials;
         this._fakeEssentialTab.setAttribute("zen-drag-placeholder", "true");
         delete dragData.animDropElementIndex;
-        if (!draggedTab.hasAttribute("zen-essential")) {
-          event.target
-            .closest(".zen-essentials-container")
-            .appendChild(this._fakeEssentialTab);
+        if (!draggedIsEssential) {
+          const container = event.target.closest(".zen-essentials-container");
+          container.appendChild(this._fakeEssentialTab);
           pinnedTabs.push(this._fakeEssentialTab);
+          gZenWorkspaces.updateTabsContainers({ target: container });
           this._fakeEssentialTab.getBoundingClientRect(); // Initialize layout
         }
         this.#makeDragImageEssential(event);
@@ -1858,7 +1916,9 @@
           : 0;
         for (let pinnedTab of pinnedTabs) {
           let tabPosition;
-          let rect = window.windowUtils.getBoundsWithoutFlushing(pinnedTab);
+          let rect = window.windowUtils.getBoundsWithoutFlushing(
+            elementToMove(pinnedTab)
+          );
           if (RTL_UI) {
             tabPosition = rect.right;
             if (tabPosition > position) {
@@ -1877,6 +1937,9 @@
       }
       let usingFakeElement = !!this._fakeEssentialTab.parentElement;
       let elementMoving = usingFakeElement
+        ? this._fakeEssentialTab
+        : draggedElement;
+      let movingLogicalItem = usingFakeElement
         ? this._fakeEssentialTab
         : draggedTab;
       this.#maxTabsPerRow =
@@ -1907,9 +1970,9 @@
         return;
       }
 
-      let tabs = this._tabbrowserTabs.visibleTabs.slice(
+      let tabs = this._tabbrowserTabs.ariaFocusableItems.slice(
         0,
-        gBrowser._numZenEssentials
+        gBrowser._numZenEssentialItems
       );
       if (usingFakeElement) {
         tabs.push(this._fakeEssentialTab);
@@ -1932,24 +1995,26 @@
       // Move the dragged tab based on the mouse position.
       let firstTabInRow;
       let lastTabInRow;
-      let lastTab = tabs.at(-1);
+      let lastTab = elementToMove(tabs.at(-1));
       if (RTL_UI) {
         firstTabInRow =
           tabs.length >= this.#maxTabsPerRow
-            ? tabs[this.#maxTabsPerRow - 1]
+            ? elementToMove(tabs[this.#maxTabsPerRow - 1])
             : lastTab;
-        lastTabInRow = tabs[0];
+        lastTabInRow = elementToMove(tabs[0]);
       } else {
-        firstTabInRow = tabs[0];
+        firstTabInRow = elementToMove(tabs[0]);
         lastTabInRow =
           tabs.length >= this.#maxTabsPerRow
-            ? tabs[this.#maxTabsPerRow - 1]
+            ? elementToMove(tabs[this.#maxTabsPerRow - 1])
             : lastTab;
       }
-      let lastMovingTabScreenX = movingTabs.at(-1).screenX;
-      let lastMovingTabScreenY = movingTabs.at(-1).screenY;
-      let firstMovingTabScreenX = movingTabs[0].screenX;
-      let firstMovingTabScreenY = movingTabs[0].screenY;
+      let lastMovingBox = elementToMove(movingTabs.at(-1));
+      let firstMovingBox = elementToMove(movingTabs[0]);
+      let lastMovingTabScreenX = lastMovingBox.screenX;
+      let lastMovingTabScreenY = lastMovingBox.screenY;
+      let firstMovingTabScreenX = firstMovingBox.screenX;
+      let firstMovingTabScreenY = firstMovingBox.screenY;
       let translateX = screenX - dragDataScreenX;
       let translateY = screenY - dragDataScreenY;
       let firstBoundX = firstTabInRow.screenX - firstMovingTabScreenX;
@@ -1974,7 +2039,8 @@
 
       if (!usingFakeElement) {
         for (let tab of movingTabs) {
-          tab.style.transform = `translate(${translateX}px, ${translateY}px)`;
+          elementToMove(tab).style.transform =
+            `translate(${translateX}px, ${translateY}px)`;
         }
       }
 
@@ -1993,7 +2059,9 @@
       // * We're doing a binary search in order to reduce the amount of
       //   tabs we need to check.
 
-      tabs = tabs.filter(t => !movingTabs.includes(t) || t == elementMoving);
+      tabs = tabs.filter(
+        t => !movingTabs.includes(t) || t == movingLogicalItem
+      );
       let firstTabCenterX = firstMovingTabScreenX + translateX + tabWidth / 2;
       let lastTabCenterX = lastMovingTabScreenX + translateX + tabWidth / 2;
       let tabCenterX = directionX ? lastTabCenterX : firstTabCenterX;
@@ -2005,7 +2073,7 @@
 
       let getTabShift = (tab, dropIndex) => {
         if (
-          tab.elementIndex < elementMoving.elementIndex &&
+          tab.elementIndex < movingLogicalItem.elementIndex &&
           tab.elementIndex >= dropIndex
         ) {
           // If tab is at the end of a row, shift back and down
@@ -2022,7 +2090,7 @@
           return [RTL_UI ? -shiftSizeX : shiftSizeX, 0];
         }
         if (
-          tab.elementIndex > elementMoving.elementIndex &&
+          tab.elementIndex > movingLogicalItem.elementIndex &&
           tab.elementIndex < dropIndex
         ) {
           // If tab is not index 0 and at the start of a row, shift across and up
@@ -2048,12 +2116,13 @@
         dragData.animDropElementIndex ?? movingTabs[0].elementIndex;
       while (low <= high) {
         let mid = Math.floor((low + high) / 2);
-        if (tabs[mid] == elementMoving && ++mid > high) {
+        if (tabs[mid] == movingLogicalItem && ++mid > high) {
           break;
         }
         let [shiftX, shiftY] = getTabShift(tabs[mid], oldIndex);
-        screenX = tabs[mid].screenX + shiftX;
-        screenY = tabs[mid].screenY + shiftY;
+        let midBox = elementToMove(tabs[mid]);
+        screenX = midBox.screenX + shiftX;
+        screenY = midBox.screenY + shiftY;
 
         if (screenY + tabHeight < tabCenterY) {
           low = mid + 1;
@@ -2095,9 +2164,9 @@
       // Shift background tabs to leave a gap where the dragged tab
       // would currently be dropped.
       for (let tab of tabs) {
-        if (tab != draggedTab) {
+        if (tab != movingLogicalItem) {
           let [shiftX, shiftY] = getTabShift(tab, newIndex);
-          tab.style.transform =
+          elementToMove(tab).style.transform =
             shiftX || shiftY ? `translate(${shiftX}px, ${shiftY}px)` : "";
         }
       }
@@ -2107,11 +2176,11 @@
       if (this._fakeEssentialTab) {
         this._fakeEssentialTab.remove();
         delete this._fakeEssentialTab;
-        for (let tab of this._tabbrowserTabs.visibleTabs.slice(
+        for (let item of this._tabbrowserTabs.ariaFocusableItems.slice(
           0,
-          gBrowser._numZenEssentials
+          gBrowser._numZenEssentialItems
         )) {
-          tab.style.transform = "";
+          elementToMove(item).style.transform = "";
         }
         gZenWorkspaces.updateTabsContainers();
       }
@@ -2125,12 +2194,20 @@
       }
       this.#dragImageEssential = true;
       const dragData = draggedTab._dragData;
-      const wasEssential = draggedTab.hasAttribute("zen-essential");
-      const draggedTabRect = this.#essentialTileRect(event, draggedTab);
+      const draggedEl = elementToMove(draggedTab);
+      const wasEssential = draggedEl.hasAttribute("zen-essential");
+      const draggedTabRect = this.#essentialTileRect(event, draggedEl);
       for (const { wrapper, tab } of this.#dragImageClones(draggedTab)) {
         tab.setAttribute("zen-essential", "true");
         tab.setAttribute("pinned", "true");
         tab.setAttribute("selected", "true");
+        if (tab.hasAttribute("split-view-group")) {
+          for (const subTab of tab.querySelectorAll(".tabbrowser-tab")) {
+            subTab.setAttribute("zen-essential", "true");
+            subTab.setAttribute("pinned", "true");
+            gZenPinnedTabManager.setEssentialTabIcon(subTab);
+          }
+        }
         tab.style.minWidth =
           tab.style.maxWidth =
           wrapper.style.width =
@@ -2216,12 +2293,13 @@
       }
       this.#dragImageEssential = false;
       // An essential takes the size of a row in the strip, as any tab there.
-      let model = draggedTab;
-      if (draggedTab.hasAttribute("zen-essential")) {
+      const draggedEl = elementToMove(draggedTab);
+      let model = draggedEl;
+      if (draggedEl.hasAttribute("zen-essential")) {
         model =
           this._tabbrowserTabs.ariaFocusableItems.find(
             item => isTab(item) && !item.hasAttribute("zen-essential")
-          ) ?? draggedTab;
+          ) ?? draggedEl;
       }
       const rect = window.windowUtils.getBoundsWithoutFlushing(model);
       const clones = this.#dragImageClones(draggedTab);
@@ -2229,6 +2307,12 @@
         tab.style.setProperty("transition", "none", "important");
         tab.removeAttribute("zen-essential");
         tab.removeAttribute("pinned");
+        if (tab.hasAttribute("split-view-group")) {
+          for (const subTab of tab.querySelectorAll(".tabbrowser-tab")) {
+            subTab.removeAttribute("zen-essential");
+            subTab.removeAttribute("pinned");
+          }
+        }
         tab.style.minWidth = tab.style.maxWidth = "";
         tab.style.minHeight = tab.style.maxHeight = "";
         tab.style.transform = "";

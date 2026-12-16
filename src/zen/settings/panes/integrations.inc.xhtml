@@ -1,0 +1,41 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+        <html:section id="zen-settings-pane-integrations" class="zen-settings-pane" role="tabpanel" data-pane="integrations" hidden="hidden">
+          <html:div class="zen-settings-group">
+            <html:p class="zen-settings-note" data-l10n-id="zen-settings-window-integrations-description"/>
+            <html:div class="zen-settings-card">
+              <html:div class="zen-settings-row zen-settings-toggle-row">
+                <html:span class="zen-settings-row-text" data-l10n-id="zen-settings-window-integrations-enabled"/>
+                <html:moz-toggle class="zen-settings-toggle" data-pref="zen.integrations.enabled"/>
+              </html:div>
+            </html:div>
+          </html:div>
+
+          <html:div class="zen-settings-group">
+            <html:h2 data-l10n-id="zen-settings-window-integrations-services-header"/>
+            <html:div class="zen-settings-card">
+              <html:div class="zen-settings-row zen-settings-toggle-row">
+                <html:img class="zen-settings-row-icon" src="chrome://browser/content/zen-images/favicons/calendar.svg" alt=""/>
+                <html:span class="zen-settings-row-text" data-l10n-id="zen-settings-window-integrations-calendar"/>
+                <html:moz-toggle class="zen-settings-toggle" data-pref="zen.integrations.google-calendar.enabled"/>
+              </html:div>
+              <html:div class="zen-settings-row zen-settings-toggle-row">
+                <html:img class="zen-settings-row-icon" src="chrome://browser/content/zen-images/favicons/gmail.svg" alt=""/>
+                <html:span class="zen-settings-row-text" data-l10n-id="zen-settings-window-integrations-gmail"/>
+                <html:moz-toggle class="zen-settings-toggle" data-pref="zen.integrations.gmail.enabled"/>
+              </html:div>
+              <html:div class="zen-settings-row zen-settings-toggle-row">
+                <html:img class="zen-settings-row-icon" src="chrome://browser/content/zen-images/favicons/notion.svg" alt=""/>
+                <html:span class="zen-settings-row-text" data-l10n-id="zen-settings-window-integrations-notion"/>
+                <html:moz-toggle class="zen-settings-toggle" data-pref="zen.integrations.notion.enabled"/>
+              </html:div>
+              <html:div class="zen-settings-row zen-settings-toggle-row">
+                <html:img class="zen-settings-row-icon" src="chrome://browser/content/zen-images/favicons/figma.svg" alt=""/>
+                <html:span class="zen-settings-row-text" data-l10n-id="zen-settings-window-integrations-figma"/>
+                <html:moz-toggle class="zen-settings-toggle" data-pref="zen.integrations.figma.enabled"/>
+              </html:div>
+            </html:div>
+          </html:div>
+        </html:section>

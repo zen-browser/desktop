@@ -79,6 +79,36 @@ add_task(async function test_rss_parsing() {
   sandbox.restore();
 });
 
+add_task(async function test_rss_1_dublin_core_dates() {
+  let sandbox = sinon.createSandbox();
+  let instance = getRssProviderForTest(sandbox, { timeRange: 0 });
+
+  instance.fetch.resolves({
+    text: `
+      <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+               xmlns="http://purl.org/rss/1.0/"
+               xmlns:dc="http://purl.org/dc/elements/1.1/">
+        <item rdf:about="https://example.com/article">
+          <title>Article</title>
+          <link>https://example.com/article</link>
+          <dc:date>2026-05-12</dc:date>
+        </item>
+        <item rdf:about="https://example.com/news">
+          <title>News</title>
+          <link>https://example.com/news</link>
+          <dc:date>2026-05-13T10:30:00+02:00</dc:date>
+        </item>
+      </rdf:RDF>`,
+  });
+
+  const items = await instance.fetchItems();
+  Assert.equal(items.length, 2, "Should keep RSS 1.0 items with dc:date");
+  Assert.equal(items[0].date.toISOString(), "2026-05-12T00:00:00.000Z");
+  Assert.equal(items[1].date.toISOString(), "2026-05-13T08:30:00.000Z");
+
+  sandbox.restore();
+});
+
 add_task(async function test_atom_parsing() {
   info("should parse Atom feeds correctly");
 

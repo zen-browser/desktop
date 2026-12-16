@@ -1,0 +1,13 @@
+diff --git a/browser/components/extensions/parent/ext-browserAction.js b/browser/components/extensions/parent/ext-browserAction.js
+index 9f3d60ce2f1cf74ff1a232dda880ac6a751f524c..0748238cc3e869ea6c4df3c3ebbc1c0d5d8dbaf3 100644
+--- a/browser/components/extensions/parent/ext-browserAction.js
++++ b/browser/components/extensions/parent/ext-browserAction.js
+@@ -515,7 +515,7 @@ this.browserAction = class extends ExtensionAPIPersistent {
+       return;
+     }
+ 
+-    if (this.widget.areaType == CustomizableUI.TYPE_PANEL) {
++    if (this.widget.areaType == CustomizableUI.TYPE_PANEL || window.document.documentElement.hasAttribute("zen-little-window")) {
+       await window.gUnifiedExtensions.openPanel(
+         null,
+         "extension_browser_action_popup"

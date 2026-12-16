@@ -6,7 +6,7 @@
 ChromeUtils.defineESModuleGetters(this, {
   AboutNewTab: "resource:///modules/AboutNewTab.sys.mjs",
   sinon: "resource://testing-common/Sinon.sys.mjs",
-  TopSites: "resource:///modules/topsites/TopSites.sys.mjs",
+  TopSites: "moz-src:///browser/components/topsites/TopSites.sys.mjs",
   UrlbarProviderTopSites:
     "moz-src:///browser/components/urlbar/UrlbarProviderTopSites.sys.mjs",
 });
@@ -53,7 +53,7 @@ add_task(async function test_shortcut_preferences() {
         });
         const results = [];
         await new UrlbarProviderTopSites().startQuery(
-          { isPrivate: false },
+          { isPrivate: false, maxResults: 2 },
           (_provider, result) => results.push(result.payload.url)
         );
         Assert.deepEqual(

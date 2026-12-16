@@ -90,6 +90,14 @@ ZenCommonUtils::GetPointerPosition(int32_t* aX, int32_t* aY, bool* aResult) {
 }
 
 NS_IMETHODIMP
+ZenCommonUtils::GetDesktopBackgroundPath(nsAString& aPath) {
+  if (!GetDesktopBackgroundPathInternal(aPath)) {
+    aPath.Truncate();
+  }
+  return NS_OK;
+}
+
+NS_IMETHODIMP
 ZenCommonUtils::CanShare(bool* canShare) {
   auto aWindow = GetMostRecentWindow();
   if (!aWindow) {

@@ -31,6 +31,10 @@ if test "$ZEN_GOOGLE_LOCATION_SERVICE_API_KEY"; then
   echo "$ZEN_GOOGLE_LOCATION_SERVICE_API_KEY" > ~/.zen-keys/google_location_service.dat
 fi
 
+if test "$ZEN_GOOGLE_CALENDAR_API_KEY"; then
+  echo "$ZEN_GOOGLE_CALENDAR_API_KEY" > ~/.zen-keys/google_calendar.dat
+fi
+
 . $HOME/.cargo/env
 
 bash ./scripts/mar_sign.sh -i

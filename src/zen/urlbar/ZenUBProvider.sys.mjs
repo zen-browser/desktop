@@ -9,7 +9,10 @@ ChromeUtils.defineESModuleGetters(lazy, {
   /* eslint-disable mozilla/valid-lazy */
   ZenUrlbarProviderGlobalActions:
     "resource:///modules/ZenUBActionsProvider.sys.mjs",
+  ZenUrlbarProviderSpaces: "resource:///modules/ZenUBSpacesProvider.sys.mjs",
   ZenUrlbarProviderSidebar: "resource:///modules/ZenUBSidebarProvider.sys.mjs",
+  ZenUrlbarProviderSiteSearch:
+    "resource:///modules/ZenUBSiteSearchProvider.sys.mjs",
 });
 
 export function registerZenUrlbarProviders() {

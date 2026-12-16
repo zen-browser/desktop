@@ -3,11 +3,11 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 <menupopup id="zenCreateNewPopup">
-  <menuitem data-l10n-id="zen-panel-ui-workspaces-create" command="cmd_zenOpenWorkspaceCreation" image="chrome://browser/skin/zen-icons/duplicate-tab.svg" />
+  <menuitem data-l10n-id="zen-panel-ui-workspaces-create" command="cmd_zenOpenWorkspaceCreation" key="zen-workspace-create" image="chrome://browser/skin/zen-icons/duplicate-tab.svg" />
   <menuitem data-l10n-id="zen-panel-ui-folder-create" command="cmd_zenOpenFolderCreation" image="chrome://browser/skin/zen-icons/folder.svg" />
   <menuseparator/>
-  <menuitem data-l10n-id="zen-panel-ui-new-empty-split" command="cmd_zenNewEmptySplit" image="chrome://browser/skin/zen-icons/split.svg" />
-  <menuitem data-l10n-id="tabs-toolbar-new-tab" command="cmd_newNavigatorTab" image="chrome://browser/skin/zen-icons/plus.svg" />
+  <menuitem data-l10n-id="zen-panel-ui-new-empty-split" command="cmd_zenNewEmptySplit" key="zen-new-empty-split-view" image="chrome://browser/skin/zen-icons/split.svg" />
+  <menuitem data-l10n-id="tabs-toolbar-new-tab" command="cmd_newNavigatorTab" key="key_newNavigatorTab" image="chrome://browser/skin/zen-icons/plus.svg" />
 </menupopup>
 
 <menupopup id="zenWorkspaceMoreActions">
@@ -30,6 +30,14 @@
   <menuitem id="context_zenManageWorkspaces" data-l10n-id="zen-workspaces-panel-context-manage" command="cmd_zenManageWorkspaces"/>
   <menuitem id="context_zenUnloadWorkspace" data-l10n-id="zen-workspaces-panel-unload" command="cmd_zenUnloadWorkspace"/>
   <menuitem id="context_zenUnloadAllOtherWorkspace" data-l10n-id="zen-workspaces-panel-unload-others" command="cmd_zenUnloadAllOtherWorkspace"/>
+  <menu id="context_zenSpaceLock" data-l10n-id="zen-space-lock-menu">
+    <menupopup id="context_zenSpaceLockPopup">
+      <menuitem id="context_zenSpaceLockDescription" class="zen-space-lock-description" data-l10n-id="zen-space-lock-description" disabled="true"/>
+      <menuseparator/>
+      <menuitem id="context_zenToggleSpaceLock" type="checkbox" data-l10n-id="zen-space-lock-toggle" command="cmd_zenToggleSpaceLock"/>
+      <menuitem id="context_zenLockSpacesNow" data-l10n-id="zen-space-lock-now" command="cmd_zenLockSpacesNow"/>
+    </menupopup>
+  </menu>
   <menuseparator/>
   <menuitem data-l10n-id="zen-panel-ui-workspaces-create" command="cmd_zenOpenWorkspaceCreation"/>
   <menuitem id="context_zenShareWorkspace" data-l10n-id="zen-share-space" command="cmd_zenCtxShareWorkspace"/>

@@ -4,13 +4,17 @@
 
 EXTRA_JS_MODULES += [
   "ZenSiteDataPanel.sys.mjs",
+  "ZenSiteSearch.sys.mjs",
   "ZenUBActionsProvider.sys.mjs",
   "ZenUBGlobalActions.sys.mjs",
   "ZenUBProvider.sys.mjs",
   "ZenUBResultsLearner.sys.mjs",
   "ZenUBSidebarProvider.sys.mjs",
+  "ZenUBSiteSearchProvider.sys.mjs",
+  "ZenUBSpacesProvider.sys.mjs",
 ]
 
 EXTRA_JS_MODULES.zen.urlbar += [
+  "ZenSiteSearchDump.json",
   "ZenUrlbarController.mjs",
 ]

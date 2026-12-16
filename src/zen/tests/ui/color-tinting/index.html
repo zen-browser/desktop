@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Safari Color Tinting: Demo</title>
+<meta property="og:title" content="Safari Color Tinting: Demo" />
+<meta property="og:image" content="https://safari-color-tinting.pages.dev/images/safari-macOS-26.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:image" content="https://safari-color-tinting.pages.dev/images/safari-macOS-26.png" />
+<meta name="twitter:image:alt" content="Safari browser window showing color tinting demo with three color pickers" />
+<meta name="author" content="Andrew Escobar" />
+<meta property="og:locale" content="en_US" />
+<meta name="description" content="Demo changes the color of Safari browser UI and highlights the new approaches in Safari 26." />
+<meta property="og:description" content="Demo changes the color of Safari browser UI and highlights the new approaches in Safari 26." />
+<link rel="canonical" href="https://safari-color-tinting.pages.dev" />
+<meta property="og:url" content="https://safari-color-tinting.pages.dev" />
+<meta property="og:site_name" content="Andrew Escobar: notes" />
+<meta property="og:type" content="website" />
+<link rel="stylesheet" href="style.css?v=67">
+<link rel="stylesheet" href="links.css">
+</head>
+
+<body style="background-color: #0088FF;">
+    <div id="top-bar" class="fixed-bar"></div>
+    <div id="bottom-bar" class="fixed-bar"></div>
+    <div class="corner-stack top-stack">
+        <div id="top-indicator" class="corner-pill" hidden></div>
+    </div>
+    <div class="corner-stack">
+        <button type="button" id="reload-button" class="corner-pill" hidden>↻ Reload</button>
+        <div id="bottom-indicator" class="corner-pill" hidden></div>
+    </div>
+
+<h1><a href="/">Safari Color Tinting: Demo</a></h1>
+
+    <h3 id="not-safari-notice">Safari 15.0 or above required</h3>
+
+    <div class="button-container">
+    <button id="shareButton" class="action-button">Share</button>
+    <button id="copyButton" class="action-button">Copy</button>
+    <button id="resetButton" class="action-button">Reset</button>
+    </div>
+
+
+<!-- start .cards-flex-wrapper -->
+<div class="cards-flex-wrapper">
+    <div class="card-container">
+        <h4 class="color-setting">Body Background</h4>
+        <div class="color-picker-wrapper">
+            <input type="checkbox" id="checkbox-body" class="color-checkbox" checked>
+            <label class="color-picker">
+                <input type="color" id="color-picker-body" class="color-swatch" value="#0088ff">
+                <code class="color-hex" data-hex-for="color-picker-body">#0088FF</code>
+            </label>
+        </div>
+    </div>
+    <div class="card-container" id="card-fixed">
+        <h4 class="color-setting">Fixed Position Background</h4>
+        <div class="color-picker-wrapper">
+            <input type="checkbox" id="checkbox-fixed" class="color-checkbox" checked>
+            <label class="color-picker">
+                <input type="color" id="color-picker-fixed" class="color-swatch" value="#ffcc33">
+                <code class="color-hex" data-hex-for="color-picker-fixed">#FFCC33</code>
+            </label>
+        </div>
+    </div>
+    <div class="card-container">
+        <h4 class="color-setting">Meta Theme Color</h4>
+        <div class="color-picker-wrapper">
+            <input type="checkbox" id="checkbox-meta" class="color-checkbox">
+            <label class="color-picker">
+                <input type="color" id="color-picker-meta" class="color-swatch" value="#363636">
+                <code class="color-hex" data-hex-for="color-picker-meta">#363636</code>
+            </label>
+        </div>
+    </div>
+</div>
+<!-- end .cards-flex-wrapper -->
+
+<!-- intro -->
+    <div class="card-container safari-settings">
+        <p>Safari tints its user interface to match the background color or a fixed element at the top or bottom edge. Learn more: <a href="https://github.com/andesco/safari-color-tinting">github.com/andesco/safari-color-tinting</a></p>
+    </div>
+
+<!-- tint color -->
+    <div class="card-container safari-settings">
+        <h4>Tint Color</h4>
+        <p>Safari uses the luma (perceived brightness) of the tint color to make the text in its user interface, such as tab titles, dark or light. Refer to <a href="luma">Luma: Apple &amp; Perceived Brightness</a>.</p>
+        <p>When macOS or iOS are in Dark Mode, Safari darkens a light tint color so that its user interface conforms. Tab titles and other user interface text are therefore always light. When the luma of the tint color is more than 127.5, Safari multiplies each RGB value by 0.4: <code class="inline-code">#FFFFFF</code> becomes <code class="inline-code">#666666</code>.</p>
+    </div>
+
+<!-- Safari settings -->
+    <div class="card-container safari-settings">
+        <h4>Safari Settings</h4>
+        <p>Users can enable or disable browser UI color tinting in Safari 26:<br /><br />
+        <b>macOS</b>: Safari › Settings › Tabs › Appearance: ✓ Show color in tab bar
+        <br /><br />
+        <b>iOS</b>: Settings › Apps › Safari › <nobr>Tabs: Allow Website Tinting ✓</nobr></p>
+    </div>
+
+
+<!-- fixed element without tint -->
+    <div class="card-container test-card">
+        <h4>Fixed Element Without Tinting</h4>
+        <p class="card-desc">Safari does not sample a fixed element with a neutral <code class="inline-code">backdrop-filter</code>:</p>
+        <div class="test-options">
+            <label class="option-label test-option">
+                <input type="checkbox" data-group="technique" value="saturate">
+                <code class="inline-code">saturate(100%)</code>
+            </label>
+            <label class="option-label test-option">
+                <input type="checkbox" data-group="technique" value="blur">
+                <code class="inline-code">blur(0px)</code>
+            </label>
+            <label class="option-label test-option">
+                <input type="checkbox" data-group="technique" value="opacity">
+                <code class="inline-code">opacity(1)</code>
+            </label>
+        </div>
+    </div>
+
+<!-- tint without a visible element -->
+    <div class="card-container test-card">
+        <h4>Tinting with a Minimal Fixed Element</h4>
+        <div class="test-options">
+            <label class="option-label test-option">
+                <input type="checkbox" id="hidden-top">
+                Narrow the top bar: 5px on screen
+            </label>
+            <pre class="option-code"><code class="nohighlight">#top-bar { position: fixed; top: -7px; left: 0; width: 100%; height: 12px; }</code></pre>
+            <label class="option-label test-option">
+                <input type="checkbox" id="hidden-bottom">
+                Narrow the bottom bar: 4px on screen
+            </label>
+            <pre class="option-code"><code class="nohighlight">#bottom-bar { position: fixed; bottom: -8px; left: 0; width: 100%; height: 12px; }</code></pre>
+        </div>
+    </div>
+
+<!-- hidden fixed elements -->
+    <div class="card-container test-card">
+        <h4>Hidden Fixed Elements</h4>
+        <p class="card-desc">Safari ignores a fixed element that is hidden:</p>
+        <div class="test-options">
+            <label class="option-label test-option">
+                <input type="checkbox" data-group="hide" value="opacity">
+                <code class="inline-code">opacity: 0</code>
+            </label>
+            <label class="option-label test-option">
+                <input type="checkbox" data-group="hide" value="hidden">
+                <code class="inline-code">visibility: hidden</code>
+            </label>
+            <label class="option-label test-option">
+                <input type="checkbox" data-group="hide" value="display">
+                <code class="inline-code">display: none</code>
+            </label>
+            <label class="option-label test-option">
+                <input type="checkbox" data-group="hide" value="offscreen">
+                Move both bars off screen: 0px on screen
+            </label>
+            <pre class="option-code"><code class="nohighlight">#top-bar { position: fixed; top: -12px; left: 0; width: 100%; height: 12px; }
+#bottom-bar { position: fixed; bottom: -12px; left: 0; width: 100%; height: 12px; }</code></pre>
+        </div>
+    </div>
+
+<!-- more pages -->
+    <div class="card-container test-card">
+        <h4>More Demos</h4>
+        <ul class="page-list">
+            <li><a href="child-pseudo-element.html">Child and Pseudo-Element</a><br />A fixed element with a child or a <code class="inline-code">::before</code> on top has more than one color, and Safari uses only one of them.</li>
+            <li><a href="scrim.html">Blending Tinting and Page Blurs</a><br />A sheet or a dialog dims the page with a translucent scrim, but Safari ignores the scrim when it tints the status bar and the toolbar.</li>
+            <li><a href="quirks.html">Known Quirks</a><br />A fixed element at the bottom edge with no background color, but a child with one, can keep the toolbar at the first body color after a theme change.</li>
+        </ul>
+    </div>
+
+<!-- generated code -->
+    <div class="card-container">
+        <h4 class="code-example">Example Code</h4>
+        <code id="code-gen-example" class="language-html code-gen"></code>
+    </div>
+
+<script src="luma.js?v=13"></script>
+<script src="script.js?v=47"></script>
+
+<footer>
+    <p><a href="https://github.com/andesco/safari-color-tinting">github.com/andesco/safari-color-tinting</a><br /><br /><a href="https://github.com/andesco/safari-color-tinting/blob/main/LICENSE">MIT License</a> · Andrew Escobar</p>
+</footer>
+
+</body>
+</html>

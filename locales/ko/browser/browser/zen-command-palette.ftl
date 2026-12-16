@@ -5,7 +5,7 @@
 zen-action-toggle-compact-mode = 축소 모드 전환
 zen-action-open-theme-picker = 테마 편집기 열기
 zen-action-open-library = 라이브러리 열기
-zen-action-new-split-view = 새 분할 화면
+zen-action-new-split-view = 새 분할 탭
 zen-action-unsplit-view = 현재 보기 확장
 zen-action-new-space = 새 스페이스
 zen-action-new-folder = 새 폴더
@@ -44,4 +44,4 @@ zen-action-print = 인쇄
 zen-action-focus-on = 집중
 zen-action-extension = 확장 프로그램
 zen-action-open = 열기
-zen-action-reset-zoom = Reset Zoom Level
+zen-action-reset-zoom = 확대 수준 초기화

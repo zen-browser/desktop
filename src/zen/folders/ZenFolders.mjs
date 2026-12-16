@@ -66,15 +66,6 @@ class nsZenFolders extends nsZenDOMOperatedFeature {
   }
 
   #initContextMenu() {
-    const contextMenuItems = window.MozXULElement.parseXULToFragment(`
-      <menu data-l10n-id="zen-toolbar-context-move-to-folder" id="context_zenMoveToFolder">
-        <menupopup>
-          <menuseparator />
-          <menuitem id="zen-context-menu-new-folder" data-l10n-id="zen-toolbar-context-new-folder"/>
-        </menupopup>
-      </menu>
-    `);
-    document.getElementById("context_moveTabToGroup").before(contextMenuItems);
     const contextMenuItemsToolbar = window.MozXULElement.parseXULToFragment(
       `<menuitem id="zen-context-menu-new-folder-toolbar" data-l10n-id="zen-toolbar-context-new-folder"/>
        <menu data-l10n-id="zen-panel-ui-live-folder-create" id="zen-panel-ui-live-folder-create">
@@ -235,12 +226,9 @@ class nsZenFolders extends nsZenDOMOperatedFeature {
     window.addEventListener("TabOpen", this);
     const onNewFolder = this.#onNewFolder.bind(this);
     document
-      .getElementById("zen-context-menu-new-folder")
-      .addEventListener("command", onNewFolder);
-    document
       .getElementById("zen-context-menu-new-folder-toolbar")
       .addEventListener("command", onNewFolder);
-    this.#initMoveTabToFolder();
+    this.#initMoveTabMenu();
     SessionStore.promiseInitialized.then(() => {
       gBrowser.tabContainer.addEventListener(
         "dragstart",
@@ -249,65 +237,243 @@ class nsZenFolders extends nsZenDOMOperatedFeature {
     });
   }
 
-  #initMoveTabToFolder() {
-    const moveTabToFolderMenu = document.getElementById(
-      "context_zenMoveToFolder"
+  #moveTabMenuItems = [];
+
+  #contextTabs() {
+    return TabContextMenu.contextTab?.multiselected
+      ? gBrowser.selectedTabs
+      : [TabContextMenu.contextTab];
+  }
+
+  #clearMoveTabMenu() {
+    for (const item of this.#moveTabMenuItems) {
+      item.remove();
+    }
+    this.#moveTabMenuItems = [];
+  }
+
+  #initMoveTabMenu() {
+    const menu = document.getElementById("moveTabOptionsMenu");
+    menu.addEventListener("popupshowing", event => {
+      if (event.target === menu) {
+        this.#clearMoveTabMenu();
+        this.#fillMoveTabMenu(menu);
+      }
+    });
+    menu.addEventListener("popuphidden", event => {
+      if (event.target === menu) {
+        this.#clearMoveTabMenu();
+      }
+    });
+    menu.addEventListener("command", event => {
+      event.target._zenMoveTabs?.();
+    });
+  }
+
+  #fillMoveTabMenu(menu) {
+    const tabs = this.#contextTabs();
+    const folders = gBrowser.tabGroups.filter(
+      group => group.isZenFolder && !group.isLiveFolder
     );
-    moveTabToFolderMenu.addEventListener("popupshowing", () => {
-      const separator = moveTabToFolderMenu.querySelector("menuseparator");
-      let tabs = TabContextMenu.contextTab?.multiselected
-        ? gBrowser.selectedTabs
-        : [TabContextMenu.contextTab];
-      let groups = gBrowser.tabGroups.filter(group => {
-        const isZenFolder = group?.isZenFolder;
-        const isLiveFolder = group?.isLiveFolder;
-        const spaceId = group?.getAttribute("zen-workspace-id");
-        if (
-          !isZenFolder ||
-          isLiveFolder ||
-          spaceId !== gZenWorkspaces.activeWorkspace
-        ) {
-          return false;
-        }
-        return !tabs.some(tab => tab.group === group);
-      });
-      separator.hidden = groups.length === 0;
-      for (const group of groups) {
-        const icon = group.iconURL;
-        const menuItem = document.createXULElement("menuitem");
-        menuItem.setAttribute("label", group.label);
-        menuItem.classList.add("context-zen-move-to-folder-item");
-        if (icon) {
-          menuItem.setAttribute("image", icon);
-        }
-        menuItem._group = group;
-        separator.before(menuItem);
+    const profiles = new Map();
+    for (const space of gZenWorkspaces.getWorkspaces()) {
+      const containerId = space.containerTabId || 0;
+      if (!profiles.has(containerId)) {
+        profiles.set(containerId, []);
       }
-    });
+      profiles.get(containerId).push(space);
+    }
+    const activeContainerId =
+      gZenWorkspaces.getActiveWorkspaceFromCache().containerTabId || 0;
+    const essentialsItem = document.getElementById("context_zen-add-essential");
 
-    moveTabToFolderMenu.addEventListener("popuphidden", () => {
-      const items = moveTabToFolderMenu.querySelectorAll(
-        ".context-zen-move-to-folder-item"
+    const rows = [];
+    for (const [containerId, spaces] of profiles) {
+      const header = document.createXULElement("menuitem");
+      header.setAttribute("disabled", "true");
+      if (containerId) {
+        document.l10n.setAttributes(header, "zen-move-tab-profile", {
+          name: ContextualIdentityService.getUserContextLabel(containerId),
+        });
+      } else {
+        document.l10n.setAttributes(header, "zen-move-tab-default-profile");
+      }
+      rows.push(header);
+      if (essentialsItem && containerId === activeContainerId) {
+        rows.push(essentialsItem);
+      } else if (essentialsItem && gZenWorkspaces.containerSpecificEssentials) {
+        rows.push(this.#createOtherProfileEssentialsItem(containerId));
+      }
+      for (const space of spaces) {
+        rows.push(this.#createMoveTabSpaceMenu(space, tabs, folders));
+      }
+      rows.push(document.createXULElement("menuseparator"));
+    }
+    menu.prepend(...rows);
+    this.#moveTabMenuItems = rows.filter(row => row !== essentialsItem);
+  }
+
+  #createOtherProfileEssentialsItem(containerId) {
+    const item = document.createXULElement("menuitem");
+    item.setAttribute("disabled", "true");
+    document.l10n.setAttributes(item, "tab-context-zen-move-to-essentials");
+    const section = document.querySelector(
+      `.zen-essentials-container[container="${containerId}"]`
+    );
+    let num = 0;
+    for (const child of section?.children ?? []) {
+      if (gBrowser.isTab(child) || gBrowser.isTabGroup(child)) {
+        num++;
+      }
+    }
+    document.l10n
+      .formatValue("tab-context-zen-add-essential-badge", {
+        num,
+        max: gZenPinnedTabManager.maxEssentialTabs,
+      })
+      .then(badge => item.setAttribute("badge", badge));
+    return item;
+  }
+
+  #createMoveTabSpaceMenu(space, tabs, folders) {
+    const isActiveSpace = space.uuid === gZenWorkspaces.activeWorkspace;
+    const menu = document.createXULElement("menu");
+    if (space.icon?.endsWith(".svg")) {
+      menu.classList.add("menu-iconic");
+      menu.setAttribute("image", space.icon);
+      menu.setAttribute("label", space.name);
+    } else {
+      menu.setAttribute(
+        "label",
+        space.icon ? `${space.icon}  ${space.name}` : space.name
       );
-      for (const item of items) {
-        delete item._group;
-        item.remove();
-      }
-    });
+    }
+    const popup = document.createXULElement("menupopup");
+    menu.appendChild(popup);
 
-    moveTabToFolderMenu.addEventListener("command", event => {
-      if (!event.target.classList.contains("context-zen-move-to-folder-item")) {
-        return;
+    const addItem = (moveTabs, disabled) => {
+      const item = document.createXULElement("menuitem");
+      item._zenMoveTabs = moveTabs;
+      if (disabled) {
+        item.setAttribute("disabled", "true");
       }
-      const group = event.target._group;
-      if (!group) {
-        return;
+      popup.appendChild(item);
+      return item;
+    };
+    const inFolder = tab => !!this.#splitOrTab(tab).group?.isZenFolder;
+
+    document.l10n.setAttributes(
+      addItem(
+        () => this.#moveTabsToSection(tabs, space.uuid, true),
+        isActiveSpace &&
+          tabs.every(
+            tab =>
+              tab.pinned && !tab.hasAttribute("zen-essential") && !inFolder(tab)
+          )
+      ),
+      "zen-move-tab-pinned"
+    );
+    document.l10n.setAttributes(
+      addItem(
+        () => this.#moveTabsToSection(tabs, space.uuid, false),
+        isActiveSpace && tabs.every(tab => !tab.pinned)
+      ),
+      "zen-move-tab-unpinned"
+    );
+
+    const spaceFolders = folders.filter(
+      folder => folder.getAttribute("zen-workspace-id") === space.uuid
+    );
+    if (spaceFolders.length) {
+      popup.appendChild(document.createXULElement("menuseparator"));
+    }
+    for (const folder of spaceFolders) {
+      let depth = 0;
+      for (
+        // eslint-disable-next-line no-shadow
+        let parent = folder.group;
+        parent?.isZenFolder;
+        parent = parent.group
+      ) {
+        depth++;
       }
-      let tabs = TabContextMenu.contextTab?.multiselected
-        ? gBrowser.selectedTabs
-        : [TabContextMenu.contextTab];
-      group.addTabs(tabs);
-    });
+      const item = addItem(
+        () => this.#moveTabsToFolder(tabs, folder),
+        tabs.every(tab => this.#splitOrTab(tab).group === folder)
+      );
+      item.setAttribute("label", "\u2003\u2002".repeat(depth) + folder.label);
+      if (!depth) {
+        item.classList.add("menuitem-iconic");
+        item.setAttribute(
+          "image",
+          "chrome://browser/skin/zen-icons/folder.svg"
+        );
+      }
+    }
+
+    popup.appendChild(document.createXULElement("menuseparator"));
+    document.l10n.setAttributes(
+      addItem(() => this.#createFolderInSpace(tabs, space.uuid)),
+      "zen-toolbar-context-new-folder"
+    );
+    return menu;
+  }
+
+  async #moveTabsToFolder(tabs, folder) {
+    const moved = new Set();
+    for (const tab of tabs) {
+      const item = this.#splitOrTab(tab);
+      if (!moved.has(item)) {
+        moved.add(item);
+        await this.pinTabToFolder(tab, folder);
+      }
+    }
+  }
+
+  async #moveTabsToSection(tabs, spaceId, pinned) {
+    for (const tab of tabs) {
+      if (tab.hasAttribute("zen-essential")) {
+        gZenPinnedTabManager.removeEssentials(tab, !pinned);
+      } else if (!pinned) {
+        gBrowser.unpinTab(tab);
+      }
+      if (pinned) {
+        gBrowser.pinTab(tab);
+        const item = this.#splitOrTab(tab);
+        while (item.group?.isZenFolder) {
+          gBrowser.ungroupTab(item);
+        }
+      }
+    }
+    if (spaceId !== gZenWorkspaces.activeWorkspace) {
+      await gZenWorkspaces.changeTabWorkspace(spaceId, tabs);
+    }
+  }
+
+  async #createFolderInSpace(tabs, spaceId) {
+    if (tabs.some(tab => tab.hasAttribute("zen-live-folder-item-id"))) {
+      return;
+    }
+    if (spaceId === gZenWorkspaces.activeWorkspace) {
+      const triggerTab = TabContextMenu.contextTab;
+      const canInsertBefore =
+        !triggerTab.hasAttribute("zen-essential") &&
+        !triggerTab.group?.hasAttribute("split-view-group") &&
+        this.canDropElement({ isZenFolder: true }, triggerTab);
+      this.createFolder(tabs, {
+        insertAfter: !canInsertBefore ? triggerTab.group : null,
+        insertBefore: canInsertBefore ? triggerTab : null,
+        renameFolder: true,
+      });
+      return;
+    }
+    for (const tab of tabs) {
+      if (tab.hasAttribute("zen-essential")) {
+        gZenPinnedTabManager.removeEssentials(tab, false);
+      }
+    }
+    await gZenWorkspaces.changeTabWorkspace(spaceId, tabs);
+    this.createFolder(tabs, { workspaceId: spaceId, renameFolder: true });
   }
 
   handleEvent(aEvent) {
@@ -601,46 +767,8 @@ class nsZenFolders extends nsZenDOMOperatedFeature {
     });
   }
 
-  #onNewFolder(event) {
-    const isFromToolbar =
-      event.target.id === "zen-context-menu-new-folder-toolbar";
-    const contextMenu = event.target.parentElement;
-    let tabs = TabContextMenu.contextTab?.multiselected
-      ? gBrowser.selectedTabs
-      : [TabContextMenu.contextTab];
-    let triggerTab =
-      contextMenu.triggerNode &&
-      (contextMenu.triggerNode.tab || contextMenu.triggerNode.closest("tab"));
-
-    const selectedTabs = gBrowser.selectedTabs;
-    if (selectedTabs.length > 1) {
-      tabs.push(triggerTab, ...gBrowser.selectedTabs);
-    } else {
-      tabs.push(triggerTab);
-    }
-    if (isFromToolbar) {
-      tabs = [];
-    }
-
-    // Prevent create folder inside Live Folder
-    const thereIsOneLiveFolderTab = tabs?.some(tab =>
-      tab.hasAttribute("zen-live-folder-item-id")
-    );
-    if (thereIsOneLiveFolderTab) {
-      return;
-    }
-
-    const canInsertBefore =
-      !isFromToolbar &&
-      !triggerTab.hasAttribute("zen-essential") &&
-      !triggerTab?.group?.hasAttribute("split-view-group") &&
-      this.canDropElement({ isZenFolder: true }, triggerTab);
-
-    this.createFolder(tabs, {
-      insertAfter: !canInsertBefore ? triggerTab?.group : null,
-      insertBefore: canInsertBefore ? triggerTab : null,
-      renameFolder: true,
-    });
+  #onNewFolder() {
+    this.createFolder([], { renameFolder: true });
   }
 
   async #convertFolderToSpace(folder) {
@@ -849,10 +977,14 @@ class nsZenFolders extends nsZenDOMOperatedFeature {
         gBrowser.pinTab(otherTab);
       }
       this._piningFolder = false;
-      gBrowser.pinnedTabsContainer.insertBefore(
-        group,
-        gBrowser.pinnedTabsContainer.lastChild
-      );
+      if (group.hasAttribute("zen-essential")) {
+        gZenWorkspaces.getEssentialsSection(tab).appendChild(group);
+      } else {
+        gBrowser.pinnedTabsContainer.insertBefore(
+          group,
+          gBrowser.pinnedTabsContainer.lastChild
+        );
+      }
       gBrowser.tabContainer._invalidateCachedTabs();
       return true;
     }
@@ -1624,7 +1756,7 @@ class nsZenFolders extends nsZenDOMOperatedFeature {
     }
     const animation = item.animate([from, to], {
       duration: duration * 1000,
-      easing: ease === "easeInOut" ? "ease-in-out" : "ease",
+      easing: ease === "easeInOut" ? "cubic-bezier(0.32, 0.72, 0, 1)" : "ease",
     });
     this.#itemAnimations.set(item, animation);
     try {
@@ -1708,11 +1840,11 @@ class nsZenFolders extends nsZenDOMOperatedFeature {
   }
 
   get #folderAnimationDuration() {
-    return this._dontAnimateFolder ? 0 : 0.18;
+    return this._dontAnimateFolder ? 0 : 0.24;
   }
 
   get #folderRevealDuration() {
-    return this._dontAnimateFolder ? 0 : 0.2;
+    return this._dontAnimateFolder ? 0 : 0.26;
   }
 
   async animateCollapse(group) {
@@ -2388,6 +2520,83 @@ class nsZenFolders extends nsZenDOMOperatedFeature {
     }
     const root = gZenWorkspaces.activeWorkspaceElement ?? gBrowser.tabContainer;
     return Array.from(root.querySelectorAll("zen-folder"));
+  }
+
+  #splitOrTab(tab) {
+    return tab.group?.hasAttribute("split-view-group") ? tab.group : tab;
+  }
+
+  /**
+   * Folders, across every space, that a tab can be pinned into: not live,
+   * not already holding it, in an unlocked space sharing the tab's container.
+   *
+   * @param {MozTabbrowserTab} aTab
+   * @returns {Array<ZenFolder>}
+   */
+  getPinTargetsForTab(aTab) {
+    const tab = gZenGlanceManager.getTabOrGlanceParent(aTab);
+    if (!this.#foldersEnabled || tab.hasAttribute("zen-empty-tab")) {
+      return [];
+    }
+    const currentFolder = this.#splitOrTab(tab).group;
+    return gBrowser.tabGroups.filter(folder => {
+      if (
+        !folder.isZenFolder ||
+        folder.isLiveFolder ||
+        folder === currentFolder
+      ) {
+        return false;
+      }
+      const spaceId = folder.getAttribute("zen-workspace-id");
+      const space = gZenWorkspaces.getWorkspaceFromId(spaceId);
+      return (
+        !!space &&
+        !gZenWorkspaces.isSpaceLocked(spaceId) &&
+        (space.containerTabId ?? 0) === tab.userContextId
+      );
+    });
+  }
+
+  /**
+   * @param {ZenFolder} folder
+   * @returns {string} The folder's path from its outermost folder, followed by
+   *   its space's name, e.g. "Client X / Research (Work)".
+   */
+  getPinTargetLabel(folder) {
+    const names = [];
+    for (let current = folder; current?.isZenFolder; current = current.group) {
+      names.unshift(current.label);
+    }
+    const path = names.join(" / ");
+    const space = gZenWorkspaces.getWorkspaceFromId(
+      folder.getAttribute("zen-workspace-id")
+    );
+    return space ? `${path} (${space.name})` : path;
+  }
+
+  /**
+   * Pins a tab, or the split view holding it, into a folder, moving it to the
+   * folder's space and switching there. A glance pins its parent tab.
+   *
+   * @param {MozTabbrowserTab} aTab
+   * @param {ZenFolder} folder
+   */
+  async pinTabToFolder(aTab, folder) {
+    const tab = gZenGlanceManager.getTabOrGlanceParent(aTab);
+    if (tab.hasAttribute("zen-essential")) {
+      gZenPinnedTabManager.removeEssentials(tab, false);
+    }
+    const spaceId = folder.getAttribute("zen-workspace-id");
+    const changesSpace = tab.getAttribute("zen-workspace-id") !== spaceId;
+    if (changesSpace) {
+      gZenWorkspaces.moveTabToWorkspace(tab, spaceId);
+    }
+    gBrowser.pinTab(tab);
+    folder.addTabs([this.#splitOrTab(tab)]);
+    if (changesSpace) {
+      gZenWorkspaces.lastSelectedWorkspaceTabs[spaceId] = tab;
+      await gZenWorkspaces.changeWorkspaceWithID(spaceId);
+    }
   }
 
   /**

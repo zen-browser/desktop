@@ -38,7 +38,7 @@
     box-shadow: var(--zen-glance-button-shadow);
     padding: var(--zen-space-8);
     opacity: 1 !important;
-    color: var(--zen-primary-color) !important;
+    color: color-mix(in srgb, var(--zen-primary-color) 25%, light-dark(white, black)) !important;
 
     &:hover {
       background: var(--zen-glance-button-hover-background);
@@ -158,6 +158,10 @@
     &[animate="true"] {
       position: absolute;
     }
+  }
+
+  &[zen-browser-toolbar] .browserContainer browser {
+    height: auto;
   }
 
   &[fade-out="true"] {

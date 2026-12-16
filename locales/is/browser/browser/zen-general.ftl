@@ -11,9 +11,9 @@ tab-context-zen-reset-pinned-tab =
            *[false] Endurlesa festan flipa
         }
     .accesskey = R
-tab-context-zen-add-essential = 
-    .label = Bæta við Mikilvægt
-    .accesskey = F
+tab-context-zen-move-to-essentials = 
+    .label = Essentials
+    .accesskey = E
 tab-context-zen-add-essential-badge = { $num } / { $max }
 tab-context-zen-remove-essential = 
     .label = Fjarlægja úr Mikilvægt-flipum
@@ -31,6 +31,12 @@ tab-context-zen-replace-pinned-url-with-current =
 tab-context-zen-edit-pinned-url = 
     .label = Breyta…
     .accesskey = E
+tab-context-zen-pinned-url-description = 
+    .label =
+        { $isEssential ->
+            [true] Resetting the Essential returns it to this page.
+           *[false] Resetting the tab returns it to this page.
+        }
 tab-context-zen-edit-title = 
     .label = Skipta um merkingu...
 tab-context-zen-edit-icon = 
@@ -87,6 +93,17 @@ zen-icons-picker-svg =
 zen-emojis-picker-search = 
     .placeholder = Leita að emoji-táknum
 urlbar-search-mode-zen_actions = Aðgerðir
+# Shown at the end of the address bar, next to the name of the key that starts
+# a search on the website.
+# Variables:
+#   $name (String) - The name of the website, e.g. "YouTube".
+zen-site-search-hint = Search { $name }
+zen-site-search-hint-key = Press Tab
+zen-site-search-hint-key-or-space = Press Tab or Space
+# Variables:
+#   $name (String) - The name of the website, e.g. "YouTube".
+#   $query (String) - What the user typed.
+zen-site-search-result = Search { $name } for “{ $query }”
 zen-site-data-settings = Stillingar
 zen-generic-manage = Sýsla
 zen-generic-more = Meira
@@ -120,14 +137,67 @@ zen-site-data-header-screenshot =
     .tooltiptext = Taka skjámynd
 zen-site-data-header-bookmark = 
     .tooltiptext = Bókamerkja þessa síðu
+zen-browser-toolbar = 
+    .aria-label = Verkfærastika síðu
+zen-browser-toolbar-url = 
+    .tooltiptext = Breyta vistfangi
+zen-browser-toolbar-input = 
+    .aria-label = Vistfang
+    .placeholder = Settu inn vistfang
+zen-browser-toolbar-portrait = 
+    .tooltiptext = Taka mynd í lóðréttum ham
+zen-browser-toolbar-screenshot = 
+    .tooltiptext = Taka skjámynd
+zen-browser-toolbar-capture = 
+    .aria-label = Lóðrétt myndataka
+zen-browser-toolbar-capture-plain = 
+    .tooltiptext = Hreinn bakgrunnur
+zen-browser-toolbar-capture-hue = 
+    .aria-label = Bakgrunnslitur
+zen-browser-toolbar-capture-desktop = 
+    .tooltiptext = Bakgrunnur skjáborðs
+zen-browser-toolbar-capture-copy = 
+    .label = Taka mynd í lóðréttum ham
+zen-browser-toolbar-capture-copied-toast = Skjámynd afrituð á klippispjaldið!
+zen-browser-toolbar-menu-copy-url = 
+    .label = Afrita slóð
+    .accesskey = C
+zen-browser-toolbar-menu-manage-extensions = 
+    .label = Sýsla með forritsauka…
+    .accesskey = M
+zen-browser-toolbar-menu-show-full-url = 
+    .label = Birta fulla slóð
+    .accesskey = S
+zen-browser-toolbar-menu-hide-full-url = 
+    .label = Fela fulla slóð
+    .accesskey = U
+zen-browser-toolbar-console = 
+    .tooltiptext = Opna vefstjórnborð
+zen-browser-toolbar-network = 
+    .tooltiptext = Open Network panel
+zen-browser-toolbar-inspector = 
+    .tooltiptext = Open Inspector
+zen-browser-toolbar-site-info = 
+    .tooltiptext = Upplýsingar vefsvæðis
+zen-browser-toolbar-rearrange = 
+    .tooltiptext = Dragðu til að endurraða
+zen-browser-toolbar-layout = 
+    .tooltiptext = Split view layout
+zen-browser-toolbar-unsplit = 
+    .tooltiptext = Loka flipa
 zen-urlbar-copy-url-button = 
     .tooltiptext = Afrita slóð
 zen-site-data-setting-site-protection = Vörn gegn rakningu
+zen-site-data-setting-developer-mode = Developer Mode
 
 # Section: Feature callouts
 
 zen-site-data-panel-feature-callout-title = Ný miðstöð fyrir forritsauka, aðgangsheimildir og fleira
 zen-site-data-panel-feature-callout-subtitle = Smelltu á táknmyndina til að sýsla með stillingar vefsvæða, skoða öryggisupplýsingar, hafa aðgang að forritsaukum og framkvæma ýmsar algengar aðgerðir.
+zen-developer-mode-callout-title = Developer Mode is on for this site
+zen-developer-mode-callout-subtitle = Local sites get this toolbar. You can turn it off for any site from its site info panel.
+zen-developer-mode-callout-disable = Turn Off for This Site
+zen-developer-mode-callout-keep = Keep It On
 zen-open-link-in-glance = 
     .label = Opna tengil í Skyndisýn
     .accesskey = G
@@ -159,5 +229,15 @@ zen-little-window-choose-space =
 zen-little-window-title = Litli Zen
 zen-little-window-intro-title = Opnað í <i data-l10n-name="name">Litla Zen</i>
 zen-little-window-intro-description = Smelltu á “Opna í” til að flytja þessa síðu yfir í fullan glugga, eða á { $shortcut } til að loka
+zen-little-window-shortcut-notice-title = 
+    .value = This shortcut opens Little { -brand-short-name } from any app.
+zen-little-window-shortcut-notice-title-key = 
+    .value = { $shortcut } opens Little { -brand-short-name } from any app.
+zen-little-window-shortcut-notice-description = 
+    .value = Þú getur slökkt á þessu hér, eða síðar í stillingunum.
+zen-little-window-shortcut-notice-turn-off = 
+    .label = Slökkva
+zen-little-window-shortcut-notice-dismiss = 
+    .label = Hafna
 zen-little-window-download-source = 
     .value = Frá { $host }

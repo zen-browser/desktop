@@ -116,6 +116,9 @@ jobs:
             rustup target add x86_64-unknown-linux-gnu
           fi
 
+      - name: Fetch site search dump
+        run: sh scripts/fetch-site-search-dump.sh
+
       - name: Import
         env:
           SURFER_COMPAT: ${{ matrix.arch }}
@@ -153,6 +156,7 @@ jobs:
           ZEN_GA_GENERATE_PROFILE: 1
           ZEN_SAFEBROWSING_API_KEY: ${{ secrets.ZEN_SAFEBROWSING_API_KEY }}
           ZEN_MOZILLA_API_KEY: ${{ secrets.ZEN_MOZILLA_API_KEY }}
+          ZEN_GOOGLE_CALENDAR_API_KEY: ${{ secrets.ZEN_GOOGLE_CALENDAR_API_KEY }}
           ZEN_GOOGLE_LOCATION_SERVICE_API_KEY: ${{ secrets.ZEN_GOOGLE_LOCATION_SERVICE_API_KEY }}
         continue-on-error: true
         run: |
@@ -193,6 +197,7 @@ jobs:
           ZEN_GA_DISABLE_PGO: ${{ inputs.disable-pgo && '1' || '' }}
           ZEN_SAFEBROWSING_API_KEY: ${{ secrets.ZEN_SAFEBROWSING_API_KEY }}
           ZEN_MOZILLA_API_KEY: ${{ secrets.ZEN_MOZILLA_API_KEY }}
+          ZEN_GOOGLE_CALENDAR_API_KEY: ${{ secrets.ZEN_GOOGLE_CALENDAR_API_KEY }}
           ZEN_GOOGLE_LOCATION_SERVICE_API_KEY: ${{ secrets.ZEN_GOOGLE_LOCATION_SERVICE_API_KEY }}
         continue-on-error: true
         run: |

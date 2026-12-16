@@ -1,0 +1,648 @@
+body {
+    font-family: -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";
+    box-sizing: border-box;
+    margin: 0;
+    text-align: center;
+}
+
+.fixed-bar {
+    position: fixed;
+    left: 0;
+    margin: 0;
+    padding: 0;
+    width: 90%; /* ≥ 90% of (viewport width − 8px) to supersede <body> */
+    min-height: 15px; /* > 10px: Safari reads the color (6–10px: samples pixels) */
+    z-index: 1000;
+}
+
+#top-bar {
+    top: 4px; /* covers the sample point 4px below the top edge */
+}
+
+#bottom-bar {
+    bottom: 3px; /* covers the sample point 4px above the bottom edge */
+}
+
+body.dark-theme {
+    color: #fff;
+}
+
+body.light-theme {
+    color: #000;
+}
+
+.initial-background {
+    background-color: #0044ff;
+}
+
+
+.cards-flex-wrapper {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 1.25rem;
+    margin: 1.25rem auto 3rem; /* space below the color pickers */
+    max-width: 920px;
+    width: 90%;
+}
+
+.card-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0;
+    margin: 0;
+    border-radius: 8px;
+}
+
+.cards-flex-wrapper .card-container {
+    width: 280px;
+    flex-shrink: 0;
+}
+
+.card-container h4 {
+    text-align: left;
+    align-self: flex-start;
+    width: 100%;
+    padding-left: 0px;
+    padding-bottom: 0px;
+    padding-top: 0px;
+    margin-top: 1.25rem;
+    font-size: 1.125rem;
+    margin-bottom: 1em;
+    font-weight: 700;
+    border: none;
+}
+
+/* Ensure all 3 cards fit on one line OR all stack vertically */
+/* 3 cards * 280px + 2 gaps * 1.25rem (20px) = 880px minimum to fit all 3 */
+/* 880px / 0.9 (90% width) = ~978px */
+@media screen and (max-width: 977px) {
+    .cards-flex-wrapper .card-container {
+        width: 100%;
+        max-width: 400px;
+    }
+
+    .card-container h4 {
+        text-align: center;
+        align-self: center;
+        width: auto;
+    }
+}
+
+.card-container:not(.cards-flex-wrapper .card-container) {
+    margin: 1.25rem auto;
+    width: calc(840px + 2.5rem);
+    max-width: 90%;
+}
+
+.card-container.safari-settings {
+    align-items: flex-start;
+    text-align: left;
+}
+
+.card-container.safari-settings p {
+    font-size: 1.125rem;
+}
+
+.card-container.safari-settings a { color: inherit; }
+
+.card-content {
+    padding: 1.25rem;
+    border-radius: 8px;
+}
+
+.card-background,
+.card-theme,
+.card-fixed {
+    box-shadow: rgba(0, 0, 0, 0.2) 0px 0px 10px -4px;
+}
+
+.card-container.not-set h4 {
+    color: #000000 !important;
+}
+
+.code-gen {
+    width: 100%;
+    max-width: 100%;
+    resize: none;
+    border-radius: 8px;
+    font-size: 0.875rem;
+    font-family: ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, Liberation Mono, monospace;
+}
+
+.light-theme .code-gen {
+    background-color: #FFF;
+    color: #000;
+}
+
+.dark-theme input.code-gen {
+    background-color: #333;
+    color: #FFF;
+}
+
+.dark-theme code.code-gen {
+    background-color: #333;
+    color: #FFF;
+}
+
+code.code-gen {
+    padding: 1rem;
+    display: block;
+    margin-bottom: 0.5rem;
+    border-radius: 8px;
+    white-space: pre !important;
+    text-align: left;
+    height: 14rem;
+    overflow: auto;
+    box-sizing: border-box;
+    width: 100%;
+    font-size: 0.8rem;
+    -webkit-overflow-scrolling: touch;
+}
+
+
+
+input.code-gen {
+    margin: 1em 0 1em 0;
+    border: none; /* Ensure no border */
+    outline: none; /* Remove outline on focus */
+    -webkit-appearance: none; /* Remove default Safari/Chrome styling */
+    -moz-appearance: none; /* Remove default Firefox styling */
+    appearance: none; /* Remove default styling */
+    width: 18ch; /* Fit 18 monospaced characters */
+    text-align: center; /* Center the text */
+    align-self: center; /* Center the input itself within flex container */
+    border-radius: 8px;
+    padding: 0.5rem 1rem;
+}
+
+.light-theme input.code-gen {
+    background-color: #FFF;
+    color: #000;
+}
+
+.dark-theme input.code-gen {
+    background-color: #333;
+    color: #FFF;
+}
+
+.color-picker-wrapper {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.color-checkbox {
+    width: 2.5rem;
+    height: 2.5rem;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.xlight-theme .color-checkbox:not(:checked) {
+    filter: grayscale(1) invert(0) brightness(1) contrast(1);
+}
+
+.xdark-theme .color-checkbox:not(:checked) {
+    filter: grayscale(1) invert(1) brightness(1) contrast(1);
+}
+
+.dark-theme .color-checkbox:checked,
+.light-theme .color-checkbox:checked {
+    filter: grayscale(1) invert(1) brightness(2) contrast(1);
+}
+
+input.color-preview {
+    font-family: ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, Liberation Mono, monospace;
+    font-weight: 500;
+    letter-spacing: 0.05em;
+}
+
+#not-safari-notice {
+    margin: 0 auto 0.625rem auto;
+    display: inline-block;
+    line-height: 1.2;
+    text-align: center;
+    font-weight: 600;
+    padding: 0.3125rem 0.625rem;
+    background-color: transparent;
+}
+
+h1 {
+    text-align: center;
+    font-weight: 700;
+    font-size: 1.875rem;
+    padding-top: 1.875rem;
+}
+
+h1 a {
+    text-decoration: none;
+    color: inherit;
+}
+
+h2 {
+    font-size: 1.25em;
+}
+
+h3 {
+    font-size: 1.25em;
+}
+
+#shareButton svg {
+    transform: scale(1.0);
+}
+
+.action-button {
+    border: none;
+    /* padding: 0.5em 1.00em; */
+    border-radius: 4px;
+    font-size: 1em;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5em;
+    position: relative; /* Needed for absolute positioning of ::after */
+}
+
+.light-theme .action-button {
+    /*background-color: rgba(0, 0, 0, 0.3);*/
+    background-color: inherit;
+    color: #000000;
+}
+
+.dark-theme .action-button {
+    /* background-color: rgba(255, 255, 255, 0.33);*/
+    background-color: inherit;
+    color: #FFFFFF; */
+}
+
+.action-button::after {
+    content: '';
+    display: inline-block;
+    width: 1em;
+    height: 1em;
+    background-color: currentColor; /* sets color the mask */
+    mask-size: contain;
+    mask-repeat: no-repeat;
+    mask-position: center;
+}
+
+.button-container {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 1.25rem;
+    margin: 1.25rem auto 3rem; /* space below the color pickers */
+    max-width: 920px;
+    width: 90%;
+}
+
+.button-container .action-button {
+    flex: 1;
+    min-width: 0;
+    max-width: 7.5rem;
+}
+
+#shareButton::after {
+    mask-image: url('./images/share.svg');
+    width: 1.25em;
+    height: 1.25em;
+    transform: scale(1.20);
+}
+
+#copyButton::after {
+    mask-image: url('./images/copy.svg');
+    width: 1.25em;
+    height: 1.25em;
+    transform: scale(1.00);
+}
+
+#resetButton::after {
+    mask-image: url('./images/reset.svg');
+    width: 1.25em;
+    height: 1.25em;
+}
+
+/* Narrow screens: icon above the label to save width */
+@media screen and (max-width: 512px) {
+    .button-container .action-button {
+        flex-direction: column-reverse;
+        gap: 0.3em;
+    }
+}
+footer {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1em;
+    padding: 0;
+    margin-bottom: 3rem;
+}
+
+footer a {
+    text-decoration: none;
+    color: inherit;
+}
+
+/* Color picker dropdown menu styling */
+.color-dropdown .color-option,
+.color-dropdown .menu {
+    font-size: 1.125rem !important;
+}
+
+.color-dropdown .menu > li {
+    font-size: 1.125rem !important;
+}
+
+@media screen and (max-width: 512px) {
+    body {
+        margin-top: 0;
+    }
+
+    .cards-flex-wrapper {
+        margin-top: 0;
+        margin-bottom: 3rem; /* space below the color pickers */
+    }
+
+    .card-container {
+        margin-top: 0px;
+        padding: 0;
+    }
+
+    #not-safari-notice {
+        font-size: 0.75rem;
+    }
+
+    #site-title {
+        font-size: 1.5rem;
+        margin-bottom: 0.625rem;
+    }
+
+    .code-gen {
+        width: 86%;
+    }
+}
+
+/* Test cards */
+.test-card {
+    align-items: flex-start;
+}
+
+.page-list {
+    font-size: 1.125rem;
+    margin: 0;
+    padding-left: 1.2rem;
+    text-align: left;
+}
+.page-list li + li { margin-top: 0.6rem; }
+.page-list a { color: inherit; font-weight: 700; }
+
+.card-desc {
+    font-size: 1.125rem;
+    margin: 0 0 1rem 0;
+    text-align: left;
+}
+
+.option-row {
+    display: grid;
+    grid-template-columns: 9rem 1fr auto;
+    align-items: center;
+    gap: 0.75rem;
+    width: 100%;
+    margin-bottom: 0.75rem;
+}
+
+.option-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    width: 100%;
+    margin-bottom: 0.75rem;
+}
+
+.option-label {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 1.125rem;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.option-label input[type="checkbox"] {
+    width: 1.25rem;
+    height: 1.25rem;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.option-row input[type="range"] {
+    width: 100%;
+    cursor: pointer;
+}
+
+.option-row input[type="range"]:disabled {
+    opacity: 0.35;
+    cursor: default;
+}
+
+.inline-code {
+    font-family: ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, Liberation Mono, monospace;
+    font-size: 0.9em; /* scales with the text around it */
+    white-space: nowrap;
+    padding: 0.2rem 0.4rem;
+    border-radius: 4px;
+}
+
+.light-theme .inline-code {
+    background: rgba(0,0,0,0.07);
+}
+
+.dark-theme .inline-code {
+    background: rgba(255,255,255,0.1);
+}
+
+
+
+.test-card {
+    margin-bottom: 0 !important;
+}
+
+
+/* Bottom left corner: "↻ Reload" above "↓ Narrow Element Enabled" or "↓ Hidden Element Enabled"; top left corner: the same with ↑.
+   Narrow, so Safari never samples them (needs 90% of the viewport width less 8px). */
+.corner-stack {
+    position: fixed;
+    left: 12px;
+    bottom: calc(env(safe-area-inset-bottom) + 12px);
+    z-index: 1001;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    pointer-events: none;
+}
+
+.corner-stack.top-stack {
+    top: calc(env(safe-area-inset-top) + 12px);
+    bottom: auto;
+}
+
+.corner-pill {
+    box-sizing: border-box;
+    min-width: 15rem;
+    padding: 0.75rem 1.1rem;
+    border: 0;
+    border-radius: 0.9rem;
+    font: inherit;
+    font-size: 1rem;
+    font-weight: 600;
+    text-align: left;
+    background: #000;
+    color: #fff;
+}
+
+.corner-stack.on-dark .corner-pill {
+    background: #fff;
+    color: #000;
+}
+
+.corner-pill[hidden] { display: none; }
+
+#reload-button {
+    min-width: 0;
+    pointer-events: auto;
+    cursor: pointer;
+}
+
+/* Native color picker */
+.color-picker {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    cursor: pointer;
+}
+
+input.color-swatch {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 3rem;
+    height: 2.5rem;
+    padding: 0;
+    color: inherit;
+    border: 2px solid currentColor;
+    border-radius: 0.6rem;
+    background: none;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+input.color-swatch::-webkit-color-swatch-wrapper { padding: 3px; }
+input.color-swatch::-webkit-color-swatch { border: none; border-radius: 0.35rem; }
+input.color-swatch::-moz-color-swatch { border: none; border-radius: 0.35rem; }
+
+.color-hex {
+    font-family: ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, Liberation Mono, monospace;
+    font-weight: 500;
+    font-size: 1.05em;
+    letter-spacing: 0.05em;
+}
+
+/* Links to the Child and Pseudo-Element and the Scrim pages */
+.page-button {
+    display: block;
+    box-sizing: border-box;
+    align-self: center;
+    min-width: 15rem;
+    margin: 0.5rem auto 0;
+    padding: 0.75rem 1.1rem;
+    border-radius: 0.9rem;
+    font-size: 1rem;
+    font-weight: 600;
+    text-align: center;
+    text-decoration: none;
+    /* Same color as the text and the headers: black on a light page, white on a dark page */
+    background: #000;
+    color: #fff;
+}
+
+.dark-theme .page-button { background: #fff; color: #000; }
+
+/* What Safari Samples: one option = control, prose, code */
+.test-group {
+    font-size: 1rem;
+    font-weight: 600;
+    margin: 0.75rem 0 0.6rem;
+    text-align: left;
+    align-self: flex-start;
+}
+
+.test-option {
+    width: 100%;
+    margin-bottom: 0.6rem;
+    text-align: left;
+}
+
+.test-option .option-label {
+    white-space: normal;
+    flex-wrap: wrap;
+}
+
+
+.option-code {
+    text-align: left;
+    margin: 0.35rem 0 0.4rem 1.75rem;
+    padding: 0.5rem 0.65rem;
+    border-radius: 6px;
+    font-family: ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, Liberation Mono, monospace;
+    font-size: 0.72rem;
+    line-height: 1.45;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.light-theme .option-code { background: rgba(0, 0, 0, 0.06); }
+.dark-theme .option-code { background: rgba(255, 255, 255, 0.08); }
+.option-code code { font: inherit; background: none; padding: 0; color: inherit; }
+.test-option .option-label { flex-wrap: wrap; row-gap: 0.3rem; }
+
+.test-options {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    width: 100%;
+    margin-bottom: 0.75rem;
+}
+
+.test-slider {
+    margin: -0.2rem 0 0.2rem 1.75rem;
+    width: calc(100% - 1.75rem);
+}
+
+.test-options .test-option { margin-bottom: 0; }
+.option-label.test-option { white-space: normal; flex-wrap: nowrap; }
+.option-label.test-option input { flex: none; }
+.option-label.test-option .inline-code { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+
+
+.test-slider { grid-template-columns: auto 1fr; }
+
+.test-slider { grid-template-columns: auto 1fr auto; }
+.test-group + .card-desc { margin-bottom: 0.6rem; }
+
+/* Marks an option that does not achieve the card's goal */
+.option-badge {
+    margin-left: auto;
+    padding: 0.15rem 0.45rem;
+    border-radius: 4px;
+    font-size: 0.65rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.badge-fails { background: rgba(220, 53, 69, 0.9); color: #fff; }

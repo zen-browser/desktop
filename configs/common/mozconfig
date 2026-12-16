@@ -50,6 +50,10 @@ if test -f "$HOME/.zen-keys/google_location_service.dat"; then
   ac_add_options --with-google-location-service-api-keyfile="$HOME/.zen-keys/google_location_service.dat"
 fi
 
+if test -f "$HOME/.zen-keys/google_calendar.dat"; then
+  ac_add_options --with-google-calendar-api-keyfile="$HOME/.zen-keys/google_calendar.dat"
+fi
+
 if test "$ZEN_RELEASE"; then
 
   ac_add_options --enable-clang-plugin

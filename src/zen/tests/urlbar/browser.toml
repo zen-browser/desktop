@@ -11,11 +11,17 @@ support-files = [
 
 ["browser_copy_url_plain_text.js"]
 
+["browser_commands_learner.js"]
+
+["browser_empty_query_selection.js"]
+
 ["browser_floating_urlbar.js"]
 
 ["browser_issue_7385.js"]
 
 ["browser_sidebar_provider.js"]
+
+["browser_site_search.js"]
 
 ["browser_top_sites_shortcuts.js"]
 

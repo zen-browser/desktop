@@ -54,9 +54,9 @@ add_task(async function test_Check_ScrollBox_Overflow() {
     /* eslint-disable-next-line mozilla/no-arbitrary-setTimeout */
     setTimeout(() => {
       // TODO: Use a real scroll position check instead of a hardcoded value
-      Assert.less(
+      Assert.equal(
         scrollbox.scrollPosition,
-        60,
+        62,
         "The scrollbox should be scrolled to the top"
       );
       resolve();

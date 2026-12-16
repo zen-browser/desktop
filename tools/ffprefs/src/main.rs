@@ -300,14 +300,36 @@ fn write_preferences(prefs: &[Preference]) {
     fs::write(&dynamic_prefs_path, dynamic_content).expect("Failed to write dynamic prefs");
 }
 
-fn prepare_zen_prefs() {
+fn unlock_overridden_upstream_prefs(content: &str, prefs: &[Preference]) -> String {
+    content
+        .lines()
+        .map(|line| {
+            let trimmed = line.trim_start();
+            let overridden = prefs.iter().any(|pref| {
+                trimmed.starts_with(&format!("pref(\"{}\", ", pref.name))
+                    && trimmed.ends_with(", locked);")
+            });
+            if overridden {
+                line.replacen(", locked);", ");", 1)
+            } else {
+                line.to_string()
+            }
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+        + "\n"
+}
+
+fn prepare_zen_prefs(prefs: &[Preference]) {
     // Add `#include zen.js` to the bottom of the firefox.js file if it doesn't exist
     let line = "#include zen.js";
     let firefox_prefs_path = get_config_path().join(FIREFOX_PREFS);
-    if let Ok(mut content) = fs::read_to_string(&firefox_prefs_path) {
+    if let Ok(original) = fs::read_to_string(&firefox_prefs_path) {
+        let mut content = unlock_overridden_upstream_prefs(&original, prefs);
         if !content.contains(line) {
             content.push_str(format!("\n{}\n", line).as_str());
-            // Ensure the file ends with a newline
+        }
+        if content != original {
             fs::write(&firefox_prefs_path, content).expect("Failed to write firefox prefs");
         }
     } else {
@@ -352,7 +374,8 @@ fn expand_pref_values(prefs: &mut [Preference]) {
             for (key, value) in &env_values {
                 let placeholder = format!("@{}@", key);
                 if new_condition.contains(&placeholder) {
-                    new_condition = new_condition.replace(&placeholder, if *value { "1" } else { "0" });
+                    new_condition =
+                        new_condition.replace(&placeholder, if *value { "1" } else { "0" });
                 }
                 pref.condition = Some(new_condition.clone());
             }
@@ -369,8 +392,8 @@ fn main() {
     };
     env::set_current_dir(&root_path).expect("Failed to change directory");
 
-    prepare_zen_prefs();
     let mut preferences = load_preferences();
     expand_pref_values(&mut preferences);
+    prepare_zen_prefs(&preferences);
     write_preferences(&preferences);
 }

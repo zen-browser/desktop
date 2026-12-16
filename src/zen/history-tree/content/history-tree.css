@@ -77,7 +77,12 @@
   }
 }
 
+:root[data-themed][data-scheme="light"] {
+  --ht-site-l: 36%;
+}
+
 :root[data-themed][data-scheme="dark"] {
+  --ht-site-l: 72%;
   --ht-surface: rgba(0, 0, 0, 0.28);
   --ht-surface-2: rgba(255, 255, 255, 0.08);
   --ht-border: rgba(255, 255, 255, 0.12);

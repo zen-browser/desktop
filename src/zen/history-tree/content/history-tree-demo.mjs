@@ -289,10 +289,10 @@ export const DemoSource = {
       },
       personal: {
         gradient:
-          "linear-gradient(135deg, rgb(255, 214, 190) 0%, rgb(250, 235, 200) 100%)",
+          "linear-gradient(135deg, rgb(196, 128, 156) 0%, rgb(170, 118, 142) 100%)",
         isDarkMode: false,
-        accent: "rgb(214, 104, 60)",
-        text: "rgba(60, 30, 20, 0.92)",
+        accent: "rgb(120, 40, 80)",
+        text: "rgba(40, 20, 30, 0.9)",
       },
     }[spaceId];
   },

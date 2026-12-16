@@ -344,3 +344,136 @@ export function flattenVisible(sessions, collapsed) {
   }
   return rows;
 }
+
+// --- colour contrast ---------------------------------------------------------
+// Edge and site colours are fixed hues, so on a space's own gradient some of
+// them nearly vanish (pastel blue on pink, say). These helpers nudge a colour
+// lighter or darker until it stands out from the background behind it.
+
+/**
+ * Every colour written in a CSS value (hex, rgb() or rgba()), as [r, g, b, a].
+ *
+ * @param {string} text - A colour or a gradient.
+ * @returns {number[][]}
+ */
+export function parseColors(text) {
+  const colors = [];
+  const pattern =
+    /rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:[,\s/]+([\d.]+%?))?\s*\)|#([0-9a-f]{3,8})\b/gi;
+  for (const match of (text ?? "").matchAll(pattern)) {
+    if (match[5]) {
+      let hex = match[5];
+      if (hex.length <= 4) {
+        hex = [...hex].map(c => c + c).join("");
+      }
+      const n = parseInt(hex.slice(0, 6), 16);
+      const a = hex.length === 8 ? parseInt(hex.slice(6), 16) / 255 : 1;
+      colors.push([(n >> 16) & 255, (n >> 8) & 255, n & 255, a]);
+    } else {
+      let a = match[4] === undefined ? 1 : parseFloat(match[4]);
+      if (match[4]?.endsWith("%")) {
+        a /= 100;
+      }
+      colors.push([+match[1], +match[2], +match[3], a]);
+    }
+  }
+  return colors;
+}
+
+/**
+ * The average colour of a background: the gradient's stops laid over the
+ * page's base colour.
+ *
+ * @param {string} gradient - The space gradient, or "".
+ * @param {string} base - The solid colour underneath.
+ * @returns {number[]} [r, g, b]
+ */
+export function averageBackground(gradient, base) {
+  const [baseColor = [255, 255, 255, 1]] = parseColors(base);
+  const stops = parseColors(gradient);
+  if (!stops.length) {
+    return baseColor.slice(0, 3);
+  }
+  const sum = [0, 0, 0];
+  for (const [r, g, b, a] of stops) {
+    sum[0] += r * a + baseColor[0] * (1 - a);
+    sum[1] += g * a + baseColor[1] * (1 - a);
+    sum[2] += b * a + baseColor[2] * (1 - a);
+  }
+  return sum.map(v => v / stops.length);
+}
+
+function luminance([r, g, b]) {
+  const channel = v => {
+    v /= 255;
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
+}
+
+export function contrastRatio(a, b) {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+function rgbToHsl([r, g, b]) {
+  r /= 255;
+  g /= 255;
+  b /= 255;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const l = (max + min) / 2;
+  if (max === min) {
+    return [0, 0, l];
+  }
+  const d = max - min;
+  const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+  let h;
+  if (max === r) {
+    h = (g - b) / d + (g < b ? 6 : 0);
+  } else if (max === g) {
+    h = (b - r) / d + 2;
+  } else {
+    h = (r - g) / d + 4;
+  }
+  return [h * 60, s, l];
+}
+
+export function hslToRgb([h, s, l]) {
+  const k = n => (n + h / 30) % 12;
+  const a = s * Math.min(l, 1 - l);
+  const f = n => l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1));
+  return [f(0) * 255, f(8) * 255, f(4) * 255];
+}
+
+/**
+ * `color` made lighter or darker (keeping its hue) until it reaches
+ * `minRatio` contrast against `background`.
+ *
+ * @param {string} color - Any CSS colour parseColors understands.
+ * @param {number[]} background - [r, g, b]
+ * @param {number} [minRatio] - 3 is WCAG's bar for graphics.
+ * @returns {string} An rgb() colour.
+ */
+export function readableColor(color, background, minRatio = 3) {
+  const [parsed] = parseColors(color);
+  if (!parsed) {
+    return color;
+  }
+  let rgb = parsed.slice(0, 3);
+  if (contrastRatio(rgb, background) < minRatio) {
+    const hsl = rgbToHsl(rgb);
+    // Go towards whichever of black or white can stand out more here, so
+    // mid-tone gradients get darker lines instead of washed-out white ones.
+    const darken =
+      contrastRatio([0, 0, 0], background) >=
+      contrastRatio([255, 255, 255], background);
+    // A little more saturation keeps darkened pastels from turning grey.
+    hsl[1] = Math.min(1, hsl[1] * 1.15);
+    for (let i = 0; i < 25 && contrastRatio(rgb, background) < minRatio; i++) {
+      hsl[2] = Math.max(0, Math.min(1, hsl[2] + (darken ? -0.03 : 0.03)));
+      rgb = hslToRgb(hsl);
+    }
+  }
+  return `rgb(${rgb.map(Math.round).join(", ")})`;
+}

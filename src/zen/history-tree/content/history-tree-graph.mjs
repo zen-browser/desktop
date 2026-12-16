@@ -2,7 +2,13 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-import { displayTitle, edgeStyle } from "./history-tree-model.mjs";
+import {
+  averageBackground,
+  displayTitle,
+  edgeStyle,
+  hslToRgb,
+  readableColor,
+} from "./history-tree-model.mjs";
 
 /**
  * A small force-directed graph on a canvas: pages repel each other, edges
@@ -31,6 +37,17 @@ export class HistoryGraphView {
   #dpr = 1;
   #resizeObserver;
   #colors = {};
+  #readable = new Map();
+
+  /** An edge or site colour adjusted to stand out from this background. */
+  #readableColor(color) {
+    let result = this.#readable.get(color);
+    if (!result) {
+      result = readableColor(color, this.#colors.background);
+      this.#readable.set(color, result);
+    }
+    return result;
+  }
 
   /**
    * @param {HTMLCanvasElement} canvas
@@ -59,7 +76,15 @@ export class HistoryGraphView {
 
   #readColors() {
     const style = getComputedStyle(this.#canvas);
+    const root = getComputedStyle(document.documentElement);
+    const background = averageBackground(
+      root.getPropertyValue("--ht-space-gradient"),
+      root.getPropertyValue("--ht-bg")
+    );
+    this.#readable = new Map();
     this.#colors = {
+      background,
+      halo: `rgba(${background.map(Math.round).join(", ")}, 0.75)`,
       text: style.getPropertyValue("--ht-text").trim() || "#222",
       muted: style.getPropertyValue("--ht-muted").trim() || "#888",
       bg: style.getPropertyValue("--ht-bg").trim() || "#fff",
@@ -287,7 +312,9 @@ export class HistoryGraphView {
 
   #vertexFill(v, alpha = 1) {
     const light = this.#colors.dark ? 62 : 52;
-    return `hsla(${v.hue}, 62%, ${light}%, ${alpha})`;
+    const rgb = hslToRgb([v.hue, 0.62, light / 100]).map(Math.round);
+    const color = this.#readableColor(`rgb(${rgb.join(", ")})`);
+    return color.replace("rgb(", "rgba(").replace(")", `, ${alpha})`);
   }
 
   #draw() {
@@ -312,7 +339,7 @@ export class HistoryGraphView {
 
     for (const link of this.#links) {
       const dim = focus && link.source !== focus && link.target !== focus;
-      this.#drawLink(link, dim ? 0.08 : 0.6);
+      this.#drawLink(link, dim ? 0.12 : 0.85);
     }
 
     for (const vertex of this.#vertices) {
@@ -344,9 +371,16 @@ export class HistoryGraphView {
         continue;
       }
       const label = truncate(displayTitle(vertex), 34);
+      const x = vertex.x + vertex.radius + 4 / v.scale;
+      // A soft halo in the background colour keeps labels readable where
+      // they cross edges or a busy gradient.
+      ctx.globalAlpha = vertex === focus ? 1 : 0.9;
+      ctx.lineJoin = "round";
+      ctx.lineWidth = 3 / v.scale;
+      ctx.strokeStyle = this.#colors.halo;
+      ctx.strokeText(label, x, vertex.y);
       ctx.fillStyle = this.#colors.text;
-      ctx.globalAlpha = vertex === focus ? 1 : 0.8;
-      ctx.fillText(label, vertex.x + vertex.radius + 4 / v.scale, vertex.y);
+      ctx.fillText(label, x, vertex.y);
       ctx.globalAlpha = 1;
     }
   }
@@ -355,7 +389,7 @@ export class HistoryGraphView {
     const ctx = this.#ctx;
     const scale = this.#view.scale;
     const { source: a, target: b } = link;
-    const color = edgeStyle(link.type).color;
+    const color = this.#readableColor(edgeStyle(link.type).color);
     ctx.strokeStyle = color;
     ctx.fillStyle = color;
     ctx.globalAlpha = alpha;

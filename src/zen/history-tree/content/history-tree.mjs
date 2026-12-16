@@ -9,7 +9,9 @@ import {
   displayTitle,
   edgeStyle,
   flattenVisible,
+  averageBackground,
   hostHue,
+  readableColor,
   siteOf,
 } from "./history-tree-model.mjs";
 import { HistoryGraphView } from "./history-tree-graph.mjs";
@@ -238,7 +240,27 @@ class HistoryTreePage {
         root.style.removeProperty("--ht-text");
       }
     }
+    this.#updateReadableColors();
     this.#graph?.refreshColors();
+  }
+
+  /**
+   * Edge colours that stand out from the current background, as CSS
+   * variables (--edge-<type>) that chips, badges and switch links use.
+   */
+  #updateReadableColors() {
+    const root = document.documentElement;
+    const computed = getComputedStyle(root);
+    const background = averageBackground(
+      computed.getPropertyValue("--ht-space-gradient"),
+      computed.getPropertyValue("--ht-bg")
+    );
+    for (const [type, style] of Object.entries(EDGE_STYLES)) {
+      root.style.setProperty(
+        `--edge-${type}`,
+        readableColor(style.color, background)
+      );
+    }
   }
 
   async reload() {
@@ -262,7 +284,7 @@ class HistoryTreePage {
       const chip = document.createElement("button");
       chip.className = "ht-chip";
       chip.dataset.type = type;
-      chip.style.setProperty("--edge-color", style.color);
+      chip.style.setProperty("--edge-color", `var(--edge-${type})`);
       chip.setAttribute("aria-pressed", "true");
       chip.title = style.isSwitch
         ? "Tab switch edge (no new page)"
@@ -534,7 +556,10 @@ class HistoryTreePage {
     const edge = document.createElement("span");
     const style = edgeStyle(node.edgeType);
     edge.className = "ht-edge";
-    edge.style.setProperty("--edge-color", style.color);
+    edge.style.setProperty(
+      "--edge-color",
+      `var(--edge-${node.edgeType}, ${style.color})`
+    );
     edge.textContent = style.label;
 
     const icon = this.#makeIcon(node);
@@ -573,7 +598,10 @@ class HistoryTreePage {
         const link = document.createElement("button");
         link.className = "ht-switch";
         link.tabIndex = -1;
-        link.style.setProperty("--edge-color", edgeStyle(sw.type).color);
+        link.style.setProperty(
+          "--edge-color",
+          `var(--edge-${sw.type}, ${edgeStyle(sw.type).color})`
+        );
         link.textContent = `${edgeStyle(sw.type).label} → ${truncate(displayTitle(target.node), 48)}`;
         link.title = `${this.#timeFormat.format(sw.time)} · jump to that visit`;
         link.addEventListener("click", e => {

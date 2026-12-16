@@ -8,6 +8,7 @@ EXTRA_JS_MODULES.zen.historytree += [
     "ZenHistoryTreeStore.sys.mjs",
 ]
 
-XPCOM_MANIFESTS += [
-    "components.conf",
-]
+# about:historytree is registered from JS (AboutHistoryTree.sys.mjs) rather
+# than with an XPCOM_MANIFESTS components.conf: a components.conf is compiled
+# into libxul, so every change to it needs a full build, while JS
+# registration only needs `npm run build:ui`.

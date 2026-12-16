@@ -3,6 +3,7 @@
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 import { ZenUIComponent } from "resource:///modules/zen/ui/ZenUIComponent.sys.mjs";
+import { registerAboutHistoryTree } from "resource:///modules/zen/historytree/AboutHistoryTree.sys.mjs";
 import {
   EDGE_TYPES,
   ZenHistoryTreeStore,
@@ -46,6 +47,9 @@ export class ZenHistoryTreeCapture extends ZenUIComponent {
   #ready = false;
 
   init() {
+    // The page works in every window, private ones included; only recording
+    // is skipped there.
+    registerAboutHistoryTree();
     if (lazy.PrivateBrowsingUtils.isWindowPrivate(this.window)) {
       return;
     }

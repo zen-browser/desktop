@@ -236,9 +236,11 @@ body,
 }
 
 #nav-bar {
-  border-top: none !important;
+  border-top-color: transparent !important;
+  border-top-style: none !important;
 
   :root[zen-single-toolbar="true"] & {
+    border-top: none !important;
     --zen-toolbar-height: 37px;
   }
 }

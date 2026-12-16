@@ -456,12 +456,13 @@ class nsZenFolders extends nsZenDOMOperatedFeature {
     }
     if (spaceId === gZenWorkspaces.activeWorkspace) {
       const triggerTab = TabContextMenu.contextTab;
+      const isEssential = triggerTab.hasAttribute("zen-essential");
       const canInsertBefore =
-        !triggerTab.hasAttribute("zen-essential") &&
+        !isEssential &&
         !triggerTab.group?.hasAttribute("split-view-group") &&
         this.canDropElement({ isZenFolder: true }, triggerTab);
       this.createFolder(tabs, {
-        insertAfter: !canInsertBefore ? triggerTab.group : null,
+        insertAfter: !canInsertBefore && !isEssential ? triggerTab.group : null,
         insertBefore: canInsertBefore ? triggerTab : null,
         renameFolder: true,
       });

@@ -100,8 +100,8 @@ urlbar-search-mode-zen_actions = Gníomhartha
 # Variables:
 #   $name (String) - The name of the website, e.g. "YouTube".
 zen-site-search-hint = Cuardaigh { $name }
-zen-site-search-hint-key = Press Tab
-zen-site-search-hint-key-or-space = Press Tab or Space
+zen-site-search-hint-key = Brúigh Tab
+zen-site-search-hint-key-or-space = Brúigh Tab nó Spás
 # Variables:
 #   $name (String) - The name of the website, e.g. "YouTube".
 #   $query (String) - What the user typed.

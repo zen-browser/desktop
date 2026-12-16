@@ -6,7 +6,7 @@
   "version": {
     "product": "firefox",
     "version": "162.0.1",
-    "candidate": "162.0",
+    "candidate": "162.0.1",
     "candidateBuild": 1
   },
   "buildOptions": {
@@ -20,7 +20,7 @@
       "brandShortName": "Zen",
       "brandFullName": "Zen Browser",
       "release": {
-        "displayVersion": "1.26b",
+        "displayVersion": "1.27b",
         "github": {
           "repo": "zen-browser/desktop"
         },
@@ -40,7 +40,7 @@
       "brandShortName": "Twilight",
       "brandFullName": "Zen Twilight",
       "release": {
-        "displayVersion": "1.27t",
+        "displayVersion": "1.28t",
         "github": {
           "repo": "zen-browser/desktop"
         }

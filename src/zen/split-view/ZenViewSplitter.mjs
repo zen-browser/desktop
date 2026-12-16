@@ -1494,15 +1494,17 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
     }
   }
 
-  #useTabsToSplit(tabs) {
+  #useTabsToSplit(tabs, tabsInSplit = []) {
     // If there's ANY pinned tab on the list, we clone the pinned tab
-    // state to all the tabs
-    const allArePinned = tabs.every(tab => tab.pinned);
-    const thereIsOnePinned = tabs.some(tab => tab.pinned);
-    const allAreEssential = tabs.every(tab =>
+    // state to all the tabs. Tabs already in the split count towards
+    // the mix, but only the new ones are cloned.
+    const allTabs = [...tabsInSplit, ...tabs];
+    const allArePinned = allTabs.every(tab => tab.pinned);
+    const thereIsOnePinned = allTabs.some(tab => tab.pinned);
+    const allAreEssential = allTabs.every(tab =>
       tab.hasAttribute("zen-essential")
     );
-    const thereIsOneEssential = tabs.some(tab =>
+    const thereIsOneEssential = allTabs.some(tab =>
       tab.hasAttribute("zen-essential")
     );
     const thereIsOneLiveFolder = tabs.some(tab =>
@@ -3180,11 +3182,11 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
    */
   #fillEmptySplitPane(data, emptyTab, pickedTab) {
     const tabs = [pickedTab];
-    this.#useTabsToSplit(tabs);
-    let [tab] = tabs;
-    if (tab.pinned && !data.tabs.find(t => t !== emptyTab)?.pinned) {
-      tab = gBrowser.duplicateTab(tab, true);
-    }
+    this.#useTabsToSplit(
+      tabs,
+      data.tabs.filter(t => t !== emptyTab)
+    );
+    const [tab] = tabs;
     const leaf = this.getSplitNodeFromTab(emptyTab);
     leaf.tab = tab;
     data.tabs[data.tabs.indexOf(emptyTab)] = tab;

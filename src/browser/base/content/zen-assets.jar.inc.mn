@@ -26,3 +26,4 @@
 #include ../../../zen/settings/jar.inc.mn
 #include ../../../zen/about/jar.inc.mn
 #include ../../../zen/migration/jar.inc.mn
+#include ../../../zen/history-tree/jar.inc.mn

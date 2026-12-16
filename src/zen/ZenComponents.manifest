@@ -22,3 +22,4 @@ category app-startup nsBrowserGlue @mozilla.org/browser/browserglue;1 applicatio
 #include media/MediaComponents.manifest
 #include kbs/KbsComponents.manifest
 #include spaces/SpacesComponents.manifest
+#include history-tree/HistoryTreeComponents.manifest

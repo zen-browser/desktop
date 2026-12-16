@@ -1,0 +1,12 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+        content/browser/zen-history-tree/history-tree.html                     (../../zen/history-tree/content/history-tree.html)
+        content/browser/zen-history-tree/history-tree.mjs                      (../../zen/history-tree/content/history-tree.mjs)
+        content/browser/zen-history-tree/history-tree-model.mjs                (../../zen/history-tree/content/history-tree-model.mjs)
+        content/browser/zen-history-tree/history-tree-graph.mjs                (../../zen/history-tree/content/history-tree-graph.mjs)
+        content/browser/zen-history-tree/history-tree-demo.mjs                 (../../zen/history-tree/content/history-tree-demo.mjs)
+        content/browser/zen-history-tree/history-tree.css                      (../../zen/history-tree/content/history-tree.css)
+        content/browser/zen-history-tree/history-tree-icon.svg                 (../../zen/history-tree/content/history-tree-icon.svg)
+        content/browser/zen-history-tree/history-graph-icon.svg                (../../zen/history-tree/content/history-graph-icon.svg)

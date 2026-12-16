@@ -1,0 +1,20 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+# Record every visit and tab switch as a tree/graph, viewable at about:historytree.
+- name: zen.history-tree.enabled
+  value: true
+
+# Delete history tree entries older than this many days. 0 keeps everything.
+- name: zen.history-tree.retention-days
+  value: 0
+
+# Most visits about:historytree loads at once.
+- name: zen.history-tree.max-nodes
+  value: 5000
+
+# Which view about:historytree opens in ("tree" or "graph"). The page
+# updates it, and the Library's history button shows the matching icon.
+- name: zen.history-tree.last-view
+  value: "tree"

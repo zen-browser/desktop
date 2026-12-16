@@ -155,8 +155,14 @@ export class ZenLibraryHistorySection extends ZenLibrarySearchSection {
     );
   }
 
+  #historyTreeViewObserver = () => this.requestUpdate();
+
   connectedCallback() {
     super.connectedCallback();
+    Services.prefs.addObserver(
+      "zen.history-tree.last-view",
+      this.#historyTreeViewObserver
+    );
     this.#placesQuery = new lazy.PlacesQuery();
     this.#placesQuery.observeHistory(() => this.#fetch());
     Services.obs.addObserver(this.#closedObserver, CLOSED_OBJECTS_TOPIC);
@@ -165,6 +171,10 @@ export class ZenLibraryHistorySection extends ZenLibrarySearchSection {
 
   disconnectedCallback() {
     super.disconnectedCallback();
+    Services.prefs.removeObserver(
+      "zen.history-tree.last-view",
+      this.#historyTreeViewObserver
+    );
     Services.obs.removeObserver(this.#closedObserver, CLOSED_OBJECTS_TOPIC);
     this.#placesQuery?.close();
     this.#placesQuery = null;
@@ -315,6 +325,77 @@ export class ZenLibraryHistorySection extends ZenLibrarySearchSection {
       ],
     });
     return groups;
+  }
+
+  /**
+   * Filter shrinks to its icon here to make room for the history tree
+   * button next to it.
+   */
+  renderTopButton() {
+    const hasHistoryTree = Services.prefs.getBoolPref(
+      "zen.history-tree.enabled",
+      false
+    );
+    // The page remembers its last view; the button shows which one it opens.
+    const opensGraph =
+      Services.prefs.getStringPref("zen.history-tree.last-view", "tree") ===
+      "graph";
+    return html`
+      <button
+        class="zen-library-filter-button zen-library-icon-button"
+        title="Filter"
+        @click=${() => {
+          this.filtersOpen = true;
+        }}
+      >
+        <img
+          src="chrome://browser/skin/zen-icons/circle-bars-filter.svg"
+          draggable="false"
+          alt=""
+        />
+        <span
+          class="zen-library-visually-hidden"
+          data-l10n-id="library-filter-button"
+        ></span>
+      </button>
+      ${hasHistoryTree
+        ? html`
+            <button
+              class="zen-library-filter-button zen-library-icon-button"
+              title=${opensGraph ? "History graph" : "History tree"}
+              aria-label=${opensGraph ? "History graph" : "History tree"}
+              @click=${event => this.#openHistoryTree(event)}
+            >
+              <img
+                src=${opensGraph
+                  ? "chrome://browser/content/zen-history-tree/history-graph-icon.svg"
+                  : "chrome://browser/content/zen-history-tree/history-tree-icon.svg"}
+                draggable="false"
+                alt=""
+              />
+            </button>
+          `
+        : null}
+    `;
+  }
+
+  /**
+   * Opens about:historytree, or switches to it if it's already open.
+   *
+   * @param {MouseEvent} event - The click that asked for it
+   */
+  #openHistoryTree(event) {
+    const url = "about:historytree";
+    if (event.getModifierState("Accel") || event.button === 1) {
+      this.library.keepOpenWhile(() =>
+        window.openTrustedLinkIn(url, "tab", { inBackground: true })
+      );
+      return;
+    }
+    window.switchToTabHavingURI(url, true, {
+      triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal(),
+    });
+    this.library.constructor.toggle();
   }
 
   get #activeDaysOld() {

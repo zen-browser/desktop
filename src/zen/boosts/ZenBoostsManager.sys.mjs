@@ -96,7 +96,7 @@ class nsZenBoostsManager {
       isFinite(sizeOverride) &&
       (sizeOverride !== 1 || disable)
     ) {
-      browser.ownerGlobal.FullZoom?.setZoom(sizeOverride, browser);
+      browser.documentGlobal.FullZoom?.setZoom(sizeOverride, browser);
     }
   }
 

@@ -5,6 +5,7 @@
 EXTRA_JS_MODULES += [
   "ZenSiteDataPanel.sys.mjs",
   "ZenSiteSearch.sys.mjs",
+  "ZenTabPredictor.sys.mjs",
   "ZenUBActionsProvider.sys.mjs",
   "ZenUBGlobalActions.sys.mjs",
   "ZenUBProvider.sys.mjs",

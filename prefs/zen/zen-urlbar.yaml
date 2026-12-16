@@ -71,3 +71,11 @@
 
 - name: zen.urlbar.split-newtab.suggest-engine
   value: "Google"
+
+# Mix recently visited pages into the left column, ranked with open tabs by
+# a guess of which one you'll switch to next.
+- name: zen.urlbar.split-newtab.history
+  value: true
+
+- name: zen.urlbar.split-newtab.history-days
+  value: 14

@@ -317,6 +317,71 @@ export class ZenLibraryHistorySection extends ZenLibrarySearchSection {
     return groups;
   }
 
+  /**
+   * Filter shrinks to its icon here to make room for the history tree
+   * button next to it.
+   */
+  renderTopButton() {
+    const hasHistoryTree = Services.prefs.getBoolPref(
+      "zen.history-tree.enabled",
+      false
+    );
+    return html`
+      <button
+        class="zen-library-filter-button zen-library-icon-button"
+        title="Filter"
+        @click=${() => {
+          this.filtersOpen = true;
+        }}
+      >
+        <img
+          src="chrome://browser/skin/zen-icons/circle-bars-filter.svg"
+          draggable="false"
+          alt=""
+        />
+        <span
+          class="zen-library-visually-hidden"
+          data-l10n-id="library-filter-button"
+        ></span>
+      </button>
+      ${hasHistoryTree
+        ? html`
+            <button
+              class="zen-library-filter-button zen-library-icon-button"
+              title="History tree"
+              aria-label="History tree"
+              @click=${event => this.#openHistoryTree(event)}
+            >
+              <img
+                src="chrome://browser/content/zen-history-tree/history-tree-icon.svg"
+                draggable="false"
+                alt=""
+              />
+            </button>
+          `
+        : null}
+    `;
+  }
+
+  /**
+   * Opens about:historytree, or switches to it if it's already open.
+   *
+   * @param {MouseEvent} event - The click that asked for it
+   */
+  #openHistoryTree(event) {
+    const url = "about:historytree";
+    if (event.getModifierState("Accel") || event.button === 1) {
+      this.library.keepOpenWhile(() =>
+        window.openTrustedLinkIn(url, "tab", { inBackground: true })
+      );
+      return;
+    }
+    window.switchToTabHavingURI(url, true, {
+      triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal(),
+    });
+    this.library.constructor.toggle();
+  }
+
   get #activeDaysOld() {
     return this.activeWhenDays ?? HISTORY_DAYS_OLD;
   }

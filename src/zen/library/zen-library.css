@@ -645,6 +645,20 @@ zen-library:not([open]) :is(.zen-library-search-header, .zen-library-filter-head
   font-weight: var(--zen-font-weight-medium);
 }
 
+.zen-library-icon-button {
+  justify-content: center;
+  width: var(--zen-size-36);
+  padding-inline: 0;
+}
+
+.zen-library-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
 .zen-library-filter-header {
   justify-content: space-between;
 

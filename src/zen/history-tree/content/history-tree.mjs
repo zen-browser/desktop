@@ -31,6 +31,26 @@ const PRESETS = {
 
 const $ = id => document.getElementById(id);
 
+// about: pages with the system principal have no sessionStorage (it throws),
+// so remember the chosen space for this page's lifetime only when it fails.
+const gMemoryStore = new Map();
+const pageStore = {
+  get(key) {
+    try {
+      return sessionStorage.getItem(key);
+    } catch {
+      return gMemoryStore.get(key) ?? null;
+    }
+  },
+  set(key, value) {
+    try {
+      sessionStorage.setItem(key, value);
+    } catch {
+      gMemoryStore.set(key, value);
+    }
+  },
+};
+
 /** Where the data comes from: the real store inside Zen, made-up data elsewhere. */
 async function getSource() {
   const chromeWindow =
@@ -136,8 +156,7 @@ class HistoryTreePage {
         return option;
       })
     );
-    const preferred =
-      sessionStorage.getItem("ht-space") ?? this.#source.activeSpace;
+    const preferred = pageStore.get("ht-space") ?? this.#source.activeSpace;
     if (preferred !== null && spaces.some(s => s.spaceId === preferred)) {
       select.value = preferred;
     }
@@ -208,7 +227,7 @@ class HistoryTreePage {
 
   #bindControls() {
     $("ht-space").addEventListener("change", () => {
-      sessionStorage.setItem("ht-space", $("ht-space").value);
+      pageStore.set("ht-space", $("ht-space").value);
       this.#collapsed.clear();
       this.reload();
     });

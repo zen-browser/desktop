@@ -13,7 +13,8 @@ const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
   PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
-  SessionStore: "resource:///modules/sessionstore/SessionStore.sys.mjs",
+  SessionStore:
+    "moz-src:///browser/components/sessionstore/SessionStore.sys.mjs",
 });
 
 const { XPCOMUtils } = ChromeUtils.importESModule(
@@ -59,9 +60,15 @@ export class ZenHistoryTreeCapture extends ZenUIComponent {
     this.addEventListener("SSTabRestoring");
     this.listenBrowserTabsProgress();
     // Tabs that session restore creates at startup are not "new tabs".
-    lazy.SessionStore.promiseAllWindowsRestored.then(() => {
+    try {
+      lazy.SessionStore.promiseAllWindowsRestored.then(() => {
+        this.#ready = true;
+      });
+    } catch (e) {
+      // Never let a missing module stop recording altogether.
+      console.error("ZenHistoryTree: could not wait for session restore", e);
       this.#ready = true;
-    });
+    }
   }
 
   #stateFor(tab) {

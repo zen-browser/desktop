@@ -267,6 +267,9 @@ export async function queryHistory({
   const params = {
     since: (Date.now() - days * DAY_MS) * 1000,
     limit,
+    // Sqlite.sys.mjs refuses LIKE with a literal pattern, so bind these too.
+    https: "https://%",
+    http: "http://%",
   };
   let where = "";
   tokens.slice(0, 5).forEach((token, i) => {
@@ -278,7 +281,7 @@ export async function queryHistory({
        FROM moz_places h
       WHERE h.last_visit_date > :since
         AND h.hidden = 0
-        AND (h.url LIKE 'https://%' OR h.url LIKE 'http://%')
+        AND (h.url LIKE :https OR h.url LIKE :http)
         ${where}
       ORDER BY h.frecency DESC
       LIMIT :limit`,

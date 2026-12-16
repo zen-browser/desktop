@@ -5,8 +5,10 @@
 /**
  * Arc-style split panel for the URL bar that replaces a new tab (Cmd+T).
  *
- * Left column: recent tabs of the current space, newest first, filtered as
- * you type. Right column: Essentials and pinned tabs while the box is empty,
+ * Left column: a guess at what you'll switch to next. Open tabs of the
+ * current space and recently visited pages are ranked together by
+ * ZenTabPredictor (habits learned from your tab switches, recency and
+ * frecency), filtered as you type. Right column: Essentials and pinned tabs while the box is empty,
  * search engine autocomplete (Google by default) once you type.
  *
  * Keys, only while the panel is shown:
@@ -29,6 +31,12 @@ ChromeUtils.defineESModuleGetters(lazy, {
   SearchService: "moz-src:///toolkit/components/search/SearchService.sys.mjs",
   SearchSuggestionController:
     "moz-src:///toolkit/components/search/SearchSuggestionController.sys.mjs",
+  DWELL_MS: "resource:///modules/ZenTabPredictor.sys.mjs",
+  pageKey: "resource:///modules/ZenTabPredictor.sys.mjs",
+  queryHistory: "resource:///modules/ZenTabPredictor.sys.mjs",
+  rankCandidates: "resource:///modules/ZenTabPredictor.sys.mjs",
+  siteKey: "resource:///modules/ZenTabPredictor.sys.mjs",
+  zenTabHabits: "resource:///modules/ZenTabPredictor.sys.mjs",
 });
 
 const HTML_NS = "http://www.w3.org/1999/xhtml";
@@ -37,6 +45,8 @@ const PREF_ENABLED = "zen.urlbar.split-newtab";
 const PREF_MAX_ROWS = "zen.urlbar.split-newtab.max-rows";
 const PREF_AI_URL = "zen.urlbar.split-newtab.ai-url";
 const PREF_SUGGEST_ENGINE = "zen.urlbar.split-newtab.suggest-engine";
+const PREF_HISTORY = "zen.urlbar.split-newtab.history";
+const PREF_HISTORY_DAYS = "zen.urlbar.split-newtab.history-days";
 
 const SUGGEST_DEBOUNCE_MS = 100;
 
@@ -57,6 +67,11 @@ export class nsZenSplitNewTab {
   #suggestController = null;
   #suggestTimer = null;
   #suggestSeq = 0;
+  #historySeq = 0;
+
+  /** The last http(s) page you stayed on, for learning habits. */
+  #settledURL = null;
+  #dwellTimer = null;
 
   constructor() {
     XPCOMUtils.defineLazyPreferenceGetter(this, "enabled", PREF_ENABLED, true);
@@ -72,6 +87,18 @@ export class nsZenSplitNewTab {
       "suggestEngineName",
       PREF_SUGGEST_ENGINE,
       "Google"
+    );
+    XPCOMUtils.defineLazyPreferenceGetter(
+      this,
+      "historyEnabled",
+      PREF_HISTORY,
+      true
+    );
+    XPCOMUtils.defineLazyPreferenceGetter(
+      this,
+      "historyDays",
+      PREF_HISTORY_DAYS,
+      14
     );
   }
 
@@ -92,6 +119,50 @@ export class nsZenSplitNewTab {
       onQueryStarted: () => this.#refresh(),
       onViewOpen: () => this.#sync(),
     });
+
+    this.#initHabits();
+  }
+
+  // Section: learning
+
+  /**
+   * Learns "after site A you usually go to site B" from tab switches. A
+   * switch only counts once you've stayed on the new tab for a moment, so
+   * flicking through tabs records only where you ended up.
+   */
+  #initHabits() {
+    if (lazy.PrivateBrowsingUtils.isWindowPrivate(window)) {
+      return;
+    }
+    lazy.zenTabHabits.load().catch(e => {
+      console.error("Zen split new tab: could not load tab habits", e);
+    });
+    this.#settledURL = this.#tabURL(gBrowser.selectedTab);
+    gBrowser.tabContainer.addEventListener("TabSelect", event =>
+      this.#onTabSelect(event.target)
+    );
+  }
+
+  #onTabSelect(tab) {
+    clearTimeout(this.#dwellTimer);
+    this.#dwellTimer = setTimeout(() => {
+      this.#dwellTimer = null;
+      if (tab.closing || gBrowser.selectedTab !== tab) {
+        return;
+      }
+      const url = this.#tabURL(tab);
+      if (!lazy.siteKey(url)) {
+        return;
+      }
+      if (this.#settledURL) {
+        lazy.zenTabHabits.record(this.#settledURL, url);
+      }
+      this.#settledURL = url;
+    }, lazy.DWELL_MS);
+  }
+
+  #tabURL(tab) {
+    return tab?.linkedBrowser?.currentURI?.spec || "";
   }
 
   // Section: lifecycle
@@ -155,7 +226,8 @@ export class nsZenSplitNewTab {
     this.#query = query;
     this.#select(null, -1);
 
-    this.#items.left = this.#recentTabs(query);
+    this.#items.left = this.#suggestedItems(query, []);
+    this.#loadHistory(query);
     if (query) {
       this.#items.right = [];
       this.#scheduleSuggestions(query);
@@ -198,60 +270,127 @@ export class nsZenSplitNewTab {
   }
 
   #tabItem(tab) {
-    const url = tab.linkedBrowser?.currentURI?.spec || "";
+    const url = this.#tabURL(tab);
     return {
       kind: "tab",
       tab,
       title: tab.label || url,
-      url: url.replace(/^https?:\/\/(www\.)?/, ""),
+      url,
+      displayURL: this.#displayURL(url),
       icon: tab.getAttribute("image") || "",
     };
   }
 
+  #displayURL(url) {
+    return url.replace(/^https?:\/\/(www\.)?/, "");
+  }
+
+  #tokens(query) {
+    return query.toLowerCase().split(/\s+/).filter(Boolean);
+  }
+
   /**
-   * Tabs of the current space, most recently used first. With an empty box
-   * pinned tabs and Essentials are left out (they're on the right); once
-   * you type every tab in the space can match.
+   * The left column: open tabs of the space plus pages from history,
+   * best guess first. With an empty box pinned tabs and Essentials are left
+   * out (they're on the right); once you type every tab in the space can
+   * match. Pages that are already open never show up twice.
+   *
+   * @param {string} query
+   * @param {object[]} history Rows from queryHistory().
+   */
+  #suggestedItems(query, history) {
+    const spaceTabs = this.#spaceTabs();
+    const tabs = query
+      ? spaceTabs
+      : spaceTabs.filter(
+          tab => !tab.pinned && !tab.hasAttribute("zen-essential")
+        );
+    const candidates = tabs.map(tab => ({
+      ...this.#tabItem(tab),
+      isOpen: true,
+      lastUsed: tab.lastAccessed || 0,
+      frecency: 0,
+    }));
+
+    const openByPage = new Map(
+      candidates.map(item => [lazy.pageKey(item.url), item])
+    );
+    const skip = new Set(
+      [...spaceTabs, gBrowser.selectedTab].map(tab =>
+        lazy.pageKey(this.#tabURL(tab))
+      )
+    );
+    for (const row of history) {
+      const key = lazy.pageKey(row.url);
+      const open = openByPage.get(key);
+      if (open) {
+        open.frecency = Math.max(open.frecency, row.frecency);
+        continue;
+      }
+      if (skip.has(key)) {
+        continue;
+      }
+      skip.add(key);
+      candidates.push({
+        kind: "history",
+        title: row.title || this.#displayURL(row.url),
+        url: row.url,
+        displayURL: this.#displayURL(row.url),
+        icon: `page-icon:${row.url}`,
+        isOpen: false,
+        lastUsed: row.lastUsed,
+        frecency: row.frecency,
+      });
+    }
+
+    return lazy
+      .rankCandidates(candidates, {
+        habit: lazy.zenTabHabits.habitFrom(this.#tabURL(gBrowser.selectedTab)),
+        tokens: this.#tokens(query),
+      })
+      .slice(0, this.maxRows);
+  }
+
+  /**
+   * Fetches history for the query, then re-ranks the left column. Open tabs
+   * are shown right away so the panel never waits on the database.
    *
    * @param {string} query
    */
-  #recentTabs(query) {
-    let tabs = this.#spaceTabs();
-    if (!query) {
-      tabs = tabs.filter(
-        tab => !tab.pinned && !tab.hasAttribute("zen-essential")
-      );
+  async #loadHistory(query) {
+    const seq = ++this.#historySeq;
+    if (!this.historyEnabled) {
+      return;
     }
-    let items = tabs
-      .sort((a, b) => b.lastAccessed - a.lastAccessed)
-      .map(tab => this.#tabItem(tab));
-
-    if (query) {
-      const tokens = query.toLowerCase().split(/\s+/).filter(Boolean);
-      items = items
-        .map((item, recency) => {
-          const title = item.title.toLowerCase();
-          const url = item.url.toLowerCase();
-          if (!tokens.every(t => title.includes(t) || url.includes(t))) {
-            return null;
-          }
-          // Prefer matches at the start of the title or host, then recency.
-          let score = 0;
-          if (title.startsWith(tokens[0]) || url.startsWith(tokens[0])) {
-            score += 2;
-          } else if (
-            title.includes(" " + tokens[0]) ||
-            url.includes("." + tokens[0])
-          ) {
-            score += 1;
-          }
-          return { item, score, recency };
-        })
-        .filter(Boolean)
-        .sort((a, b) => b.score - a.score || a.recency - b.recency)
-        .map(({ item }) => item);
+    try {
+      const history = await lazy.queryHistory({
+        tokens: this.#tokens(query),
+        days: this.historyDays,
+        limit: query ? 30 : 60,
+      });
+      if (seq !== this.#historySeq || !this.#active || query !== this.#query) {
+        return;
+      }
+      const selected =
+        this.#column === LEFT ? this.#items.left[this.#index] : null;
+      this.#items.left = this.#suggestedItems(query, history);
+      if (selected) {
+        // Keep the row you already moved to, wherever it ended up.
+        const index = this.#items.left.findIndex(
+          item => item.url === selected.url
+        );
+        this.#index =
+          index >= 0
+            ? index
+            : Math.min(this.#index, this.#items.left.length - 1);
+        if (this.#index < 0) {
+          this.#column = null;
+        }
+      }
+      this.#render();
+    } catch (e) {
+      console.error("Zen split new tab: history lookup failed", e);
     }
-    return items.slice(0, this.maxRows);
   }
 
   /** Essentials first, then the space's pinned tabs, in sidebar order. */
@@ -436,6 +575,20 @@ export class nsZenSplitNewTab {
       gZenWorkspaces.switchTabIfNeeded(item.tab);
       return;
     }
+    if (item.kind === "history") {
+      // It may have been opened since the panel was drawn.
+      const key = lazy.pageKey(item.url);
+      const open = this.#spaceTabs().find(
+        tab => lazy.pageKey(this.#tabURL(tab)) === key
+      );
+      if (open) {
+        this.#closeSession();
+        gZenWorkspaces.switchTabIfNeeded(open);
+      } else {
+        this.#openURL(item.url);
+      }
+      return;
+    }
     if (item.kind === "suggestion") {
       const url = item.engine.getSubmission(item.title).uri.spec;
       this.#openURL(url);
@@ -501,14 +654,14 @@ export class nsZenSplitNewTab {
 
   #headingFor(side) {
     if (side === LEFT) {
-      return this.#query ? "Matching tabs" : "Recent tabs";
+      return this.#query ? "Matching" : "Suggested";
     }
     return this.#query ? this.suggestEngineName : "Pinned";
   }
 
   #emptyTextFor(side) {
     if (side === LEFT) {
-      return this.#query ? "No matching tabs" : "No other tabs in this space";
+      return this.#query ? "No matching tabs" : "Nothing to suggest yet";
     }
     return this.#query ? "" : "No pinned tabs";
   }
@@ -537,9 +690,9 @@ export class nsZenSplitNewTab {
         const title = this.#el("span", "zen-split-newtab-title");
         title.textContent = item.title;
         row.append(icon, title);
-        if (item.kind === "tab" && item.url) {
+        if (item.displayURL) {
           const url = this.#el("span", "zen-split-newtab-url");
-          url.textContent = item.url;
+          url.textContent = item.displayURL;
           row.append(url);
         }
         return row;

@@ -117,3 +117,15 @@
   font-size: 12px;
   opacity: 0.5;
 }
+
+/* Pages from history, not open as a tab: a small clock at the end. */
+.zen-split-newtab-row[data-kind="history"]::after {
+  content: "";
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
+  background: url("chrome://browser/skin/history.svg") center / 12px no-repeat;
+  -moz-context-properties: fill;
+  fill: currentColor;
+  opacity: 0.45;
+}

@@ -1384,6 +1384,10 @@
       }
     },
     "text-color": {
+      "zen-boosts-mode-button-color-warm": {
+        "value": "#2b1400",
+        "type": "color"
+      },
       "zen-boosts-share-info-button-color": {
         "value": "#595b86",
         "type": "color"
@@ -1664,6 +1668,10 @@
       }
     },
     "text-color": {
+      "zen-boosts-mode-button-color-warm": {
+        "value": "#ffffff",
+        "type": "color"
+      },
       "zen-boosts-share-info-button-color": {
         "value": "#b3b3c4",
         "type": "color"

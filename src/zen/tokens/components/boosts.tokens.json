@@ -54,6 +54,12 @@
       "value": "var(--color-black-alpha-60)"
     },
     "--zen-boosts-mode-button-color": { "value": "#ffffff" },
+    "--zen-boosts-mode-button-color-warm": {
+      "value": {
+        "light": "#2b1400",
+        "dark": "#ffffff"
+      }
+    },
     "--zen-boosts-zap-bar-color": { "value": "#d1d1d1" },
     "--zen-boosts-zap-bar-button-color": { "value": "#1c1c1c" },
     "--zen-boosts-share-info-button-color": {

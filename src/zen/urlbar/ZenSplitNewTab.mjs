@@ -90,14 +90,25 @@ export class nsZenSplitNewTab {
     gURLBar.inputField.addEventListener("input", () => this.#refresh());
     gURLBar.controller.addListener({
       onQueryStarted: () => this.#refresh(),
+      onViewOpen: () => this.#sync(),
     });
   }
 
   // Section: lifecycle
 
-  #sync() {
+  #sync(retries = 5) {
     const shouldShow = this.enabled && gURLBar.hasAttribute("zen-newtab");
     if (shouldShow == this.#active) {
+      return;
+    }
+    if (shouldShow && !this.#ensureAttached()) {
+      // Firefox builds the results view lazily, so it may not exist yet the
+      // first time the URL bar opens. Try again on the next frames.
+      if (retries > 0) {
+        requestAnimationFrame(() => this.#sync(retries - 1));
+      } else {
+        console.error("Zen split new tab: .urlbarView-results not found");
+      }
       return;
     }
     this.#active = shouldShow;
@@ -112,6 +123,21 @@ export class nsZenSplitNewTab {
       this.#query = null;
       this.#select(null, -1);
     }
+  }
+
+  /** Puts the panel inside Firefox's results view once that exists. */
+  #ensureAttached() {
+    if (this.#root.isConnected) {
+      return true;
+    }
+    // Sits right after Firefox's results list inside the `.urlbarView`
+    // popover, so it opens, closes and gets styled with it.
+    const results = gURLBar.querySelector(".urlbarView-results");
+    if (!results) {
+      return false;
+    }
+    results.after(this.#root);
+    return true;
   }
 
   get #currentQuery() {
@@ -470,12 +496,7 @@ export class nsZenSplitNewTab {
       }
     });
 
-    const body = gURLBar.querySelector(".urlbarView-body-inner");
-    if (body) {
-      body.append(this.#root);
-    } else {
-      console.error("Zen split new tab: .urlbarView-body-inner not found");
-    }
+    this.#ensureAttached();
   }
 
   #headingFor(side) {

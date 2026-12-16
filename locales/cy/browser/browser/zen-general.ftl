@@ -34,8 +34,8 @@ tab-context-zen-edit-pinned-url =
 tab-context-zen-pinned-url-description = 
     .label =
         { $isEssential ->
-            [true] Resetting the Essential returns it to this page.
-           *[false] Resetting the tab returns it to this page.
+        [true] Mae ailosod yr Hanfodol yn ei ddychwelyd i'r dudalen hon.
+        *[false] Mae ailosod y tab yn ei ddychwelyd i'r dudalen hon.
         }
 tab-context-zen-edit-title = 
     .label = Newid Label…
@@ -75,8 +75,8 @@ zen-background-tab-opened-toast = Tab cefndir newydd wedi'i agor!
 zen-zoom-changed-toast = { NUMBER($percentage, style: "percent") }
 zen-workspace-renamed-toast = Mae'r Man Gwaith wedi cael ei ailenwi'n llwyddiannus!
 zen-split-view-limit-toast = Methu ychwanegu mwy o baneli at y golwg hollt!
-zen-shortcut-blocked-toast = <span>{ $shortcut }</span> again to { $action }
-zen-shortcut-blocked-toast-default-action = use it in { -brand-short-name }
+zen-shortcut-blocked-toast = <span>{ $shortcut }</span> eto i { $action }
+zen-shortcut-blocked-toast-default-action = defnyddiwch ef yn { -brand-short-name }
 zen-sidebar-drag-collapsed-toast = Bar ochr wedi'i guddio! Defnyddiwch <span>{ $shortcut }</span> i ddychwelyd y bar.
 zen-toggle-compact-mode-button = 
     .label = Modd Cryno
@@ -99,13 +99,13 @@ urlbar-search-mode-zen_actions = Gweithredoedd
 # a search on the website.
 # Variables:
 #   $name (String) - The name of the website, e.g. "YouTube".
-zen-site-search-hint = Search { $name }
-zen-site-search-hint-key = Press Tab
-zen-site-search-hint-key-or-space = Press Tab or Space
+zen-site-search-hint = Chwiliwch { $name }
+zen-site-search-hint-key = Pwyswch Tab
+zen-site-search-hint-key-or-space = Pwyswch Tab neu Space
 # Variables:
 #   $name (String) - The name of the website, e.g. "YouTube".
 #   $query (String) - What the user typed.
-zen-site-search-result = Search { $name } for “{ $query }”
+zen-site-search-result = Chwiliwch { $name } am “{ $query }”
 zen-site-data-settings = Gosodiadau
 zen-generic-manage = Rheoli
 zen-generic-more = Rhagor
@@ -140,66 +140,66 @@ zen-site-data-header-screenshot =
 zen-site-data-header-bookmark = 
     .tooltiptext = Nodi'r Dudalen Hon
 zen-browser-toolbar = 
-    .aria-label = Page toolbar
+    .aria-label = Bar offer tudalen
 zen-browser-toolbar-url = 
-    .tooltiptext = Edit address
+    .tooltiptext = Golygu cyfeiriad
 zen-browser-toolbar-input = 
-    .aria-label = Address
-    .placeholder = Enter an address
+    .aria-label = Cyfeiriad
+    .placeholder = Gosod dy gyfeiriad cartref
 zen-browser-toolbar-portrait = 
-    .tooltiptext = Capture in Portrait Mode
+    .tooltiptext = Cipio yn y Modd Portread
 zen-browser-toolbar-screenshot = 
-    .tooltiptext = Take a screenshot
+    .tooltiptext = Cymerwch lun sgrin
 zen-browser-toolbar-capture = 
-    .aria-label = Portrait capture
+    .aria-label = Ciplun portread
 zen-browser-toolbar-capture-plain = 
-    .tooltiptext = Plain background
+    .tooltiptext = Cefndir plaen
 zen-browser-toolbar-capture-hue = 
-    .aria-label = Background color
+    .aria-label = Lliw cefndir
 zen-browser-toolbar-capture-desktop = 
-    .tooltiptext = Desktop background
+    .tooltiptext = Cefndir bwrdd gwaith
 zen-browser-toolbar-capture-copy = 
-    .label = Capture in Portrait Mode
-zen-browser-toolbar-capture-copied-toast = Screenshot copied to the clipboard!
+    .label = Cipio yn y Modd Portread
+zen-browser-toolbar-capture-copied-toast = Copïwyd y sgrinlun i'r clipfwrdd!
 zen-browser-toolbar-menu-copy-url = 
-    .label = Copy URL
+    .label = Copïo URL
     .accesskey = C
 zen-browser-toolbar-menu-manage-extensions = 
-    .label = Manage Extensions…
-    .accesskey = M
+    .label = Rheoli Estyniadau…
+    .accesskey = R
 zen-browser-toolbar-menu-show-full-url = 
-    .label = Show Full URL
-    .accesskey = S
+    .label = Dangos URL Llawn
+    .accesskey = D
 zen-browser-toolbar-menu-hide-full-url = 
-    .label = Hide Full URL
-    .accesskey = U
+    .label = Cuddio'r URL Llawn
+    .accesskey = u
 zen-browser-toolbar-console = 
-    .tooltiptext = Open Web Console
+    .tooltiptext = Agor Consol y We
 zen-browser-toolbar-network = 
-    .tooltiptext = Open Network panel
+    .tooltiptext = Agor Panel Rhwydwaith
 zen-browser-toolbar-inspector = 
-    .tooltiptext = Open Inspector
+    .tooltiptext = Agor Arolygydd
 zen-browser-toolbar-site-info = 
-    .tooltiptext = Site information
+    .tooltiptext = Manylion y wefan
 zen-browser-toolbar-rearrange = 
-    .tooltiptext = Drag to rearrange
+    .tooltiptext = Llusgwch i aildrefnu
 zen-browser-toolbar-layout = 
-    .tooltiptext = Split view layout
+    .tooltiptext = Cynllun golygfa hollt
 zen-browser-toolbar-unsplit = 
-    .tooltiptext = Close Tab
+    .tooltiptext = Cau Tab
 zen-urlbar-copy-url-button = 
     .tooltiptext = Copïo URL
 zen-site-data-setting-site-protection = Diogelu Rhag Tracio
-zen-site-data-setting-developer-mode = Developer Mode
+zen-site-data-setting-developer-mode = Modd Datblygwr
 
 # Section: Feature callouts
 
 zen-site-data-panel-feature-callout-title = Cartref newydd ar gyfer ychwanegiadau, caniatâd, a mwy
 zen-site-data-panel-feature-callout-subtitle = Cliciwch yr eicon i reoli gosodiadau'r wefan, gweld manylion diogelwch, cael mynediad at estyniadau, a chyflawni gweithredoedd cyffredin.
-zen-developer-mode-callout-title = Developer Mode is on for this site
-zen-developer-mode-callout-subtitle = Local sites get this toolbar. You can turn it off for any site from its site info panel.
-zen-developer-mode-callout-disable = Turn Off for This Site
-zen-developer-mode-callout-keep = Keep It On
+zen-developer-mode-callout-title = Mae Modd Datblygwr ymlaen ar gyfer y wefan hon
+zen-developer-mode-callout-subtitle = Mae gwefannau lleol yn cael y bar offer hwn. Gallwch ei ddiffodd ar gyfer unrhyw safle o'i banel gwybodaeth safle.
+zen-developer-mode-callout-disable = Diffodd ar gyfer y Wefan Hon
+zen-developer-mode-callout-keep = Cadw ef Ymlaen
 zen-open-link-in-glance = 
     .label = Agor y Ddolen yn Cipolwg
     .accesskey = C
@@ -228,18 +228,18 @@ zen-little-window-open-in-space = Agor yn <b data-l10n-name="space">{ $space}</b
 zen-little-window-open-in-new-window = Agor yn { -brand-short-name }
 zen-little-window-choose-space = 
     .tooltiptext = Dewis Gofod
-zen-little-window-title = Little Zen
+zen-little-window-title = Zen bach
 zen-little-window-intro-title = Wedi agor yn <i data-l10n-name="name">Little Zen</i>
 zen-little-window-intro-description = Cliciwch “Agor yn” i symud y dudalen hon i ffenestr lawn, neu { $shortcut } i gau
 zen-little-window-shortcut-notice-title = 
-    .value = This shortcut opens Little { -brand-short-name } from any app.
+    .value = Mae'r llwybr byr hwn yn agor Bach { -brand-short-name } o unrhyw ap.
 zen-little-window-shortcut-notice-title-key = 
-    .value = { $shortcut } opens Little { -brand-short-name } from any app.
+    .value = Mae { $shortcut } hwn yn agor Bach { -brand-short-name } o unrhyw ap.
 zen-little-window-shortcut-notice-description = 
-    .value = You can turn it off here, or later in Settings.
+    .value = Gallwch ei ddiffodd yma, neu'n ddiweddarach yn y Gosodiadau.
 zen-little-window-shortcut-notice-turn-off = 
-    .label = Turn Off
+    .label = Troi i Ffwrdd
 zen-little-window-shortcut-notice-dismiss = 
-    .label = Dismiss
+    .label = Cau
 zen-little-window-download-source = 
     .value = O { $host }

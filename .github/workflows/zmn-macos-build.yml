@@ -1,0 +1,240 @@
+# Builds an Apple Silicon DMG of this fork on a free GitHub runner and
+# attaches it to a GitHub Release. See "Zen build/Daily driver plan.md".
+#
+# Only runs when the owner starts it (manual run or a pushed tag), never on
+# pull requests, so it is safe to move to a self-hosted runner later.
+name: ZMN macOS build
+
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: "Publish the DMG as a GitHub pre-release"
+        type: boolean
+        default: true
+      runner:
+        description: "Runner label (ubuntu-latest, or self-hosted for your own PC)"
+        type: string
+        default: ubuntu-latest
+  push:
+    tags:
+      - "zmn-*"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: zmn-macos-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build macOS arm64 DMG
+    if: github.repository == 'abrarzaman2003/zmnbrowser'
+    runs-on: ${{ inputs.runner || 'ubuntu-latest' }}
+    # GitHub-hosted jobs stop at 6 hours.
+    timeout-minutes: 355
+    env:
+      SURFER_COMPAT: aarch64
+      SURFER_PLATFORM: darwin
+      ZEN_RELEASE_BRANCH: release
+      ZEN_CROSS_COMPILING: 1
+      ZEN_GA_DISABLE_PGO: 1
+      ZEN_DISABLE_LTO: 1
+      SCCACHE_GHA_ENABLED: "true"
+      CARGO_TERM_COLOR: always
+      CARGO_INCREMENTAL: 0
+      # Where updates are looked for until our own update channel exists.
+      # Nothing is served there yet, so update checks quietly find nothing
+      # instead of finding official Zen.
+      ZMN_UPDATE_URL: https://abrarzaman2003.github.io/zmn-updates/updates/browser/%BUILD_TARGET%/%CHANNEL%/update.xml
+
+    steps:
+      - name: Free disk space
+        if: runner.environment == 'github-hosted'
+        uses: jlumbroso/free-disk-space@main
+        with:
+          tool-cache: false
+
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          submodules: recursive
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version-file: ".nvmrc"
+          cache: npm
+
+      - name: Run sccache
+        uses: mozilla-actions/sccache-action@v0.0.9
+        with:
+          disable_annotations: true
+
+      - name: Expose actions cache variables
+        uses: actions/github-script@v7
+        with:
+          script: |
+            core.exportVariable('ACTIONS_CACHE_URL', process.env['ACTIONS_CACHE_URL'] || '')
+            core.exportVariable('ACTIONS_RESULTS_URL', process.env['ACTIONS_RESULTS_URL'] || '')
+            core.exportVariable('ACTIONS_RUNTIME_TOKEN', process.env['ACTIONS_RUNTIME_TOKEN'] || '')
+
+      - name: Setup Git
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "github-actions[bot]@users.noreply.github.com"
+
+      - name: Install dependencies
+        run: |
+          npm ci
+          sudo apt-get update
+          sudo apt-get install -y python3 python3-pip zstd yasm nasm build-essential libgtk2.0-dev libpython3-dev m4 uuid libasound2-dev libcurl4-openssl-dev libdbus-1-dev libdrm-dev libdbus-glib-1-dev libgtk-3-dev libpulse-dev libx11-xcb-dev libxt-dev xvfb --fix-missing
+
+      - name: Read version
+        id: version
+        run: |
+          base=$(node -p "require('./surfer.json').brands.release.release.displayVersion")
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            tag="${GITHUB_REF_NAME}"
+          else
+            tag="zmn-${base}-b${GITHUB_RUN_NUMBER}"
+          fi
+          echo "base=$base" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "Building $base as $tag from $(git rev-parse --short HEAD)"
+
+      - name: Load Surfer CI setup
+        run: npm run surfer -- ci --brand release --display-version ${{ steps.version.outputs.base }}
+
+      - name: Download Firefox source
+        run: npm run download
+
+      - name: Restore macOS cross tools
+        id: cache-mac-cross
+        uses: actions/cache@v4
+        with:
+          path: ~/mac-cross
+          key: mac-cross-v1
+
+      - name: Fetch macOS cross tools (cctools and DMG tools)
+        if: steps.cache-mac-cross.outputs.cache-hit != 'true'
+        run: |
+          set -ex
+          mkdir -p ~/mac-cross
+          cd engine
+          ./mach artifact toolchain --from-build linux64-cctools-port linux64-libdmg linux64-hfsplus
+          mv cctools dmg hfsplus ~/mac-cross/
+          ls ~/mac-cross/cctools/bin/aarch64-apple-darwin-ld ~/mac-cross/dmg/dmg ~/mac-cross/hfsplus/newfs_hfs
+
+      - name: Setup Rust
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain $(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)
+          source $HOME/.cargo/env
+          rustup target add aarch64-apple-darwin
+
+      - name: Restore rcodesign
+        id: cache-rcodesign
+        uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/rcodesign
+          key: rcodesign-v1
+
+      - name: Install rcodesign
+        if: steps.cache-rcodesign.outputs.cache-hit != 'true'
+        run: |
+          source $HOME/.cargo/env
+          cargo install apple-codesign --locked
+
+      - name: Fetch site search dump
+        run: sh scripts/fetch-site-search-dump.sh
+
+      - name: Use a throwaway update signing key
+        # The repo ships official Zen's public MAR key. Replacing it means
+        # this build can never accept an official Zen update file, even if
+        # one is offered. The real key comes with the update-channel PR.
+        run: |
+          rm -f build/signing/public_key.der
+          bash scripts/mar_sign.sh -g
+          rm -rf build/signing/env build/signing/private_key.pem build/signing/cert.pem
+
+      - name: Import patches
+        run: |
+          . "$HOME/.cargo/env"
+          npm run import -- --verbose
+
+      - name: Bootstrap
+        run: npm run bootstrap
+
+      - name: Build language packs
+        run: sh scripts/download-language-packs.sh
+
+      - name: Build
+        run: bash .github/workflows/src/release-build.sh
+
+      - name: Package
+        env:
+          ZEN_RELEASE: 1
+        run: npm run package
+
+      - name: Point updates away from official Zen
+        run: |
+          set -ex
+          app=$(find engine/obj-aarch64-apple-darwin/dist -maxdepth 3 -name "*.app" -type d | head -1)
+          echo "APP_PATH=$app" >> "$GITHUB_ENV"
+          ini="$app/Contents/Resources/application.ini"
+          grep -n "URL=" "$ini" || true
+          sed -i "s#^URL=.*update.xml#URL=${ZMN_UPDATE_URL}#" "$ini"
+          grep -n "URL=" "$ini"
+
+      - name: Sign the app
+        env:
+          P12_BASE64: ${{ secrets.ZMN_CODESIGN_P12_BASE64 }}
+          P12_PASSWORD: ${{ secrets.ZMN_CODESIGN_P12_PASSWORD }}
+        run: |
+          set -e
+          source $HOME/.cargo/env
+          if [ -n "$P12_BASE64" ]; then
+            echo "Signing with the ZMN certificate"
+            echo "$P12_BASE64" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+            printf '%s' "$P12_PASSWORD" > "$RUNNER_TEMP/cert.pass"
+            rcodesign sign --p12-file "$RUNNER_TEMP/cert.p12" --p12-password-file "$RUNNER_TEMP/cert.pass" "$APP_PATH"
+            rm -f "$RUNNER_TEMP/cert.p12" "$RUNNER_TEMP/cert.pass"
+          else
+            echo "No certificate secret, signing ad-hoc"
+            rcodesign sign "$APP_PATH"
+          fi
+          rcodesign verify "$APP_PATH" || true
+
+      - name: Make the DMG
+        run: |
+          set -ex
+          appdir=$(dirname "$APP_PATH")
+          cd engine
+          ./mach python -m mozbuild.action.make_dmg \
+            --volume-name "Zen" \
+            --background ./browser/branding/release/background.png \
+            --icon ./browser/branding/release/firefox.icns \
+            --dsstore ./browser/branding/release/dsstore \
+            "../$appdir" "../zmn-macos-aarch64.dmg"
+          ls -lh ../zmn-macos-aarch64.dmg
+
+      - name: Upload DMG artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: zmn-macos-aarch64.dmg
+          path: zmn-macos-aarch64.dmg
+          retention-days: 7
+
+      - name: Publish pre-release
+        if: github.event_name == 'push' || inputs.release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          gh release create "$TAG" zmn-macos-aarch64.dmg \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --prerelease \
+            --title "$TAG" \
+            --notes "Apple Silicon build of ${GITHUB_SHA::7} from \`${GITHUB_REF_NAME}\`. Built without PGO and LTO. Open it once with System Settings > Privacy & Security > Open Anyway."

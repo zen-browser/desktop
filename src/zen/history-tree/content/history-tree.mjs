@@ -142,7 +142,11 @@ async function getSource() {
         return null;
       }
     },
-    /** Calls `callback` whenever a space's theme or data changes. */
+    /**
+     * Calls `callback` whenever a space's theme or data changes.
+     *
+     * @param {Function} callback Called with no arguments.
+     */
     onSpaceThemeChanged(callback) {
       const observer = () => callback();
       chromeWindow.addEventListener("ZenWorkspaceDataChanged", observer);
@@ -221,8 +225,8 @@ class HistoryTreePage {
     if (!theme?.gradient || theme.gradient === "transparent") {
       delete root.dataset.themed;
       delete root.dataset.scheme;
-      for (const name of ["--ht-space-gradient", "--ht-accent", "--ht-text"]) {
-        root.style.removeProperty(name);
+      for (const prop of ["--ht-space-gradient", "--ht-accent", "--ht-text"]) {
+        root.style.removeProperty(prop);
       }
     } else {
       const gradient = /gradient\(/.test(theme.gradient)
@@ -510,7 +514,13 @@ class HistoryTreePage {
       (this.#source.isDemo ? " · demo data" : "");
   }
 
-  /** An item followed by the rest of its tab's path, all at one depth. */
+  /**
+   * An item followed by the rest of its tab's path, all at one depth.
+   *
+   * @param {object} item The first item of the chain.
+   * @param {string} search The active search text, if any.
+   * @returns {DocumentFragment} The rendered rows.
+   */
   #renderChain(item, search) {
     const fragment = document.createDocumentFragment();
     let isFirst = true;
@@ -537,7 +547,7 @@ class HistoryTreePage {
     if (item.match) {
       row.classList.add("ht-match");
     }
-    const hasChildren = item.children.length > 0;
+    const hasChildren = !!item.children.length;
     const isCollapsed = !search && this.#collapsed.has(node.id);
     if (hasChildren) {
       li.setAttribute("aria-expanded", String(!isCollapsed));
@@ -668,7 +678,7 @@ class HistoryTreePage {
     setTimeout(() => row?.classList.remove("ht-flash"), 900);
   }
 
-  #focusRow(id, scroll = true) {
+  #focusRow(id, shouldScroll = true) {
     this.#rowElements.get(this.#focusedId)?.classList.remove("ht-focused");
     this.#focusedId = id;
     const row = this.#rowElements.get(id);
@@ -677,7 +687,7 @@ class HistoryTreePage {
     }
     row.classList.add("ht-focused");
     $("ht-tree").setAttribute("aria-activedescendant", "");
-    if (scroll) {
+    if (shouldScroll) {
       row.scrollIntoView({ block: "nearest" });
     }
   }
@@ -814,11 +824,11 @@ class HistoryTreePage {
     const meta = document.createElement("div");
     meta.className = "ht-info-meta";
     meta.textContent = `${vertex.visits} visit${vertex.visits === 1 ? "" : "s"} · last ${this.#dateFormat.format(vertex.lastVisit)}`;
-    const open = document.createElement("button");
-    open.className = "ht-info-open";
-    open.textContent = "Open  ↵";
-    open.addEventListener("click", () => this.#source.open(vertex.url));
-    info.append(title, url, meta, open);
+    const openButton = document.createElement("button");
+    openButton.className = "ht-info-open";
+    openButton.textContent = "Open  ↵";
+    openButton.addEventListener("click", () => this.#source.open(vertex.url));
+    info.append(title, url, meta, openButton);
     const section = (label, map) => {
       if (!map.size) {
         return;

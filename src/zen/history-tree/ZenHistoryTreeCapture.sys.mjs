@@ -8,6 +8,7 @@ import {
   EDGE_TYPES,
   ZenHistoryTreeStore,
 } from "resource:///modules/zen/historytree/ZenHistoryTreeStore.sys.mjs";
+import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
 const lazy = {};
 
@@ -16,10 +17,6 @@ ChromeUtils.defineESModuleGetters(lazy, {
   SessionStore:
     "moz-src:///browser/components/sessionstore/SessionStore.sys.mjs",
 });
-
-const { XPCOMUtils } = ChromeUtils.importESModule(
-  "resource://gre/modules/XPCOMUtils.sys.mjs"
-);
 
 XPCOMUtils.defineLazyPreferenceGetter(
   lazy,
@@ -102,6 +99,9 @@ export class ZenHistoryTreeCapture extends ZenUIComponent {
   /**
    * The node a tab "stands for" when we leave it: its page, or for a blank
    * new tab, the page we were on when it was opened.
+   *
+   * @param {object} state The tab's recorder state.
+   * @returns {number|null} The node id, if any.
    */
   #originNodeOf(state) {
     return state?.node ?? state?.pending?.from ?? null;

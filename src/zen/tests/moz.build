@@ -10,6 +10,7 @@ BROWSER_CHROME_MANIFESTS += [
     "device_sync/browser.toml",
     "folders/browser.toml",
     "glance/browser.toml",
+    "history_tree/browser.toml",
     "integrations/browser.toml",
     "kbs/browser.toml",
     "library/browser.toml",

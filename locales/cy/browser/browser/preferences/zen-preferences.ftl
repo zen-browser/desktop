@@ -23,24 +23,40 @@ zen-glance-trigger-label = Dull sbarduno
 zen-glance-enabled = 
     .label = Galluogi Cipolwg
 zen-glance-trigger-ctrl-click = 
-    .label = Ctrl + Clic
+    .label =
+        { PLATFORM() ->
+            [macos] ⌃ + Click
+           *[other] Ctrl + Click
+        }
     .aria-label =
         { PLATFORM() ->
             [macos] Control + Clic
            *[arall] Ctrl + Clic
         }
 zen-glance-trigger-alt-click = 
-    .label = Alt + Clic
+    .label =
+        { PLATFORM() ->
+            [macos] ⌥ + Click
+           *[other] Alt + Click
+        }
     .aria-label =
         { PLATFORM() ->
             [macos] Option + Clic
            *[arall] Alt + Clic
         }
 zen-glance-trigger-shift-click = 
-    .label = Shift + Clic
+    .label =
+        { PLATFORM() ->
+            [macos] ⇧ + Click
+           *[other] Shift + Click
+        }
     .aria-label = Shift + Clic
 zen-glance-trigger-meta-click = 
-    .label = Meta (Command) + Clic
+    .label =
+        { PLATFORM() ->
+            [macos] ⌘ + Click
+           *[other] Meta (Command) + Click
+        }
     .aria-label =
         { PLATFORM() ->
             [macos] Commad + Clic
@@ -158,7 +174,7 @@ zen-theme-marketplace-dropdown-default-label =
 zen-theme-marketplace-input-default-placeholder = 
     .placeholder = Teipiwch rywbeth...
 pane-zen-marketplace-title = Addasiadau Zen
-zen-preferences-open-zen-settings = { -brand-short-name } Settings
+zen-preferences-open-zen-settings = Gosodiadau { -brand-short-name }
 zen-settings-workspaces-force-container-tabs-to-workspace = 
     .label = Newid i'r gofod gwith lle mae'r cynhwysydd wedi'i osod fel y rhagosodyn wrth agor tabiau cynhwysydd
 zen-theme-marketplace-link = Ymweld â'r Storfa
@@ -176,11 +192,12 @@ category-zen-CKS =
 category-zen-marketplace = 
     .tooltiptext = Addasiadau Zen
 zenCKSOption-group-zen-workspace = Gofodau Gwaith
-zenCKSOption-group-zen-tabs = Tabs
+zenCKSOption-group-zen-tabs = Tabiau
 zenCKSOption-group-zen-split-view = Golwg Hollt
-zenCKSOption-group-zen-layout = Layout
+zenCKSOption-group-zen-layout = Cynllun
 zen-text-action-copy-url-shortcut = Copïo'r URL cyfredol
 zen-text-action-copy-url-markdown-shortcut = Copïo'r URL cyfredol fel Markdown
+zen-rename-tab-shortcut = Ailenwi Tab
 zen-toggle-pin-tab-shortcut = Toglo Pinio Tab
 zen-compact-mode-shortcut-show-sidebar = Toglo Bar Ochr Arnofiol
 zen-compact-mode-shortcut-toggle = Toglo Modd Cryno

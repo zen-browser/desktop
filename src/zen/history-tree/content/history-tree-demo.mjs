@@ -92,6 +92,12 @@ const PAGES = {
 /**
  * Plays a little script through the same rules the recorder uses and returns
  * rows shaped like ZenHistoryTreeStore.query().
+ *
+ * @param {number} spaceId The demo Space the rows belong to.
+ * @param {number} sessionId The demo session, also used to seed node ids.
+ * @param {number} start The first visit's time in milliseconds.
+ * @param {Array} script The steps to play, as [op, a, b] arrays.
+ * @returns {object} The simulated nodes, edges and session.
  */
 function simulate(spaceId, sessionId, start, script) {
   const nodes = [];
@@ -135,8 +141,8 @@ function simulate(spaceId, sessionId, start, script) {
     switch (op) {
       case "go": {
         // go(tab, page): follow a link within a tab
-        const parent = tabs.get(a) ?? root;
-        addNode(a, b, parent, "link");
+        const parentId = tabs.get(a) ?? root;
+        addNode(a, b, parentId, "link");
         current = a;
         break;
       }

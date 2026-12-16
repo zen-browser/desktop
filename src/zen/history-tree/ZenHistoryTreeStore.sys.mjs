@@ -373,6 +373,10 @@ class ZenHistoryTreeStoreImpl {
   /**
    * Places told us how a visit was made. Upgrade the matching "link" visit
    * we recorded, or remember it in case our own visit hasn't arrived yet.
+   *
+   * @param {string} url The visited URL.
+   * @param {string} type The edge type the transition maps to.
+   * @param {number} time The visit time in milliseconds.
    */
   #applyTransition(url, type, time) {
     this.#recentTransitions.set(url, { type, time });

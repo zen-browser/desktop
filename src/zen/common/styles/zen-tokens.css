@@ -164,7 +164,8 @@
 
   /** components/boosts: text-color **/
   --zen-boosts-font-button-color: var(--color-black-alpha-60);
-  --zen-boosts-mode-button-color: #e2e2e2;
+  --zen-boosts-mode-button-color: #ffffff;
+  --zen-boosts-mode-button-color-warm: light-dark(#2b1400, #ffffff);
   --zen-boosts-zap-bar-color: #d1d1d1;
   --zen-boosts-zap-bar-button-color: #1c1c1c;
   --zen-boosts-share-info-button-color: light-dark(#595b86, #b3b3c4);

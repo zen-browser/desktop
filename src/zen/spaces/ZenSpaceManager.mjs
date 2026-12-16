@@ -63,6 +63,9 @@ class nsZenWorkspaces {
   #canDebug = Services.prefs.getBoolPref("zen.workspaces.debug", false);
   #activeWorkspace = "";
 
+  // Space uuid -> timeout id, for Spaces waiting to have their tabs unloaded.
+  #inactiveSpaceUnloadTimers = new Map();
+
   _workspaceCache = [];
 
   #lastScrollTime = 0;
@@ -141,6 +144,12 @@ class nsZenWorkspaces {
       "zen.workspaces.open-new-tab-if-last-unpinned-tab-is-closed",
       false
     );
+    XPCOMUtils.defineLazyPreferenceGetter(
+      this,
+      "unloadInactiveSpacesAfterMinutes",
+      "zen.workspaces.unload-inactive-after-minutes",
+      0
+    );
     this.containerSpecificEssentials = Services.prefs.getBoolPref(
       "zen.workspaces.separate-essentials",
       false
@@ -168,6 +177,7 @@ class nsZenWorkspaces {
         this._pinnedTabsResizeObserver?.disconnect();
         this._pinnedTabsResizeObserver = null;
         window.removeEventListener("resize", onWindowResize);
+        this.#cancelAllInactiveSpaceUnloads();
         this.ownerWindow = null;
       },
       { once: true }
@@ -1871,6 +1881,90 @@ class nsZenWorkspaces {
   }
 
   /**
+   * Starts the countdown to unload a Space's tabs after the user leaves it.
+   * Controlled by zen.workspaces.unload-inactive-after-minutes (0 = off).
+   *
+   * @param {string} workspaceId - The Space that just stopped being active
+   */
+  #scheduleInactiveSpaceUnload(workspaceId) {
+    this.#cancelInactiveSpaceUnload(workspaceId);
+    const minutes = this.unloadInactiveSpacesAfterMinutes;
+    if (!workspaceId || !(minutes > 0) || this.privateWindowOrDisabled) {
+      return;
+    }
+    const timer = setTimeout(
+      () => {
+        this.#inactiveSpaceUnloadTimers.delete(workspaceId);
+        this.#unloadInactiveSpace(workspaceId).catch(e =>
+          console.error("gZenWorkspaces: Error unloading inactive space", e)
+        );
+      },
+      minutes * 60 * 1000
+    );
+    this.#inactiveSpaceUnloadTimers.set(workspaceId, timer);
+  }
+
+  #cancelInactiveSpaceUnload(workspaceId) {
+    const timer = this.#inactiveSpaceUnloadTimers.get(workspaceId);
+    if (timer) {
+      clearTimeout(timer);
+      this.#inactiveSpaceUnloadTimers.delete(workspaceId);
+    }
+  }
+
+  #cancelAllInactiveSpaceUnloads() {
+    for (const timer of this.#inactiveSpaceUnloadTimers.values()) {
+      clearTimeout(timer);
+    }
+    this.#inactiveSpaceUnloadTimers.clear();
+  }
+
+  /**
+   * Unloads the tabs of a Space the user left a while ago. Works like
+   * Firefox's low-memory tab unloader: tabs that play sound, use
+   * picture-in-picture, share camera, mic or screen, or would show a
+   * "leave page?" prompt are kept, and nothing prompts the user.
+   *
+   * @param {string} workspaceId - The Space to unload
+   */
+  async #unloadInactiveSpace(workspaceId) {
+    if (
+      !this.ownerWindow ||
+      workspaceId === this.activeWorkspace ||
+      !this.getWorkspaceFromId(workspaceId)
+    ) {
+      return;
+    }
+    const tabs = this.allStoredTabs.filter(
+      tab =>
+        tab.getAttribute("zen-workspace-id") === workspaceId &&
+        tab.linkedPanel &&
+        !tab.selected &&
+        !tab.closing &&
+        !tab.hasAttribute("pending") &&
+        !tab.hasAttribute("zen-empty-tab") &&
+        !tab.hasAttribute("zen-essential") &&
+        !tab.hasAttribute("sharing") &&
+        !tab.soundPlaying &&
+        !tab.pictureinpicture
+    );
+    if (!tabs.length) {
+      return;
+    }
+    this.log("Unloading inactive space", workspaceId, tabs.length);
+    for (const tab of tabs) {
+      // The user may have come back to this Space while we were flushing.
+      if (workspaceId === this.activeWorkspace) {
+        return;
+      }
+      await gBrowser.prepareDiscardBrowser(tab);
+      if (!tab.selected && !tab.closing && tab.linkedPanel) {
+        gBrowser.discardBrowser(tab);
+      }
+    }
+  }
+
+  /**
    * Gives a tab that just came in from another window a space that this one
    * has. A tab keeps the space it wore in the window it came from, which
    * this window may know nothing about, leaving the tab somewhere nothing
@@ -2092,6 +2186,11 @@ class nsZenWorkspaces {
     ) {
       this._cancelSwipeAnimation();
       return;
+    }
+
+    this.#cancelInactiveSpaceUnload(workspace.uuid);
+    if (previousWorkspace && previousWorkspace.uuid !== workspace.uuid) {
+      this.#scheduleInactiveSpaceUnload(previousWorkspace.uuid);
     }
 
     const workspaces = this.getWorkspaces();

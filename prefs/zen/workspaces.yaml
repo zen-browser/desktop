@@ -2,6 +2,12 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
+# Unload the tabs of a Space this many minutes after you switch away from it.
+# Tabs playing audio, in picture-in-picture, sharing camera/mic/screen, or with
+# unsaved-changes prompts are kept. Essentials are never unloaded. 0 turns it off.
+- name: zen.workspaces.unload-inactive-after-minutes
+  value: 20
+
 - name: zen.workspaces.continue-where-left-off
   value: false
 

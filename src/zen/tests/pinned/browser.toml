@@ -5,8 +5,6 @@
 [DEFAULT]
 prefs = ["zen.workspaces.separate-essentials=false"]
 
-["browser_issue_17317.js"]
-
 ["browser_issue_8726.js"]
 
 ["browser_pinned_changed.js"]

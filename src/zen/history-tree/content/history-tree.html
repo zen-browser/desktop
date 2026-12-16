@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+<!doctype html>
 <!-- This Source Code Form is subject to the terms of the Mozilla Public
    - License, v. 2.0. If a copy of the MPL was not distributed with this
    - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
@@ -11,16 +11,39 @@
       content="default-src 'self' chrome: resource:; img-src 'self' chrome: resource: page-icon: data:; style-src 'self' chrome: resource: 'unsafe-inline'; script-src 'self' chrome: resource:; object-src 'none'"
     />
     <title>History tree</title>
-    <link rel="stylesheet" href="chrome://browser/content/zen-history-tree/history-tree.css" />
-    <link rel="icon" href="chrome://browser/content/zen-history-tree/history-tree-icon.svg" />
-    <script type="module" src="chrome://browser/content/zen-history-tree/history-tree.mjs"></script>
+    <link
+      rel="stylesheet"
+      href="chrome://browser/content/zen-history-tree/history-tree.css"
+    />
+    <link
+      rel="icon"
+      href="chrome://browser/content/zen-history-tree/history-tree-icon.svg"
+    />
+    <script
+      type="module"
+      src="chrome://browser/content/zen-history-tree/history-tree.mjs"
+    ></script>
   </head>
   <body>
     <header class="ht-header">
       <h1 class="ht-heading">History tree</h1>
       <div class="ht-segmented" role="tablist" aria-label="View">
-        <button id="ht-view-tree" role="tab" aria-selected="true" title="Tree view (T)">Tree</button>
-        <button id="ht-view-graph" role="tab" aria-selected="false" title="Graph view (G)">Graph</button>
+        <button
+          id="ht-view-tree"
+          role="tab"
+          aria-selected="true"
+          title="Tree view (T)"
+        >
+          Tree
+        </button>
+        <button
+          id="ht-view-graph"
+          role="tab"
+          aria-selected="false"
+          title="Graph view (G)"
+        >
+          Graph
+        </button>
       </div>
       <div class="ht-controls">
         <label class="ht-field">
@@ -49,17 +72,34 @@
 
     <nav class="ht-filters" aria-label="Edge types">
       <div class="ht-presets">
-        <button data-preset="all" class="ht-preset" aria-pressed="true">Everything</button>
-        <button data-preset="quiet" class="ht-preset" aria-pressed="false">Quiet</button>
-        <button data-preset="nav" class="ht-preset" aria-pressed="false">No switches</button>
+        <button data-preset="all" class="ht-preset" aria-pressed="true">
+          Everything
+        </button>
+        <button data-preset="quiet" class="ht-preset" aria-pressed="false">
+          Quiet
+        </button>
+        <button data-preset="nav" class="ht-preset" aria-pressed="false">
+          No switches
+        </button>
       </div>
       <div id="ht-chips" class="ht-chips"></div>
     </nav>
 
     <main class="ht-main">
-      <section id="ht-tree" class="ht-tree" role="tree" aria-label="Visits" tabindex="0"></section>
+      <section
+        id="ht-tree"
+        class="ht-tree"
+        role="tree"
+        aria-label="Visits"
+        tabindex="0"
+      ></section>
       <section id="ht-graph" class="ht-graph" hidden>
-        <canvas id="ht-canvas" class="ht-canvas" tabindex="0" aria-label="Graph of visited pages"></canvas>
+        <canvas
+          id="ht-canvas"
+          class="ht-canvas"
+          tabindex="0"
+          aria-label="Graph of visited pages"
+        ></canvas>
         <div id="ht-tooltip" class="ht-tooltip" hidden></div>
         <aside id="ht-info" class="ht-info" hidden></aside>
         <div class="ht-graph-actions">
@@ -73,7 +113,9 @@
       <span id="ht-status"></span>
       <span class="ht-footer-actions">
         <button id="ht-refresh" class="ht-link-button">Refresh</button>
-        <button id="ht-clear" class="ht-link-button">Clear history tree…</button>
+        <button id="ht-clear" class="ht-link-button">
+          Clear history tree…
+        </button>
       </span>
     </footer>
   </body>

@@ -16,6 +16,10 @@ import { HistoryGraphView } from "./history-tree-graph.mjs";
 
 const DAY = 24 * 60 * 60 * 1000;
 
+// Remembered between visits, and read by the Library's history pane to show
+// a tree or a graph icon on its button.
+const LAST_VIEW_PREF = "zen.history-tree.last-view";
+
 const PRESETS = {
   all: [],
   quiet: [
@@ -65,6 +69,12 @@ async function getSource() {
   );
   return {
     isDemo: false,
+    get lastView() {
+      return Services.prefs.getStringPref(LAST_VIEW_PREF, "tree");
+    },
+    set lastView(view) {
+      Services.prefs.setStringPref(LAST_VIEW_PREF, view);
+    },
     activeSpace: chromeWindow.gZenWorkspaces?.activeWorkspace ?? null,
     async listSpaces() {
       const recorded = await ZenHistoryTreeStore.listSpaces();
@@ -137,8 +147,10 @@ class HistoryTreePage {
     this.#buildChips();
     this.#bindControls();
     await this.#loadSpaces();
+    const lastView = this.#source.lastView === "graph" ? "graph" : "tree";
+    this.#applyView(lastView);
     await this.reload();
-    $("ht-tree").focus();
+    this.#focusView();
   }
 
   // --- data -----------------------------------------------------------------
@@ -295,11 +307,16 @@ class HistoryTreePage {
     if (view === this.#view) {
       return;
     }
+    this.#applyView(view);
+    this.#source.lastView = view;
+    this.render();
+    this.#focusView();
+  }
+
+  #applyView(view) {
     this.#view = view;
     $("ht-view-tree").setAttribute("aria-selected", String(view === "tree"));
     $("ht-view-graph").setAttribute("aria-selected", String(view === "graph"));
-    this.render();
-    this.#focusView();
   }
 
   #focusView() {

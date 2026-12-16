@@ -155,8 +155,14 @@ export class ZenLibraryHistorySection extends ZenLibrarySearchSection {
     );
   }
 
+  #historyTreeViewObserver = () => this.requestUpdate();
+
   connectedCallback() {
     super.connectedCallback();
+    Services.prefs.addObserver(
+      "zen.history-tree.last-view",
+      this.#historyTreeViewObserver
+    );
     this.#placesQuery = new lazy.PlacesQuery();
     this.#placesQuery.observeHistory(() => this.#fetch());
     Services.obs.addObserver(this.#closedObserver, CLOSED_OBJECTS_TOPIC);
@@ -165,6 +171,10 @@ export class ZenLibraryHistorySection extends ZenLibrarySearchSection {
 
   disconnectedCallback() {
     super.disconnectedCallback();
+    Services.prefs.removeObserver(
+      "zen.history-tree.last-view",
+      this.#historyTreeViewObserver
+    );
     Services.obs.removeObserver(this.#closedObserver, CLOSED_OBJECTS_TOPIC);
     this.#placesQuery?.close();
     this.#placesQuery = null;
@@ -326,6 +336,10 @@ export class ZenLibraryHistorySection extends ZenLibrarySearchSection {
       "zen.history-tree.enabled",
       false
     );
+    // The page remembers its last view; the button shows which one it opens.
+    const opensGraph =
+      Services.prefs.getStringPref("zen.history-tree.last-view", "tree") ===
+      "graph";
     return html`
       <button
         class="zen-library-filter-button zen-library-icon-button"
@@ -348,12 +362,14 @@ export class ZenLibraryHistorySection extends ZenLibrarySearchSection {
         ? html`
             <button
               class="zen-library-filter-button zen-library-icon-button"
-              title="History tree"
-              aria-label="History tree"
+              title=${opensGraph ? "History graph" : "History tree"}
+              aria-label=${opensGraph ? "History graph" : "History tree"}
               @click=${event => this.#openHistoryTree(event)}
             >
               <img
-                src="chrome://browser/content/zen-history-tree/history-tree-icon.svg"
+                src=${opensGraph
+                  ? "chrome://browser/content/zen-history-tree/history-graph-icon.svg"
+                  : "chrome://browser/content/zen-history-tree/history-tree-icon.svg"}
                 draggable="false"
                 alt=""
               />

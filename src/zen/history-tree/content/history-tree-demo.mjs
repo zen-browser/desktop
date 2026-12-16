@@ -252,6 +252,7 @@ let gDemo = null;
 
 export const DemoSource = {
   isDemo: true,
+  lastView: "tree",
   async listSpaces() {
     return [
       { spaceId: "work", name: "Work", icon: "💼" },

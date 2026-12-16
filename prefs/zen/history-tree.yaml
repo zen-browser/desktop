@@ -13,3 +13,8 @@
 # Most visits about:historytree loads at once.
 - name: zen.history-tree.max-nodes
   value: 5000
+
+# Which view about:historytree opens in ("tree" or "graph"). The page
+# updates it, and the Library's history button shows the matching icon.
+- name: zen.history-tree.last-view
+  value: "tree"

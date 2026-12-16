@@ -9,3 +9,4 @@
         content/browser/zen-history-tree/history-tree-demo.mjs                 (../../zen/history-tree/content/history-tree-demo.mjs)
         content/browser/zen-history-tree/history-tree.css                      (../../zen/history-tree/content/history-tree.css)
         content/browser/zen-history-tree/history-tree-icon.svg                 (../../zen/history-tree/content/history-tree-icon.svg)
+        content/browser/zen-history-tree/history-graph-icon.svg                (../../zen/history-tree/content/history-graph-icon.svg)

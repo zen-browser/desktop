@@ -24,7 +24,7 @@
       "value": "0 0 6px light-dark(rgba(0, 0, 0, 0.1), rgba(0, 0, 0, 0.3))"
     },
     "--zen-split-active-shadow": {
-      "value": "0 0 12px 1px light-dark(transparent, rgba(255, 255, 255, 0.45))"
+      "value": "0 0 8px 2px light-dark(transparent, rgba(255, 255, 255, 0.2))"
     }
   },
   "border-radius": {

@@ -9,7 +9,15 @@
 #tabbrowser-tabpanels[zen-split-view="true"] {
   display: flex;
   flex-direction: row;
+
+  /* Offset the split panes without moving the sidebar that shares their tabbox. */
   margin-top: calc(var(--zen-split-column-gap) * -1);
+  margin-right: calc(-1 * var(--zen-split-column-gap));
+
+  :root[zen-right-side="true"] & {
+    margin-right: 0;
+    margin-left: calc(-1 * var(--zen-split-column-gap));
+  }
 }
 
 #tabbrowser-tabpanels[zen-split-view="true"] > *:not([zen-split="true"]) {
@@ -60,7 +68,7 @@
 }
 
 #tabbrowser-tabpanels[zen-split-view="true"]:not(.zen-split-view-no-transition):not([zen-split-resizing]) > [zen-split="true"] {
-  transition: inset 0.09s ease-out !important;
+  transition: inset 0.15s ease !important;
   & browser {
     transition: opacity 0.2s ease-out !important;
   }
@@ -104,16 +112,10 @@
   :root[zen-no-padding="true"] & {
     --zen-element-separation: 8px;
   }
-  margin-right: calc(-1 * var(--zen-split-column-gap));
-
-  :root[zen-right-side="true"] & {
-    margin-right: 0;
-    margin-left: calc(-1 * var(--zen-split-column-gap));
-  }
 }
 
-:root:not([customizing]) #zen-splitview-overlay {
-  margin-top: calc(var(--zen-split-column-gap) * -1);
+#tabbrowser-tabpanels {
+  anchor-name: --zen-tabpanels;
 }
 
 #tabbrowser-tabpanels[zen-split-view] {
@@ -124,9 +126,9 @@
 
 #zen-splitview-overlay-wrapper {
   position: absolute;
+  position-anchor: --zen-tabpanels;
   pointer-events: none;
-  padding: inherit;
-  inset: 0;
+  inset: anchor(top) anchor(right) anchor(bottom) anchor(left);
 }
 
 #zen-splitview-overlay {
@@ -189,6 +191,10 @@
     background-color: transparent !important;
     border: none;
     box-shadow: none;
+  }
+
+  &[zen-split-dragging] > .zen-split-view-actions {
+    display: none;
   }
 }
 

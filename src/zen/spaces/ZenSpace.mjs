@@ -60,6 +60,10 @@ export class nsZenWorkspace extends MozXULElement {
   #scrollToTabShown = false;
   #scrollToTabSeq = 0;
   #scrollToTabButtonElement = null;
+  #scrollToTabHoverTimer = null;
+  #scrollToTabLabelAnimation = null;
+  #scrollToTabLabelProgress = 0;
+  #scrollToTabExpanded = false;
   #appliedPalette = null;
 
   static get markup() {
@@ -104,6 +108,8 @@ export class nsZenWorkspace extends MozXULElement {
         <hbox class="zen-workspace-scroll-to-tab no-squircles" hidden="true" role="button"
               data-l10n-id="zen-scroll-to-selected-tab">
           <image class="zen-workspace-scroll-to-tab-icon" />
+          <label class="zen-workspace-scroll-to-tab-label"
+                 data-l10n-id="zen-scroll-to-selected-tab-label" />
           <image class="zen-workspace-scroll-to-tab-arrow" />
         </hbox>
       `;
@@ -465,6 +471,28 @@ export class nsZenWorkspace extends MozXULElement {
       { signal }
     );
 
+    this.#scrollToTabButton.addEventListener(
+      "mouseenter",
+      () => {
+        if (this.#scrollToTabExpanded || this.#scrollToTabHoverTimer) {
+          return;
+        }
+        this.#scrollToTabHoverTimer = setTimeout(() => {
+          this.#scrollToTabHoverTimer = null;
+          if (this.#scrollToTabShown) {
+            this.#setScrollToTabExpanded(true);
+          }
+        }, 400);
+      },
+      { signal }
+    );
+
+    this.#scrollToTabButton.addEventListener(
+      "mouseleave",
+      () => this.#setScrollToTabExpanded(false),
+      { signal }
+    );
+
     this.#tabVisibilityObserver = new IntersectionObserver(
       entries => this.#onSelectedTabVisibility(entries.at(-1)),
       { root: this.scrollbox, threshold: 0 }
@@ -488,6 +516,10 @@ export class nsZenWorkspace extends MozXULElement {
   disconnectedCallback() {
     this.#scrollToTabListeners?.abort();
     this.#scrollToTabListeners = null;
+    if (this.#scrollToTabHoverTimer) {
+      clearTimeout(this.#scrollToTabHoverTimer);
+      this.#scrollToTabHoverTimer = null;
+    }
     this.#tabVisibilityObserver?.disconnect();
     this.#tabVisibilityObserver = null;
     this.#watchedTab = null;
@@ -593,6 +625,95 @@ export class nsZenWorkspace extends MozXULElement {
     );
   }
 
+  /**
+   * Grows the pill around its label once the pointer has settled on it, so the
+   * favicon and arrow stay the quiet default. The label is driven from a spring
+   * running 0 to 1, which lets it overshoot its own width and take the pill's
+   * with it.
+   *
+   * @param {boolean} expanded - Whether the label should be out
+   */
+  #setScrollToTabExpanded(expanded) {
+    if (this.#scrollToTabHoverTimer) {
+      clearTimeout(this.#scrollToTabHoverTimer);
+      this.#scrollToTabHoverTimer = null;
+    }
+    if (this.#scrollToTabExpanded === expanded) {
+      return;
+    }
+    this.#scrollToTabExpanded = expanded;
+
+    const button = this.#scrollToTabButton;
+    const label = button.querySelector(".zen-workspace-scroll-to-tab-label");
+    this.#scrollToTabLabelAnimation?.stop();
+    this.#scrollToTabLabelAnimation = null;
+    button.toggleAttribute("expanded", expanded);
+
+    if (expanded) {
+      // eslint-disable-next-line mozilla/valid-services
+      Services.zen.playHapticFeedback();
+    }
+
+    const full = label.scrollWidth;
+    const start = this.#scrollToTabLabelProgress;
+    const apply = progress => {
+      this.#scrollToTabLabelProgress = progress;
+      label.style.width = `${(full * progress).toFixed(2)}px`;
+      label.style.marginInlineStart = `${((progress - 1) * 4).toFixed(2)}px`;
+      // The text waits until the pill has opened some room for it, and on the
+      // way back it leaves before the pill has closed over it.
+      const text = Math.max(0, (progress - 0.35) / 0.65);
+      label.style.opacity = Math.min(1, text * 1.4);
+      label.style.scale = (0.85 + 0.15 * text).toFixed(3);
+    };
+    const settle = () => {
+      this.#scrollToTabLabelAnimation = null;
+      if (expanded) {
+        label.style.width = "max-content";
+      } else {
+        this.#resetScrollToTabLabel();
+      }
+    };
+
+    if (gReduceMotion || !full) {
+      apply(expanded ? 1 : 0);
+      settle();
+      return;
+    }
+
+    this.#scrollToTabLabelAnimation = gZenUIManager.motion.animate(
+      start,
+      expanded ? 1 : 0,
+      {
+        type: "spring",
+        bounce: expanded ? 0.35 : 0,
+        visualDuration: expanded ? 0.28 : 0.2,
+        onUpdate: apply,
+        onComplete: settle,
+      }
+    );
+  }
+
+  /** Drops the label back behind the favicon with no animation. */
+  #resetScrollToTabLabel() {
+    if (this.#scrollToTabHoverTimer) {
+      clearTimeout(this.#scrollToTabHoverTimer);
+      this.#scrollToTabHoverTimer = null;
+    }
+    this.#scrollToTabLabelAnimation?.stop();
+    this.#scrollToTabLabelAnimation = null;
+    this.#scrollToTabLabelProgress = 0;
+    this.#scrollToTabExpanded = false;
+
+    const button = this.#scrollToTabButton;
+    button.removeAttribute("expanded");
+    const label = button.querySelector(".zen-workspace-scroll-to-tab-label");
+    label.style.removeProperty("width");
+    label.style.removeProperty("margin-inline-start");
+    label.style.removeProperty("opacity");
+    label.style.removeProperty("scale");
+  }
+
   #anchorScrollToTab(button) {
     const space = window.windowUtils.getBoundsWithoutFlushing(this);
     const port = this.scrollbox.scrollClientRect;
@@ -613,6 +734,7 @@ export class nsZenWorkspace extends MozXULElement {
     }
     const button = this.#scrollToTabButton;
     this.#scrollToTabShown = false;
+    this.#resetScrollToTabLabel();
     const seq = ++this.#scrollToTabSeq;
 
     if (gReduceMotion) {

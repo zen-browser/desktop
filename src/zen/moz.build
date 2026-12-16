@@ -13,6 +13,7 @@ DIRS += [
     "browser-toolbar",
     "drag-and-drop",
     "glance",
+    "integrations",
     "kbs",
     "library",
     "little-window",

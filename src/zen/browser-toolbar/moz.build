@@ -9,4 +9,5 @@ FINAL_TARGET_FILES.actors += [
 
 EXTRA_JS_MODULES.zen.browsertoolbar += [
     "ZenBrowserToolbar.sys.mjs",
+    "ZenPortraitCapture.sys.mjs",
 ]

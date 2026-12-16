@@ -305,6 +305,10 @@
   list-style-image: url("link.svg");
 }
 
+.zen-browser-toolbar-portrait {
+  list-style-image: url("canvas.svg");
+}
+
 .zen-browser-toolbar-screenshot {
   list-style-image: url("camera.svg");
 }

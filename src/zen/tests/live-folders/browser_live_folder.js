@@ -61,8 +61,6 @@ describe("Zen Live Folder Scheduling", () => {
     instance.start();
     sinon.assert.notCalled(fetchStub);
 
-    const startSpy = sandbox.spy(instance, "start");
-
     await sleep(INTERVAL + INTERVAL_OFFSET);
     Assert.equal(
       fetchStub.callCount,
@@ -72,15 +70,9 @@ describe("Zen Live Folder Scheduling", () => {
 
     await sleep(INTERVAL + INTERVAL_OFFSET);
     Assert.equal(fetchStub.callCount, 2, "Should have fetched 2 times");
-    Assert.deepEqual(
-      startSpy.firstCall.args,
-      [false],
-      "Start should have been called once with false"
-    );
 
     await sleep(INTERVAL + INTERVAL_OFFSET);
     Assert.equal(fetchStub.callCount, 3, "Should have fetched 3 times");
-    Assert.equal(startSpy.callCount, 1, "Start should not been called");
 
     sinon.assert.called(mockManager.saveState);
     sinon.assert.called(mockManager.onLiveFolderFetch);

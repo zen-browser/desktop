@@ -5,9 +5,9 @@
  */
 
 :is(panel, menupopup)[nonnative] {
-  --panel-motion-duration-enter: 100ms;
-  --panel-motion-duration-exit: 80ms;
-  --panel-motion-duration-fade: 80ms;
+  --panel-motion-duration-enter: 140ms;
+  --panel-motion-duration-exit: 110ms;
+  --panel-motion-duration-fade: 110ms;
   --panel-motion-scale: 0.6;
 }
 

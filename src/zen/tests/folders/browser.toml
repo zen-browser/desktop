@@ -28,9 +28,13 @@ support-files = [
 
 ["browser_folder_max_subfolders.js"]
 
+["browser_folder_move_tab_menu.js"]
+
 ["browser_folder_multiselected.js"]
 
 ["browser_folder_owner_tabs.js"]
+
+["browser_folder_pin_to_folder.js"]
 
 ["browser_folder_reset_button.js"]
 

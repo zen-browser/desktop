@@ -9,14 +9,18 @@ const ADDONS_BUTTONS_HIDDEN = Services.prefs.getBoolPref(
   true
 );
 
-const DEVELOPER_MODE_PREF = "zen.developer-mode.enabled";
-
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
   FeatureCallout: "resource:///modules/asrouter/FeatureCallout.sys.mjs",
   gZenBoostsManager: "resource:///modules/zen/boosts/ZenBoostsManager.sys.mjs",
+  isDeveloperModeAllowed:
+    "resource:///modules/zen/browsertoolbar/ZenBrowserToolbar.sys.mjs",
+  isDeveloperModeUnlocked:
+    "resource:///modules/zen/browsertoolbar/ZenBrowserToolbar.sys.mjs",
   isLocalDevelopmentURI:
+    "resource:///modules/zen/browsertoolbar/ZenBrowserToolbar.sys.mjs",
+  setDeveloperModeAllowed:
     "resource:///modules/zen/browsertoolbar/ZenBrowserToolbar.sys.mjs",
 });
 
@@ -605,11 +609,14 @@ export class nsZenSiteDataPanel {
 
     if (
       Services.prefs.getBoolPref("zen.browser-toolbar.enabled", false) &&
-      lazy.isLocalDevelopmentURI(gBrowser.currentURI)
+      (gBrowser.currentURI.schemeIs("http") ||
+        gBrowser.currentURI.schemeIs("https")) &&
+      (lazy.isLocalDevelopmentURI(gBrowser.currentURI) ||
+        lazy.isDeveloperModeUnlocked())
     ) {
       permissions.push({
         id: "developer-mode",
-        state: Services.prefs.getBoolPref(DEVELOPER_MODE_PREF, true)
+        state: lazy.isDeveloperModeAllowed(gBrowser.currentURI)
           ? SitePermissions.ALLOW
           : SitePermissions.BLOCK,
         scope: SitePermissions.SCOPE_PERSISTENT,
@@ -816,8 +823,8 @@ export class nsZenSiteDataPanel {
         gProtectionsHandler.enableForCurrentPage();
       }
     } else if (permission.id === "developer-mode") {
-      Services.prefs.setBoolPref(
-        DEVELOPER_MODE_PREF,
+      lazy.setDeveloperModeAllowed(
+        gBrowser.currentURI,
         newState === SitePermissions.ALLOW
       );
     } else {

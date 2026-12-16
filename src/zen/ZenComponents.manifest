@@ -17,6 +17,7 @@ category app-startup nsBrowserGlue @mozilla.org/browser/browserglue;1 applicatio
 #include browser-toolbar/BrowserToolbarComponents.manifest
 #include sessionstore/SessionComponents.manifest
 #include live-folders/LiveFoldersComponents.manifest
+#include integrations/IntegrationsComponents.manifest
 #include space-routing/SpaceRoutingComponents.manifest
 #include media/MediaComponents.manifest
 #include kbs/KbsComponents.manifest

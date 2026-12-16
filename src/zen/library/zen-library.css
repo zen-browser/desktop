@@ -1406,7 +1406,8 @@ zen-library-history-section {
     & tab,
     & zen-folder,
     & .tab-group-label-container {
-      width: 100% !important;
+      align-self: stretch;
+      width: auto !important;
     }
   }
 

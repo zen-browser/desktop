@@ -10,6 +10,8 @@ ChromeUtils.defineESModuleGetters(lazy, {
   BrowserWindowTracker: "resource:///modules/BrowserWindowTracker.sys.mjs",
   PictureInPicture:
     "moz-src:///toolkit/components/pictureinpicture/PictureInPicture.sys.mjs",
+  TabStateFlusher:
+    "moz-src:///browser/components/sessionstore/TabStateFlusher.sys.mjs",
   ZenSessionStore: "resource:///modules/zen/ZenSessionManager.sys.mjs",
   ZenWindowSync: "resource:///modules/zen/ZenWindowSync.sys.mjs",
 });
@@ -46,6 +48,19 @@ class nsZenLittleWindowService {
     return {
       width: stored("width", LITTLE_WINDOW_WIDTH, LITTLE_WINDOW_MIN_WIDTH),
       height: stored("height", LITTLE_WINDOW_HEIGHT, LITTLE_WINDOW_MIN_HEIGHT),
+    };
+  }
+
+  /**
+   * @param {Screen} [aScreen]
+   * @returns {{width: number, height: number}} The size to open a little
+   *   window at on the given screen, which it never exceeds.
+   */
+  windowSizeOn(aScreen) {
+    const { width, height } = this.windowSize;
+    return {
+      width: Math.min(width, aScreen?.availWidth ?? Infinity),
+      height: Math.min(height, aScreen?.availHeight ?? Infinity),
     };
   }
 
@@ -146,7 +161,7 @@ class nsZenLittleWindowService {
       triggeringPrincipal ?? Services.scriptSecurityManager.getSystemPrincipal()
     );
     const { width, height } = url
-      ? this.windowSize
+      ? this.windowSizeOn(openerWindow?.screen)
       : { width: LITTLE_WINDOW_BAR_WIDTH, height: LITTLE_WINDOW_BAR_HEIGHT };
     let features = `width=${width},height=${height},centerscreen`;
     const position = this.#positionOnPointerScreen(
@@ -275,6 +290,11 @@ class nsZenLittleWindowService {
     const spaceId = aSpaceId ?? workspaces.activeWorkspace;
     if (workspaces.activeWorkspace !== spaceId) {
       await workspaces.changeWorkspaceWithID(spaceId);
+    }
+
+    await lazy.TabStateFlusher.flushWindow(aLittleWindow);
+    if (aLittleWindow.closed) {
+      return null;
     }
 
     const spaceContainerId =

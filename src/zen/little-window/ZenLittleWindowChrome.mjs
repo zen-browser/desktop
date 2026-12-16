@@ -141,6 +141,35 @@ class nsZenLittleWindow extends nsZenDOMOperatedFeature {
         `${Math.ceil(widestSide)}px`
       );
     }).observe(inputBox);
+    const isOnAddress = event =>
+      event.button == 0 &&
+      (event.target == container || event.target == inputBox);
+    let press = null;
+    const moveWindowOnDrag = event => {
+      if (!press || !(event.buttons & 1)) {
+        window.removeEventListener("mousemove", moveWindowOnDrag);
+        return;
+      }
+      if (Math.hypot(event.screenX - press.x, event.screenY - press.y) >= 4) {
+        press = null;
+        window.removeEventListener("mousemove", moveWindowOnDrag);
+        Cc["@mozilla.org/zen/drag-and-drop;1"]
+          .getService(Ci.nsIZenDragAndDrop)
+          .beginNativeWindowMove(window);
+      }
+    };
+    container.addEventListener("mousedown", event => {
+      if (isOnAddress(event)) {
+        press = { x: event.screenX, y: event.screenY };
+        window.addEventListener("mousemove", moveWindowOnDrag);
+      }
+    });
+    container.addEventListener("click", event => {
+      if (isOnAddress(event) && press) {
+        document.getElementById("Browser:OpenLocation").doCommand();
+      }
+      press = null;
+    });
   }
 
   async #watchDownloads() {
@@ -295,7 +324,12 @@ class nsZenLittleWindow extends nsZenDOMOperatedFeature {
 
   #rememberSize() {
     window.addEventListener("resize", () => {
-      if (!this.#urlbarOnly && window.windowState == window.STATE_NORMAL) {
+      if (
+        !this.#urlbarOnly &&
+        window.windowState == window.STATE_NORMAL &&
+        window.innerWidth <= window.screen.availWidth &&
+        window.innerHeight <= window.screen.availHeight
+      ) {
         this.#sizeToRemember = {
           width: window.innerWidth,
           height: window.innerHeight,
@@ -713,7 +747,9 @@ class nsZenLittleWindow extends nsZenDOMOperatedFeature {
     root.style.removeProperty(URLBAR_ONLY_HEIGHT_PROPERTY);
 
     this.#limitsApplied().then(() => {
-      const { width, height } = lazy.ZenLittleWindow.windowSize;
+      const { width, height } = lazy.ZenLittleWindow.windowSizeOn(
+        window.screen
+      );
       const { availLeft, availTop, availWidth, availHeight } = window.screen;
       const clamp = (value, min, max) => Math.max(min, Math.min(value, max));
       const x = clamp(

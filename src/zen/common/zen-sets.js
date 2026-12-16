@@ -44,10 +44,6 @@
     // Spaces
     cmd_zenWorkspaceForward: () => gZenWorkspaces.changeWorkspaceShortcut(),
     cmd_zenWorkspaceBackward: () => gZenWorkspaces.changeWorkspaceShortcut(-1),
-    cmd_zenChangeWorkspaceTab: event =>
-      gZenWorkspaces.changeTabWorkspace(
-        event.sourceEvent.target.getAttribute("zen-workspace-id")
-      ),
     cmd_zenCtxDeleteWorkspace: event =>
       gZenWorkspaces.contextDeleteWorkspace(event),
     cmd_zenCtxShareWorkspace: () => gZenWorkspaces.contextShareWorkspace(),
@@ -149,6 +145,10 @@
     cmd_zenCopyCurrentURL: () => gZenCommonActions.copyCurrentURLToClipboard(),
     cmd_zenCopyCurrentURLMarkdown: () =>
       gZenCommonActions.copyCurrentURLAsMarkdownToClipboard(),
+    cmd_zenRenameTab: () =>
+      gZenTabRenamer.start({
+        target: gZenGlanceManager.getTabOrGlanceParent(gBrowser.selectedTab),
+      }),
 
     // Folders
     cmd_zenOpenFolderCreation: () =>

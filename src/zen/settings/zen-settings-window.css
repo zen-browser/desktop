@@ -854,11 +854,14 @@
 
   & > .zen-settings-row-text {
     padding-top: var(--zen-space-10);
+    overflow-wrap: break-word;
   }
 }
 
 .zen-settings-layout-option {
   appearance: none;
+  box-sizing: border-box;
+  width: calc(var(--zen-settings-layout-thumbnail-width) + var(--zen-space-20));
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -871,6 +874,12 @@
   color: var(--zen-settings-muted-color);
   font: inherit;
   font-size: var(--zen-settings-font-size-small);
+  text-align: center;
+
+  & > span {
+    max-width: 100%;
+    overflow-wrap: break-word;
+  }
 
   & > img {
     width: var(--zen-settings-layout-thumbnail-width);

@@ -4,6 +4,8 @@
 
 import { nsZenLiveFolderProvider } from "resource:///modules/zen/ZenLiveFolder.sys.mjs";
 
+const DUBLIN_CORE_NS = "http://purl.org/dc/elements/1.1/";
+
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   PlacesUtils: "resource://gre/modules/PlacesUtils.sys.mjs",
@@ -58,9 +60,13 @@ export class nsRssLiveFolderProvider extends nsZenLiveFolderProvider {
           const guid = item.querySelector(isAtom ? "id" : "guid")?.textContent;
           const id = guid || url;
 
-          const dateStr = item.querySelector(
+          let dateStr = item.querySelector(
             isAtom ? "updated" : "pubDate"
           )?.textContent;
+          if (!dateStr && root === "RDF") {
+            dateStr = item.getElementsByTagNameNS(DUBLIN_CORE_NS, "date")[0]
+              ?.textContent;
+          }
           const date = dateStr ? new Date(dateStr) : null;
 
           return { title, url, id, date };

@@ -5,7 +5,6 @@
 const SAMPLE_COLUMNS = 5;
 const OPAQUE_THRESHOLD = 0.01;
 const SCROLL_OPTIONS = { capture: true, passive: true };
-const SAMPLE_DEADLINE_MS = 200;
 
 function parseColor(value) {
   const match = /^rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)$/.exec(value);
@@ -57,8 +56,21 @@ function layerOf(element, window, layers) {
 function flatColorAtPoint(document, window, x, y, layers) {
   let [r, g, b] = [0, 0, 0];
   let remaining = 1;
-  for (const element of document.elementsFromPoint(x, y)) {
-    const layer = layerOf(element, window, layers);
+  for (const node of window.windowUtils.nodesFromRect(
+    x,
+    y,
+    0,
+    0,
+    0,
+    0,
+    false,
+    false,
+    false
+  )) {
+    if (node.nodeType !== node.ELEMENT_NODE) {
+      continue;
+    }
+    const layer = layerOf(node, window, layers);
     if (!layer) {
       return null;
     }
@@ -81,7 +93,8 @@ function flatColorAtPoint(document, window, x, y, layers) {
 }
 
 export function sampleTopEdgeColor(document, window) {
-  const width = document.documentElement?.clientWidth;
+  const root = document.documentElement;
+  const width = root && window.windowUtils.getBoundsWithoutFlushing(root).width;
   if (!width) {
     return null;
   }
@@ -108,6 +121,8 @@ export function sampleTopEdgeColor(document, window) {
 export class ZenBrowserToolbarChild extends JSWindowActorChild {
   #observing = false;
   #idle = 0;
+  #timer = 0;
+  #sampledAt = -Infinity;
   #lastColor = null;
 
   receiveMessage({ name }) {
@@ -160,15 +175,25 @@ export class ZenBrowserToolbarChild extends JSWindowActorChild {
   }
 
   #scheduleSample() {
-    if (this.#idle) {
+    if (this.#idle || this.#timer) {
       return;
     }
-    this.#idle = this.contentWindow.requestIdleCallback(
+    const window = this.contentWindow;
+    const wait = 100 - (window.performance.now() - this.#sampledAt);
+    if (wait > 0) {
+      this.#timer = window.setTimeout(() => {
+        this.#timer = 0;
+        this.#scheduleSample();
+      }, wait);
+      return;
+    }
+    this.#idle = window.requestIdleCallback(
       () => {
         this.#idle = 0;
-        this.#sample();
+        this.#sampledAt = window.performance.now();
+        this.#sample(sampleTopEdgeColor(this.document, window));
       },
-      { timeout: SAMPLE_DEADLINE_MS }
+      { timeout: 200 }
     );
   }
 
@@ -177,15 +202,22 @@ export class ZenBrowserToolbarChild extends JSWindowActorChild {
       this.contentWindow?.cancelIdleCallback(this.#idle);
       this.#idle = 0;
     }
+    if (this.#timer) {
+      this.contentWindow?.clearTimeout(this.#timer);
+      this.#timer = 0;
+    }
   }
 
-  #sample() {
-    const color = sampleTopEdgeColor(this.document, this.contentWindow);
-    const key = color?.join() ?? "";
-    if (key === this.#lastColor) {
+  #sample(color) {
+    const last = this.#lastColor;
+    if (
+      color && last
+        ? color.every((channel, i) => Math.abs(channel - last[i]) < 3)
+        : color === last
+    ) {
       return;
     }
-    this.#lastColor = key;
+    this.#lastColor = color;
     this.sendAsyncMessage("ZenBrowserToolbar:Color", color);
   }
 }

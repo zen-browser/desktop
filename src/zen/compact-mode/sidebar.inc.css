@@ -18,7 +18,7 @@
   }
 
   #zen-appcontent-wrapper {
-    & #tabbrowser-tabbox {
+    :root:not([zen-right-side='true']) & #tabbrowser-tabbox {
       margin-left: 0 !important;
     }
   }

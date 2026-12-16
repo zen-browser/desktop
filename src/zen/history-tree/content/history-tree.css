@@ -22,8 +22,10 @@
     sans-serif;
 }
 
+/* Dark: follow the OS unless the space's theme says otherwise. */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-scheme="light"]) {
+    color-scheme: dark;
     --ht-bg: #17171a;
     --ht-surface: #1f1f23;
     --ht-surface-2: #2a2a2f;
@@ -34,6 +36,52 @@
     --ht-guide: #36363d;
     --ht-site-l: 64%;
   }
+}
+
+:root[data-scheme="dark"] {
+  color-scheme: dark;
+  --ht-bg: #17171a;
+  --ht-surface: #1f1f23;
+  --ht-surface-2: #2a2a2f;
+  --ht-border: #33333a;
+  --ht-text: #ececf0;
+  --ht-muted: #9a9aa5;
+  --ht-focus: rgba(76, 141, 246, 0.22);
+  --ht-guide: #36363d;
+  --ht-site-l: 64%;
+}
+
+:root[data-scheme="light"] {
+  color-scheme: light;
+}
+
+/* Painted with the space's own gradient (see #applySpaceTheme). Surfaces
+   go translucent so the gradient shows through, like Zen's own UI. */
+:root[data-themed] {
+  --ht-surface: rgba(255, 255, 255, 0.55);
+  --ht-surface-2: rgba(255, 255, 255, 0.35);
+  --ht-border: rgba(0, 0, 0, 0.1);
+  --ht-guide: rgba(0, 0, 0, 0.14);
+  --ht-muted: color-mix(in srgb, var(--ht-text) 62%, transparent);
+  --ht-focus: color-mix(in srgb, var(--ht-accent) 22%, transparent);
+
+  & body {
+    background:
+      var(--ht-space-gradient) fixed,
+      var(--ht-bg);
+  }
+
+  & .ht-session-header {
+    background: transparent;
+    backdrop-filter: blur(12px);
+  }
+}
+
+:root[data-themed][data-scheme="dark"] {
+  --ht-surface: rgba(0, 0, 0, 0.28);
+  --ht-surface-2: rgba(255, 255, 255, 0.08);
+  --ht-border: rgba(255, 255, 255, 0.12);
+  --ht-guide: rgba(255, 255, 255, 0.16);
 }
 
 * {

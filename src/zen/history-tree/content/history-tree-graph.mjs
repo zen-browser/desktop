@@ -63,8 +63,17 @@ export class HistoryGraphView {
       text: style.getPropertyValue("--ht-text").trim() || "#222",
       muted: style.getPropertyValue("--ht-muted").trim() || "#888",
       bg: style.getPropertyValue("--ht-bg").trim() || "#fff",
-      dark: matchMedia("(prefers-color-scheme: dark)").matches,
+      dark:
+        document.documentElement.dataset.scheme === "dark" ||
+        (document.documentElement.dataset.scheme !== "light" &&
+          matchMedia("(prefers-color-scheme: dark)").matches),
     };
+  }
+
+  /** Re-reads colours after the page's theme changed. */
+  refreshColors() {
+    this.#readColors();
+    this.#draw();
   }
 
   /**

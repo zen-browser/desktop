@@ -18,6 +18,10 @@
   <body>
     <header class="ht-header">
       <h1 class="ht-heading">History tree</h1>
+      <div class="ht-segmented" role="tablist" aria-label="View">
+        <button id="ht-view-tree" role="tab" aria-selected="true" title="Tree view (T)">Tree</button>
+        <button id="ht-view-graph" role="tab" aria-selected="false" title="Graph view (G)">Graph</button>
+      </div>
       <div class="ht-controls">
         <label class="ht-field">
           <span class="ht-visually-hidden">Space</span>
@@ -40,10 +44,6 @@
           aria-label="Search pages"
           autocomplete="off"
         />
-        <div class="ht-segmented" role="tablist" aria-label="View">
-          <button id="ht-view-tree" role="tab" aria-selected="true" title="Tree view (T)">Tree</button>
-          <button id="ht-view-graph" role="tab" aria-selected="false" title="Graph view (G)">Graph</button>
-        </div>
       </div>
     </header>
 

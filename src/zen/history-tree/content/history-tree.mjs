@@ -115,6 +115,41 @@ async function getSource() {
     clear() {
       return ZenHistoryTreeStore.clearAll();
     },
+    /**
+     * The colours Zen paints a space with, or null for no theme.
+     *
+     * @param {string} spaceId
+     */
+    spaceTheme(spaceId) {
+      try {
+        const workspace =
+          chromeWindow.gZenWorkspaces?.getWorkspaceFromId(spaceId);
+        const picker = chromeWindow.gZenThemePicker;
+        if (!workspace || !picker) {
+          return null;
+        }
+        const theme = picker.getGradientForWorkspace(workspace);
+        return {
+          gradient: theme.gradient,
+          isDarkMode: theme.isDarkMode,
+          accent: theme.primaryColor,
+          text: theme.paletteStyles?.["--toolbox-textcolor"],
+        };
+      } catch (e) {
+        console.error("ZenHistoryTree: could not read the space theme", e);
+        return null;
+      }
+    },
+    /** Calls `callback` whenever a space's theme or data changes. */
+    onSpaceThemeChanged(callback) {
+      const observer = () => callback();
+      chromeWindow.addEventListener("ZenWorkspaceDataChanged", observer);
+      Services.obs.addObserver(observer, "zen-space-gradient-update");
+      window.addEventListener("unload", () => {
+        chromeWindow.removeEventListener("ZenWorkspaceDataChanged", observer);
+        Services.obs.removeObserver(observer, "zen-space-gradient-update");
+      });
+    },
   };
 }
 
@@ -146,6 +181,7 @@ class HistoryTreePage {
     document.body.classList.toggle("ht-demo", this.#source.isDemo);
     this.#buildChips();
     this.#bindControls();
+    this.#source.onSpaceThemeChanged?.(() => this.#applySpaceTheme());
     await this.#loadSpaces();
     const lastView = this.#source.lastView === "graph" ? "graph" : "tree";
     this.#applyView(lastView);
@@ -174,7 +210,39 @@ class HistoryTreePage {
     }
   }
 
+  /** Paints the page with the selected space's gradient and colours. */
+  #applySpaceTheme() {
+    const root = document.documentElement;
+    const theme = this.#source.spaceTheme?.($("ht-space").value);
+    // A transparent gradient (Zen's default on macOS) means "no theme": the
+    // page can't show the window's vibrancy through itself.
+    if (!theme?.gradient || theme.gradient === "transparent") {
+      delete root.dataset.themed;
+      delete root.dataset.scheme;
+      for (const name of ["--ht-space-gradient", "--ht-accent", "--ht-text"]) {
+        root.style.removeProperty(name);
+      }
+    } else {
+      const gradient = /gradient\(/.test(theme.gradient)
+        ? theme.gradient
+        : `linear-gradient(${theme.gradient}, ${theme.gradient})`;
+      root.dataset.themed = "true";
+      root.dataset.scheme = theme.isDarkMode ? "dark" : "light";
+      root.style.setProperty("--ht-space-gradient", gradient);
+      if (theme.accent) {
+        root.style.setProperty("--ht-accent", theme.accent);
+      }
+      if (theme.text) {
+        root.style.setProperty("--ht-text", theme.text);
+      } else {
+        root.style.removeProperty("--ht-text");
+      }
+    }
+    this.#graph?.refreshColors();
+  }
+
   async reload() {
+    this.#applySpaceTheme();
     const days = Number($("ht-range").value);
     this.#data = await this.#source.query({
       spaceId: $("ht-space").value,

@@ -278,4 +278,22 @@ export const DemoSource = {
     return null;
   },
   async clear() {},
+  spaceTheme(spaceId) {
+    return {
+      work: {
+        gradient:
+          "linear-gradient(135deg, rgb(52, 40, 92) 0%, rgb(24, 52, 86) 100%)",
+        isDarkMode: true,
+        accent: "rgb(150, 130, 255)",
+        text: "rgba(240, 238, 255, 0.95)",
+      },
+      personal: {
+        gradient:
+          "linear-gradient(135deg, rgb(255, 214, 190) 0%, rgb(250, 235, 200) 100%)",
+        isDarkMode: false,
+        accent: "rgb(214, 104, 60)",
+        text: "rgba(60, 30, 20, 0.92)",
+      },
+    }[spaceId];
+  },
 };

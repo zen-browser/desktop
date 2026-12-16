@@ -39,7 +39,12 @@ export class HistoryGraphView {
   #colors = {};
   #readable = new Map();
 
-  /** An edge or site colour adjusted to stand out from this background. */
+  /**
+   * An edge or site colour adjusted to stand out from this background.
+   *
+   * @param {string} color The colour to adjust.
+   * @returns {string} The adjusted colour.
+   */
   #readableColor(color) {
     let result = this.#readable.get(color);
     if (!result) {
@@ -292,15 +297,6 @@ export class HistoryGraphView {
     this.#draw();
   }
 
-  #toScreen(x, y) {
-    const { width, height } = this.#canvas;
-    const v = this.#view;
-    return [
-      (x * v.scale + v.x) * this.#dpr + width / 2,
-      (y * v.scale + v.y) * this.#dpr + height / 2,
-    ];
-  }
-
   #toWorld(clientX, clientY) {
     const rect = this.#canvas.getBoundingClientRect();
     const v = this.#view;
@@ -333,12 +329,13 @@ export class HistoryGraphView {
       height / 2 + v.y * dpr
     );
 
-    const focus = this.#selected ?? this.#hover;
-    const focusSet = focus ? this.#neighbours.get(focus) : null;
-    const isDim = vertex => focus && vertex !== focus && !focusSet?.has(vertex);
+    const focused = this.#selected ?? this.#hover;
+    const focusSet = focused ? this.#neighbours.get(focused) : null;
+    const isDim = vertex =>
+      focused && vertex !== focused && !focusSet?.has(vertex);
 
     for (const link of this.#links) {
-      const dim = focus && link.source !== focus && link.target !== focus;
+      const dim = focused && link.source !== focused && link.target !== focused;
       this.#drawLink(link, dim ? 0.12 : 0.85);
     }
 
@@ -363,9 +360,9 @@ export class HistoryGraphView {
     ctx.textBaseline = "middle";
     for (const vertex of this.#vertices) {
       const show =
-        vertex === focus ||
+        vertex === focused ||
         focusSet?.has(vertex) ||
-        (!focus &&
+        (!focused &&
           (this.#vertices.length <= 80 || vertex.visits >= 3 || v.scale > 1.6));
       if (!show || isDim(vertex)) {
         continue;
@@ -374,7 +371,7 @@ export class HistoryGraphView {
       const x = vertex.x + vertex.radius + 4 / v.scale;
       // A soft halo in the background colour keeps labels readable where
       // they cross edges or a busy gradient.
-      ctx.globalAlpha = vertex === focus ? 1 : 0.9;
+      ctx.globalAlpha = vertex === focused ? 1 : 0.9;
       ctx.lineJoin = "round";
       ctx.lineWidth = 3 / v.scale;
       ctx.strokeStyle = this.#colors.halo;
@@ -554,7 +551,11 @@ export class HistoryGraphView {
     });
   }
 
-  /** Select a page (or null), as a click would. */
+  /**
+   * Select a page (or null), as a click would.
+   *
+   * @param {object|null} vertex The page to select.
+   */
   select(vertex) {
     this.#selected = vertex;
     this.#callbacks.onSelect?.(vertex);
@@ -565,7 +566,12 @@ export class HistoryGraphView {
     return this.#selected;
   }
 
-  /** Arrow keys walk to the nearest neighbour in that direction. */
+  /**
+   * Arrow keys walk to the nearest neighbour in that direction.
+   *
+   * @param {number} dx -1, 0 or 1 horizontally.
+   * @param {number} dy -1, 0 or 1 vertically.
+   */
   moveSelection(dx, dy) {
     const from = this.#selected ?? this.#vertices[0];
     if (!from) {
@@ -634,7 +640,11 @@ export class HistoryGraphView {
     this.#draw();
   }
 
-  /** Lets the simulation run to rest without animating (for first load). */
+  /**
+   * Lets the simulation run to rest without animating (for first load).
+   *
+   * @param {number} [maxSteps] The most simulation steps to run.
+   */
   settle(maxSteps = 400) {
     for (let i = 0; i < maxSteps && this.#alpha > 0.02; i++) {
       this.#step();
@@ -642,7 +652,7 @@ export class HistoryGraphView {
     this.fit();
   }
 
-  #showTooltip(vertex, event) {
+  #showTooltip(vertex, mouseEvent) {
     const tip = this.#tooltip;
     if (!vertex) {
       tip.hidden = true;
@@ -661,8 +671,8 @@ export class HistoryGraphView {
     tip.append(title, url, meta);
     tip.hidden = false;
     const rect = this.#canvas.getBoundingClientRect();
-    const x = Math.min(event.clientX - rect.left + 14, rect.width - 280);
-    const y = Math.min(event.clientY - rect.top + 14, rect.height - 80);
+    const x = Math.min(mouseEvent.clientX - rect.left + 14, rect.width - 280);
+    const y = Math.min(mouseEvent.clientY - rect.top + 14, rect.height - 80);
     tip.style.transform = `translate(${x}px, ${y}px)`;
   }
 }

@@ -50,7 +50,12 @@ export function hostHue(host) {
   return (hash >>> 0) % 360;
 }
 
-/** "mail.google.com" -> "google.com". Good enough without the PSL. */
+/**
+ * "mail.google.com" -> "google.com". Good enough without the PSL.
+ *
+ * @param {string} host The host name.
+ * @returns {string} The site it belongs to.
+ */
 export function siteOf(host) {
   const parts = (host || "").replace(/^www\./, "").split(".");
   if (parts.length <= 2) {
@@ -147,11 +152,11 @@ export function buildTree(data, { hidden = new Set(), search = "" } = {}) {
     if (shownFor(item.node.id) !== item) {
       continue;
     }
-    const parent =
+    const parentItem =
       item.node.parentId === null ? null : shownFor(item.node.parentId);
-    if (parent && parent !== item) {
-      item.parent = parent;
-      parent.children.push(item);
+    if (parentItem && parentItem !== item) {
+      item.parent = parentItem;
+      parentItem.children.push(item);
     } else {
       tops.push(item);
     }
@@ -327,7 +332,13 @@ export function buildGraph(
   return { vertices, links, truncated };
 }
 
-/** Visible rows of a rendered tree in order, for arrow-key navigation. */
+/**
+ * Visible rows of a rendered tree in order, for arrow-key navigation.
+ *
+ * @param {object[]} sessions The rendered sessions.
+ * @param {Set<number>} collapsed Ids of collapsed nodes.
+ * @returns {object[]} The visible items, top to bottom.
+ */
 export function flattenVisible(sessions, collapsed) {
   const rows = [];
   const walk = item => {

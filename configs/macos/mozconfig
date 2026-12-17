@@ -17,6 +17,10 @@ if test "$ZEN_CROSS_COMPILING"; then
   export DMG_TOOL=$ZEN_MAC_CROSS/dmg/dmg
   export HFS_TOOL=$ZEN_MAC_CROSS/dmg/hfsplus
 
+  if test -d "$HOME/mac-sdk/MacOSX.sdk"; then
+    ac_add_options --with-macos-sdk=$HOME/mac-sdk/MacOSX.sdk
+  fi
+
   if test "$ZEN_RELEASE"; then
     export MOZ_LD64_KNOWN_GOOD=1
     ac_add_options --enable-linker=ld64

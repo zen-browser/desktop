@@ -639,7 +639,7 @@ body {
 }
 
 .mod-button[mode="orange"] {
-  color: var(--zen-boosts-mode-button-color);
+  color: var(--zen-boosts-mode-button-color-warm);
   --mod-button-c1: light-dark(#ffbb5d, #c37a3f);
   --mod-button-c2: light-dark(#ffa01d, #9f5a2a);
 }

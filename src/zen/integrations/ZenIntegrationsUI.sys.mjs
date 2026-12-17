@@ -48,6 +48,11 @@ function formatTime(ms) {
 
 const HOUR_MS = 60 * 60 * 1000;
 
+const MEETING_PREF = "zen.integrations.meeting-reminder.enabled";
+const COUNTDOWN_PREF = "zen.integrations.meeting-countdown.enabled";
+
+const retiredMeetings = new Set();
+
 /**
  * The word for where a pull request stands.
  *
@@ -65,8 +70,7 @@ function pullStatusId(pr) {
 }
 
 /**
- * How long ago something happened, as an l10n id and its argument: the
- * short "5m" form for a column, or the spelt out "5 minutes ago" form.
+ * How long ago something happened, as an l10n id and its argument.
  *
  * @param {number} time
  * @param {number} now
@@ -102,10 +106,22 @@ export class ZenIntegrationsUI extends ZenUIComponent {
   #tab = null;
   #integration = null;
   #nextTab = null;
+  /** Whether the open panel lists items, which then stay put until it closes. */
+  #showsItems = false;
   #hoveredTab = null;
   #showTimer = null;
   #hideTimer = null;
   #pillTimer = null;
+  #tabsProgressListener = {
+    onLocationChange: (_browser, webProgress) => {
+      if (
+        webProgress.isTopLevel &&
+        this.document.querySelector(".zen-integrations-meeting:not([leaving])")
+      ) {
+        this.updatePills();
+      }
+    },
+  };
   /** The sublabel last asked for per tab, so a slower format cannot win. */
   #sublabels = new WeakMap();
 
@@ -136,11 +152,17 @@ export class ZenIntegrationsUI extends ZenUIComponent {
     this.addEventListener("TabSelect");
     this.addEventListener("TabClose");
     Services.obs.addObserver(this, "zen-integrations-updated");
+    Services.prefs.addObserver(MEETING_PREF, this);
+    Services.prefs.addObserver(COUNTDOWN_PREF, this);
     this.#pillTimer = this.window.setInterval(() => this.updatePills(), 30000);
+    this.window.gBrowser.addTabsProgressListener(this.#tabsProgressListener);
   }
 
   uninit() {
+    this.window.gBrowser.removeTabsProgressListener(this.#tabsProgressListener);
     Services.obs.removeObserver(this, "zen-integrations-updated");
+    Services.prefs.removeObserver(MEETING_PREF, this);
+    Services.prefs.removeObserver(COUNTDOWN_PREF, this);
     this.window.clearInterval(this.#pillTimer);
     this.#cancelShow();
     this.#cancelHide();
@@ -159,11 +181,19 @@ export class ZenIntegrationsUI extends ZenUIComponent {
   }
 
   observe(_subject, topic, contextKey) {
+    if (topic === "nsPref:changed") {
+      this.updatePills();
+      return;
+    }
     if (topic !== "zen-integrations-updated") {
       return;
     }
     this.updatePills();
-    if (this.isOpen && this.#integration?.contextKey === contextKey) {
+    if (
+      this.isOpen &&
+      !this.#showsItems &&
+      this.#integration?.contextKey === contextKey
+    ) {
       this.#render();
     }
   }
@@ -177,6 +207,18 @@ export class ZenIntegrationsUI extends ZenUIComponent {
    */
   updatePills() {
     const now = Date.now();
+    let meeting = null;
+    const meetingsEnabled = Services.prefs.getBoolPref(MEETING_PREF, true);
+    const countdownEnabled = Services.prefs.getBoolPref(COUNTDOWN_PREF, true);
+    let openPages = null;
+    const isOpen = url => {
+      openPages ??= new Set(
+        this.window.gBrowser.tabs.map(tab =>
+          this.#pageOf(tab.linkedBrowser?.currentURI?.spec)
+        )
+      );
+      return openPages.has(this.#pageOf(url));
+    };
     for (const tab of this.window.gBrowser.tabs) {
       const integration = this.manager.isAnchorTab(tab)
         ? this.manager.integrationFor(tab)
@@ -197,7 +239,13 @@ export class ZenIntegrationsUI extends ZenUIComponent {
       if (integration && !inSplit && this.manager.isActive(integration)) {
         const { items } = this.manager.status(integration.contextKey);
         if (integration.kind === "events") {
-          if (this.manager.isPillEnabled(integration.contextKey)) {
+          const item =
+            meetingsEnabled &&
+            this.#meetingAbout(items, integration, now, isOpen);
+          if (item && (!meeting || item.start < meeting.item.start)) {
+            meeting = { item, integration, tab };
+          }
+          if (countdownEnabled) {
             pill = essential ? this.#pillFor(items, now) : null;
             sublabel = essential ? null : this.#nextEventSublabel(items, now);
           }
@@ -215,6 +263,7 @@ export class ZenIntegrationsUI extends ZenUIComponent {
       this.#setPill(tab, pill);
       this.#setSublabel(tab, sublabel);
     }
+    this.#showMeeting(meeting, { retire: meetingsEnabled });
   }
 
   #setPill(tab, pill) {
@@ -229,7 +278,13 @@ export class ZenIntegrationsUI extends ZenUIComponent {
       tab.querySelector(".tab-content").appendChild(element);
       tab.setAttribute("zen-integrations-pill", "true");
     }
-    this.document.l10n.setAttributes(element, pill.l10nId, pill.args);
+    const args = JSON.stringify(pill.args);
+    if (
+      element.dataset.l10nId !== pill.l10nId ||
+      (element.dataset.l10nArgs ?? "{}") !== args
+    ) {
+      this.document.l10n.setAttributes(element, pill.l10nId, pill.args);
+    }
   }
 
   /**
@@ -299,6 +354,233 @@ export class ZenIntegrationsUI extends ZenUIComponent {
     ];
   }
 
+  // The meeting under the Essentials
+  // --------------------------------
+  /**
+   * The video meeting to offer under the Essentials
+   *
+   * @param {object[]} items
+   * @param {nsZenIntegration} integration
+   * @param {number} now
+   * @param {(url: string) => boolean} isOpen
+   * @returns {object | null}
+   */
+  #meetingAbout(items, integration, now, isOpen) {
+    let best = null;
+    for (const item of items) {
+      if (
+        item.allDay ||
+        !item.meetUrl ||
+        item.start - 2 * 60 * 1000 > now ||
+        Math.min(item.start + 10 * 60 * 1000, item.end) <= now ||
+        isOpen(item.meetUrl) ||
+        retiredMeetings.has(this.#meetingKey(integration, item))
+      ) {
+        continue;
+      }
+      if (!best || item.start < best.start) {
+        best = item;
+      }
+    }
+    return best;
+  }
+
+  /**
+   * A page's host and path, so a meeting counts as open whatever query or
+   * fragment its tab ended up with.
+   *
+   * @param {string} [spec]
+   * @returns {string}
+   */
+  #pageOf(spec) {
+    if (!URL.canParse(spec ?? "")) {
+      return "";
+    }
+    const { host, pathname } = new URL(spec);
+    return `${host}${pathname.replace(/\/$/, "")}`.toLowerCase();
+  }
+
+  #meetingKey(integration, item) {
+    return `${integration.contextKey}:${item.id}:${item.start}`;
+  }
+
+  get #reducedMotion() {
+    return this.window.gReduceMotion;
+  }
+
+  /**
+   * Puts the meeting at the top of every space, or takes it away.
+   *
+   * @param {{item: object, integration: nsZenIntegration,
+   *   tab: MozTabbrowserTab} | null} meeting
+   * @param {object} [options]
+   * @param {boolean} [options.retire] - Whether a meeting taken away is
+   *   gone for good, rather than hidden while the reminder is turned off.
+   */
+  #showMeeting(meeting, { retire = true } = {}) {
+    const key = meeting && this.#meetingKey(meeting.integration, meeting.item);
+    let template = null;
+    for (const space of this.document.querySelectorAll("zen-workspace")) {
+      if (!space.indicator) {
+        continue;
+      }
+      const row = space.querySelector(
+        ":scope > .zen-integrations-meeting:not([leaving])"
+      );
+      if (!meeting) {
+        if (row) {
+          this.#dismissMeetingRow(row, { retire });
+        }
+        continue;
+      }
+      if (row) {
+        this.#updateMeetingRow(row, meeting, key);
+        continue;
+      }
+      template ??= this.#meetingRowTemplate();
+      const newRow = template.firstElementChild.cloneNode(true);
+      newRow.addEventListener("click", this);
+      this.#updateMeetingRow(newRow, meeting, key);
+      space.indicator.before(newRow);
+      this.#revealMeetingRow(newRow);
+    }
+  }
+
+  /**
+   * Points a row at a meeting, touching the DOM only for what changed. A row
+   * that moves on to another meeting keeps its place, so the sidebar below
+   * it never moves.
+   *
+   * @param {HTMLElement} row
+   * @param {object} meeting
+   * @param {string} key
+   */
+  #updateMeetingRow(row, meeting, key) {
+    row.meeting = meeting;
+    if (row.dataset.key === key) {
+      return;
+    }
+    const replacing = !!row.dataset.key;
+    if (replacing) {
+      retiredMeetings.add(row.dataset.key);
+    }
+    row.dataset.key = key;
+    const title = row.querySelector(".zen-integrations-meeting-title");
+    if (title.textContent !== meeting.item.title) {
+      title.textContent = meeting.item.title;
+    }
+  }
+
+  #meetingRowTemplate() {
+    const fragment = this.document.createDocumentFragment();
+    const row = this.#element("div", "zen-integrations-meeting");
+    row.setAttribute("role", "button");
+    const content = this.#element("div", "zen-integrations-meeting-content");
+    const icon = this.#element("img", "zen-integrations-meeting-icon");
+    icon.src = "chrome://browser/skin/zen-icons/video.svg";
+    icon.alt = "";
+    const title = this.document.createXULElement("label");
+    title.className = "zen-integrations-meeting-title";
+    const dismiss = this.#element("button", "zen-integrations-meeting-dismiss");
+    dismiss.dataset.meetingAction = "dismiss";
+    this.document.l10n.setAttributes(
+      dismiss,
+      "zen-integrations-meeting-dismiss"
+    );
+    const cross = this.#element("img");
+    cross.src = "chrome://browser/skin/zen-icons/close.svg";
+    cross.alt = "";
+    dismiss.appendChild(cross);
+    const join = this.#element("button", "zen-integrations-meeting-join");
+    join.dataset.meetingAction = "join";
+    this.document.l10n.setAttributes(join, "zen-integrations-meeting-join");
+    content.append(icon, title, dismiss, join);
+    row.appendChild(content);
+    fragment.appendChild(row);
+    return fragment;
+  }
+
+  #onMeetingClick(row, event) {
+    const { integration, item, tab } = row.meeting;
+    switch (
+      event.target.closest("[data-meeting-action]")?.dataset.meetingAction
+    ) {
+      case "join":
+        this.window.openTrustedLinkIn(item.meetUrl, "tab");
+        return;
+      case "dismiss":
+        retiredMeetings.add(row.dataset.key);
+        this.updatePills();
+        return;
+    }
+    this.manager.openItem(integration, item, tab);
+  }
+
+  /**
+   * Fades the row in as it opens.
+   *
+   * @param {HTMLElement} row
+   */
+  async #revealMeetingRow(row) {
+    if (this.#reducedMotion) {
+      return;
+    }
+    row.style.height = "0px";
+    row.style.opacity = "0";
+    const height = await this.window.promiseDocumentFlushed(
+      () =>
+        this.window.windowUtils.getBoundsWithoutFlushing(row.firstElementChild)
+          .height
+    );
+    row.style.removeProperty("height");
+    row.style.removeProperty("opacity");
+    row.animate(
+      [
+        { height: "0px", opacity: 0 },
+        { height: `${height}px`, opacity: 1 },
+      ],
+      { duration: 250, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }
+    );
+  }
+
+  /**
+   * Fades the row back into nothing and folds the space it took.
+   *
+   * @param {HTMLElement} row
+   * @param {object} [options]
+   * @param {boolean} [options.retire] - Whether its meeting is not offered
+   *   again.
+   */
+  #dismissMeetingRow(row, { retire = true } = {}) {
+    if (retire) {
+      retiredMeetings.add(row.dataset.key);
+    }
+    row.setAttribute("leaving", "true");
+    if (this.#reducedMotion) {
+      row.remove();
+      return;
+    }
+    const height = this.window.windowUtils.getBoundsWithoutFlushing(row).height;
+    row.firstElementChild.animate(
+      [
+        { opacity: 1, transform: "none" },
+        { opacity: 0, transform: "scale(0.96)" },
+      ],
+      { duration: 250, easing: "ease-in", fill: "forwards" }
+    );
+    row
+      .animate([{ height: `${height}px` }, { height: "0px" }], {
+        duration: 350,
+        delay: 150,
+        easing: "cubic-bezier(0.65, 0, 0.35, 1)",
+        fill: "forwards",
+      })
+      .finished.then(
+        () => row.remove(),
+        () => row.remove()
+      );
+  }
+
   #pillFor(items, now) {
     const window = 15 * 60 * 1000;
     let best = null;
@@ -347,6 +629,28 @@ export class ZenIntegrationsUI extends ZenUIComponent {
     menu.addEventListener("popupshowing", this);
   }
 
+  /** Says in the options menu how long ago the items were fetched. */
+  async #fillUpdatedItem() {
+    const item = this.#menu.querySelector(".zen-integrations-updated");
+    const { fetchedAt } = this.manager.status(this.#integration.contextKey);
+    item.hidden = !fetchedAt;
+    if (!fetchedAt) {
+      return;
+    }
+    const [id, args] = ageOf(fetchedAt, Date.now(), true);
+    if (id === "zen-integrations-age-just-now") {
+      this.document.l10n.setAttributes(
+        item,
+        "zen-integrations-menu-updated-now"
+      );
+      return;
+    }
+    const age = await this.document.l10n.formatValue(id, args);
+    this.document.l10n.setAttributes(item, "zen-integrations-menu-updated", {
+      age,
+    });
+  }
+
   /** Lists the container's Google accounts in the options menu. */
   #fillAccountsMenu() {
     const menu = this.#menu.querySelector(".zen-integrations-account");
@@ -384,6 +688,14 @@ export class ZenIntegrationsUI extends ZenUIComponent {
     }
     if (event.target === this.#menu) {
       this.#fillAccountsMenu();
+      this.#fillUpdatedItem();
+      const meetings = this.#menu.querySelector(".zen-integrations-meetings");
+      meetings.hidden = this.#integration?.kind !== "events";
+      if (Services.prefs.getBoolPref(MEETING_PREF, true)) {
+        meetings.setAttribute("checked", "true");
+      } else {
+        meetings.removeAttribute("checked");
+      }
       return;
     }
     if (event.target.id !== "tabContextMenu") {
@@ -399,14 +711,13 @@ export class ZenIntegrationsUI extends ZenUIComponent {
         : null;
     pillItem.hidden =
       integration?.kind !== "events" || !this.manager.isActive(integration);
-    pillItem.dataset.contextKey = integration?.contextKey ?? "";
     if (integration) {
       this.document.l10n.setAttributes(
         pillItem,
         "zen-integrations-context-pill"
       );
       // Menus only read checked="true"; an empty value counts as off.
-      if (this.manager.isPillEnabled(integration.contextKey)) {
+      if (Services.prefs.getBoolPref(COUNTDOWN_PREF, true)) {
         pillItem.setAttribute("checked", "true");
       } else {
         pillItem.removeAttribute("checked");
@@ -421,11 +732,10 @@ export class ZenIntegrationsUI extends ZenUIComponent {
       }
       return;
     }
-    const { contextKey } = event.target.dataset;
-    if (contextKey && event.target.id === "context_zenIntegrationsPill") {
-      this.manager.setPillEnabled(
-        contextKey,
-        event.target.getAttribute("checked") === "true"
+    if (event.target.id === "context_zenIntegrationsPill") {
+      Services.prefs.setBoolPref(
+        COUNTDOWN_PREF,
+        event.target.hasAttribute("checked")
       );
     }
   }
@@ -451,6 +761,7 @@ export class ZenIntegrationsUI extends ZenUIComponent {
   #canShowFor(tab) {
     if (
       this.window.gBrowser.tabContainer.hasAttribute("movingtab") ||
+      tab.group?.hasAttribute("split-view-group") ||
       !this.manager.isAnchorTab(tab)
     ) {
       return false;
@@ -530,6 +841,15 @@ export class ZenIntegrationsUI extends ZenUIComponent {
   }
 
   on_click(event) {
+    const meetingRow = event.currentTarget.classList?.contains(
+      "zen-integrations-meeting"
+    )
+      ? event.currentTarget
+      : null;
+    if (meetingRow) {
+      this.#onMeetingClick(meetingRow, event);
+      return;
+    }
     const action = event.target.closest?.("[data-action]");
     if (!action || !this.#integration) {
       return;
@@ -656,6 +976,12 @@ export class ZenIntegrationsUI extends ZenUIComponent {
         this.hide();
         this.manager.optOut(integration.type);
         break;
+      case "meetings":
+        Services.prefs.setBoolPref(
+          MEETING_PREF,
+          element.hasAttribute("checked")
+        );
+        break;
       case "feedback":
         this.hide();
         this.window.openTrustedLinkIn(
@@ -729,6 +1055,7 @@ export class ZenIntegrationsUI extends ZenUIComponent {
     const provider = integration.displayName;
 
     const active = this.manager.isActive(integration);
+    this.#showsItems = active && !!status.items.length;
     const compose = this.#panel.querySelector(".zen-integrations-compose");
     compose.hidden = !integration.composeUrl || !active;
     this.#panel.querySelector(".zen-integrations-settings").hidden =
@@ -927,7 +1254,9 @@ export class ZenIntegrationsUI extends ZenUIComponent {
       const row = this.#element("div", "zen-integrations-message-buttons");
       row.toggleAttribute("stacked", buttons.length > 1);
       for (const [buttonL10nId, action, style] of buttons) {
-        row.appendChild(this.#button(style || "", buttonL10nId, action));
+        const button = this.#button(style || "", buttonL10nId, action);
+        this.document.l10n.setArgs(button, args);
+        row.appendChild(button);
       }
       message.appendChild(row);
     }
@@ -952,6 +1281,8 @@ export class ZenIntegrationsUI extends ZenUIComponent {
         "join",
         liveIndex
       );
+      this.document.l10n.setArgs(banner, { title: items[liveIndex].title });
+      banner.setAttribute("crop", "end");
       body.appendChild(banner);
     }
     // Geometry is handed to CSS in minutes, so the hour height token is
@@ -1023,9 +1354,10 @@ export class ZenIntegrationsUI extends ZenUIComponent {
         this.#element("span", "zen-integrations-event-title", item.title)
       );
       if (item.meetUrl) {
-        node.appendChild(
-          this.#element("span", "zen-integrations-event-camera")
-        );
+        const camera = this.#element("img", "zen-integrations-event-camera");
+        camera.src = "chrome://browser/skin/zen-icons/video.svg";
+        camera.alt = "";
+        node.appendChild(camera);
       }
       grid.appendChild(node);
     }
@@ -1034,10 +1366,6 @@ export class ZenIntegrationsUI extends ZenUIComponent {
     line.style.setProperty("--zen-integrations-now-minutes", minutesFrom(now));
     grid.appendChild(line);
     const view = this.#element("div", "zen-integrations-day-view");
-    view.style.setProperty(
-      "--zen-integrations-day-skip",
-      Math.max(0, Math.round(minutesFrom(now)) - 15)
-    );
     view.appendChild(grid);
     body.appendChild(view);
   }

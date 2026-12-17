@@ -18,13 +18,13 @@
   },
   "box-shadow": {
     "--zen-urlbar-floating-shadow": {
-      "value": "0 30px 140px -15px light-dark(rgba(0, 0, 0, 0.8), rgba(0, 0, 0, 0.6))"
+      "value": "0 24px 88px rgba(0, 0, 0, 0.41)"
     },
     "--zen-urlbar-shortcut-shadow": { "value": "0 0 0 1px rgba(0, 0, 0, 0.1)" }
   },
   "border-color": {
     "--zen-urlbar-floating-outline-color": {
-      "value": { "light": "var(--color-black-alpha-20)", "dark": "#4a4a4a" }
+      "value": { "light": "rgba(0, 0, 0, 0.08)", "dark": "rgba(255, 255, 255, 0.12)" }
     }
   },
   "size": {
@@ -35,7 +35,7 @@
   },
   "text-color": {
     "--zen-urlbar-view-url-color": {
-      "value": { "light": "#4a4a4a", "dark": "#aaaaaa" }
+      "value": { "light": "rgba(0, 0, 0, 0.4)", "dark": "rgb(117, 117, 117)" }
     }
   }
 }

@@ -1,0 +1,5 @@
+#filter dumbComments emptyLines substitution
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" stroke="context-fill" stroke-opacity="context-fill-opacity" stroke-width="1.5" stroke-linejoin="round" viewBox="0 0 18 18"><rect x="1.75" y="4.25" width="10" height="9.5" rx="2.25"/><path d="M11.75 7.6 15.5 5.2c.33-.21.75.03.75.42v6.76c0 .39-.42.63-.75.42l-3.75-2.4"/></svg>

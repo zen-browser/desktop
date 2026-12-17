@@ -11,8 +11,8 @@ tab-context-zen-reset-pinned-tab =
            *[false] Επαναφορά Καρφιτσωμένης Καρτέλας
         }
     .accesskey = R
-tab-context-zen-add-essential = 
-    .label = Προσθήκη στα Απαραίτητα
+tab-context-zen-move-to-essentials = 
+    .label = Essentials
     .accesskey = E
 tab-context-zen-add-essential-badge = { $num } / { $max } γεμισμένες θέσεις
 tab-context-zen-remove-essential = 
@@ -31,6 +31,12 @@ tab-context-zen-replace-pinned-url-with-current =
 tab-context-zen-edit-pinned-url = 
     .label = Edit…
     .accesskey = E
+tab-context-zen-pinned-url-description = 
+    .label =
+        { $isEssential ->
+            [true] Resetting the Essential returns it to this page.
+           *[false] Resetting the tab returns it to this page.
+        }
 tab-context-zen-edit-title = 
     .label = Αλλαγή Ετικέτας...
 tab-context-zen-edit-icon = 
@@ -89,6 +95,17 @@ zen-icons-picker-svg =
 zen-emojis-picker-search = 
     .placeholder = Search emojis
 urlbar-search-mode-zen_actions = Ενέργειες
+# Shown at the end of the address bar, next to the name of the key that starts
+# a search on the website.
+# Variables:
+#   $name (String) - The name of the website, e.g. "YouTube".
+zen-site-search-hint = Search { $name }
+zen-site-search-hint-key = Press Tab
+zen-site-search-hint-key-or-space = Press Tab or Space
+# Variables:
+#   $name (String) - The name of the website, e.g. "YouTube".
+#   $query (String) - What the user typed.
+zen-site-search-result = Search { $name } for “{ $query }”
 zen-site-data-settings = Ρυθμίσεις
 zen-generic-manage = Διαχείριση
 zen-generic-more = Περισσότερα

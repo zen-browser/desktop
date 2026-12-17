@@ -3,13 +3,19 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 - name: zen.integrations.enabled
-  value: "@IS_TWILIGHT@"
+  value: true
 
 - name: zen.integrations.hover-delay
   value: 400 # ms
 
 - name: zen.integrations.poll-interval
   value: 60000 # ms
+
+- name: zen.integrations.meeting-reminder.enabled
+  value: true
+
+- name: zen.integrations.meeting-countdown.enabled
+  value: true
 
 - name: zen.integrations.google-calendar.enabled
   value: true

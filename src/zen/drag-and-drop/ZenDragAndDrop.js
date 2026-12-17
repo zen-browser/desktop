@@ -41,6 +41,7 @@
       element.closest(".zen-current-workspace-indicator") ||
       element.hasAttribute("split-view-group") ||
       element.classList.contains("zen-drop-target") ||
+      element.hasAttribute("zen-drag-placeholder") ||
       isEssentialsPromo(element)
     ) {
       return element;
@@ -1228,11 +1229,12 @@
      */
     _landDragImageOnElements(elements, placesBefore = null) {
       const landing = [];
+      const settledRects = this.#measureAfterRunningAnimations(elements);
       for (const element of elements) {
-        const { width, height } = element.getBoundingClientRect();
+        const { x, y, width, height } = settledRects.get(element);
         this.ZenDragAndDropService.addDropLandingRect(
-          Math.round(element.screenX),
-          Math.round(element.screenY),
+          Math.round(x),
+          Math.round(y),
           Math.round(width),
           Math.round(height)
         );
@@ -1257,6 +1259,52 @@
           delete this._landingElements;
         }, 1000);
       }
+    }
+
+    /**
+     * The drop often starts animations that move the dropped tabs, such as a
+     * folder expanding or the essentials grid making room, and the drag image
+     * has to be told where it lands before they have played.
+     *
+     * @param {Element[]} elements
+     * @returns {Map<Element, {x: number, y: number, width: number, height: number}>}
+     *   Where each element is, in screen pixels, once the animations running
+     *   in the sidebar have finished.
+     */
+    #measureAfterRunningAnimations(elements) {
+      const essentials = gZenWorkspaces.getCurrentEssentialsContainer();
+      if (essentials) {
+        const updateWithoutWaitingForNextFrame = { target: essentials };
+        gZenWorkspaces.updateTabsContainers(updateWithoutWaitingForNextFrame);
+      }
+      const seeked = [];
+      for (const animation of document.getAnimations()) {
+        const target = animation.effect?.target;
+        const endTime = animation.effect?.getComputedTiming().endTime;
+        if (
+          animation.playState !== "running" ||
+          !Number.isFinite(endTime) ||
+          !gNavToolbox.contains(target)
+        ) {
+          continue;
+        }
+        seeked.push([animation, animation.currentTime]);
+        animation.currentTime = Math.max(endTime - 0.01, 0);
+      }
+      const rects = new Map();
+      for (const element of elements) {
+        const { width, height } = element.getBoundingClientRect();
+        rects.set(element, {
+          x: element.screenX,
+          y: element.screenY,
+          width,
+          height,
+        });
+      }
+      for (const [animation, currentTime] of seeked) {
+        animation.currentTime = currentTime;
+      }
+      return rects;
     }
 
     #handle_dropSwitchSpace(event) {
@@ -1355,6 +1403,9 @@
       }
       let animations = [];
       try {
+        const isSeparator = dropElement?.classList?.contains(
+          "pinned-tabs-container-separator"
+        );
         if (
           this.#isAnimatingTabMove ||
           this.#dragOverSplit.canDrop ||
@@ -1365,7 +1416,7 @@
           draggedTab.hasAttribute("zen-essential") ||
           draggedTab.getAttribute("zen-workspace-id") !=
             gZenWorkspaces.activeWorkspace ||
-          !dropElement.visible ||
+          (!isSeparator && !dropElement.visible) ||
           !draggedTab.visible ||
           draggedTab.documentGlobal !== window
         ) {
@@ -1388,7 +1439,7 @@
               .elementAnimate(
                 ele,
                 { y: [translateY, 0] },
-                { duration: 100, easing: "ease-out" }
+                { duration: 200, easing: "cubic-bezier(0.32, 0.72, 0, 1)" }
               )
               .then(() => {
                 clearStyles();
@@ -1413,14 +1464,21 @@
         let focusableDraggedTab = gBrowser.isTabGroup(draggedTab)
           ? draggedTab.labelElement
           : draggedTab;
+        const dropElementIndex = isSeparator
+          ? gBrowser._numVisiblePinTabsWithoutCollapsed - (dropBefore ? 1 : 0)
+          : focusableDropElement.elementIndex;
+        const dropBeforeIndex = isSeparator ? !dropBefore : dropBefore;
+        const dropTargetPinned = isSeparator
+          ? Boolean(dropBefore)
+          : dropElement.pinned;
         let tabsInBetween = [];
         let startIndex = Math.min(
           focusableDraggedTab.elementIndex,
-          focusableDropElement.elementIndex + !dropBefore
+          dropElementIndex + !dropBeforeIndex
         );
         let endIndex = Math.max(
           focusableDraggedTab.elementIndex,
-          focusableDropElement.elementIndex - dropBefore
+          dropElementIndex - dropBeforeIndex
         );
         for (let i = startIndex; i <= endIndex; i++) {
           let item = items[i];
@@ -1438,11 +1496,11 @@
         }
         let extraTranslate = 0;
         let translateY =
-          focusableDraggedTab.elementIndex > focusableDropElement.elementIndex
+          focusableDraggedTab.elementIndex > dropElementIndex
             ? -rect.height
             : rect.height;
         translateY *= movingTabs.length;
-        if (draggedTab.pinned != dropElement.pinned) {
+        if (draggedTab.pinned != dropTargetPinned) {
           const shiftableItems = this.#dragShiftableItems;
           for (let item of shiftableItems) {
             // We also need to animate these shiftable items and add it to the extraTranslate
@@ -1460,14 +1518,12 @@
           }
         }
         let draggedTabTranslateY =
-          focusableDraggedTab.elementIndex > focusableDropElement.elementIndex
+          focusableDraggedTab.elementIndex > dropElementIndex
             ? rect.height * tabsInBetween.length
             : -rect.height * tabsInBetween.length;
         draggedTabTranslateY +=
           extraTranslate *
-          (focusableDraggedTab.elementIndex > focusableDropElement.elementIndex
-            ? 1
-            : -1);
+          (focusableDraggedTab.elementIndex > dropElementIndex ? 1 : -1);
         draggedTab.style.zIndex = "9";
         animateElement(draggedTab, draggedTabTranslateY);
       } catch (e) {

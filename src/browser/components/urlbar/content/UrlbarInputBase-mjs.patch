@@ -1,5 +1,5 @@
 diff --git a/browser/components/urlbar/content/UrlbarInputBase.mjs b/browser/components/urlbar/content/UrlbarInputBase.mjs
-index bbb4d8828eee996a73cdc1e97d60666a609035c4..8e48d8b563a06f4ff7d10ee72123c7db49de21f8 100644
+index bbb4d8828eee996a73cdc1e97d60666a609035c4..bc7a67c110ecd2ae729af69ea89e55f97f94b788 100644
 --- a/browser/components/urlbar/content/UrlbarInputBase.mjs
 +++ b/browser/components/urlbar/content/UrlbarInputBase.mjs
 @@ -114,6 +114,7 @@ const lazy = XPCOMUtils?.declareLazy({
@@ -168,7 +168,16 @@ index bbb4d8828eee996a73cdc1e97d60666a609035c4..8e48d8b563a06f4ff7d10ee72123c7db
    }
  
    /**
-@@ -1950,7 +2021,11 @@ ${
+@@ -1512,6 +1583,8 @@ ${
+     let safeToPickResult =
+       result &&
+       (result.heuristic ||
++        result.payload.zenAction ||
++        !this.value ||
+         !this.valueIsTyped ||
+         result.type == UrlbarShared.RESULT_TYPE.TIP ||
+         this.value == this.#getValueFromResult(result));
+@@ -1950,7 +2023,11 @@ ${
      openParams.avoidBrowserFocus = keepViewOpen;
  
      if (!this.#providesSearchMode(result) && !keepViewOpen) {
@@ -181,7 +190,7 @@ index bbb4d8828eee996a73cdc1e97d60666a609035c4..8e48d8b563a06f4ff7d10ee72123c7db
      }
  
      if (isCanonized) {
-@@ -2838,6 +2913,9 @@ ${
+@@ -2838,6 +2915,9 @@ ${
            this.browserWindow?.gBrowser?.selectedBrowser
          );
        }
@@ -191,7 +200,7 @@ index bbb4d8828eee996a73cdc1e97d60666a609035c4..8e48d8b563a06f4ff7d10ee72123c7db
        this.parentController.openSERP(
          searchEngine.id,
          trimmedValue,
-@@ -2983,6 +3061,9 @@ ${
+@@ -2983,6 +3063,9 @@ ${
        let sourceName = UrlbarShared.getResultSourceName(source);
        if (sourceName) {
          newSearchMode = { source, entry, isPreview };
@@ -201,7 +210,7 @@ index bbb4d8828eee996a73cdc1e97d60666a609035c4..8e48d8b563a06f4ff7d10ee72123c7db
        } else {
          console.error(`Unrecognized source: ${source}`);
        }
-@@ -3204,20 +3285,103 @@ ${
+@@ -3204,20 +3287,103 @@ ${
      return state;
    }
  
@@ -309,7 +318,7 @@ index bbb4d8828eee996a73cdc1e97d60666a609035c4..8e48d8b563a06f4ff7d10ee72123c7db
    }
  
    /**
-@@ -3226,7 +3390,9 @@ ${
+@@ -3226,7 +3392,9 @@ ${
     * sheet the background paints is bigger than the input.
     */
    updatePopover() {
@@ -320,7 +329,7 @@ index bbb4d8828eee996a73cdc1e97d60666a609035c4..8e48d8b563a06f4ff7d10ee72123c7db
      if (popoverOpen) {
        this.#openPopover();
      } else {
-@@ -3261,7 +3427,7 @@ ${
+@@ -3261,7 +3429,7 @@ ${
      forceUnifiedSearchButtonAvailable = false
    ) {
      let prevState = this.getAttribute("pageproxystate");
@@ -329,7 +338,7 @@ index bbb4d8828eee996a73cdc1e97d60666a609035c4..8e48d8b563a06f4ff7d10ee72123c7db
      this.setAttribute("pageproxystate", state);
      this._inputContainer.setAttribute("pageproxystate", state);
      this._identityBox?.setAttribute("pageproxystate", state);
-@@ -3496,6 +3662,92 @@ ${
+@@ -3496,6 +3664,92 @@ ${
      this.view.close();
    }
  
@@ -422,7 +431,7 @@ index bbb4d8828eee996a73cdc1e97d60666a609035c4..8e48d8b563a06f4ff7d10ee72123c7db
    /**
     * Sets the input field value.
     *
-@@ -3833,6 +4085,52 @@ ${
+@@ -3833,6 +4087,52 @@ ${
      );
    }
  
@@ -475,7 +484,7 @@ index bbb4d8828eee996a73cdc1e97d60666a609035c4..8e48d8b563a06f4ff7d10ee72123c7db
    _updateUrlTooltip() {
      if (this.focused || !this._overflowing) {
        this.inputField.removeAttribute("title");
-@@ -3940,6 +4238,7 @@ ${
+@@ -3940,6 +4240,7 @@ ${
    }
  
    _toggleActionOverride(event) {
@@ -483,7 +492,7 @@ index bbb4d8828eee996a73cdc1e97d60666a609035c4..8e48d8b563a06f4ff7d10ee72123c7db
      if (
        event.keyCode == KeyEvent.DOM_VK_SHIFT ||
        event.keyCode == KeyEvent.DOM_VK_ALT ||
-@@ -4029,9 +4328,10 @@ ${
+@@ -4029,9 +4330,10 @@ ${
      if (!this.#isAddressbar) {
        return val;
      }
@@ -497,7 +506,7 @@ index bbb4d8828eee996a73cdc1e97d60666a609035c4..8e48d8b563a06f4ff7d10ee72123c7db
      // Only trim value if the directionality doesn't change to RTL and we're not
      // showing a strikeout https protocol.
      return UrlbarContentUtils.isTextDirectionRTL(trimmedValue, window) ||
-@@ -4230,6 +4530,11 @@ ${
+@@ -4230,6 +4532,11 @@ ${
      browserId = null,
      searchData = null,
    }) {
@@ -509,7 +518,7 @@ index bbb4d8828eee996a73cdc1e97d60666a609035c4..8e48d8b563a06f4ff7d10ee72123c7db
      let keyDownEnterDeferred;
      if (
        this._keyDownEnterDeferred &&
-@@ -4546,6 +4851,7 @@ ${
+@@ -4546,6 +4853,7 @@ ${
            this.setResultForCurrentValue(null);
            this.handleCommand();
            this.parentController.clearLastQueryContextCache();
@@ -517,7 +526,7 @@ index bbb4d8828eee996a73cdc1e97d60666a609035c4..8e48d8b563a06f4ff7d10ee72123c7db
  
            this._suppressStartQuery = false;
          });
-@@ -4557,7 +4863,6 @@ ${
+@@ -4557,7 +4865,6 @@ ${
          // Close the results pane, because paste and go doesn't want a result
          // selection. This has to happen before the menu opens: hiding the
          // popover once it's open keeps it from showing (bug 2037468).
@@ -525,7 +534,7 @@ index bbb4d8828eee996a73cdc1e97d60666a609035c4..8e48d8b563a06f4ff7d10ee72123c7db
  
          let controller =
            document.commandDispatcher.getControllerForCommand("cmd_paste");
-@@ -4845,7 +5150,11 @@ ${
+@@ -4845,7 +5152,11 @@ ${
      if (!engineName && !source && !this.hasAttribute("searchmode")) {
        return;
      }
@@ -538,7 +547,7 @@ index bbb4d8828eee996a73cdc1e97d60666a609035c4..8e48d8b563a06f4ff7d10ee72123c7db
      if (this._searchModeIndicatorTitle) {
        this._searchModeIndicatorTitle.textContent = "";
        this._searchModeIndicatorTitle.removeAttribute("data-l10n-id");
-@@ -4870,7 +5179,7 @@ ${
+@@ -4870,7 +5181,7 @@ ${
              : "urlbar-placeholder-search-mode-other-engine",
            { name: engineName }
          );
@@ -547,7 +556,7 @@ index bbb4d8828eee996a73cdc1e97d60666a609035c4..8e48d8b563a06f4ff7d10ee72123c7db
          const messageIDs = {
            actions: "urlbar-placeholder-search-mode-other-actions",
            bookmarks: "urlbar-placeholder-search-mode-other-bookmarks",
-@@ -5155,6 +5464,7 @@ ${
+@@ -5155,6 +5466,7 @@ ${
  
      document.l10n.setAttributes(
        this.inputField,
@@ -555,7 +564,7 @@ index bbb4d8828eee996a73cdc1e97d60666a609035c4..8e48d8b563a06f4ff7d10ee72123c7db
        l10nId,
        l10nId == "urlbar-placeholder-with-name"
          ? { name: engineName }
-@@ -5205,6 +5515,12 @@ ${
+@@ -5205,6 +5517,12 @@ ${
      }
  
      logger().debug("Blur Event");
@@ -568,7 +577,7 @@ index bbb4d8828eee996a73cdc1e97d60666a609035c4..8e48d8b563a06f4ff7d10ee72123c7db
      // We cannot count every blur events after a missed engagement as abandoment
      // because the user may have clicked on some view element that executes
      // a command causing a focus change. For example opening preferences from
-@@ -5259,6 +5575,7 @@ ${
+@@ -5259,6 +5577,7 @@ ${
      if (!UrlbarPrefs.get("ui.popup.disable_autohide")) {
        this.view.close();
      }
@@ -576,7 +585,7 @@ index bbb4d8828eee996a73cdc1e97d60666a609035c4..8e48d8b563a06f4ff7d10ee72123c7db
  
      // We may have hidden popup notifications, show them again if necessary.
      if (
-@@ -5284,6 +5601,11 @@ ${
+@@ -5284,6 +5603,11 @@ ${
    }
  
    _on_click(event) {
@@ -588,7 +597,7 @@ index bbb4d8828eee996a73cdc1e97d60666a609035c4..8e48d8b563a06f4ff7d10ee72123c7db
      switch (event.target) {
        case this.inputField:
        case this._inputContainer:
-@@ -5344,6 +5666,7 @@ ${
+@@ -5344,6 +5668,7 @@ ${
      if (!this._hideFocus) {
        this.toggleAttribute("focused", true);
      }
@@ -596,7 +605,7 @@ index bbb4d8828eee996a73cdc1e97d60666a609035c4..8e48d8b563a06f4ff7d10ee72123c7db
  
      // If the value was trimmed, check whether we should untrim it.
      // This is necessary when a protocol was typed, but the whole url has
-@@ -5378,10 +5701,11 @@ ${
+@@ -5378,10 +5703,11 @@ ${
        }
        if (untrim) {
          this.setValue(this._untrimmedValue);
@@ -609,7 +618,7 @@ index bbb4d8828eee996a73cdc1e97d60666a609035c4..8e48d8b563a06f4ff7d10ee72123c7db
        this.view.autoOpen({ event });
      } else {
        if (this._untrimOnFocusAfterKeydown) {
-@@ -5425,9 +5749,16 @@ ${
+@@ -5425,9 +5751,16 @@ ${
    }
  
    _on_mousedown(event) {
@@ -627,7 +636,7 @@ index bbb4d8828eee996a73cdc1e97d60666a609035c4..8e48d8b563a06f4ff7d10ee72123c7db
          if (
            event.target != this.inputField &&
            event.target != this._inputContainer &&
-@@ -5438,6 +5769,10 @@ ${
+@@ -5438,6 +5771,10 @@ ${
  
          this.focusedViaMousedown = !this.focused;
          this.#preventClickSelectsAll = this.focused;
@@ -638,7 +647,7 @@ index bbb4d8828eee996a73cdc1e97d60666a609035c4..8e48d8b563a06f4ff7d10ee72123c7db
  
          // Keep the focus status, since the attribute may be changed
          // upon calling this.focus().
-@@ -5473,7 +5808,7 @@ ${
+@@ -5473,7 +5810,7 @@ ${
          }
          // Don't close the view when clicking on a tab; we may want to keep the
          // view open on tab switch, and the TabSelect event arrived earlier.
@@ -647,7 +656,7 @@ index bbb4d8828eee996a73cdc1e97d60666a609035c4..8e48d8b563a06f4ff7d10ee72123c7db
            break;
          }
  
-@@ -5775,7 +6110,7 @@ ${
+@@ -5775,7 +6112,7 @@ ${
      // When we are in actions search mode we can show more results so
      // increase the limit.
      let maxResults =

@@ -339,22 +339,6 @@ class nsZenIntegrationsManager extends nsZenProviderManager {
     this.saveState();
   }
 
-  /**
-   * Whether the Essential shows how long until the next event.
-   *
-   * @param {string} contextKey
-   * @returns {boolean}
-   */
-  isPillEnabled(contextKey) {
-    return this.#context(contextKey).pill !== false;
-  }
-
-  setPillEnabled(contextKey, enabled) {
-    this.#context(contextKey).pill = enabled;
-    this.saveState();
-    this.#notify(contextKey);
-  }
-
   // Fetching
   // --------
   /**

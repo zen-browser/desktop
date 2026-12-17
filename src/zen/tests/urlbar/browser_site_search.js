@@ -42,6 +42,11 @@ add_task(async function test_hint_follows_the_value() {
     "Search YouTube",
     "The hint names the site"
   );
+  is(
+    hint().lastElementChild.textContent,
+    "Press Tab",
+    "And the key that starts the search"
+  );
 
   await typeInUrlbar("youtube.com");
   ok(!hint().hidden, "A bare domain shows the hint");
@@ -110,6 +115,39 @@ add_task(async function test_tab_searches_the_site() {
     "",
     "The site's color is removed"
   );
+});
+
+add_task(async function test_space_searches_the_site_when_enabled() {
+  gURLBar.searchMode = null;
+  await typeInUrlbar("yt");
+  EventUtils.synthesizeKey(" ");
+  ok(!gURLBar.searchMode, "Space types a space by default");
+  is(gURLBar.value, "yt ", "The space was typed");
+
+  await SpecialPowers.pushPrefEnv({
+    set: [["zen.urlbar.site-search.space-key", true]],
+  });
+  await typeInUrlbar("yt");
+  await document.l10n.translateFragment(hint());
+  is(
+    hint().lastElementChild.textContent,
+    "Press Tab or Space",
+    "The hint offers Space too once it starts the search"
+  );
+  await typeInUrlbar("hello");
+  EventUtils.synthesizeKey(" ");
+  is(gURLBar.value, "hello ", "Space still types after other text");
+
+  await typeInUrlbar("yt");
+  EventUtils.synthesizeKey(" ");
+  is(gURLBar.searchMode?.zenSiteSearch, "youtube", "Space entered the mode");
+  is(gURLBar.value, "", "Without typing a space");
+
+  EventUtils.sendString("cute cats");
+  is(gURLBar.value, "cute cats", "Space types inside the mode");
+
+  gURLBar.searchMode = null;
+  await SpecialPowers.popPrefEnv();
 });
 
 add_task(async function test_tab_searches_an_installed_engine() {

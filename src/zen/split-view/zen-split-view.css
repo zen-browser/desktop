@@ -9,7 +9,15 @@
 #tabbrowser-tabpanels[zen-split-view="true"] {
   display: flex;
   flex-direction: row;
+
+  /* Offset the split panes without moving the sidebar that shares their tabbox. */
   margin-top: calc(var(--zen-split-column-gap) * -1);
+  margin-right: calc(-1 * var(--zen-split-column-gap));
+
+  :root[zen-right-side="true"] & {
+    margin-right: 0;
+    margin-left: calc(-1 * var(--zen-split-column-gap));
+  }
 }
 
 #tabbrowser-tabpanels[zen-split-view="true"] > *:not([zen-split="true"]) {
@@ -103,12 +111,6 @@
 #tabbrowser-tabbox[zen-split-view="true"] {
   :root[zen-no-padding="true"] & {
     --zen-element-separation: 8px;
-  }
-  margin-right: calc(-1 * var(--zen-split-column-gap));
-
-  :root[zen-right-side="true"] & {
-    margin-right: 0;
-    margin-left: calc(-1 * var(--zen-split-column-gap));
   }
 }
 

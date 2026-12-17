@@ -119,6 +119,7 @@ window.gZenVerticalTabsManager = {
       !aItem ||
       !gZenUIManager._hasLoadedDOM ||
       !aItem.isConnected ||
+      aItem.closing ||
       // We do want to do some animations during testing with profiling enabled
       // so we can capture and improve them.
       (gZenUIManager.testingEnabled && !gZenUIManager.profilingEnabled) ||
@@ -212,7 +213,7 @@ window.gZenVerticalTabsManager = {
     const height = window.windowUtils.getBoundsWithoutFlushing(aItem).height;
     const visibleItems = gBrowser.tabContainer.ariaFocusableItems;
     const isLastItem = visibleItems[visibleItems.length - 1] === aItem;
-    return gZenUIManager.motion.animate(
+    const animation = gZenUIManager.motion.animate(
       aItem,
       {
         opacity: [1, 0],
@@ -224,10 +225,17 @@ window.gZenVerticalTabsManager = {
             }),
       },
       {
-        duration: 0.1,
-        easing: "easeOut",
+        duration: 0.2,
+        ease: [0.32, 0.72, 0, 1],
       }
     );
+    const animationNeverSettled = new Promise(resolve =>
+      setTimeout(() => {
+        resolve();
+        animation.stop();
+      }, 500)
+    );
+    return Promise.race([animation, animationNeverSettled]);
   },
 
   get actualWindowButtons() {

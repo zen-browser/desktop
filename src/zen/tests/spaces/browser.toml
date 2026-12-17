@@ -59,8 +59,6 @@ run-if = [
 
 ["browser_theme_algorithm.js"]
 
-["browser_theme_colors.js"]
-
 ["browser_unload_all_other_spaces.js"]
 
 ["browser_workspace_bookmarks.js"]

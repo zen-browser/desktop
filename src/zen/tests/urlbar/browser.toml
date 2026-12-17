@@ -11,6 +11,8 @@ support-files = [
 
 ["browser_commands_learner.js"]
 
+["browser_domain_only_after_close.js"]
+
 ["browser_empty_query_selection.js"]
 
 ["browser_floating_urlbar.js"]

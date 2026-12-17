@@ -13,7 +13,12 @@ export MOZ_APP_BASENAME=Zen
 export MOZ_BRANDING_DIRECTORY=${brandingDir}
 export MOZ_OFFICIAL_BRANDING_DIRECTORY=${brandingDir}
 
-ac_add_options --with-distribution-id=app.zen-browser
+# ZMN: own bundle id (io.github.abrarzaman2003.zmn, from surfer.json appId),
+# profile folder (~/Library/Application Support/ZMN) and remoting name, so
+# ZMN installs and runs next to official Zen without sharing its profile.
+ac_add_options --with-distribution-id=io.github.abrarzaman2003
+export MOZ_APP_PROFILE=ZMN
+export MOZ_APP_REMOTINGNAME=zmn
 
 # Uncomment if builds are too resource hungry
 # mk_add_options MOZ_MAKE_FLAGS="-j4"

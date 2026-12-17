@@ -1,0 +1,20 @@
+diff --git a/browser/components/backup/resources/PreferencesBackupResource.sys.mjs b/browser/components/backup/resources/PreferencesBackupResource.sys.mjs
+index f0eb51e979377c6256c44ca2f1102b2de8d6bbd9..26b8866ff62b2895c3af5899a859b82d182d0bb2 100644
+--- a/browser/components/backup/resources/PreferencesBackupResource.sys.mjs
++++ b/browser/components/backup/resources/PreferencesBackupResource.sys.mjs
+@@ -140,6 +140,7 @@ export class PreferencesBackupResource extends BackupResource {
+       "search.json.mozlz4",
+       "user.js",
+       "chrome",
++      "zen-themes.json",
+       // Every saved wallpaper, not just the one on the page. The copy is
+       // recursive, so the library subfolder comes along.
+       CUSTOM_WALLPAPER_FOLDER,
+@@ -259,6 +260,7 @@ export class PreferencesBackupResource extends BackupResource {
+       "handlers.json",
+       "user.js",
+       "chrome",
++      "zen-themes.json",
+       CUSTOM_WALLPAPER_FOLDER,
+     ];
+     await BackupResource.copyFiles(

@@ -7,6 +7,8 @@ support-files = [
   "head.js",
 ]
 
+["browser_backup_keeps_mods.js"]
+
 ["browser_settings_containers.js"]
 
 ["browser_settings_controls.js"]

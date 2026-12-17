@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Regenerates the ZMN app icons in configs/branding/{release,twilight} from
-// the SVG sources in configs/branding/zmn/.
+// the SVG sources in scripts/zmn-branding/.
 //
 //   node scripts/zmn-make-branding.mjs
 //
@@ -17,7 +17,8 @@ const require = createRequire(import.meta.url);
 const sharp = require('sharp');
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const src = join(root, 'configs', 'branding', 'zmn');
+// Not under configs/branding/, where surfer treats every folder as a brand.
+const src = join(root, 'scripts', 'zmn-branding');
 const icon = readFileSync(join(src, 'icon.svg'));
 const iconSmall = readFileSync(join(src, 'icon-small.svg'));
 const wordmark = readFileSync(join(src, 'wordmark.svg'));

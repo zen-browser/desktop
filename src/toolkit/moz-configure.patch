@@ -14,7 +14,7 @@ index b3ceb315706f7d1baa005318cef036c3f9e99b92..90cc94098232e994a8366d80ceb72c0b
  
  project_flag(
      "MOZ_APP_PROFILE",
-+    default="zen",
++    default="ZMN",
      nargs=1,
      help='Used for application.ini\'s "Profile" field, which controls profile location',
  )

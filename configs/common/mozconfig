@@ -13,11 +13,12 @@ export MOZ_APP_BASENAME=Zen
 export MOZ_BRANDING_DIRECTORY=${brandingDir}
 export MOZ_OFFICIAL_BRANDING_DIRECTORY=${brandingDir}
 
-# ZMN: own bundle id (io.github.abrarzaman2003.zmn, from surfer.json appId),
-# profile folder (~/Library/Application Support/ZMN) and remoting name, so
-# ZMN installs and runs next to official Zen without sharing its profile.
+# ZMN: own bundle id (io.github.abrarzaman2003.zmn, from surfer.json appId)
+# and remoting name, so ZMN installs and runs next to official Zen. The
+# profile folder (~/Library/Application Support/ZMN) is the MOZ_APP_PROFILE
+# default in src/toolkit/moz-configure.patch: configure only accepts that
+# flag from confvars.sh, configure.sh or its default, not from a mozconfig.
 ac_add_options --with-distribution-id=io.github.abrarzaman2003
-export MOZ_APP_PROFILE=ZMN
 export MOZ_APP_REMOTINGNAME=zmn
 
 # Uncomment if builds are too resource hungry

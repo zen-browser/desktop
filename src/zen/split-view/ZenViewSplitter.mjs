@@ -2138,10 +2138,20 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
     if (!node?.parent) {
       return;
     }
-    this.splitTabs(
-      this._data[this.currentView].tabs,
-      node.parent.direction === "row" ? "hsep" : "vsep"
-    );
+    // Not through splitTabs, which only lays the panes out again when the
+    // grid type changes, and a nested pane's row or column can differ from
+    // the group's grid type.
+    const group = this._data[this.currentView];
+    const gridType = node.parent.direction === "row" ? "hsep" : "vsep";
+    this.#withoutSplitViewTransition(() => {
+      group.gridType = gridType;
+      group.layoutTree = this.calculateLayoutTree(group.tabs, gridType);
+      this.activateSplitView(group, true);
+    });
+    const tabGroup = group.tabs[0].group;
+    if (tabGroup?.hasAttribute("split-view-group")) {
+      this.#dispatchItemEvent("ZenSplitViewTabsSplit", tabGroup);
+    }
   }
 
   /**

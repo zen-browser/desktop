@@ -123,6 +123,22 @@ jobs:
           mv cctools dmg hfsplus ~/mac-cross/
           ls ~/mac-cross/cctools/bin/x86_64-apple-darwin-ld ~/mac-cross/cctools/bin/aarch64-apple-darwin-ld ~/mac-cross/dmg/dmg ~/mac-cross/hfsplus/newfs_hfs
 
+      - name: macOS SDK Cache
+        env:
+          SEGMENT_DOWNLOAD_TIMEOUT_MINS: 5
+        id: cache-mac-sdk
+        uses: useblacksmith/cache@v5
+        with:
+          path: ~/mac-sdk
+          key: mac-sdk-${{ hashFiles('engine/taskcluster/kinds/toolchain/macos-sdk.yml') }}
+
+      - name: Setup for macOS (SDK)
+        if: steps.cache-mac-sdk.outputs.cache-hit != 'true'
+        run: |
+          set -ex
+          cd engine/
+          ./mach python ../scripts/fetch_macos_sdk.py ~/mac-sdk/MacOSX.sdk
+
       - name: Setup Rust
         run: |
           curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain $(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)

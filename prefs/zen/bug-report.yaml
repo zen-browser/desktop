@@ -1,0 +1,25 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+# Keep a log of the browser's own errors (zen-error-log.json in the profile)
+# and show "Report a bug…" in the Help menu.
+- name: zen.bug-report.enabled
+  value: true
+
+# GitHub repo (owner/name) that bug reports and alerts go to.
+- name: zen.bug-report.repo
+  value: "abrarzaman2003/zmnbrowser-reports"
+
+# A fine-grained GitHub token with only "Issues: read and write" on the
+# reports repo. Empty turns automatic alerts off.
+- name: zen.bug-report.alert-token
+  value: ""
+
+# Which new errors file an alert: "zen" (Zen's own code) or "all".
+- name: zen.bug-report.alert-scope
+  value: "zen"
+
+# Most alerts filed in one day.
+- name: zen.bug-report.max-alerts-per-day
+  value: 5

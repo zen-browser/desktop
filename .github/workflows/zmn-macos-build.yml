@@ -44,10 +44,9 @@ jobs:
       SCCACHE_GHA_ENABLED: "true"
       CARGO_TERM_COLOR: always
       CARGO_INCREMENTAL: 0
-      # Where updates are looked for until our own update channel exists.
-      # Nothing is served there yet, so update checks quietly find nothing
-      # instead of finding official Zen.
-      ZMN_UPDATE_URL: https://abrarzaman2003.github.io/zmn-updates/updates/browser/%BUILD_TARGET%/%CHANNEL%/update.xml
+      # Installed builds look for updates in the update.xml of the newest
+      # (non-pre-release) GitHub Release of this repo, never at official Zen.
+      ZMN_UPDATE_URL: https://github.com/${{ github.repository }}/releases/latest/download/update.xml
 
     steps:
       - name: Free disk space
@@ -149,14 +148,30 @@ jobs:
       - name: Fetch site search dump
         run: sh scripts/fetch-site-search-dump.sh
 
-      - name: Use a throwaway update signing key
+      - name: Set the update signing key
         # The repo ships official Zen's public MAR key. Replacing it means
-        # this build can never accept an official Zen update file, even if
-        # one is offered. The real key comes with the update-channel PR.
+        # this build can never accept an official Zen update file. With the
+        # ZMN key secrets (scripts/zmn-make-update-key.sh) the build accepts
+        # updates signed by this workflow; without them it gets a throwaway
+        # key and can never update itself.
+        env:
+          MAR_CERT: ${{ secrets.ZMN_MAR_CERT_PEM_BASE64 }}
+          MAR_KEY: ${{ secrets.ZMN_MAR_PRIVATE_KEY_PEM_BASE64 }}
         run: |
+          set -e
           rm -f build/signing/public_key.der
-          bash scripts/mar_sign.sh -g
-          rm -rf build/signing/env build/signing/private_key.pem build/signing/cert.pem
+          if [ -n "$MAR_CERT" ] && [ -n "$MAR_KEY" ]; then
+            echo "Using the ZMN update signing key"
+            echo "$MAR_CERT" | base64 --decode > "$RUNNER_TEMP/mar_cert.pem"
+            openssl x509 -in "$RUNNER_TEMP/mar_cert.pem" -outform DER -out build/signing/public_key.der
+            echo "ZMN_MAR_CERT=$RUNNER_TEMP/mar_cert.pem" >> "$GITHUB_ENV"
+            echo "ZMN_HAS_UPDATE_KEY=1" >> "$GITHUB_ENV"
+          else
+            echo "::warning::No ZMN_MAR_* secrets, so this build uses a throwaway key and cannot update itself. Run scripts/zmn-make-update-key.sh once to fix that."
+            bash scripts/mar_sign.sh -g
+            rm -rf build/signing/env build/signing/private_key.pem build/signing/cert.pem
+          fi
+          openssl x509 -in build/signing/public_key.der -inform DER -noout -subject
 
       - name: Import patches
         run: |
@@ -235,6 +250,26 @@ jobs:
             "$STAGE_DIR" "../zmn-macos-aarch64.dmg"
           ls -lh ../zmn-macos-aarch64.dmg
 
+      - name: Make the signed update (MAR) and update.xml
+        if: env.ZMN_HAS_UPDATE_KEY == '1'
+        env:
+          MAR_KEY: ${{ secrets.ZMN_MAR_PRIVATE_KEY_PEM_BASE64 }}
+          TAG: ${{ steps.version.outputs.tag }}
+          ZMN_DISPLAY_VERSION: ${{ steps.version.outputs.base }}
+        run: |
+          set -e
+          python3 -m venv "$RUNNER_TEMP/mardor"
+          "$RUNNER_TEMP/mardor/bin/pip" install --quiet "mar==3.2.1"
+          umask 077
+          echo "$MAR_KEY" | base64 --decode > "$RUNNER_TEMP/mar_key.pem"
+          ZMN_MAR_KEY="$RUNNER_TEMP/mar_key.pem" \
+          MARDOR="$RUNNER_TEMP/mardor/bin/mar" \
+          UPDATE_PACKAGING_DIR="$PWD/engine/tools/update-packaging" \
+            bash scripts/zmn-make-update.sh "$APP_PATH" update-out \
+              "https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}"
+          rm -f "$RUNNER_TEMP/mar_key.pem"
+          ls -lh update-out
+
       - name: Upload DMG artifact
         uses: actions/upload-artifact@v4
         with:
@@ -242,15 +277,25 @@ jobs:
           path: zmn-macos-aarch64.dmg
           retention-days: 7
 
-      - name: Publish pre-release
+      - name: Publish release
+        # A release with update.xml is published as the latest release, which
+        # is what installed builds check. Builds without the update key stay
+        # pre-releases so they never take that spot.
         if: github.event_name == 'push' || inputs.release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.version.outputs.tag }}
         run: |
-          gh release create "$TAG" zmn-macos-aarch64.dmg \
+          set -e
+          files=(zmn-macos-aarch64.dmg)
+          kind=(--prerelease)
+          if [ -f update-out/update.xml ]; then
+            files+=(update-out/zmn-macos-aarch64.mar update-out/update.xml)
+            kind=(--latest)
+          fi
+          gh release create "$TAG" "${files[@]}" \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
-            --prerelease \
+            "${kind[@]}" \
             --title "$TAG" \
-            --notes "Apple Silicon build of ${GITHUB_SHA::7} from \`${GITHUB_REF_NAME}\`. Built without PGO and LTO. Open it once with System Settings > Privacy & Security > Open Anyway."
+            --notes "Apple Silicon build of ${GITHUB_SHA::7} from \`${GITHUB_REF_NAME}\`. Built without PGO and LTO. First install: open it once with System Settings > Privacy & Security > Open Anyway. Installed builds update themselves from the latest release."

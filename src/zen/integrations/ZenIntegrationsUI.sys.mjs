@@ -761,6 +761,7 @@ export class ZenIntegrationsUI extends ZenUIComponent {
   #canShowFor(tab) {
     if (
       this.window.gBrowser.tabContainer.hasAttribute("movingtab") ||
+      tab.group?.hasAttribute("split-view-group") ||
       !this.manager.isAnchorTab(tab)
     ) {
       return false;

@@ -4,14 +4,27 @@
 
 import { nsZenMultiWindowFeature } from "chrome://browser/content/zen-components/ZenCommonUtils.mjs";
 
-const kMinLayerAlpha = 0.2;
-const kMaxLayerAlpha = 0.88;
-const kMinTranslucentLayerAlpha = 0.85;
-const kMinWindowAlpha = 0.35;
-const kMaxWindowAlpha = 1;
+const kMaterialMinAlpha = 0.19;
+const kMaterialAlphaRange = 0.55;
+const kLightMaterial = 0.75 * 255;
+const kDarkMaterial = 0.2 * 255;
+const kOpaqueLightGround = 233;
+const kOpaqueLightGroundLift = 31.25;
+const kOpaqueLightLifts = [
+  [0, 29],
+  [0.2, 21.7],
+  [0.35, 17],
+  [0.5, 12.5],
+  [0.65, 10],
+  [0.8, 8],
+  [1, 5.7],
+];
+const kOpaqueDarkPull = 0.35;
 const kTextOpacity = 0.9;
 const kTextTint = 0.14;
-const kMaxUnderlayMix = 0.18;
+const kDarkTextOpacity = 0.92;
+const kInkBrightness = 0.135;
+const kInkSaturationBoost = 0.1;
 const kGradientStops = 12;
 const kGradientChroma = 0;
 const kGradientHueEase = 0;
@@ -23,22 +36,30 @@ const kOverlayMaxAlpha = 0.9;
 const kOverlayStrips = 64;
 const kOverlayAngle = 180;
 const kOverlayReferenceAspect = 16 / 10;
-const kDarkUnderlay = Object.freeze([19, 19, 19]);
-const kLightUnderlay = Object.freeze([255, 255, 255]);
+const kShadedDarkLuminance = 0.1;
+const kShadedLuminance = 0.495;
+const kMidToneLuminance = 0.306;
+const kTintedLightLuminance = 0.856;
 const kCustomGradientAngle = -30;
 const kTextures = ["none", "grain", "sand", "denim", "tweed"];
 const kDefaultTexture = "grain";
 const kGrainDefault = 10 / 16;
 
-const kBlankWindowColors = {
-  dark: [
-    [9, 9, 29],
-    [21, 9, 28],
-  ],
-  light: [
-    [224, 224, 238],
-    [248, 233, 228],
-  ],
+const kBlankWindowTheme = {
+  dark: {
+    intensity: 1,
+    colors: [
+      [44, 39, 59],
+      [50, 38, 58],
+    ],
+  },
+  light: {
+    intensity: 0.5,
+    colors: [
+      [205, 205, 252],
+      [255, 229, 229],
+    ],
+  },
 };
 
 function toLinear(c) {
@@ -97,6 +118,147 @@ function oklabToRgb(color) {
   const lg = -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s;
   const lb = -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s;
   return [linearToSrgb(lr), linearToSrgb(lg), linearToSrgb(lb)];
+}
+
+function clampUnit(value) {
+  return Math.min(1, Math.max(0, value));
+}
+
+function srgbToDisplayP3([red, green, blue]) {
+  const r = toLinear(red);
+  const g = toLinear(green);
+  const b = toLinear(blue);
+  return [
+    toGamma(0.8224621 * r + 0.177538 * g),
+    toGamma(0.0331941 * r + 0.9668058 * g),
+    toGamma(0.0170827 * r + 0.0723974 * g + 0.9105199 * b),
+  ];
+}
+
+function displayP3ToSrgb([red, green, blue]) {
+  const r = toLinear(red);
+  const g = toLinear(green);
+  const b = toLinear(blue);
+  return [
+    toGamma(1.2249401 * r - 0.2249404 * g),
+    toGamma(-0.0420569 * r + 1.0420571 * g),
+    toGamma(-0.0196376 * r - 0.0786361 * g + 1.0982735 * b),
+  ];
+}
+
+function displayP3Luminance([r, g, b]) {
+  return (
+    0.2289746 * toLinear(r) + 0.6917385 * toLinear(g) + 0.0792869 * toLinear(b)
+  );
+}
+
+function unitHue(r, g, b) {
+  const max = Math.max(r, g, b);
+  const delta = max - Math.min(r, g, b);
+  if (delta <= 0.00001) {
+    return 0;
+  }
+  let hue;
+  if (max === r) {
+    hue = ((g - b) / delta) % 6;
+  } else if (max === g) {
+    hue = (b - r) / delta + 2;
+  } else {
+    hue = (r - g) / delta + 4;
+  }
+  hue /= 6;
+  return hue < 0 ? hue + 1 : hue;
+}
+
+function pureHue(hue) {
+  const sector = Math.floor(hue * 6);
+  const f = hue * 6 - sector;
+  return [
+    [1, f, 0],
+    [1 - f, 1, 0],
+    [0, 1, f],
+    [0, 1 - f, 1],
+    [f, 0, 1],
+    [1, 0, 1 - f],
+  ][((sector % 6) + 6) % 6];
+}
+
+function unitRgbToHsl([r, g, b]) {
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const delta = max - min;
+  const lightness = (max + min) / 2;
+  if (delta <= 0.00001) {
+    return [0, 0, lightness];
+  }
+  const saturation =
+    lightness > 0.5 ? delta / (2 - max - min) : delta / (max + min);
+  return [unitHue(r, g, b), saturation, lightness];
+}
+
+function unitHslToRgb(hue, saturation, lightness) {
+  const chroma = (1 - Math.abs(2 * lightness - 1)) * saturation;
+  if (chroma <= 0) {
+    return [lightness, lightness, lightness];
+  }
+  const floor = lightness - chroma / 2;
+  return pureHue(hue).map(channel => floor + channel * chroma);
+}
+
+function paletteTone(rgb, { below, above } = {}) {
+  const p3 = srgbToDisplayP3(rgb.map(channel => channel / 255));
+  const [hue, saturation, initialLightness] = unitRgbToHsl(p3);
+  let lightness = initialLightness;
+  const luminanceAt = value =>
+    displayP3Luminance(unitHslToRgb(hue, saturation, value));
+  const solve = (target, low, high) => {
+    for (let i = 0; i < 40; i++) {
+      const middle = (low + high) / 2;
+      if (luminanceAt(middle) < target) {
+        low = middle;
+      } else {
+        high = middle;
+      }
+    }
+    return (low + high) / 2;
+  };
+  if (below !== undefined && luminanceAt(lightness) > below) {
+    lightness = solve(below, 0, lightness);
+  }
+  if (above !== undefined && luminanceAt(lightness) < above) {
+    lightness = solve(above, lightness, 1);
+  }
+  return displayP3ToSrgb(unitHslToRgb(hue, saturation, lightness)).map(
+    channel => Math.round(clampUnit(channel) * 255)
+  );
+}
+
+function inkColor(rgb) {
+  const [r, g, b] = rgb.map(channel => channel / 255);
+  const max = Math.max(r, g, b);
+  const saturation = max > 0 ? (max - Math.min(r, g, b)) / max : 0;
+  const inkSaturation = Math.min(1, saturation + kInkSaturationBoost);
+  const inkBrightness = max * kInkBrightness;
+  return pureHue(unitHue(r, g, b)).map(channel =>
+    Math.round(inkBrightness * (1 - inkSaturation * (1 - channel)) * 255)
+  );
+}
+
+function opaqueLightGroundShare(intensity) {
+  const position = clampUnit(intensity);
+  let lift = kOpaqueLightLifts.at(-1)[1];
+  for (let i = 1; i < kOpaqueLightLifts.length; i++) {
+    const [fromIntensity, fromLift] = kOpaqueLightLifts[i - 1];
+    const [toIntensity, toLift] = kOpaqueLightLifts[i];
+    if (position <= toIntensity) {
+      lift =
+        fromLift +
+        ((toLift - fromLift) * (position - fromIntensity)) /
+          (toIntensity - fromIntensity);
+      break;
+    }
+  }
+  return Math.min(1, lift / kOpaqueLightGroundLift);
 }
 
 function parseSinePath(pathStr) {
@@ -305,7 +467,8 @@ export class nsZenThemePicker extends nsZenMultiWindowFeature {
   }
 
   #applyBlankWindowTheme() {
-    const palette = kBlankWindowColors[this.isDarkMode ? "dark" : "light"];
+    const { colors: palette, intensity } =
+      kBlankWindowTheme[this.isDarkMode ? "dark" : "light"];
     const colors = palette.map((c, index) => ({
       c,
       isCustom: false,
@@ -314,7 +477,8 @@ export class nsZenThemePicker extends nsZenMultiWindowFeature {
       lightness: Math.round((Math.max(...palette[0]) / 255) * 100),
       type: EXPLICIT_LIGHTNESS_TYPE,
     }));
-    this.currentOpacity = lazy.MAX_OPACITY;
+    this.currentOpacity =
+      lazy.MIN_OPACITY + (lazy.MAX_OPACITY - lazy.MIN_OPACITY) * intensity;
     const dominantColor = this.getMostDominantColor(colors);
     const isDarkMode = this.shouldBeDarkMode(dominantColor);
     lazy.browserBackgroundElement.style.setProperty(
@@ -1520,68 +1684,6 @@ export class nsZenThemePicker extends nsZenMultiWindowFeature {
     );
   }
 
-  // Alpha of the colour layer over the underlay.
-  get layerAlpha() {
-    return (
-      kMinLayerAlpha +
-      (kMaxLayerAlpha - kMinLayerAlpha) * this.layerIntensity ** 2
-    );
-  }
-
-  get translucentLayerAlpha() {
-    return (
-      kMinTranslucentLayerAlpha +
-      (kMaxLayerAlpha - kMinTranslucentLayerAlpha) * this.layerIntensity ** 2
-    );
-  }
-
-  // Alpha used for the colour layer where the window itself shows through.
-  get windowAlpha() {
-    return (
-      kMinWindowAlpha +
-      (kMaxWindowAlpha - kMinWindowAlpha) * this.layerIntensity ** 2
-    );
-  }
-
-  get underlay() {
-    return this.isDarkMode ? kDarkUnderlay : kLightUnderlay;
-  }
-
-  // Composites an [r, g, b] colour over the underlay at the current layer
-  // alpha, which is the colour that ends up painted.
-  compositeOverUnderlay(rgb, alpha = this.layerAlpha) {
-    const underlay = this.underlay;
-    return rgb.map((channel, i) =>
-      Math.round(channel * alpha + underlay[i] * (1 - alpha))
-    );
-  }
-
-  // Share of the underlay mixed into the colour itself. The colour layer
-  // closes up as the intensity rises, so at the top of the slider the underlay
-  // barely shows through and the gradient reads as a slab of the accent, which
-  // is where text on it runs out of contrast. Mixing the underlay into the
-  // colour keeps some of it in the result at every setting.
-  get underlayMix() {
-    return kMaxUnderlayMix * this.layerIntensity ** 2;
-  }
-
-  // The underlay is white in a light theme and near black in a dark one, so
-  // this lightens or deepens the colour, whichever direction moves it away
-  // from the text that sits on it.
-  #withUnderlay(rgb) {
-    const mix = this.underlayMix;
-    if (!mix) {
-      return rgb;
-    }
-    const underlay = this.underlay;
-    return rgb.map((channel, i) => channel * (1 - mix) + underlay[i] * mix);
-  }
-
-  #compositeExact(rgb, alpha) {
-    const underlay = this.underlay;
-    return rgb.map((channel, i) => channel * alpha + underlay[i] * (1 - alpha));
-  }
-
   mixInLinear(rgb1, rgb2, t) {
     return rgb1.map((v, i) =>
       linearToSrgb(
@@ -1654,31 +1756,37 @@ export class nsZenThemePicker extends nsZenMultiWindowFeature {
       : this.canBeTransparent;
   }
 
-  #paint(rgb, forToolbar = false) {
-    return this.#compositeExact(
-      this.#withUnderlay(rgb),
-      this.#paintAlpha(forToolbar)
-    );
-  }
-
-  #paintAlpha(forToolbar = false) {
+  #layerAlpha(forToolbar = false) {
     return this.#isTranslucent(forToolbar)
-      ? this.translucentLayerAlpha
-      : this.layerAlpha;
+      ? kMaterialMinAlpha + kMaterialAlphaRange * this.layerIntensity
+      : 1;
   }
 
-  #colorStop(rgb, forToolbar = false, alphaScale = 1) {
-    const [r, g, b] = this.compositeOverUnderlay(
-      this.#withUnderlay(rgb),
-      this.#paintAlpha(forToolbar)
-    );
+  #tone(rgb, dark, forToolbar = false) {
     if (this.#isTranslucent(forToolbar)) {
-      const alpha = this.windowAlpha * alphaScale;
-      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+      return rgb;
     }
-    return alphaScale === 1
+    if (this.canBeTransparent) {
+      return this.#overMaterial(rgb);
+    }
+    return this.#opaqueTone(rgb, dark);
+  }
+
+  #opaqueTone(rgb, dark) {
+    if (dark) {
+      const kept = 1 - (1 - this.layerIntensity) * kOpaqueDarkPull;
+      return rgb.map(channel => channel * kept);
+    }
+    const share = opaqueLightGroundShare(this.layerIntensity);
+    return rgb.map(channel => channel + (kOpaqueLightGround - channel) * share);
+  }
+
+  #colorStop(rgb, dark, forToolbar = false, alphaScale = 1) {
+    const [r, g, b] = this.#tone(rgb, dark, forToolbar).map(Math.round);
+    const alpha = this.#layerAlpha(forToolbar) * alphaScale;
+    return alpha === 1
       ? `rgb(${r}, ${g}, ${b})`
-      : `rgba(${r}, ${g}, ${b}, ${alphaScale})`;
+      : `rgba(${r}, ${g}, ${b}, ${Number(alpha.toFixed(4))})`;
   }
 
   #baseMixAt(u, v) {
@@ -1700,7 +1808,7 @@ export class nsZenThemePicker extends nsZenMultiWindowFeature {
     );
   }
 
-  #overlayLayers(rgbs, forToolbar = false) {
+  #overlayLayers(rgbs, dark, forToolbar = false) {
     const layers = [];
     const width = `round(up, var(--zen-gradient-width) / ${kOverlayStrips}, 1px)`;
     for (let i = 0; i < kOverlayStrips; i++) {
@@ -1719,6 +1827,7 @@ export class nsZenThemePicker extends nsZenMultiWindowFeature {
           base,
           rgbs[2],
           t,
+          dark,
           forToolbar
         );
         stops.push(
@@ -1732,10 +1841,11 @@ export class nsZenThemePicker extends nsZenMultiWindowFeature {
     return layers;
   }
 
-  #solveOverlayStop(base, overlay, t, forToolbar = false) {
-    const under = this.#paint(base, forToolbar);
-    const target = this.#paint(
+  #solveOverlayStop(base, overlay, t, dark, forToolbar = false) {
+    const under = this.#tone(base, dark, forToolbar);
+    const target = this.#tone(
       this.mixInLinear(base, overlay, t * kOverlayMaxAlpha),
+      dark,
       forToolbar
     );
     let alpha = t * kOverlayMaxAlpha;
@@ -1757,18 +1867,39 @@ export class nsZenThemePicker extends nsZenMultiWindowFeature {
 
   #paintedStop(rgb, alpha, forToolbar) {
     const [r, g, b] = rgb.map(v => v.toFixed(2));
-    const value = this.#isTranslucent(forToolbar)
-      ? this.windowAlpha * alpha
-      : alpha;
+    const value = this.#layerAlpha(forToolbar) * alpha;
     return `rgba(${r}, ${g}, ${b}, ${value.toFixed(4)})`;
   }
 
-  #getSingleRGBColor(color, forToolbar = false) {
-    // A custom colour is painted exactly as picked.
-    if (color.isCustom) {
-      return color.c;
+  #overMaterial(rgb) {
+    const material = this.isDarkMode ? kDarkMaterial : kLightMaterial;
+    const alpha = this.#layerAlpha();
+    return rgb.map(channel => material + (channel - material) * alpha);
+  }
+
+  #themeIsDark(rgb) {
+    if (Services.prefs.getBoolPref("zen.theme.use-system-colors")) {
+      return this.isDarkMode;
     }
-    return this.#colorStop(this.#colorToRGB(color), forToolbar);
+    const bg = this.canBeTransparent
+      ? rgb
+      : this.#opaqueTone(rgb, this.isDarkMode);
+    const titles = this.titleColors(rgb);
+    const bias = this.canBeTransparent ? parseFloat(this.darkModeBias) || 0 : 0;
+    const darkText = this.blendColors(titles.dark, bg, kTextOpacity * 100);
+    const lightText = this.blendColors(
+      titles.light,
+      bg,
+      (kTextOpacity - bias) * 100
+    );
+    return this.contrastRatio(bg, darkText) > this.contrastRatio(bg, lightText);
+  }
+
+  titleColors(accentColor) {
+    return {
+      light: this.blendColors(accentColor, [0, 0, 0], kTextTint * 100),
+      dark: this.blendColors(accentColor, [255, 255, 255], kTextTint * 100),
+    };
   }
 
   luminance([r, g, b]) {
@@ -1787,6 +1918,15 @@ export class nsZenThemePicker extends nsZenMultiWindowFeature {
     const brightest = Math.max(lum1, lum2);
     const darkest = Math.min(lum1, lum2);
     return (brightest + 0.05) / (darkest + 0.05);
+  }
+
+  #getSingleRGBColor(color, forToolbar = false) {
+    // A custom colour is painted exactly as picked.
+    if (color.isCustom) {
+      return color.c;
+    }
+    const rgb = this.#colorToRGB(color);
+    return this.#colorStop(rgb, this.#themeIsDark(rgb), forToolbar);
   }
 
   blendColors(rgb1, rgb2, percentage) {
@@ -1834,6 +1974,7 @@ export class nsZenThemePicker extends nsZenMultiWindowFeature {
       (a, b) => (b.isPrimary ? 1 : 0) - (a.isPrimary ? 1 : 0)
     );
     const rgbs = ordered.map(color => this.#colorToRGB(color));
+    const dark = this.#themeIsDark(rgbs[0]);
     const baseStops = [];
     for (let i = 0; i < kGradientStops; i++) {
       const position = i / (kGradientStops - 1);
@@ -1851,6 +1992,7 @@ export class nsZenThemePicker extends nsZenMultiWindowFeature {
           ),
           rgbs[2]
         ),
+        dark,
         forToolbar
       );
       baseStops.push(
@@ -1861,32 +2003,13 @@ export class nsZenThemePicker extends nsZenMultiWindowFeature {
       `linear-gradient(var(--zen-gradient-base-angle), ${baseStops.join(", ")}) 0 0 / 100% 100% no-repeat`,
     ];
     if (rgbs.length > 2) {
-      layers.unshift(...this.#overlayLayers(rgbs, forToolbar));
+      layers.unshift(...this.#overlayLayers(rgbs, dark, forToolbar));
     }
     return layers.join(", ");
   }
 
   shouldBeDarkMode(accentColor) {
-    if (Services.prefs.getBoolPref("zen.theme.use-system-colors")) {
-      return this.isDarkMode;
-    }
-
-    const bg = this.canBeTransparent
-      ? accentColor
-      : this.compositeOverUnderlay(accentColor);
-    const titles = this.titleColors(accentColor);
-    const bias = this.canBeTransparent ? parseFloat(this.darkModeBias) || 0 : 0;
-    const darkText = this.blendColors(titles.dark, bg, kTextOpacity * 100);
-    const lightText = this.blendColors(
-      titles.light,
-      bg,
-      (kTextOpacity - bias) * 100
-    );
-
-    const darkContrast = this.contrastRatio(bg, darkText);
-    const lightContrast = this.contrastRatio(bg, lightText);
-
-    return darkContrast > lightContrast;
+    return this.#themeIsDark(accentColor);
   }
 
   static getTheme(
@@ -1971,36 +2094,38 @@ export class nsZenThemePicker extends nsZenMultiWindowFeature {
     ];
   }
 
-  getAccentColorForUI(accentColor, isDarkMode) {
-    let [r, g, b] = accentColor;
-    if (isDarkMode) {
-      return `rgb(${r}, ${g}, ${b})`;
-    }
-    // gh-15142: Special case for grayscale colors
-    if (r == g && g == b) {
-      return `rgb(${r}, ${g}, ${b})`;
-    }
-    const [h, s, l] = this.rgbToHsl(...accentColor);
-    const saturation = Math.min(1, s + 0.3);
-    const targetLightness = this.isDarkMode ? 0.62 : 0.42;
-    const lightness = l * 0.4 + targetLightness * 0.6;
-    [r, g, b] = this.hslToRgb(h / 360, saturation, lightness);
+  getAccentColorForUI(accentColor) {
+    const [r, g, b] = paletteTone(accentColor, {
+      below: kShadedLuminance,
+      above: kMidToneLuminance,
+    });
     return `rgb(${r}, ${g}, ${b})`;
-  }
-
-  titleColors(accentColor) {
-    return {
-      light: this.blendColors(accentColor, [0, 0, 0], kTextTint * 100),
-      dark: this.blendColors(accentColor, [255, 255, 255], kTextTint * 100),
-    };
   }
 
   // The toolbar text colour as a style map, for the window, space elements
   // and library previews alike.
   toolbarTextStyles(accentColor, isDarkMode) {
-    const titles = this.titleColors(accentColor);
-    const [r, g, b] = isDarkMode ? titles.dark : titles.light;
-    return { "--toolbox-textcolor": `rgba(${r}, ${g}, ${b}, ${kTextOpacity})` };
+    const css = ([r, g, b]) => `rgb(${r}, ${g}, ${b})`;
+    return {
+      "--toolbox-textcolor": isDarkMode
+        ? `rgba(255, 255, 255, ${kDarkTextOpacity})`
+        : css(inkColor(accentColor)),
+      "--zen-theme-shaded-dark": css(
+        paletteTone(accentColor, { below: kShadedDarkLuminance })
+      ),
+      "--zen-theme-shaded": css(
+        paletteTone(accentColor, { below: kShadedLuminance })
+      ),
+      "--zen-theme-mid-tone": css(
+        paletteTone(accentColor, {
+          below: kShadedLuminance,
+          above: kMidToneLuminance,
+        })
+      ),
+      "--zen-theme-tinted-light": css(
+        paletteTone(accentColor, { above: kTintedLightLuminance })
+      ),
+    };
   }
 
   getMostDominantColor(allColors) {
@@ -2259,11 +2384,6 @@ export class nsZenThemePicker extends nsZenMultiWindowFeature {
           gradient
         );
         const isDarkModeWindow = browser.gZenThemePicker.isDarkMode;
-        if (isDefaultTheme) {
-          docElement.setAttribute("zen-default-theme", "true");
-        } else {
-          docElement.removeAttribute("zen-default-theme");
-        }
         if (dominantColor) {
           // Should be set to `this.isLegacyVersion` but for some reason it is set to undefined if we open a private window,
           // so instead get the pref value directly.

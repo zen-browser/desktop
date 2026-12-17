@@ -97,27 +97,10 @@ export class ZenBrowserToolbar extends ZenUIComponent {
   #capture = null;
   #calloutShowing = false;
 
-  // The window's progress listener only hears about the selected browser, so
-  // the toolbars of the other panes follow their pages through this one.
-  #paneProgressListener = {
-    onLocationChange: (browser, webProgress, request, location) => {
-      if (
-        !webProgress.isTopLevel ||
-        browser === this.window.gBrowser.selectedBrowser
-      ) {
-        return;
-      }
-      const toolbar = this.#entries.get(browser)?.toolbar;
-      if (toolbar) {
-        this.#setNavigation(toolbar, browser, location);
-      }
-    },
-  };
-
   init() {
     this.window.gZenBrowserToolbar = this;
-    this.listenBrowserProgress();
-    this.window.gBrowser.addTabsProgressListener(this.#paneProgressListener);
+    this.listenBrowserTabsProgress();
+    this.addEventListener("TabSelect");
     this.addEventListener("EndSwapDocShells", { capture: true });
     Services.prefs.addObserver(ENABLED_PREF, this);
     Services.prefs.addObserver(TINT_PREF, this);
@@ -140,8 +123,7 @@ export class ZenBrowserToolbar extends ZenUIComponent {
   }
 
   uninit() {
-    this.window.gBrowser.removeProgressListener(this);
-    this.window.gBrowser.removeTabsProgressListener(this.#paneProgressListener);
+    this.window.gBrowser.removeTabsProgressListener(this);
     Services.prefs.removeObserver(ENABLED_PREF, this);
     Services.prefs.removeObserver(TINT_PREF, this);
     Services.prefs.removeObserver("zen.browser-toolbar.full-url", this);
@@ -247,17 +229,29 @@ export class ZenBrowserToolbar extends ZenUIComponent {
       relativeLuminance(shown) > 0.179 ? "light" : "dark";
   }
 
-  onLocationChange(webProgress, request, location) {
-    if (!webProgress.isTopLevel) {
-      return;
+  onLocationChange(browser, webProgress, request, location) {
+    if (webProgress.isTopLevel) {
+      this.#updateNavigation(browser, location);
     }
+  }
+
+  on_TabSelect() {
     const browser = this.window.gBrowser.selectedBrowser;
-    this.#updateDeveloperMode(browser, location);
+    this.#updateNavigation(browser, browser.currentURI);
+  }
+
+  #updateNavigation(browser, location) {
+    const selected = browser === this.window.gBrowser.selectedBrowser;
+    if (selected) {
+      this.#updateDeveloperMode(browser, location);
+    }
     const entry = this.#entries.get(browser);
     if (entry?.toolbar) {
       this.#setNavigation(entry.toolbar, browser, location);
     }
-    this.#updateNavigationOwner();
+    if (selected) {
+      this.#updateNavigationOwner();
+    }
   }
 
   on_click(event) {

@@ -1,0 +1,16 @@
+diff --git a/browser/components/urlbar/UrlbarTokenizer.sys.mjs b/browser/components/urlbar/UrlbarTokenizer.sys.mjs
+index e35b4f59b2f30be2d26ee0e49c0ba68beb7ab407..37350cf66a98fb0fbef5106ebf6b69d0498475d1 100644
+--- a/browser/components/urlbar/UrlbarTokenizer.sys.mjs
++++ b/browser/components/urlbar/UrlbarTokenizer.sys.mjs
+@@ -67,9 +67,10 @@ export var UrlbarTokenizer = {
+     );
+ 
+     for (let { restrict } of UrlbarShared.LOCAL_SEARCH_MODES) {
++      // Drop keywords a locale doesn't define, like Zen's Spaces.
+       let uniqueKeywords = [
+         ...new Set([l10nKeywords.shift(), englishKeywords.shift()]),
+-      ];
++      ].filter(Boolean);
+ 
+       tokenToKeywords.set(restrict, uniqueKeywords);
+     }

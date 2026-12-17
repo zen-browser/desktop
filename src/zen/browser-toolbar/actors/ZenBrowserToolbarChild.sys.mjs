@@ -7,16 +7,10 @@ const OPAQUE_THRESHOLD = 0.01;
 const SCROLL_OPTIONS = { capture: true, passive: true };
 
 function parseColor(value) {
-  const match = /^rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)$/.exec(value);
-  if (!match) {
-    return null;
-  }
-  return [
-    +match[1],
-    +match[2],
-    +match[3],
-    match[4] === undefined ? 1 : +match[4],
-  ];
+  // Computed colours keep their colour space, such as oklch(), so let the
+  // style engine turn them into sRGB.
+  const color = InspectorUtils.colorToRGBA(value);
+  return color && [color.r, color.g, color.b, color.a];
 }
 
 function canvasColor(document, window) {

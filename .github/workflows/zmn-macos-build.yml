@@ -177,13 +177,30 @@ jobs:
           ZEN_RELEASE: 1
         run: npm run package
 
+      - name: Upload unsigned DMG (backup)
+        uses: actions/upload-artifact@v4
+        with:
+          name: zmn-macos-aarch64-unsigned.dmg
+          path: dist/*.dmg
+          retention-days: 3
+
+      - name: Unpack the app from the DMG
+        run: |
+          set -ex
+          dmg=$(ls dist/*.dmg | head -1)
+          rm -rf "$RUNNER_TEMP/stage" && mkdir -p "$RUNNER_TEMP/stage"
+          (cd engine && ./mach python -m mozbuild.action.unpack_dmg "../$dmg" "$RUNNER_TEMP/stage")
+          ls -la "$RUNNER_TEMP/stage"
+          app=$(find "$RUNNER_TEMP/stage" -maxdepth 1 -name "*.app" -type d ! -name "updater.app" | head -1)
+          test -n "$app"
+          echo "APP_PATH=$app" >> "$GITHUB_ENV"
+          echo "STAGE_DIR=$RUNNER_TEMP/stage" >> "$GITHUB_ENV"
+
       - name: Point updates away from official Zen
         run: |
           set -ex
-          app=$(find engine/obj-aarch64-apple-darwin/dist -maxdepth 3 -name "*.app" -type d | head -1)
-          echo "APP_PATH=$app" >> "$GITHUB_ENV"
-          ini="$app/Contents/Resources/application.ini"
-          grep -n "URL=" "$ini" || true
+          ini="$APP_PATH/Contents/Resources/application.ini"
+          grep -n "URL=" "$ini"
           sed -i "s#^URL=.*update.xml#URL=${ZMN_UPDATE_URL}#" "$ini"
           grep -n "URL=" "$ini"
 
@@ -209,14 +226,13 @@ jobs:
       - name: Make the DMG
         run: |
           set -ex
-          appdir=$(dirname "$APP_PATH")
           cd engine
           ./mach python -m mozbuild.action.make_dmg \
             --volume-name "Zen" \
             --background ./browser/branding/release/background.png \
             --icon ./browser/branding/release/firefox.icns \
             --dsstore ./browser/branding/release/dsstore \
-            "../$appdir" "../zmn-macos-aarch64.dmg"
+            "$STAGE_DIR" "../zmn-macos-aarch64.dmg"
           ls -lh ../zmn-macos-aarch64.dmg
 
       - name: Upload DMG artifact

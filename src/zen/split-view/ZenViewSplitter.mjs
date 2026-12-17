@@ -3072,7 +3072,11 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
     const emptyTab = gZenWorkspaces._emptyTab;
     const gridType = side === "top" || side === "bottom" ? "hsep" : "vsep";
     const topOrLeft = side === "top" || side === "left";
-    const existingNode = this.getSplitNodeFromTab(selectedTab);
+    // A tab keeps its split node after it leaves a split, so only use the
+    // node while the tab is still split.
+    const existingNode = selectedTab.splitView
+      ? this.getSplitNodeFromTab(selectedTab)
+      : null;
     let data = existingNode && this._data[this.currentView];
     if (data?.tabs.length >= this.MAX_TABS) {
       gZenUIManager.showToast("zen-split-view-limit-toast");

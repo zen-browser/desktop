@@ -139,10 +139,7 @@
   );
 
 
-  --zen-toolbar-element-bg: light-dark(
-    color-mix(in oklch, var(--toolbox-textcolor) 8%, transparent),
-    color-mix(in oklch, var(--toolbox-textcolor) 15%, transparent)
-  );
+  --zen-toolbar-element-bg: light-dark(rgba(0, 0, 0, 0.045), rgba(255, 255, 255, 0.095));
 
 
   /* Toolbar */

@@ -181,6 +181,7 @@ zenCKSOption-group-zen-split-view = Jaotatud vaade
 zenCKSOption-group-zen-layout = Paigutus
 zen-text-action-copy-url-shortcut = Kopeeri praegune URL
 zen-text-action-copy-url-markdown-shortcut = Kopeeri praegune URL Markdown-i märgendina
+zen-rename-tab-shortcut = Muuda vahekaardi nime
 zen-toggle-pin-tab-shortcut = Lülita püsikaardiks märkimine sisse/välja
 zen-compact-mode-shortcut-show-sidebar = Lülita hõljuv külgriba sisse/välja
 zen-compact-mode-shortcut-toggle = Lülita kompaktne vaade sisse/välja

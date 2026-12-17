@@ -97,9 +97,27 @@ export class ZenBrowserToolbar extends ZenUIComponent {
   #capture = null;
   #calloutShowing = false;
 
+  // The window's progress listener only hears about the selected browser, so
+  // the toolbars of the other panes follow their pages through this one.
+  #paneProgressListener = {
+    onLocationChange: (browser, webProgress, request, location) => {
+      if (
+        !webProgress.isTopLevel ||
+        browser === this.window.gBrowser.selectedBrowser
+      ) {
+        return;
+      }
+      const toolbar = this.#entries.get(browser)?.toolbar;
+      if (toolbar) {
+        this.#setNavigation(toolbar, browser, location);
+      }
+    },
+  };
+
   init() {
     this.window.gZenBrowserToolbar = this;
     this.listenBrowserProgress();
+    this.window.gBrowser.addTabsProgressListener(this.#paneProgressListener);
     this.addEventListener("EndSwapDocShells", { capture: true });
     Services.prefs.addObserver(ENABLED_PREF, this);
     Services.prefs.addObserver(TINT_PREF, this);
@@ -122,7 +140,8 @@ export class ZenBrowserToolbar extends ZenUIComponent {
   }
 
   uninit() {
-    this.window.gBrowser.removeTabsProgressListener(this);
+    this.window.gBrowser.removeProgressListener(this);
+    this.window.gBrowser.removeTabsProgressListener(this.#paneProgressListener);
     Services.prefs.removeObserver(ENABLED_PREF, this);
     Services.prefs.removeObserver(TINT_PREF, this);
     Services.prefs.removeObserver("zen.browser-toolbar.full-url", this);
@@ -180,8 +199,7 @@ export class ZenBrowserToolbar extends ZenUIComponent {
 
   /**
    * Refreshes the address and history buttons of a browser's toolbar once a
-   * new document has loaded in it, which is the only navigation signal a
-   * background pane sends.
+   * new document has loaded in it.
    *
    * @param {XULBrowserElement} browser
    */

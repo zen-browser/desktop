@@ -243,7 +243,7 @@ jobs:
           set -ex
           cd engine
           ./mach python -m mozbuild.action.make_dmg \
-            --volume-name "Zen" \
+            --volume-name "ZMN" \
             --background ./browser/branding/release/background.png \
             --icon ./browser/branding/release/firefox.icns \
             --dsstore ./browser/branding/release/dsstore \

@@ -1,7 +1,7 @@
 {
-  "name": "Zen Browser",
-  "vendor": "Zen OSS Team",
-  "appId": "zen",
+  "name": "ZMN",
+  "vendor": "ZMN",
+  "appId": "zmn",
   "binaryName": "zen",
   "version": {
     "product": "firefox",
@@ -15,10 +15,10 @@
   "addons": {},
   "brands": {
     "release": {
-      "backgroundColor": "#282A33",
-      "brandShorterName": "Zen",
-      "brandShortName": "Zen",
-      "brandFullName": "Zen Browser",
+      "backgroundColor": "#0B1838",
+      "brandShorterName": "ZMN",
+      "brandShortName": "ZMN",
+      "brandFullName": "ZMN",
       "release": {
         "displayVersion": "1.26b",
         "github": {
@@ -35,10 +35,10 @@
       }
     },
     "twilight": {
-      "backgroundColor": "#282A33",
-      "brandShorterName": "Zen",
-      "brandShortName": "Twilight",
-      "brandFullName": "Zen Twilight",
+      "backgroundColor": "#0B1838",
+      "brandShorterName": "ZMN",
+      "brandShortName": "ZMN Twilight",
+      "brandFullName": "ZMN Twilight",
       "release": {
         "displayVersion": "1.27t",
         "github": {

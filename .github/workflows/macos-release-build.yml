@@ -168,7 +168,8 @@ jobs:
           set -ex
           tar -xzf ~/mac-sdk/MacOSX.sdk.tar.gz -C ~/mac-sdk
           rm ~/mac-sdk/MacOSX.sdk.tar.gz
-          test -f ~/mac-sdk/MacOSX.sdk/SDKSettings.json
+          mv ~/mac-sdk/MacOSX.sdk ~/mac-sdk/MacOSX$(jq -r .Version ~/mac-sdk/MacOSX.sdk/SDKSettings.json).sdk
+          ls -d ~/mac-sdk/MacOSX[0-9]*.sdk
 
       - name: Setup Rust
         run: |

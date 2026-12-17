@@ -221,7 +221,15 @@ jobs:
             --team-id "${{ secrets.macOS_AppleDeveloperIdTeamId }}" \
             --password "${{ secrets.macOS_AppleDeveloperIdPassword }}" \
             --no-s3-acceleration \
-            --wait
+            --output-format json \
+            --wait | tee notary-submission.json
+          if test "$(jq -r .status notary-submission.json)" != "Accepted"; then
+            xcrun notarytool log "$(jq -r .id notary-submission.json)" \
+              --apple-id "${{ secrets.macOS_AppleAccountId }}" \
+              --team-id "${{ secrets.macOS_AppleDeveloperIdTeamId }}" \
+              --password "${{ secrets.macOS_AppleDeveloperIdPassword }}"
+            exit 1
+          fi
           xcrun stapler staple "zen.macos-universal.dmg"
 
       - name: Upload build artifact

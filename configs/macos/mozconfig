@@ -17,8 +17,9 @@ if test "$ZEN_CROSS_COMPILING"; then
   export DMG_TOOL=$ZEN_MAC_CROSS/dmg/dmg
   export HFS_TOOL=$ZEN_MAC_CROSS/dmg/hfsplus
 
-  if test -d "$HOME/mac-sdk/MacOSX.sdk"; then
-    ac_add_options --with-macos-sdk=$HOME/mac-sdk/MacOSX.sdk
+  ZEN_MAC_SDK=$(ls -d "$HOME"/mac-sdk/MacOSX[0-9]*.sdk 2>/dev/null | head -n 1)
+  if test -d "$ZEN_MAC_SDK"; then
+    ac_add_options --with-macos-sdk=$ZEN_MAC_SDK
   fi
 
   if test "$ZEN_RELEASE"; then

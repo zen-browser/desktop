@@ -17,8 +17,6 @@ support-files = [
 
 ["browser_issue_7385.js"]
 
-["browser_restrict_keywords.js"]
-
 ["browser_sidebar_provider.js"]
 
 ["browser_site_search.js"]

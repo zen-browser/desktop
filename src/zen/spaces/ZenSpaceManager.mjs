@@ -1916,11 +1916,10 @@ class nsZenWorkspaces {
     return this.moveTabsToWorkspace([tab], workspaceID);
   }
 
-  moveTabsToWorkspace(tabs, workspaceID) {
-    const newTabPlacement = Services.prefs.getBoolPref(
-      "zen.view.show-newtab-button-top",
-      false
-    );
+  moveTabsToWorkspace(tabs, workspaceID, { append = false } = {}) {
+    const newTabPlacement =
+      !append &&
+      Services.prefs.getBoolPref("zen.view.show-newtab-button-top", false);
     tabs = newTabPlacement ? tabs.reverse() : tabs;
     for (let tab of tabs) {
       const workspaceContainer = this.workspaceElement(workspaceID);

@@ -172,8 +172,15 @@ add_task(async function test_parse_arc_sidebar_garbage() {
 });
 
 add_task(async function test_apply_arc_sidebar() {
+  await SpecialPowers.pushPrefEnv({
+    set: [["zen.view.show-newtab-button-top", true]],
+  });
   const original = snapshotActiveWorkspace();
   const plan = ZenMigrationUtils.parseArcSidebar(buildArcSidebar());
+  plan.spaces[1].items.push(
+    { type: "folder", title: "Reading", items: [] },
+    { type: "tab", url: "https://example.com/7", title: "Seven" }
+  );
 
   const count = await ZenMigrationUtils.applyArcSidebar(plan, window);
   Assert.equal(count, 2, "Two spaces were imported");
@@ -255,11 +262,17 @@ add_task(async function test_apply_arc_sidebar() {
   ]);
 
   const secondItems = pinnedItemsOf(second.uuid);
-  Assert.equal(secondItems.length, 1, "The second space has its pinned tab");
-  Assert.equal(pinnedUrlOf(secondItems[0]), "https://example.com/6");
+  Assert.deepEqual(
+    secondItems.map(item =>
+      item.isZenFolder ? item.label : pinnedUrlOf(item)
+    ),
+    ["https://example.com/6", "Reading", "https://example.com/7"],
+    "The background space keeps the folder between the pinned tabs"
+  );
   ok(secondItems[0].hasAttribute("pending"), "Imported tabs are not loaded");
 
   await cleanupImportedState(original);
+  await SpecialPowers.popPrefEnv();
 });
 
 add_task(async function test_apply_arc_sidebar_keeps_used_space() {

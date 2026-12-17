@@ -385,6 +385,8 @@
     width: var(--size-item-small);
     height: var(--size-item-small);
     border-radius: var(--border-radius-xsmall);
+    -moz-context-properties: fill;
+    fill: currentColor;
   }
 
   & .zen-workspace-scroll-to-tab-arrow {
@@ -414,10 +416,7 @@ zen-workspace {
 
   contain: size layout;
 
-  --tab-background-color-selected: light-dark(
-    color-mix(in srgb, rgba(255, 255, 255, 0.8) 98%, var(--zen-primary-color)),
-    color-mix(in srgb, rgba(255, 255, 255, 0.15) 95%, var(--zen-primary-color))
-  ) !important;
+  --tab-background-color-selected: light-dark(rgba(255, 255, 255, 0.74), rgba(255, 255, 255, 0.13)) !important;
   --tab-box-shadow-selected: 0 0.8px 1.5px 0px light-dark(rgba(0, 0, 0, 0.15), rgba(0, 0, 0, 0.05)) !important;
   --tab-text-color-selected: var(--tab-text-colorr) !important;
 

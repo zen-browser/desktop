@@ -224,6 +224,115 @@ class nsZenUIManager {
   }
 
   /**
+   * Lights an element's text up from left to right.
+   *
+   * @param {Element} element - Holds the text
+   * @param {object} [options]
+   * @param {number} [options.delay] - Milliseconds before the light starts.
+   * @returns {Promise<void>} Settles when the text is fully lit.
+   */
+  async revealText(element, { delay = 0 } = {}) {
+    if (
+      document.documentElement.getAttribute("zen-sidebar-expanded") !==
+        "true" ||
+      gReduceMotion
+    ) {
+      return;
+    }
+    const duration = 320;
+    element.setAttribute("zen-text-reveal", "true");
+    const animation = element.animate(
+      { backgroundPositionX: ["0%", "-50%"] },
+      { duration, delay, easing: "linear", fill: "both" }
+    );
+    this.#scatterRevealDots(element, animation, delay, duration);
+    try {
+      await animation.finished;
+    } catch {}
+    element.removeAttribute("zen-text-reveal");
+  }
+
+  /**
+   * The light's edge sits where the repeating gradient wraps, which moves
+   * one and a half widths of the element over the animation, so it reaches
+   * a point `x` pixels in at `x / (1.5 * width)` of the way through. The
+   * text is measured once layout is done anyway, never forcing a flush.
+   *
+   * @param {Element} element
+   * @param {Animation} animation - The light, already running.
+   * @param {number} delay
+   * @param {number} duration
+   */
+  async #scatterRevealDots(element, animation, delay, duration) {
+    const { box, text, host } = await window.promiseDocumentFlushed(() => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      return {
+        box: window.windowUtils.getBoundsWithoutFlushing(element),
+        text: range.getBoundingClientRect(),
+        host: window.windowUtils.getBoundsWithoutFlushing(
+          element.offsetParent ?? element.parentElement
+        ),
+      };
+    });
+    const start = Math.max(text.left, box.left);
+    const end = Math.min(text.width ? text.right : box.right, box.right);
+    if (!element.isConnected || end <= start || !box.width) {
+      return;
+    }
+    const elapsed = animation.currentTime ?? 0;
+    const dots = [];
+    for (
+      let x = start + Math.random() * 4;
+      x < end;
+      x += 3 + Math.random() * 7
+    ) {
+      const dot = document.createElement("span");
+      dot.className = "zen-text-reveal-dot";
+      const size = 3.5 + Math.random() * 3;
+      const y = text.top + text.height * (0.2 + Math.random() * 0.6);
+      dot.style.width = dot.style.height = `${size}px`;
+      dot.style.left = `${x - host.left - size / 2}px`;
+      dot.style.top = `${y - host.top - size / 2}px`;
+      const reached = ((x - box.left) / (1.5 * box.width)) * duration;
+      dots.push({
+        dot,
+        delay: Math.max(0, delay + reached + Math.random() * 40 - elapsed),
+      });
+    }
+    element.parentElement.append(...dots.map(({ dot }) => dot));
+    for (const { dot, delay: dotDelay } of dots) {
+      const rise = -(2 + Math.random() * 5);
+      const drift = (Math.random() - 0.5) * 5;
+      dot
+        .animate(
+          [
+            { transform: "translate(0, 0) scale(0)", opacity: 0 },
+            {
+              transform: `translate(${drift / 3}px, ${rise / 3}px) scale(1)`,
+              opacity: 1,
+              offset: 0.25 + Math.random() * 0.15,
+            },
+            {
+              transform: `translate(${drift}px, ${rise}px) scale(0.2)`,
+              opacity: 0,
+            },
+          ],
+          {
+            duration: 280 + Math.random() * 200,
+            delay: dotDelay,
+            easing: "ease-out",
+            fill: "both",
+          }
+        )
+        .finished.then(
+          () => dot.remove(),
+          () => dot.remove()
+        );
+    }
+  }
+
+  /**
    * The visual duration to give a spring so that it has fully settled after
    * `duration` milliseconds, for motion that has to end on time.
    *
@@ -456,6 +565,10 @@ class nsZenUIManager {
       Services.prefs.getBoolPref("widget.macos.native-context-menus", false)
     ) {
       this.#constrainNativePopoverHeight(showEvent.target);
+    }
+    // A tooltip's popuphidden doesn't always reach us (gh-16525).
+    if (showEvent.originalTarget.localName == "tooltip") {
+      return;
     }
     const target = showEvent.target.hasAttribute?.("zen-track-anchor")
       ? showEvent.target.anchorNode

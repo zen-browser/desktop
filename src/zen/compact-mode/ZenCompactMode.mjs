@@ -1049,6 +1049,7 @@ window.gZenCompactModeManager = {
           command: () => {
             const targetWindow = window.parent || window;
             targetWindow.gBrowser.selectedTab = tab;
+            gZenUIManager.hideToast(messageId);
           },
         },
       };

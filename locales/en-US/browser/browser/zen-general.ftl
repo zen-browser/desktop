@@ -114,7 +114,8 @@ urlbar-search-mode-zen_actions = Actions
 # Variables:
 #   $name (String) - The name of the website, e.g. "YouTube".
 zen-site-search-hint = Search { $name }
-zen-site-search-hint-key = Tab
+zen-site-search-hint-key = Press Tab
+zen-site-search-hint-key-or-space = Press Tab or Space
 # Variables:
 #   $name (String) - The name of the website, e.g. "YouTube".
 #   $query (String) - What the user typed.

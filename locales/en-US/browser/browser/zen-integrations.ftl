@@ -16,6 +16,12 @@ zen-integrations-settings =
     .title = Options
 zen-integrations-menu-refresh =
     .label = Refresh
+zen-integrations-menu-updated-now =
+    .label = Updated just now
+# Variables:
+#   $age (String): how long ago, for example "5 minutes ago"
+zen-integrations-menu-updated =
+    .label = Last updated { $age }
 # Variables:
 #   $provider (String): the service, for example "Google Calendar"
 zen-integrations-menu-open =
@@ -24,6 +30,8 @@ zen-integrations-menu-account =
     .label = Account
 zen-integrations-menu-feedback =
     .label = Send Feedback…
+zen-integrations-menu-meetings =
+    .label = Remind Me of Meetings
 zen-integrations-menu-disable-events =
     .label = Turn Off Calendar Previews
 zen-integrations-menu-disable-messages =
@@ -155,6 +163,13 @@ zen-integrations-pill-in = in { $minutes }m
 zen-integrations-pill-ago = { $minutes }m ago
 zen-integrations-pill-now = now
 
+# $title (String) - The meeting's name.
 zen-integrations-join-meeting =
-    .label = Join meeting
-    .aria-label = Join the video meeting that is on now
+    .label = Join { $title }
+    .aria-label = Join { $title }, the video meeting about to start
+
+zen-integrations-meeting-join = Join
+    .title = Join the video meeting
+zen-integrations-meeting-dismiss =
+    .title = Dismiss
+    .aria-label = Dismiss this meeting

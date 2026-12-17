@@ -52,6 +52,19 @@ class nsZenLittleWindowService {
   }
 
   /**
+   * @param {Screen} [aScreen]
+   * @returns {{width: number, height: number}} The size to open a little
+   *   window at on the given screen, which it never exceeds.
+   */
+  windowSizeOn(aScreen) {
+    const { width, height } = this.windowSize;
+    return {
+      width: Math.min(width, aScreen?.availWidth ?? Infinity),
+      height: Math.min(height, aScreen?.availHeight ?? Infinity),
+    };
+  }
+
+  /**
    * @param {{width: number, height: number}} aSize
    *   The size to open little windows at from now on.
    */
@@ -149,7 +162,7 @@ class nsZenLittleWindowService {
       triggeringPrincipal ?? Services.scriptSecurityManager.getSystemPrincipal()
     );
     const { width, height } = url
-      ? this.windowSize
+      ? this.windowSizeOn(openerWindow?.screen)
       : { width: LITTLE_WINDOW_BAR_WIDTH, height: LITTLE_WINDOW_BAR_HEIGHT };
     let features = `width=${width},height=${height},centerscreen`;
     const position = this.#positionOnPointerScreen(
@@ -238,7 +251,11 @@ class nsZenLittleWindowService {
    */
   getSpaces() {
     const spaces = lazy.ZenSessionStore.getClonedSpaces();
-    const activeId = Services.prefs.getStringPref("zen.workspaces.active", "");
+    // The window openInSpace() moves the tabs to, rather than the window
+    // that last changed spaces.
+    const activeId =
+      lazy.ZenWindowSync.firstSyncedWindow?.gZenWorkspaces.activeWorkspace ||
+      Services.prefs.getStringPref("zen.workspaces.active", "");
     return {
       active: spaces.find(space => space.uuid == activeId) ?? spaces[0] ?? null,
       spaces,

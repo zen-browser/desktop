@@ -111,14 +111,8 @@ body,
   --zen-gradient-tilt: 1;
   --zen-gradient-phi: atan2(var(--zen-gradient-height), var(--zen-gradient-width));
   --zen-gradient-tan: tan(var(--zen-gradient-phi));
-  --zen-gradient-dx: min(
-    var(--zen-gradient-width),
-    var(--zen-gradient-width) / (var(--zen-gradient-tan) * var(--zen-gradient-tilt))
-  );
-  --zen-gradient-dy: min(
-    var(--zen-gradient-height),
-    var(--zen-gradient-height) * var(--zen-gradient-tan) * var(--zen-gradient-tilt)
-  );
+  --zen-gradient-dx: min(var(--zen-gradient-width), var(--zen-gradient-width) / (var(--zen-gradient-tan) * var(--zen-gradient-tilt)));
+  --zen-gradient-dy: min(var(--zen-gradient-height), var(--zen-gradient-height) * var(--zen-gradient-tan) * var(--zen-gradient-tilt));
   --zen-gradient-slope: atan2(var(--zen-gradient-dy), var(--zen-gradient-dx));
   --zen-gradient-base-angle: calc(90deg + var(--zen-gradient-slope));
   --zen-gradient-sin: sin(var(--zen-gradient-slope));
@@ -127,6 +121,28 @@ body,
   --zen-gradient-y0: calc((var(--zen-gradient-height) - var(--zen-gradient-dy)) / 2);
   --zen-gradient-base-start: calc(var(--zen-gradient-x0) * var(--zen-gradient-cos) + var(--zen-gradient-y0) * var(--zen-gradient-sin));
   --zen-gradient-base-span: calc(var(--zen-gradient-dx) * var(--zen-gradient-cos) + var(--zen-gradient-dy) * var(--zen-gradient-sin));
+}
+
+.zen-workspace-wallpaper {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: center / cover no-repeat;
+}
+
+#zen-toolbar-background[zen-wallpaper] {
+  display: flex;
+  box-shadow: none;
+}
+
+:root:not([zen-compact-mode="true"]) #zen-browser-background > .zen-workspace-wallpaper {
+  left: var(--zen-sidebar-width, 0);
+}
+
+:root[zen-right-side="true"]:not([zen-compact-mode="true"]) #zen-browser-background > .zen-workspace-wallpaper {
+  left: 0;
+  right: var(--zen-sidebar-width, 0);
 }
 
 .zen-browser-generic-background {
@@ -195,19 +211,14 @@ body,
       background-image: var(--zen-grain-texture);
       background-size: var(--zen-grain-tile) var(--zen-grain-tile);
       image-rendering: var(--zen-grain-rendering);
-      opacity: calc(
-        var(--zen-grainy-background-opacity, 0) * var(--zen-grain-alpha) * var(--zen-background-opacity, 1)
-      );
+      opacity: calc(var(--zen-grainy-background-opacity, 0) * var(--zen-grain-alpha) * var(--zen-background-opacity, 1));
     }
 
     &::before {
       background-image: var(--zen-grain-texture-old);
       background-size: var(--zen-grain-tile-old) var(--zen-grain-tile-old);
       image-rendering: var(--zen-grain-rendering-old);
-      opacity: calc(
-        var(--zen-grainy-background-opacity-old, 0) * var(--zen-grain-alpha-old) *
-          (1 - var(--zen-background-opacity, 1))
-      );
+      opacity: calc(var(--zen-grainy-background-opacity-old, 0) * var(--zen-grain-alpha-old) * (1 - var(--zen-background-opacity, 1)));
     }
   }
 

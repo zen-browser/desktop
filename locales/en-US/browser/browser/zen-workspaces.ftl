@@ -132,3 +132,9 @@ zen-space-lock-os-auth-message-win = To unlock your locked spaces, enter your Wi
 # On macOS, only provide the reason that account verification is needed. Do not put a complete sentence here
 # (the system adds “Zen is trying to…” before it).
 zen-space-lock-os-auth-message-macosx = unlock your locked spaces
+
+zen-wallpaper-title = Choose image or GIF
+zen-wallpaper-choose =
+    .label = { zen-wallpaper-title }
+zen-wallpaper-remove =
+    .label = Remove

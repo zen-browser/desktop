@@ -1,0 +1,62 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+              <html:div class="zen-settings-row" id="zen-wallpaper-@WALLPAPER_AREA@-row">
+                <html:div class="zen-settings-row-text">
+                  <html:span id="zen-wallpaper-@WALLPAPER_AREA@-label" data-l10n-id="zen-settings-wallpaper-@WALLPAPER_AREA@"/>
+                </html:div>
+                <menulist id="zen-wallpaper-@WALLPAPER_AREA@-mode" aria-labelledby="zen-wallpaper-@WALLPAPER_AREA@-label">
+                  <menupopup>
+                    <menuitem value="color" data-l10n-id="zen-settings-wallpaper-color"/>
+                    <menuitem value="image" data-l10n-id="zen-settings-wallpaper-image"/>
+                  </menupopup>
+                </menulist>
+                <html:button class="zen-settings-button" id="zen-wallpaper-@WALLPAPER_AREA@-file" data-l10n-id="zen-settings-wallpaper-file"/>
+              </html:div>
+              <html:div class="zen-settings-row" id="zen-wallpaper-@WALLPAPER_AREA@-editor" hidden="hidden">
+                <html:div class="zen-settings-row-text">
+                  <html:input type="text" id="zen-wallpaper-@WALLPAPER_AREA@-path" class="zen-wallpaper-path" data-l10n-id="zen-settings-wallpaper-path" spellcheck="false" aria-labelledby="zen-wallpaper-@WALLPAPER_AREA@-label"/>
+                  <html:span role="alert" id="zen-wallpaper-@WALLPAPER_AREA@-error" hidden="hidden" data-l10n-id="zen-settings-wallpaper-error"/>
+                </html:div>
+                <html:button class="zen-settings-button zen-settings-button-primary" id="zen-wallpaper-@WALLPAPER_AREA@-apply" data-l10n-id="zen-settings-wallpaper-apply"/>
+              </html:div>
+              <html:details class="zen-wallpaper-options" id="zen-wallpaper-@WALLPAPER_AREA@-options" hidden="hidden">
+                <html:summary data-l10n-id="zen-wallpaper-customize"/>
+                <html:div class="zen-wallpaper-sizing">
+                  <html:span id="zen-wallpaper-@WALLPAPER_AREA@-fit-label" data-l10n-id="zen-wallpaper-fit"/>
+                  <menulist id="zen-wallpaper-@WALLPAPER_AREA@-fit" aria-labelledby="zen-wallpaper-@WALLPAPER_AREA@-fit-label">
+                    <menupopup>
+                      <menuitem value="cover" data-l10n-id="zen-wallpaper-cover"/>
+                      <menuitem value="contain" data-l10n-id="zen-wallpaper-contain"/>
+                      <menuitem value="stretch" data-l10n-id="zen-wallpaper-stretch"/>
+                    </menupopup>
+                  </menulist>
+                </html:div>
+                <html:div class="zen-wallpaper-slider">
+                  <html:label for="zen-wallpaper-@WALLPAPER_AREA@-opacity" data-l10n-id="zen-wallpaper-opacity"/>
+                  <html:input id="zen-wallpaper-@WALLPAPER_AREA@-opacity" type="range" min="0" max="100"/>
+                  <html:output id="zen-wallpaper-@WALLPAPER_AREA@-opacity-value" for="zen-wallpaper-@WALLPAPER_AREA@-opacity"/>
+                </html:div>
+                <html:div class="zen-wallpaper-slider">
+                  <html:label for="zen-wallpaper-@WALLPAPER_AREA@-blur" data-l10n-id="zen-wallpaper-blur"/>
+                  <html:input id="zen-wallpaper-@WALLPAPER_AREA@-blur" type="range" min="0" max="30"/>
+                  <html:output id="zen-wallpaper-@WALLPAPER_AREA@-blur-value" for="zen-wallpaper-@WALLPAPER_AREA@-blur"/>
+                </html:div>
+                <html:div class="zen-wallpaper-slider">
+                  <html:label for="zen-wallpaper-@WALLPAPER_AREA@-brightness" data-l10n-id="zen-wallpaper-brightness"/>
+                  <html:input id="zen-wallpaper-@WALLPAPER_AREA@-brightness" type="range" min="0" max="200"/>
+                  <html:output id="zen-wallpaper-@WALLPAPER_AREA@-brightness-value" for="zen-wallpaper-@WALLPAPER_AREA@-brightness"/>
+                </html:div>
+                <html:div class="zen-wallpaper-slider">
+                  <html:label for="zen-wallpaper-@WALLPAPER_AREA@-x" data-l10n-id="zen-wallpaper-x"/>
+                  <html:input id="zen-wallpaper-@WALLPAPER_AREA@-x" type="range" min="0" max="100"/>
+                  <html:output id="zen-wallpaper-@WALLPAPER_AREA@-x-value" for="zen-wallpaper-@WALLPAPER_AREA@-x"/>
+                </html:div>
+                <html:div class="zen-wallpaper-slider">
+                  <html:label for="zen-wallpaper-@WALLPAPER_AREA@-y" data-l10n-id="zen-wallpaper-y"/>
+                  <html:input id="zen-wallpaper-@WALLPAPER_AREA@-y" type="range" min="0" max="100"/>
+                  <html:output id="zen-wallpaper-@WALLPAPER_AREA@-y-value" for="zen-wallpaper-@WALLPAPER_AREA@-y"/>
+                </html:div>
+                <html:button class="zen-settings-button" id="zen-wallpaper-@WALLPAPER_AREA@-reset" data-l10n-id="zen-wallpaper-reset"/>
+              </html:details>

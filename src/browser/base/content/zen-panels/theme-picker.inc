@@ -194,6 +194,10 @@
         <vbox id="PanelUI-zen-gradient-generator-custom-list">
         </vbox>
       </vbox>
+      <hbox>
+        <toolbarbutton id="zen-wallpaper-choose" class="subviewbutton" data-l10n-id="zen-wallpaper-choose"/>
+        <toolbarbutton id="zen-wallpaper-remove" class="subviewbutton" data-l10n-id="zen-wallpaper-remove"/>
+      </hbox>
     </panelview>
   </panelmultiview>
 </panel>

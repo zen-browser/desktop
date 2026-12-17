@@ -21,4 +21,6 @@ support-files = [
 
 ["browser_settings_shortcuts.js"]
 
+["browser_settings_wallpaper.js"]
+
 ["browser_settings_window.js"]

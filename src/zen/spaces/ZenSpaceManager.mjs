@@ -1561,6 +1561,7 @@ class nsZenWorkspaces {
   removeWorkspace(windowID) {
     let { promise, resolve } = Promise.withResolvers();
     this.#deleteWorkspaceOwnedTabs(windowID);
+    gZenThemePicker.clearWorkspaceWallpapers(windowID);
 
     let workspacesData = this.getWorkspaces();
     // Remove the workspace from the cache

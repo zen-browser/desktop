@@ -44,10 +44,18 @@
               </html:div>
             </html:div>
           </html:div>
-#ifdef XP_WIN
           <html:div id="zen-settings-backdrop-group" class="zen-settings-group">
             <html:h2 data-l10n-id="zen-settings-window-backdrop-header"/>
             <html:div class="zen-settings-card">
+#filter substitution
+#define WALLPAPER_AREA sidebar
+#include wallpaper.inc.xhtml
+#undef WALLPAPER_AREA
+#define WALLPAPER_AREA main
+#include wallpaper.inc.xhtml
+#undef WALLPAPER_AREA
+#unfilter substitution
+#ifdef XP_WIN
               <html:div class="zen-settings-row">
                 <html:div class="zen-settings-row-text">
                   <html:span id="zen-settings-backdrop-label" data-l10n-id="zen-settings-window-backdrop"/>
@@ -61,7 +69,7 @@
                   </menupopup>
                 </menulist>
               </html:div>
+#endif
             </html:div>
           </html:div>
-#endif
         </html:section>

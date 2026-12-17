@@ -106,3 +106,9 @@ zen-space-lock-os-auth-message-win = Kilitli alanlarınızın kilidini açmak i�
 # On macOS, only provide the reason that account verification is needed. Do not put a complete sentence here
 # (the system adds “Zen is trying to…” before it).
 zen-space-lock-os-auth-message-macosx = Kilitli alanlarınızın kilidini açın
+
+zen-wallpaper-title = Resim veya GIF seç
+zen-wallpaper-choose =
+    .label = { zen-wallpaper-title }
+zen-wallpaper-remove =
+    .label = Kaldır

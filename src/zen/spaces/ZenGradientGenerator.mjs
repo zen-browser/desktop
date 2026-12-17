@@ -1109,12 +1109,214 @@ export class nsZenThemePicker extends nsZenMultiWindowFeature {
     this.updateCurrentWorkspace();
   }
 
+  async chooseWallpaper(uuid, owner = window, area = "main") {
+    const title = await document.l10n.formatValue("zen-wallpaper-title");
+    const picker = Cc["@mozilla.org/filepicker;1"].createInstance(
+      Ci.nsIFilePicker
+    );
+    picker.init(owner.browsingContext, title, Ci.nsIFilePicker.modeOpen);
+    picker.appendFilter(title, "*.png; *.jpg; *.jpeg; *.webp; *.gif");
+    const result = await new Promise(resolve => picker.open(resolve));
+    if (result !== Ci.nsIFilePicker.returnOK || window.closed) {
+      return false;
+    }
+    await this.setWallpaperPath(uuid, area, picker.file.path);
+    return true;
+  }
+
+  async setWallpaperPath(uuid, area, input) {
+    let path = input.trim().replace(/^"(.*)"$/, "$1");
+    if (/^file:\/\/\//i.test(path)) {
+      path = Services.io.newURI(path).QueryInterface(Ci.nsIFileURL).file.path;
+    }
+    if (
+      !/^(?:[a-z]:[\\/]|\/(?!\/))/i.test(path) ||
+      !/\.(png|jpe?g|webp|gif)$/i.test(path)
+    ) {
+      throw new Error("Invalid local wallpaper path");
+    }
+    const file = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile);
+    file.initWithPath(path);
+    const uri = Services.io.newFileURI(file).spec;
+    const preview = new window.Image();
+    preview.src = uri;
+    await preview.decode();
+    if (window.closed || !gZenWorkspaces.getWorkspaceFromId(uuid)) {
+      return;
+    }
+    this.#setWallpaper(uuid, uri, area);
+  }
+
+  #setWallpaper(uuid, uri, area = "main") {
+    const key = "zen.theme.wallpaper." + this.#wallpaperKey(uuid, area);
+    if (uri) {
+      Services.prefs.setStringPref(key, uri);
+    } else {
+      Services.prefs.clearUserPref(key);
+    }
+    this.setWallpaperEnabled(uuid, !!uri, area);
+  }
+
+  clearWorkspaceWallpapers(uuid) {
+    for (const area of ["main", "sidebar"]) {
+      const key = this.#wallpaperKey(uuid, area);
+      for (const pref of ["wallpaper", "use-image", "wallpaper-style"]) {
+        Services.prefs.clearUserPref("zen.theme." + pref + "." + key);
+      }
+    }
+  }
+
+  #wallpaperKey(uuid, area) {
+    return area === "sidebar" ? "sidebar." + uuid : uuid;
+  }
+
+  getWallpaper(uuid, area) {
+    const key = this.#wallpaperKey(uuid, area);
+    const uri = Services.prefs.getStringPref("zen.theme.wallpaper." + key, "");
+    if (uri.startsWith("file:///")) {
+      const enabled = Services.prefs.getBoolPref(
+        "zen.theme.use-image." + key,
+        true
+      );
+      try {
+        const path = Services.io.newURI(uri).QueryInterface(Ci.nsIFileURL)
+          .file.path;
+        return { uri, path, enabled };
+      } catch {
+        // A malformed preference should not prevent theme initialization.
+      }
+    }
+    return { uri: "", path: "", enabled: false };
+  }
+
+  setWallpaperEnabled(uuid, enabled, area = "main") {
+    const key = this.#wallpaperKey(uuid, area);
+    Services.prefs.setBoolPref("zen.theme.use-image." + key, enabled);
+    this.forEachWindowSync(browser => {
+      if (
+        !browser.closing &&
+        browser.gZenWorkspaces?.activeWorkspace === uuid
+      ) {
+        browser.gZenThemePicker?.applyWallpaper(uuid);
+      }
+    });
+    Services.obs.notifyObservers(null, "zen-wallpaper-changed");
+  }
+
+  getWallpaperStyle(uuid, area) {
+    const key = "zen.theme.wallpaper-style." + this.#wallpaperKey(uuid, area);
+    let values;
+    try {
+      values = JSON.parse(Services.prefs.getStringPref(key, "{}"));
+    } catch {
+      values = {};
+    }
+    const number = (prop, fallback, max) =>
+      Number.isFinite(values?.[prop])
+        ? Math.max(0, Math.min(max, values[prop]))
+        : fallback;
+    return {
+      opacity: number("opacity", 50, 100),
+      blur: number("blur", 0, 30),
+      brightness: number("brightness", 100, 200),
+      x: number("x", 50, 100),
+      y: number("y", 50, 100),
+      fit: ["contain", "stretch"].includes(values?.fit) ? values.fit : "cover",
+    };
+  }
+
+  setWallpaperStyle(uuid, area, values) {
+    const key = "zen.theme.wallpaper-style." + this.#wallpaperKey(uuid, area);
+    if (values) {
+      Services.prefs.setStringPref(key, JSON.stringify(values));
+    } else {
+      Services.prefs.clearUserPref(key);
+    }
+    this.forEachWindowSync(browser => {
+      if (
+        !browser.closing &&
+        browser.gZenWorkspaces?.activeWorkspace === uuid
+      ) {
+        browser.gZenThemePicker?.applyWallpaperStyle(uuid, area, values);
+      }
+    });
+  }
+
+  applyWallpaperStyle(uuid, area, values) {
+    const host =
+      area === "sidebar"
+        ? this.toolbarBackgroundElement
+        : this.browserBackgroundElement;
+    const layer = host.querySelector(".zen-workspace-wallpaper");
+    if (!layer) {
+      return;
+    }
+    const v = values ?? this.getWallpaperStyle(uuid, area);
+    layer.style.opacity = v.opacity / 100;
+    layer.style.filter =
+      v.blur || v.brightness !== 100
+        ? "blur(" + v.blur + "px) brightness(" + v.brightness + "%)"
+        : "none";
+    layer.style.backgroundSize = v.fit === "stretch" ? "100% 100%" : v.fit;
+    layer.style.backgroundPosition = v.x + "% " + v.y + "%";
+    layer.style.clipPath = v.blur ? "inset(0)" : "";
+  }
+
+  #wallpaperObserver = null;
+
+  applyWallpaper(uuid) {
+    const main = this.browserBackgroundElement;
+    const sidebar = this.toolbarBackgroundElement;
+    for (const [area, host] of [
+      ["main", main],
+      ["sidebar", sidebar],
+    ]) {
+      const { enabled, uri } = this.getWallpaper(uuid, area);
+      host.toggleAttribute("zen-wallpaper", enabled);
+      let layer = host.querySelector(".zen-workspace-wallpaper");
+      if (!enabled) {
+        layer?.remove();
+        continue;
+      }
+      if (!layer) {
+        layer = document.createElement("div");
+        layer.className = "zen-workspace-wallpaper";
+        host.appendChild(layer);
+      }
+      layer.style.backgroundImage = "url(" + JSON.stringify(uri) + ")";
+      this.applyWallpaperStyle(uuid, area);
+    }
+
+    // Keep the window image out of the tab strip as it is resized.
+    if (!main.querySelector(".zen-workspace-wallpaper")) {
+      this.#wallpaperObserver?.disconnect();
+      this.#wallpaperObserver = null;
+    } else if (!this.#wallpaperObserver) {
+      const toolbox = document.getElementById("navigator-toolbox");
+      this.#wallpaperObserver = new window.ResizeObserver(() => {
+        main.style.setProperty(
+          "--zen-sidebar-width",
+          toolbox.offsetWidth + "px"
+        );
+      });
+      this.#wallpaperObserver.observe(toolbox);
+    }
+  }
+
   handlePanelCommand(event) {
     const target = event.target.closest("toolbarbutton");
     if (!target) {
       return;
     }
     switch (target.id) {
+      case "zen-wallpaper-choose":
+        this.chooseWallpaper(this.workspaceBeingEdited.uuid).catch(
+          console.error
+        );
+        break;
+      case "zen-wallpaper-remove":
+        this.#setWallpaper(this.workspaceBeingEdited.uuid, null);
+        break;
       case "PanelUI-zen-gradient-generator-color-custom-add":
         this.addCustomColor();
         break;
@@ -2375,6 +2577,7 @@ export class nsZenThemePicker extends nsZenMultiWindowFeature {
       }
 
       if (appliesToWindow) {
+        browser.gZenThemePicker.applyWallpaper(uuid);
         browser.gZenThemePicker.toolbarBackgroundElement.style.setProperty(
           "--zen-main-browser-background-toolbar",
           gradientToolbar

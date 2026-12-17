@@ -6,10 +6,13 @@ import hashlib
 import importlib.util
 import os
 import pathlib
+import socket
+import subprocess
 import sys
 import tempfile
+import time
+from urllib.parse import urlsplit, urlunsplit
 
-import requests
 import yaml
 
 SDK_TOOLCHAINS_PATH = os.path.join(
@@ -17,7 +20,7 @@ SDK_TOOLCHAINS_PATH = os.path.join(
 )
 UNPACK_SDK_PATH = os.path.join("taskcluster", "scripts", "misc", "unpack-sdk.py")
 BUILD_SDK_ALIAS = "macosx64-sdk-toolchain"
-DOWNLOAD_ATTEMPTS = 5
+DOWNLOAD_ROUND_DELAYS = [0, 5, 15, 30, 60, 120]
 
 
 def build_sdk_arguments():
@@ -37,33 +40,41 @@ def load_unpack_sdk():
   return module.unpack_sdk
 
 
-def download_package(url, sha512, package_path):
+def file_sha512(path):
   digest = hashlib.sha512()
-  received = 0
-  total = None
-  with open(package_path, "wb") as f:
-    for attempt in range(1, DOWNLOAD_ATTEMPTS + 1):
-      headers = {"Range": f"bytes={received}-"} if received else {}
-      try:
-        with requests.get(url, stream=True, timeout=60, headers=headers) as response:
-          response.raise_for_status()
-          if received and response.status_code != 206:
-            sys.exit(f"{url} does not resume: got status {response.status_code}")
-          if total is None:
-            total = int(response.headers["Content-Length"])
-          for chunk in response.iter_content(chunk_size=1024 * 1024):
-            digest.update(chunk)
-            f.write(chunk)
-            received += len(chunk)
-      except requests.RequestException as e:
-        print(f"Attempt {attempt}: {e}", file=sys.stderr)
-      if total is not None and received >= total:
-        break
-      print(f"Attempt {attempt}: have {received} of {total} bytes", file=sys.stderr)
-  if digest.hexdigest() != sha512:
-    sys.exit(
-      f"Got {received} of {total} bytes from {url} with sha512 {digest.hexdigest()}, expected {sha512}"
-    )
+  with open(path, "rb") as f:
+    for chunk in iter(lambda: f.read(1024 * 1024), b""):
+      digest.update(chunk)
+  return digest.hexdigest()
+
+
+def download_routes(url):
+  parts = urlsplit(url)
+  addresses = sorted({
+    info[4][0]
+    for info in socket.getaddrinfo(parts.hostname, 443, socket.AF_INET, socket.SOCK_STREAM)
+  })
+  for scheme, port in (("https", 443), ("http", 80)):
+    for address in addresses:
+      yield urlunsplit(parts._replace(scheme=scheme)), f"{parts.hostname}:{port}:{address}"
+
+
+def download_package(url, sha512, package_path):
+  for delay in DOWNLOAD_ROUND_DELAYS:
+    time.sleep(delay)
+    for route_url, resolve in download_routes(url):
+      result = subprocess.run([
+        "curl", "--fail", "--silent", "--show-error", "--location",
+        "--continue-at", "-", "--max-time", "600",
+        "--resolve", resolve, "--output", package_path, route_url,
+      ])
+      size = os.path.getsize(package_path) if os.path.exists(package_path) else 0
+      if size and file_sha512(package_path) == sha512:
+        return
+      print(f"{route_url} via {resolve}: curl exited {result.returncode} with {size} bytes on disk", file=sys.stderr)
+      if result.returncode == 0:
+        os.remove(package_path)
+  sys.exit(f"Could not download a package matching sha512 {sha512} from {url}")
 
 
 def main():

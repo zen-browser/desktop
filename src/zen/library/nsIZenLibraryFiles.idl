@@ -45,6 +45,17 @@ interface nsIZenMediaScanCallback : nsISupports {
   void onMediaScanned(in Array<nsIZenMediaFile> files);
 };
 
+[scriptable, function, uuid(c170342a-547a-4b7a-bfcb-0b459f3b1926)]
+interface nsIZenRecentsListener : nsISupports {
+  void onRecentsChanged(in Array<nsIZenMediaFile> added,
+                        in Array<AString> removed);
+};
+
+[scriptable, uuid(c932b724-0be2-4d38-ae5a-3f5e48ea295b)]
+interface nsIZenRecentsWatcher : nsISupports {
+  void stop();
+};
+
 /**
  * @brief What the library needs to know about files before it reads them.
  */
@@ -78,4 +89,12 @@ interface nsIZenLibraryFiles : nsISupports {
                  in unsigned long maxFolders,
                  in unsigned long maxItems,
                  in nsIZenMediaScanCallback callback);
+  readonly attribute boolean recentsAvailable;
+  void findRecents(in Array<AString> extensions,
+                   in unsigned long maxItems,
+                   in nsIZenMediaScanCallback callback);
+  nsIZenRecentsWatcher watchRecents(in Array<AString> extensions,
+                                    in nsIZenRecentsListener listener);
+  boolean canShareFile(in AString path, in AString service);
+  void shareFile(in AString path, in AString service);
 };

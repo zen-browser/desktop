@@ -9,6 +9,13 @@ ChromeUtils.defineESModuleGetters(lazy, {
   DownloadsCommon:
     "moz-src:///browser/components/downloads/DownloadsCommon.sys.mjs",
   DownloadUtils: "resource://gre/modules/DownloadUtils.sys.mjs",
+  FileUtils: "resource://gre/modules/FileUtils.sys.mjs",
+  setTimeout: "resource://gre/modules/Timer.sys.mjs",
+});
+
+Object.defineProperty(lazy, "zenLibraryFiles", {
+  get: () =>
+    Cc["@mozilla.org/zen/library-files;1"].getService(Ci.nsIZenLibraryFiles),
 });
 
 ChromeUtils.defineLazyGetter(lazy, "mimeService", () =>
@@ -95,6 +102,217 @@ export const MEDIA_EXTENSIONS = [
   ...`mp4 m4v mov webm mkv avi wmv flv mpg mpeg mpe
       3gp 3g2 ogv mts m2ts`.split(/\s+/),
 ];
+
+export const DOCUMENT_EXTENSIONS = GROUP_EXTENSIONS.documents.split(" ");
+
+const MEDIA_HIDDEN_PREF = "zen.library.media.hidden";
+const MAX_HIDDEN_MEDIA = 1000;
+
+export function recentsExtensions() {
+  return Services.prefs.getBoolPref("zen.library.media.recents.documents", true)
+    ? [...MEDIA_EXTENSIONS, ...DOCUMENT_EXTENSIONS]
+    : MEDIA_EXTENSIONS;
+}
+
+export function isDocument(fileName) {
+  return DOCUMENT_EXTENSIONS.includes(extensionOf(fileName));
+}
+
+export function hiddenMediaPaths() {
+  let paths = [];
+  try {
+    paths = JSON.parse(Services.prefs.getStringPref(MEDIA_HIDDEN_PREF, "[]"));
+  } catch (error) {
+    paths = [];
+  }
+  return new Set(Array.isArray(paths) ? paths : []);
+}
+
+export function hideMediaPath(path) {
+  const paths = [...hiddenMediaPaths()].filter(known => known !== path);
+  paths.push(path);
+  Services.prefs.setStringPref(
+    MEDIA_HIDDEN_PREF,
+    JSON.stringify(paths.slice(-MAX_HIDDEN_MEDIA))
+  );
+}
+
+const RECENT_FILES_KEPT = 300;
+const RECENT_FILES_FIRST = 40;
+
+class RecentFiles {
+  #files = new Map();
+  #listeners = new Set();
+  #watcher = null;
+  #extensions = "";
+  #generation = 0;
+  #ready = false;
+  #readyWaiters = [];
+  #prefObserver = { observe: () => this.#restart() };
+
+  get files() {
+    return this.#files;
+  }
+
+  get ready() {
+    return this.#ready;
+  }
+
+  subscribe(listener) {
+    this.#listeners.add(listener);
+    if (this.#listeners.size === 1) {
+      Services.prefs.addObserver(
+        "zen.library.media.recents.documents",
+        this.#prefObserver
+      );
+    }
+    this.#start();
+    return () => {
+      if (!this.#listeners.delete(listener) || this.#listeners.size) {
+        return;
+      }
+      Services.prefs.removeObserver(
+        "zen.library.media.recents.documents",
+        this.#prefObserver
+      );
+      this.#stop();
+    };
+  }
+
+  whenReady(timeout) {
+    if (this.#ready) {
+      return Promise.resolve();
+    }
+    return new Promise(resolve => {
+      this.#readyWaiters.push(resolve);
+      lazy.setTimeout(resolve, timeout);
+    });
+  }
+
+  async prune() {
+    const paths = [...this.#files.keys()];
+    const generation = this.#generation;
+    const present = await Promise.all(
+      paths.map(path => IOUtils.exists(path).catch(() => false))
+    );
+    if (generation !== this.#generation) {
+      return;
+    }
+    const gone = paths.filter(
+      (path, index) => !present[index] && this.#files.delete(path)
+    );
+    if (gone.length) {
+      this.#notify(gone);
+    }
+  }
+
+  #restart() {
+    this.#stop();
+    if (this.#listeners.size) {
+      this.#start();
+      this.#notify();
+    }
+  }
+
+  #start() {
+    const extensions = recentsExtensions();
+    const key = extensions.join(",");
+    if (this.#watcher && key === this.#extensions) {
+      return;
+    }
+    this.#stop();
+    this.#extensions = key;
+    const generation = ++this.#generation;
+    const files = lazy.zenLibraryFiles;
+    try {
+      this.#watcher = files.watchRecents(extensions, (added, removed) => {
+        if (generation === this.#generation) {
+          this.#apply(added, removed);
+        }
+      });
+    } catch (error) {
+      console.error("ZenLibrary: recent files cannot be watched", error);
+    }
+    const take = (found, last) => {
+      if (generation !== this.#generation) {
+        return;
+      }
+      for (const file of found) {
+        if (!this.#files.has(file.path)) {
+          this.#files.set(file.path, file);
+        }
+      }
+      this.#trim();
+      if (found.length || last) {
+        this.#markReady();
+      }
+      this.#notify();
+    };
+    const find = (count, callback) => {
+      try {
+        files.findRecents(extensions, count, callback);
+      } catch (error) {
+        console.error("ZenLibrary: recent files cannot be found", error);
+        callback([]);
+      }
+    };
+    find(RECENT_FILES_FIRST, first => {
+      take(first, false);
+      if (generation === this.#generation) {
+        find(RECENT_FILES_KEPT, all => take(all, true));
+      }
+    });
+  }
+
+  #stop() {
+    this.#generation++;
+    this.#watcher?.stop();
+    this.#watcher = null;
+    this.#extensions = "";
+    this.#files.clear();
+    this.#ready = false;
+  }
+
+  #markReady() {
+    this.#ready = true;
+    for (const resolve of this.#readyWaiters.splice(0)) {
+      resolve();
+    }
+  }
+
+  #apply(added, removed) {
+    for (const path of removed) {
+      this.#files.delete(path);
+    }
+    for (const file of added) {
+      this.#files.set(file.path, file);
+    }
+    this.#trim();
+    this.#notify(removed);
+  }
+
+  #trim() {
+    if (this.#files.size <= RECENT_FILES_KEPT) {
+      return;
+    }
+    const newest = [...this.#files.values()]
+      .sort((a, b) => b.lastModified - a.lastModified)
+      .slice(0, RECENT_FILES_KEPT);
+    this.#files = new Map(newest.map(file => [file.path, file]));
+  }
+
+  #notify(removed = []) {
+    for (const listener of [...this.#listeners]) {
+      try {
+        listener(removed);
+      } catch (error) {
+        console.error(error);
+      }
+    }
+  }
+}
+
+export const ZenRecentFiles = new RecentFiles();
 
 const NOT_DRAWN = new Set([
   "image/svg+xml",
@@ -369,4 +587,197 @@ export function transferText(download, { speed = false } = {}) {
       : `${current} ${currentUnit}/${total} ${totalUnit}`;
   const left = timeLeftText(download);
   return [transfer, rate, left].filter(Boolean).join(" · ");
+}
+
+const COPIED_IMAGE_TYPES = {
+  png: "image/png",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  gif: "image/gif",
+  webp: "image/webp",
+  bmp: "image/bmp",
+};
+const MAX_COPIED_IMAGE_BYTES = 50 * 1024 * 1024;
+const SHARE_SERVICES = ["messages", "airdrop"];
+
+export class ZenLibraryMediaMenu {
+  #window;
+  #menu = null;
+  #item = null;
+  #onHide;
+  #onHidden;
+
+  constructor(win, { onHide = null, onHidden = null } = {}) {
+    this.#window = win;
+    this.#onHide = onHide;
+    this.#onHidden = onHidden;
+  }
+
+  openAt(anchor, item) {
+    if (!item) {
+      return;
+    }
+    this.#item = item;
+    this.#ensure().openPopup(anchor, "after_end", 0, 0, false, false);
+  }
+
+  openAtPointer(event, item) {
+    if (!item) {
+      return;
+    }
+    this.#item = item;
+    this.#ensure().openPopupAtScreen(event.screenX, event.screenY, true, event);
+  }
+
+  destroy() {
+    this.#menu?.remove();
+    this.#menu = null;
+  }
+
+  #ensure() {
+    if (this.#menu) {
+      return this.#menu;
+    }
+    const menu = this.#window.MozXULElement.parseXULToFragment(`
+      <menupopup class="zen-library-media-menu">
+        <menuitem data-action="open" data-l10n-id="library-media-menu-open"/>
+        <menuitem data-action="copy" data-l10n-id="library-media-menu-copy"/>
+        <menuseparator class="zen-library-media-menu-share"/>
+        <menuitem data-action="messages" data-l10n-id="library-media-menu-send-messages"/>
+        <menuitem data-action="airdrop" data-l10n-id="library-media-menu-airdrop"/>
+        <menuseparator/>
+        <menuitem data-action="show" data-l10n-id="library-media-menu-show"/>
+        <menuseparator class="zen-library-media-menu-hide"/>
+        <menuitem data-action="hide" data-l10n-id="library-media-menu-hide"/>
+      </menupopup>
+    `).firstElementChild;
+    menu.addEventListener("popupshowing", event => {
+      if (event.target === menu) {
+        this.#update();
+      }
+    });
+    menu.addEventListener("popuphidden", event => {
+      if (event.target === menu) {
+        this.#onHidden?.();
+      }
+    });
+    menu.addEventListener("command", event => {
+      if (this.#item) {
+        this.#run(event.target.dataset.action, this.#item);
+      }
+    });
+    this.#window.document.getElementById("mainPopupSet").appendChild(menu);
+    this.#menu = menu;
+    return menu;
+  }
+
+  #entry(action) {
+    return this.#menu.querySelector(`[data-action="${action}"]`);
+  }
+
+  #update() {
+    const item = this.#item;
+    this.#window.document.l10n.setAttributes(
+      this.#entry("copy"),
+      this.#copiesImage(item)
+        ? "library-media-menu-copy-image"
+        : "library-media-menu-copy"
+    );
+    let canShare = false;
+    for (const service of SHARE_SERVICES) {
+      const shown = this.#canShare(item, service);
+      this.#entry(service).hidden = !shown;
+      canShare ||= shown;
+    }
+    this.#menu.querySelector(".zen-library-media-menu-share").hidden =
+      !canShare;
+    this.#entry("hide").hidden = !this.#onHide;
+    this.#menu.querySelector(".zen-library-media-menu-hide").hidden =
+      !this.#onHide;
+  }
+
+  #run(action, item) {
+    switch (action) {
+      case "open":
+        try {
+          new lazy.FileUtils.File(item.path).launch();
+        } catch (error) {
+          this.#window.openTrustedLinkIn(PathUtils.toFileURI(item.path), "tab");
+        }
+        break;
+      case "show":
+        new lazy.FileUtils.File(item.path).reveal();
+        break;
+      case "copy":
+        this.#copy(item);
+        break;
+      case "messages":
+      case "airdrop":
+        try {
+          lazy.zenLibraryFiles.shareFile(item.path, action);
+        } catch (error) {
+          console.error("ZenLibraryMediaMenu: the file was not shared", error);
+        }
+        break;
+      case "hide":
+        this.#onHide?.(item);
+        break;
+    }
+  }
+
+  #canShare(item, service) {
+    try {
+      return lazy.zenLibraryFiles.canShareFile(item.path, service);
+    } catch (error) {
+      return false;
+    }
+  }
+
+  #copiesImage(item) {
+    return (
+      !!COPIED_IMAGE_TYPES[extensionOf(item.path)] && !item.cloudPlaceholder
+    );
+  }
+
+  async #copy(item) {
+    const transferable = Cc[
+      "@mozilla.org/widget/transferable;1"
+    ].createInstance(Ci.nsITransferable);
+    transferable.init(this.#window.docShell.QueryInterface(Ci.nsILoadContext));
+    const image = await this.#decodeImage(item);
+    if (image) {
+      transferable.addDataFlavor("application/x-moz-nativeimage");
+      transferable.setTransferData("application/x-moz-nativeimage", image);
+    }
+    transferable.addDataFlavor("application/x-moz-file");
+    transferable.setTransferData(
+      "application/x-moz-file",
+      new lazy.FileUtils.File(item.path)
+    );
+    Services.clipboard.setData(
+      transferable,
+      null,
+      Services.clipboard.kGlobalClipboard
+    );
+  }
+
+  async #decodeImage(item) {
+    const type = COPIED_IMAGE_TYPES[extensionOf(item.path)];
+    if (
+      !type ||
+      !this.#copiesImage(item) ||
+      item.size > MAX_COPIED_IMAGE_BYTES ||
+      lazy.zenLibraryFiles.isCloudPlaceholder(item.path)
+    ) {
+      return null;
+    }
+    try {
+      const bytes = await IOUtils.read(item.path);
+      return Cc["@mozilla.org/image/tools;1"]
+        .getService(Ci.imgITools)
+        .decodeImageFromArrayBuffer(bytes.buffer, type);
+    } catch (error) {
+      return null;
+    }
+  }
 }

@@ -6,6 +6,7 @@ let lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
   FileUtils: "resource://gre/modules/FileUtils.sys.mjs",
+  ZenLibraryMediaMenu: "moz-src:///zen/library/ZenLibraryUtils.sys.mjs",
 });
 
 ChromeUtils.defineLazyGetter(
@@ -43,16 +44,16 @@ export class ZenLibraryMediaPreview {
   #root = null;
   #parts = {};
   #menu = null;
-  /** @type {object|null} The media the open menu acts on */
-  #menuItem = null;
   #items = [];
   #index = -1;
   #origin = null;
   #onKeyDown = event => this.#handleKey(event);
+  #onHide;
 
-  constructor(win) {
+  constructor(win, { onHide = null } = {}) {
     this.#window = win;
     this.#document = win.document;
+    this.#onHide = onHide;
   }
 
   get isOpen() {
@@ -240,7 +241,7 @@ export class ZenLibraryMediaPreview {
 
   destroy() {
     this.#window.removeEventListener("keydown", this.#onKeyDown, true);
-    this.#menu?.remove();
+    this.#menu?.destroy();
     this.#menu = null;
     this.#root?.remove();
     this.#root = null;
@@ -490,42 +491,8 @@ export class ZenLibraryMediaPreview {
     }
   }
 
-  #reveal(item = this.#item) {
-    if (item) {
-      new lazy.FileUtils.File(item.path).reveal();
-    }
-  }
-
-  #copy(item = this.#item) {
-    if (!item) {
-      return;
-    }
-    const transferable = Cc[
-      "@mozilla.org/widget/transferable;1"
-    ].createInstance(Ci.nsITransferable);
-    transferable.init(this.#window.docShell.QueryInterface(Ci.nsILoadContext));
-    transferable.addDataFlavor("application/x-moz-file");
-    transferable.setTransferData(
-      "application/x-moz-file",
-      new lazy.FileUtils.File(item.path)
-    );
-    Services.clipboard.setData(
-      transferable,
-      null,
-      Services.clipboard.kGlobalClipboard
-    );
-  }
-
   #openMenu(event) {
-    this.#menuItem = this.#item;
-    this.#ensureMenu().openPopup(
-      event.currentTarget,
-      "after_end",
-      0,
-      0,
-      false,
-      false
-    );
+    this.#ensureMenu().openAt(event.currentTarget, this.#item);
   }
 
   /**
@@ -541,41 +508,20 @@ export class ZenLibraryMediaPreview {
     if (!item) {
       return;
     }
-    this.#menuItem = item;
-    this.#ensureMenu().openPopupAtScreen(
-      event.screenX,
-      event.screenY,
-      true,
-      event
-    );
+    this.#ensureMenu().openAtPointer(event, item);
   }
 
   #ensureMenu() {
-    if (!this.#menu) {
-      this.#menu = this.#window.MozXULElement.parseXULToFragment(`
-        <menupopup class="zen-library-media-menu">
-          <menuitem data-action="open" data-l10n-id="library-media-menu-open"/>
-          <menuitem data-action="show" data-l10n-id="downloads-cmd-show-menuitem-2"/>
-          <menuseparator/>
-          <menuitem data-action="copy" data-l10n-id="library-media-menu-copy"/>
-        </menupopup>
-      `).firstElementChild;
-      this.#menu.addEventListener("command", menuEvent => {
-        const item = this.#menuItem;
-        switch (menuEvent.target.dataset.action) {
-          case "open":
-            this.#launch(item);
-            break;
-          case "show":
-            this.#reveal(item);
-            break;
-          case "copy":
-            this.#copy(item);
-            break;
-        }
-      });
-      this.#document.getElementById("mainPopupSet").appendChild(this.#menu);
-    }
+    this.#menu ??= new lazy.ZenLibraryMediaMenu(this.#window, {
+      onHide: this.#onHide
+        ? item => {
+            if (this.isOpen && this.#item?.path === item.path) {
+              this.close();
+            }
+            this.#onHide(item);
+          }
+        : null,
+    });
     return this.#menu;
   }
 }

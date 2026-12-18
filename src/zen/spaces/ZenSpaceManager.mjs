@@ -689,9 +689,8 @@ class nsZenWorkspaces {
           return;
         }
 
-        const isVerticalScroll = event.deltaY && !event.deltaX;
-
-        //if the scroll is vertical this checks that a modifier key is used before proceeding
+        // A little sideways drift should still require the vertical scroll modifier.
+        const isVerticalScroll = Math.abs(event.deltaY) >= Math.abs(event.deltaX);
         if (isVerticalScroll) {
           const activationKeyMap = {
             ctrl: event.ctrlKey,

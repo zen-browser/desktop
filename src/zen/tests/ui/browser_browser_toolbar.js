@@ -194,14 +194,20 @@ add_task(async function test_developer_toolbar_in_responsive_mode() {
     const toolbar = toolbarFor(browser);
     try {
       const ui = await manager.openIfNeeded(window, tab);
-      is(
-        toolbar.clientWidth,
-        stack.clientWidth,
-        "The toolbar spans the stack, including the viewport gutters"
+      const controls = ui.rdmFrame.getBoundingClientRect();
+      const before = toolbar.getBoundingClientRect();
+      is(before.left, controls.left, "The toolbars line up");
+      is(before.width, controls.width, "Both toolbars span the pane");
+      Assert.lessOrEqual(
+        Math.abs(before.bottom - controls.top),
+        0.5,
+        "The developer toolbar sits directly above the device controls"
       );
 
-      ui.updateViewportSize(stack.clientWidth + 200, stack.clientHeight + 200);
-      const before = toolbar.getBoundingClientRect();
+      await ui.setViewportSize({
+        width: stack.clientWidth + 200,
+        height: stack.clientHeight + 200,
+      });
       stack.scrollTo({
         left: stack.scrollLeftMax || stack.scrollLeftMin,
         top: 100,
@@ -209,11 +215,7 @@ add_task(async function test_developer_toolbar_in_responsive_mode() {
       });
       ok(stack.scrollLeft && stack.scrollTop, "The page scrolls on both axes");
       const bar = toolbar.getBoundingClientRect();
-      is(
-        toolbar.clientWidth,
-        stack.clientWidth,
-        "A wide page does not widen the toolbar"
-      );
+      is(bar.width, before.width, "A wide page does not widen the toolbar");
       is(bar.top, before.top, "The toolbar stays at the top when scrolling");
       is(bar.left, before.left, "The toolbar stays in view horizontally");
     } finally {

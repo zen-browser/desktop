@@ -15,17 +15,38 @@
     margin-top: var(--zen-browser-toolbar-inset);
   }
 
-  /* Responsive Design Mode splits the stack into columns for the emulated
-     page and its gutters. Keep the toolbar across the visible scrollport. */
-  & .browserContainer.responsive-mode > .browserStack {
-    container-type: inline-size;
+  /* Reserve space for Zen's toolbar above the device controls. The page
+     and its resize handles can then scroll together below both toolbars. */
+  :root:not([inDOMFullscreen="true"]) & .browserContainer.responsive-mode {
+    & > .rdm-toolbar,
+    & > .browserStack {
+      margin-block-start: var(--zen-browser-toolbar-inset);
+    }
 
-    & > .zen-browser-toolbar {
-      grid-column: 1 / -1;
-      /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- relative to the scrollport, even for an oversized viewport */
-      max-inline-size: 100cqi;
-      position: sticky;
-      inset: 0;
+    & > .rdm-toolbar.device-modal-opened {
+      height: calc(100% - var(--zen-browser-toolbar-inset));
+    }
+
+    & > .browserStack {
+      /* Use the browser container's grid for absolutely positioned children. */
+      position: static;
+
+      & > .zen-browser-toolbar {
+        position: absolute;
+        grid-area: rdm-toolbar;
+        inset: 0;
+        height: var(--zen-browser-toolbar-inset);
+      }
+
+      /* Keep overlays within the page pane when DevTools is docked. */
+      & > #statuspanel,
+      & > .zen-share-overlay {
+        grid-area: browserstack;
+      }
+
+      & > :is(browser, .rdm-screen-box) {
+        margin-top: 0;
+      }
     }
   }
 

@@ -181,6 +181,32 @@ jobs:
       - name: Bootstrap
         run: npm run bootstrap
 
+      # configure downloads the macOS SDK from Apple once and stops the build
+      # on any error (a 403 on 2026-12-18). Keep it in the Actions cache and,
+      # when it isn't there, fetch it with retries before the build starts.
+      - name: Restore macOS SDK
+        id: cache-mac-sdk
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.mozbuild/MacOSX*.sdk
+            ~/.mozbuild/indices/MacOSX*.sdk
+          key: mac-sdk-${{ hashFiles('engine/taskcluster/kinds/toolchain/macos-sdk.yml', 'engine/build/moz.configure/toolchain.configure') }}
+
+      - name: Fetch macOS SDK
+        if: steps.cache-mac-sdk.outputs.cache-hit != 'true'
+        working-directory: engine
+        run: ./mach python --virtualenv build ../scripts/zmn-fetch-mac-sdk.py
+
+      - name: Save macOS SDK
+        if: steps.cache-mac-sdk.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/.mozbuild/MacOSX*.sdk
+            ~/.mozbuild/indices/MacOSX*.sdk
+          key: ${{ steps.cache-mac-sdk.outputs.cache-primary-key }}
+
       - name: Build language packs
         run: sh scripts/download-language-packs.sh
 

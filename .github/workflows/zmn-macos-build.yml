@@ -286,6 +286,8 @@ jobs:
           MAR_KEY: ${{ secrets.ZMN_MAR_PRIVATE_KEY_PEM_BASE64 }}
           TAG: ${{ steps.version.outputs.tag }}
           ZMN_DISPLAY_VERSION: ${{ steps.version.outputs.base }}
+          # Surfer builds with ACCEPTED_MAR_CHANNEL_IDS = the brand.
+          ZMN_MAR_CHANNEL_ID: release
         run: |
           set -e
           python3 -m venv "$RUNNER_TEMP/mardor"

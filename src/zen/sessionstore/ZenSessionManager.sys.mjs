@@ -768,7 +768,7 @@ export class nsZenSessionManager {
       return false;
     }
     // See gh-12152.
-    return !!tabData.zenSyncId || !this.#isBlankTabData(tabData);
+    return !!tabData.zenSyncId || !this.isBlankTabData(tabData);
   }
 
   /**
@@ -777,7 +777,7 @@ export class nsZenSessionManager {
    * @param {object} aTabData - A tab's collected data
    * @returns {boolean} Whether it is one of those stand-ins
    */
-  #isBlankTabData(aTabData) {
+  isBlankTabData(aTabData) {
     const entries = aTabData.entries || [];
     return (
       !entries.length ||
@@ -802,10 +802,10 @@ export class nsZenSessionManager {
    * @param {object} aKept - The copy held so far
    * @returns {boolean} Whether the candidate should take its place
    */
-  #isBetterTabData(aCandidate, aKept) {
+  isBetterTabData(aCandidate, aKept) {
     // See gh-14004.
-    const candidateIsBlank = this.#isBlankTabData(aCandidate);
-    if (candidateIsBlank !== this.#isBlankTabData(aKept)) {
+    const candidateIsBlank = this.isBlankTabData(aCandidate);
+    if (candidateIsBlank !== this.isBlankTabData(aKept)) {
       return !candidateIsBlank;
     }
     return !!aCandidate._zenIsActiveTab;
@@ -823,7 +823,7 @@ export class nsZenSessionManager {
           continue;
         }
         const kept = tabIdRelationMap.get(tabData.zenSyncId);
-        if (!kept || this.#isBetterTabData(tabData, kept)) {
+        if (!kept || this.isBetterTabData(tabData, kept)) {
           tabIdRelationMap.set(tabData.zenSyncId, tabData);
         }
       }

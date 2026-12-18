@@ -19,6 +19,8 @@ support-files = [
 
 ["browser_newtab_preload_default.js"]
 
+["browser_newtab_focus.js"]
+
 ["browser_sidebar_provider.js"]
 
 ["browser_site_search.js"]

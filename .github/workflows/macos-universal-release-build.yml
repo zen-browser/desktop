@@ -90,6 +90,20 @@ jobs:
       - name: Import
         run: npm run import
 
+      - name: Download macOS SDK
+        uses: actions/download-artifact@v4
+        with:
+          name: macos-sdk
+          path: ~/mac-sdk
+
+      - name: Setup macOS SDK
+        run: |
+          set -ex
+          tar -xzf ~/mac-sdk/MacOSX.sdk.tar.gz -C ~/mac-sdk
+          rm ~/mac-sdk/MacOSX.sdk.tar.gz
+          mv ~/mac-sdk/MacOSX.sdk ~/mac-sdk/MacOSX$(jq -r .Version ~/mac-sdk/MacOSX.sdk/SDKSettings.json).sdk
+          ls -d ~/mac-sdk/MacOSX[0-9]*.sdk
+
       - name: Populate mozconfig
         env:
           SURFER_MOZCONFIG_ONLY: true

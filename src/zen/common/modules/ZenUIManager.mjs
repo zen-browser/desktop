@@ -9,6 +9,24 @@ import { UrlbarShared } from "chrome://browser/content/urlbar/UrlbarShared.mjs";
 
 const SPRING_SETTLE_DISTANCE = 0.01;
 
+// ZMN low-GPU mode. While on, these prefs are held at the values below, and
+// whatever the user had before is restored when the mode is turned off.
+const LOW_GPU_PREF = "zen.view.low-gpu-mode";
+const LOW_GPU_SAVED_PREF = "zen.view.low-gpu-mode.saved-prefs";
+const LOW_GPU_OVERRIDES = {
+  // Drop the NSVisualEffectView behind the window, so the window is opaque.
+  "zen.widget.macos.window-vibrancy": false,
+  // prefers-reduced-motion for the UI and for web pages. Zen's own code
+  // already skips most of its motion when this matches (gReduceMotion).
+  "ui.prefersReducedMotion": 1,
+  // prefers-reduced-transparency: the acrylic URL bar and sidebar fall back
+  // to opaque backgrounds instead of 40px backdrop blurs.
+  "ui.prefersReducedTransparency": 1,
+  // Accelerated canvas keeps up to this many MB of cache in the GPU process
+  // (Firefox default 256).
+  "gfx.canvas.accelerated.cache-size": 64,
+};
+
 // Minimum height the floating URL bar is vertically centered against.
 const FLOATING_URLBAR_MIN_HEIGHT = 333;
 const FLOATING_URLBAR_MAX_WIDTH = 750;
@@ -55,6 +73,15 @@ class nsZenUIManager {
 
   init() {
     window.gZenMenubar = new nsZenMenuBar();
+
+    this.#syncLowGpuMode();
+    Services.prefs.addObserver(LOW_GPU_PREF, this.#onLowGpuModeChanged);
+    window.addEventListener(
+      "unload",
+      () =>
+        Services.prefs.removeObserver(LOW_GPU_PREF, this.#onLowGpuModeChanged),
+      { once: true }
+    );
 
     document.addEventListener("popupshowing", this);
     document.addEventListener("popuphidden", this);
@@ -114,8 +141,94 @@ class nsZenUIManager {
         "chrome://browser/content/zen-vendor/motion.min.mjs",
         window
       );
+      this.#applyLowGpuToMotion();
     }
     return window.Motion;
+  }
+
+  get lowGpuMode() {
+    return Services.prefs.getBoolPref(LOW_GPU_PREF, false);
+  }
+
+  #onLowGpuModeChanged = () => {
+    this.#syncLowGpuMode();
+  };
+
+  #applyLowGpuToMotion() {
+    const config = window.Motion?.MotionGlobalConfig;
+    if (config) {
+      // Motion jumps straight to the final keyframe and still resolves its
+      // promises and onComplete callbacks, so callers don't hang.
+      config.skipAnimations = this.lowGpuMode;
+    }
+  }
+
+  /**
+   * Holds the low-GPU overrides while the mode is on and puts the user's own
+   * values back when it is turned off. Every window runs this; the saved pref
+   * makes it idempotent, so only the first window to see a change acts on it.
+   */
+  #syncLowGpuMode() {
+    this.#applyLowGpuToMotion();
+    const enabled = this.lowGpuMode;
+    const savedJSON = Services.prefs.getStringPref(LOW_GPU_SAVED_PREF, "");
+    if (enabled) {
+      if (!savedJSON) {
+        const saved = {};
+        for (const name of Object.keys(LOW_GPU_OVERRIDES)) {
+          saved[name] = Services.prefs.prefHasUserValue(name)
+            ? this.#readPref(name)
+            : null;
+        }
+        Services.prefs.setStringPref(LOW_GPU_SAVED_PREF, JSON.stringify(saved));
+      }
+      for (const [name, value] of Object.entries(LOW_GPU_OVERRIDES)) {
+        if (this.#readPref(name) !== value) {
+          this.#writePref(name, value);
+        }
+      }
+      return;
+    }
+    if (!savedJSON) {
+      return;
+    }
+    Services.prefs.clearUserPref(LOW_GPU_SAVED_PREF);
+    let saved = {};
+    try {
+      saved = JSON.parse(savedJSON);
+    } catch (e) {
+      console.error("ZMN low-GPU mode: bad saved prefs", e);
+    }
+    for (const name of Object.keys(LOW_GPU_OVERRIDES)) {
+      const value = saved[name];
+      if (value === null || value === undefined) {
+        Services.prefs.clearUserPref(name);
+      } else {
+        this.#writePref(name, value);
+      }
+    }
+  }
+
+  #readPref(name) {
+    switch (Services.prefs.getPrefType(name)) {
+      case Services.prefs.PREF_BOOL:
+        return Services.prefs.getBoolPref(name);
+      case Services.prefs.PREF_INT:
+        return Services.prefs.getIntPref(name);
+      case Services.prefs.PREF_STRING:
+        return Services.prefs.getStringPref(name);
+    }
+    return null;
+  }
+
+  #writePref(name, value) {
+    if (typeof value === "boolean") {
+      Services.prefs.setBoolPref(name, value);
+    } else if (typeof value === "number") {
+      Services.prefs.setIntPref(name, value);
+    } else {
+      Services.prefs.setStringPref(name, String(value));
+    }
   }
 
   /**
@@ -176,6 +289,16 @@ class nsZenUIManager {
         frame[property] = values[i];
       }
       keyframes.push(frame);
+    }
+    if (this.lowGpuMode) {
+      // Jump to the end state: same promise, no frames in between.
+      const [options, ...rest] = args;
+      args = [
+        typeof options === "object" && options !== null
+          ? { ...options, duration: 0, delay: 0, iterations: 1 }
+          : 0,
+        ...rest,
+      ];
     }
     return new Promise(resolve => {
       const animation = element.animate(keyframes, ...args);

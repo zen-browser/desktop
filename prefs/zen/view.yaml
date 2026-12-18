@@ -72,3 +72,9 @@
 
 - name: zen.view.enable-loading-indicator
   value: true
+
+# ZMN: low-GPU mode. Turns off window vibrancy, backdrop blurs, UI animations
+# and the grain texture, sets prefers-reduced-motion/transparency, and caps the
+# accelerated canvas cache. See ZenUIManager.mjs (#syncLowGpuMode).
+- name: zen.view.low-gpu-mode
+  value: false

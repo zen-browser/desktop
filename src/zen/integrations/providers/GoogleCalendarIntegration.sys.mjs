@@ -74,13 +74,7 @@ export class nsZenGoogleCalendarIntegration extends nsZenGoogleIntegration {
     return item.eid ? `${this.#base}/r/eventedit/${item.eid}` : this.homeUrl;
   }
 
-  useAccount(slot) {
-    delete this.config.source;
-    super.useAccount(slot);
-  }
-
   #signedOut() {
-    delete this.config.source;
     this.forgetAccounts();
     return new ZenIntegrationError("sign-in");
   }
@@ -110,11 +104,7 @@ export class nsZenGoogleCalendarIntegration extends nsZenGoogleIntegration {
    * @returns {Promise<string>}
    */
   async #source() {
-    if (!this.config.source) {
-      this.config.source = (await this.account()).email;
-      this.manager.saveConfig(this);
-    }
-    return this.config.source;
+    return (await this.account()).email;
   }
 
   /**
@@ -208,7 +198,6 @@ export class nsZenGoogleCalendarIntegration extends nsZenGoogleIntegration {
     }
     if (status === 404) {
       // The accounts changed under the tab; look them up again next time.
-      delete this.config.source;
       this.forgetAccounts();
       throw new ZenIntegrationError("failed", "Calendar not found");
     }

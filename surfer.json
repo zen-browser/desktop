@@ -20,7 +20,7 @@
       "brandShortName": "Zen",
       "brandFullName": "Zen Browser",
       "release": {
-        "displayVersion": "1.27b",
+        "displayVersion": "1.27.1b",
         "github": {
           "repo": "zen-browser/desktop"
         },

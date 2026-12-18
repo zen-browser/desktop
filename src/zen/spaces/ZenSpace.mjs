@@ -878,9 +878,7 @@ export class nsZenWorkspace extends MozXULElement {
     this.style.colorScheme = "";
     this.style.removeProperty("--toolbox-textcolor");
     this.style.removeProperty("--zen-primary-color");
-    for (const tone of ["shaded-dark", "shaded", "mid-tone", "tinted-light"]) {
-      this.style.removeProperty(`--zen-theme-${tone}`);
-    }
+    this.style.removeProperty("--zen-theme-shaded-dark");
   }
 
   #openMoveTabsToWorkspacePanel(button) {

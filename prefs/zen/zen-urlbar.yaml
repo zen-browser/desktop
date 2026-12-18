@@ -79,3 +79,8 @@
 
 - name: zen.urlbar.split-newtab.history-days
   value: 14
+
+# Which pages the left column suggests: "space" keeps it to pages you had
+# open in the current space; "all" mixes in every page from history.
+- name: zen.urlbar.split-newtab.history-scope
+  value: "space"

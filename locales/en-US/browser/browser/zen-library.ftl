@@ -99,6 +99,26 @@ library-history-menu-open =
 library-history-menu-forget =
     .label = Forget This Page
 
+# Variables:
+#   $count (Number) - The number of selected history entries
+library-history-menu-open-selected =
+    .label = { $count ->
+        [one] Reopen { $count } Page
+       *[other] Reopen { $count } Pages
+    }
+# Variables:
+#   $count (Number) - The number of selected history entries
+library-history-menu-forget-selected =
+    .label = { $count ->
+        [one] Forget { $count } Page
+       *[other] Forget { $count } Pages
+    }
+# Variables:
+#   $count (Number) - The number of selected history entries
+library-history-selection-count = { $count } selected
+library-history-selection-cancel = Cancel
+library-history-selection-forget = Forget
+
 -library-cancel-download = Cancel download
 -library-show-in-folder = { PLATFORM() ->
     [macos] Show in Finder

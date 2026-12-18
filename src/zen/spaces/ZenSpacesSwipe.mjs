@@ -51,6 +51,12 @@ export class ZenSpacesSwipe {
 
   constructor() {
     this.attachWorkspaceSwipeGestures(gNavToolbox);
+    gBrowser.tabContainer.addEventListener("TabOpen", event => {
+      const shadowRoot = event.target.audioButton?.shadowRoot;
+      if (shadowRoot) {
+        this.attachWorkspaceSwipeGestures(shadowRoot);
+      }
+    });
   }
 
   /**

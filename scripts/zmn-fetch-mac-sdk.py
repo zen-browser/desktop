@@ -5,20 +5,21 @@
 """Fetch the macOS SDK the way `mach configure` bootstraps it, but sturdier.
 
 configure downloads the SDK package from Apple's CDN once and fails the whole
-build on any error. Since 2026-12-18 Apple's CDN refuses GitHub's runners
-(a 403, then connections cut before the first byte), while it still serves
-an ordinary Mac. So this script looks for the package in two places:
+build on any error. Since 2026-12-18 the package URL Mozilla pins answers 403
+(from GitHub's runners and from a Mac alike). So this script looks in order:
 
 1. A DRAFT release of this repo tagged "mac-sdk-<version>" (for example
-   mac-sdk-27.2) with the .pkg attached. Draft releases are only visible to
-   people with push access, so Apple's SDK is not republished. Make it once
-   on a Mac with scripts/zmn-upload-mac-sdk.sh.
+   mac-sdk-27.2). Draft releases are only visible to people with push access,
+   so Apple's SDK is not republished. Make it once on a Mac with
+   scripts/zmn-upload-mac-sdk.sh. It holds either
+   - MacOSX<version>.sdk.tar.gz, an SDK folder already unpacked on the Mac
+     (its SDKSettings.json must name the same version), or
+   - the .pkg itself, which must match the SHA-512 Mozilla pins.
 2. Apple's CDN, as configure does, with a few retries.
 
-Either way the package must match the SHA-512 Mozilla pins, so a wrong file
-is never used. It is unpacked with Mozilla's own unpack-sdk.py, and the same
-index file is written, so configure sees the SDK as up to date and skips the
-download. The workflow caches the result, so later builds skip all of this.
+The SDK ends up in ~/.mozbuild/MacOSX<version>.sdk with the index file
+configure writes, so configure sees it as up to date and skips the download.
+The workflow caches the result, so later builds skip all of this.
 
 Run from engine/:  ./mach python --virtualenv build ../scripts/zmn-fetch-mac-sdk.py
 """
@@ -62,10 +63,10 @@ def sha512_of(path):
     return out.stdout.split()[0]
 
 
-def from_draft_release(version, sha512, out):
+def draft_release_asset(version):
     repo = os.environ.get("GITHUB_REPOSITORY")
     if not repo or not os.environ.get("GH_TOKEN"):
-        return False
+        return None
     tag = f"mac-sdk-{version}"
     res = subprocess.run(
         ["gh", "api", f"repos/{repo}/releases?per_page=100"],
@@ -73,26 +74,47 @@ def from_draft_release(version, sha512, out):
     )
     if res.returncode != 0:
         print(f"Could not list releases: {res.stderr.strip()}", flush=True)
-        return False
+        return None
     release = next((r for r in json.loads(res.stdout) if r["tag_name"] == tag), None)
-    asset = release and next(
-        (a for a in release["assets"] if a["name"].endswith(".pkg")), None
-    )
-    if not asset:
-        print(f"No release {tag} with a .pkg, trying Apple", flush=True)
-        return False
-    print(f"Downloading {asset['name']} from release {tag}", flush=True)
+    if not release:
+        print(f"No release {tag}, trying Apple", flush=True)
+        return None
+    for suffix in (".sdk.tar.gz", ".pkg"):
+        for asset in release["assets"]:
+            if asset["name"].endswith(suffix):
+                return repo, tag, asset
+    print(f"Release {tag} has no .sdk.tar.gz or .pkg, trying Apple", flush=True)
+    return None
+
+
+def fetch_asset(repo, asset, out):
+    print(f"Downloading {asset['name']}", flush=True)
     with open(out, "wb") as fh:
         res = subprocess.run(
             ["gh", "api", "-H", "Accept: application/octet-stream",
              f"repos/{repo}/releases/assets/{asset['id']}"],
             stdout=fh,
         )
-    if res.returncode == 0 and sha512_of(out) == sha512:
-        return True
-    print(f"The package in release {tag} is missing or doesn't match, trying Apple",
-          flush=True)
-    return False
+    return res.returncode == 0
+
+
+def install_tarball(tarball, version, sdk_dir):
+    shutil.rmtree(sdk_dir, ignore_errors=True)
+    parent = os.path.dirname(sdk_dir)
+    os.makedirs(parent, exist_ok=True)
+    tmp = tempfile.mkdtemp(dir=parent)
+    try:
+        subprocess.run(["tar", "-xzf", tarball, "-C", tmp], check=True)
+        found = [d for d in os.listdir(tmp) if d.endswith(".sdk")]
+        if len(found) != 1:
+            sys.exit(f"The tarball should hold one .sdk folder, found {found}")
+        with open(os.path.join(tmp, found[0], "SDKSettings.json")) as fh:
+            got = json.load(fh).get("Version")
+        if got != version:
+            sys.exit(f"The tarball holds SDK {got}, the build needs {version}")
+        os.rename(os.path.join(tmp, found[0]), sdk_dir)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
 
 
 def download(url, sha512, out, attempts=2):
@@ -113,8 +135,20 @@ def download(url, sha512, out, attempts=2):
             time.sleep(delay)
     sys.exit(
         f"Could not download {url}\n"
-        "Apple's CDN refuses this runner. On a Mac, run "
+        "Apple's CDN refuses this download. On a Mac that has the SDK, run "
         "scripts/zmn-upload-mac-sdk.sh once, then run the build again."
+    )
+
+
+def unpack_pkg(command, pkg, sha512, prefix, name, base, sdk_dir):
+    shutil.rmtree(sdk_dir, ignore_errors=True)
+    os.makedirs(base, exist_ok=True)
+    env = dict(os.environ)
+    env.pop("MOZ_AUTOMATION", None)  # would point unpack-sdk.py at Mozilla's CI cache
+    script = os.path.join(TOPSRCDIR, "taskcluster/scripts/misc", command["script"])
+    subprocess.run(
+        [sys.executable, script, "file://" + pkg, sha512, prefix, name],
+        cwd=base, env=env, check=True,
     )
 
 
@@ -136,20 +170,22 @@ def main():
                 print(f"{name} is already up to date")
                 return
 
+    version = name[len("MacOSX"):-len(".sdk")]
     with tempfile.TemporaryDirectory() as tmp:
-        pkg = os.path.join(tmp, "sdk.pkg")
-        version = name[len("MacOSX"):-len(".sdk")]
-        if not from_draft_release(version, sha512, pkg):
-            download(url, sha512, pkg)
-        shutil.rmtree(sdk_dir, ignore_errors=True)
-        os.makedirs(base, exist_ok=True)
-        env = dict(os.environ)
-        env.pop("MOZ_AUTOMATION", None)  # would point unpack-sdk.py at Mozilla's CI cache
-        script = os.path.join(TOPSRCDIR, "taskcluster/scripts/misc", command["script"])
-        subprocess.run(
-            [sys.executable, script, "file://" + pkg, sha512, prefix, name],
-            cwd=base, env=env, check=True,
-        )
+        found = draft_release_asset(version)
+        if found and found[2]["name"].endswith(".sdk.tar.gz"):
+            tarball = os.path.join(tmp, "sdk.tar.gz")
+            if not fetch_asset(found[0], found[2], tarball):
+                sys.exit("Could not download the SDK from the draft release")
+            install_tarball(tarball, version, sdk_dir)
+        else:
+            pkg = os.path.join(tmp, "sdk.pkg")
+            if not (found and fetch_asset(found[0], found[2], pkg)
+                    and sha512_of(pkg) == sha512):
+                if found:
+                    print("The release's .pkg doesn't match, trying Apple", flush=True)
+                download(url, sha512, pkg)
+            unpack_pkg(command, pkg, sha512, prefix, name, base, sdk_dir)
 
     os.makedirs(os.path.dirname(index_file), exist_ok=True)
     with open(index_file, "w") as fh:

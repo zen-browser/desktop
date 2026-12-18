@@ -4,12 +4,12 @@
 
 zen-welcome-title-line1 = Velkommen til
 zen-welcome-title-line2 = et roligere internet
-zen-welcome-back = Back
-zen-welcome-skip = Skip for now
+zen-welcome-back = Tilbage
+zen-welcome-skip = Spring over for nu
 zen-welcome-import-title = En frisk start, samme bogmærker
-zen-welcome-import-description = Pick a browser to import your bookmarks, history and passwords from and pick up right where you left off.
-zen-welcome-import-no = <strong>NO</strong>, start fresh.
-zen-welcome-default-browser-title = Make { -brand-short-name } your default?
+zen-welcome-import-description = Vælg en browser til at importere bogmærker, historik og adgangskoder fra, og fortsæt fra hvor du slap.
+zen-welcome-import-no = <strong>NEJ</strong>, start på ny.
+zen-welcome-default-browser-title = Sæt { -brand-short-name } som standard?
 zen-welcome-default-browser-description = Links from other apps will open in { -brand-short-name }. You can always change this later.
 zen-welcome-set-default-browser = <strong>YES</strong>, make { -brand-short-name } default.
 zen-welcome-dont-set-default-browser = <strong>NO</strong>, still exploring my options.

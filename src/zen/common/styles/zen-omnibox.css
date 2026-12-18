@@ -419,6 +419,22 @@
   align-items: center;
 }
 
+:root:not([zen-single-toolbar="true"], [zen-compact-mode="true"]) {
+  /* Reserve the space the top toolbar gets at the minimum window and
+     sidebar widths. The sidebar grows back to its saved width on resize. */
+  & #navigator-toolbox[zen-sidebar-expanded="true"] {
+    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- both minimum widths come from the current layout */
+    flex-basis: min(var(--zen-sidebar-width), 100% - var(--window-min-width) + var(--zen-toolbox-min-width));
+  }
+
+  /* Let movable buttons overflow first. Once only fixed controls remain,
+     let the address bar shrink to keep the menu buttons reachable. */
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/no-has-selector */
+  & #nav-bar-customization-target:not(:has(> :not([overflows="false"]))) > #urlbar-container {
+    flex-shrink: 1;
+  }
+}
+
 :root:not([zen-single-toolbar="true"]) {
   &[zen-right-side="true"]:not([zen-window-buttons-reversed="true"]) #nav-bar {
     margin-inline-start: var(--zen-element-separation);

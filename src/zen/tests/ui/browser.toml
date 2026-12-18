@@ -17,6 +17,9 @@ support-files = [
 
 ["browser_browser_toolbar.js"]
 
+["browser_issue_13403.js"]
+run-if = ["os == 'win'"]
+
 ["browser_tab_loading_indicator.js"]
 
 ["browser_tab_renamer.js"]

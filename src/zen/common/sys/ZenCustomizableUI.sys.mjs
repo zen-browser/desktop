@@ -164,7 +164,7 @@ export const ZenCustomizableUI = new (class {
       if (!drag) {
         return;
       }
-      const { pointerId, moved, reveal } = drag;
+      const { pointerId, moved, reveal, startWidth, savedWidth } = drag;
       drag = null;
       if (frame) {
         window.cancelAnimationFrame(frame);
@@ -176,7 +176,12 @@ export const ZenCustomizableUI = new (class {
       splitter.removeAttribute("zen-resizing");
       window.setCursor("auto");
       if (settle && moved && !reveal) {
-        setWidth(toolbox.getBoundingClientRect().width);
+        const width = toolbox.getBoundingClientRect().width;
+        // An outward drag against the window's limit shouldn't replace
+        // the width the sidebar will return to when there's more room.
+        setWidth(
+          width === startWidth && savedWidth > width ? savedWidth : width
+        );
       }
     };
 
@@ -215,6 +220,9 @@ export const ZenCustomizableUI = new (class {
         pointerId: event.pointerId,
         startX: event.clientX,
         startWidth: toolboxRect.width,
+        savedWidth: window.gZenCompactModeManager.preference
+          ? 0
+          : parseFloat(toolbox.style.width),
         direction: rightSide ? -1 : 1,
         ...getWidthLimits(),
       };

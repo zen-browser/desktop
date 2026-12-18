@@ -18,6 +18,7 @@
 #   MARDOR        path to the `mar` command of the Python "mar" package (mardor)
 #   UPDATE_PACKAGING_DIR  engine/tools/update-packaging
 #   ZMN_DISPLAY_VERSION   version shown to the user (optional)
+#   ZMN_MAR_CHANNEL_ID    MAR channel, for macOS apps (the Surfer brand, e.g. release)
 #
 # Mozilla's own `mar` and `signmar` tools are built for the target (macOS), so
 # they cannot run on the Linux build machine. mardor writes the same signed
@@ -51,11 +52,29 @@ ini_value() {
 app_version=$(ini_value "$resources/application.ini" App Version)
 build_id=$(ini_value "$resources/application.ini" App BuildID)
 platform_version=$(ini_value "$resources/platform.ini" Build Milestone)
-settings=$(find "$app_path/Contents" -name update-settings.ini -not -path "*/updater.app/*" | head -1)
-if [ -z "$settings" ]; then
-  settings=$(find "$app_path/Contents" -name update-settings.ini | head -1)
+# The MAR channel the app accepts. Linux and Windows builds keep it in
+# update-settings.ini. On macOS it is compiled into the UpdateSettings
+# framework instead (UpdateSettingsGetAcceptedMARChannels), so there it comes
+# from ZMN_MAR_CHANNEL_ID (Surfer sets ACCEPTED_MAR_CHANNEL_IDS to the brand)
+# and is checked against the framework binary.
+channel_id=""
+settings=$(find "$app_path/Contents" -name update-settings.ini | head -1)
+if [ -n "$settings" ]; then
+  channel_id=$(ini_value "$settings" Settings ACCEPTED_MAR_CHANNEL_IDS | cut -d, -f1)
 fi
-channel_id=$(ini_value "$settings" Settings ACCEPTED_MAR_CHANNEL_IDS | cut -d, -f1)
+if [ -z "$channel_id" ] && [ -n "${ZMN_MAR_CHANNEL_ID:-}" ]; then
+  framework=$(find "$app_path/Contents" -path "*UpdateSettings.framework/*" -name UpdateSettings -type f | head -1)
+  if [ -z "$framework" ]; then
+    echo "Error: no update-settings.ini or UpdateSettings framework in the app" >&2
+    exit 1
+  fi
+  if ! python3 -c 'import sys; sys.exit(b"\0" + sys.argv[1].encode() + b"\0" not in open(sys.argv[2], "rb").read())' \
+      "$ZMN_MAR_CHANNEL_ID" "$framework"; then
+    echo "Error: MAR channel '$ZMN_MAR_CHANNEL_ID' is not in $framework" >&2
+    exit 1
+  fi
+  channel_id=$ZMN_MAR_CHANNEL_ID
+fi
 display_version=${ZMN_DISPLAY_VERSION:-$app_version}
 
 for value in app_version build_id platform_version channel_id; do

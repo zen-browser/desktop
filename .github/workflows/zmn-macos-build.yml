@@ -196,6 +196,10 @@ jobs:
       - name: Fetch macOS SDK
         if: steps.cache-mac-sdk.outputs.cache-hit != 'true'
         working-directory: engine
+        env:
+          # Reads the SDK package from this repo's private draft release
+          # "mac-sdk-<version>" when it exists (see the script).
+          GH_TOKEN: ${{ github.token }}
         run: ./mach python --virtualenv build ../scripts/zmn-fetch-mac-sdk.py
 
       - name: Save macOS SDK

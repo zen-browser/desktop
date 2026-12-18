@@ -165,7 +165,7 @@ export class nsZenSplitNewTab {
       }
     });
     gBrowser.addTabsProgressListener({
-      onLocationChange: (browser, webProgress, request, location, flags) => {
+      onLocationChange: (browser, webProgress, request, uri, flags) => {
         if (
           !webProgress.isTopLevel ||
           flags & Ci.nsIWebProgressListener.LOCATION_CHANGE_ERROR_PAGE
@@ -181,6 +181,7 @@ export class nsZenSplitNewTab {
    * The space a tab belongs to, for the per-space page log. Essentials and
    * Glance previews belong to none: Essentials are on the right already.
    *
+   * @param {MozTabbrowserTab} tab
    * @returns {string|null}
    */
   #spaceIdOf(tab) {

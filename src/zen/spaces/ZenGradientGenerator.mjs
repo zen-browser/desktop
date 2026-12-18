@@ -24,7 +24,7 @@ const kTextOpacity = 0.9;
 const kTextTint = 0.14;
 const kDarkTextOpacity = 0.92;
 const kInkBrightness = 0.135;
-const kInkSaturationBoost = 0.1;
+const kInkSaturationScale = 0.6;
 const kGradientStops = 12;
 const kGradientChroma = 0;
 const kGradientHueEase = 0;
@@ -237,7 +237,7 @@ function inkColor(rgb) {
   const [r, g, b] = rgb.map(channel => channel / 255);
   const max = Math.max(r, g, b);
   const saturation = max > 0 ? (max - Math.min(r, g, b)) / max : 0;
-  const inkSaturation = Math.min(1, saturation + kInkSaturationBoost);
+  const inkSaturation = saturation * kInkSaturationScale;
   const inkBrightness = max * kInkBrightness;
   return pureHue(unitHue(r, g, b)).map(channel =>
     Math.round(inkBrightness * (1 - inkSaturation * (1 - channel)) * 255)

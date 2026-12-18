@@ -44,6 +44,7 @@
    */
   window.ZenThemeModifier = {
     _inMainBrowserWindow: false,
+    _domFullscreenPaddingCleanup: null,
 
     /**
      * Listen for theming updates from the LightweightThemeChild actor, and
@@ -82,6 +83,7 @@
       window.addEventListener(
         "unload",
         () => {
+          this._clearDomFullscreenPadding();
           for (let pref of kZenThemePrefsList) {
             Services.prefs.removeObserver(pref, handleEvent);
           }
@@ -184,17 +186,31 @@
       } else {
         document.documentElement.removeAttribute("zen-no-padding");
       }
-      if (domFullscreen) {
+      if (event?.type === "MozDOMFullscreen:Exited") {
+        this._clearDomFullscreenPadding();
+      } else if (event?.type === "MozDOMFullscreen:Entered") {
+        this._clearDomFullscreenPadding();
         const selectedBrowser = gBrowser.selectedBrowser;
-        selectedBrowser.style.paddingRight = "0.5px";
-        window.addEventListener(
-          "MozAfterPaint",
-          () => {
-            selectedBrowser.style.paddingRight = "";
-          },
-          { once: true }
-        );
+        selectedBrowser.style.paddingRight = "1px";
+        const onFullscreenPainted = subject => {
+          if (subject === window) {
+            this._clearDomFullscreenPadding();
+          }
+        };
+        Services.obs.addObserver(onFullscreenPainted, "fullscreen-painted");
+        this._domFullscreenPaddingCleanup = () => {
+          Services.obs.removeObserver(
+            onFullscreenPainted,
+            "fullscreen-painted"
+          );
+          selectedBrowser.style.paddingRight = "";
+        };
       }
+    },
+
+    _clearDomFullscreenPadding() {
+      this._domFullscreenPaddingCleanup?.();
+      this._domFullscreenPaddingCleanup = null;
     },
 
     get elementSeparation() {

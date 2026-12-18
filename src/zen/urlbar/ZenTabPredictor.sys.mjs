@@ -13,6 +13,10 @@
  * Open tabs get a boost, since most of the time the next tab is one
  * that's already open and switching to it is instant.
  *
+ * Places history doesn't know which space a page was opened in, so the
+ * same file also keeps a small per-space log of the pages you've been on.
+ * That log is what keeps the suggestions inside the current space.
+ *
  * The scoring is plain functions so it can be tested outside the browser.
  */
 
@@ -35,6 +39,8 @@ export const DWELL_MS = 1500;
 const MAX_FROM_SITES = 300;
 const MAX_TO_SITES_PER_FROM = 20;
 const FORGET_BELOW = 0.05;
+const MAX_PAGES_PER_SPACE = 400;
+const MAX_SPACES = 60;
 
 export const WEIGHTS = Object.freeze({
   habit: 0.5,
@@ -173,7 +179,7 @@ export class ZenTabHabits {
   }
 
   /** For tests and as the store before the file has loaded. */
-  #memory = { from: {} };
+  #memory = { from: {}, spaces: {} };
 
   get #data() {
     return this.#file ? this.#file.data : this.#memory;
@@ -187,6 +193,7 @@ export class ZenTabHabits {
       const file = new lazy.JSONFile({ path: this.#path });
       await file.load();
       file.data.from ??= {};
+      file.data.spaces ??= {};
       this.#file = file;
     })();
     return this.#loading;
@@ -241,6 +248,105 @@ export class ZenTabHabits {
     // +1 so a single switch doesn't look like a certainty.
     const total = Object.values(weights).reduce((a, b) => a + b, 0) + 1;
     return toSite => (weights[toSite] || 0) / total;
+  }
+
+  // Section: pages per space
+
+  /**
+   * Notes that a page was open in a space. Reloading or coming back to the
+   * same page bumps its count instead of adding a row.
+   *
+   * @param {string} spaceId
+   * @param {string} url
+   * @param {object} [options]
+   * @param {string} [options.title] Kept from before when empty.
+   * @param {number} [options.now]
+   * @param {boolean} [options.ifMissing] Only add pages not seen yet, for
+   *   seeding from tabs that were already open.
+   */
+  recordVisit(spaceId, url, { title = "", now = Date.now(), ifMissing } = {}) {
+    if (!spaceId || !siteKey(url)) {
+      return;
+    }
+    const spaces = this.#data.spaces;
+    const pages = (spaces[spaceId] ??= {});
+    const key = pageKey(url);
+    const old = pages[key];
+    if (old && ifMissing) {
+      return;
+    }
+    const count = old ? decayed([old[2], old[3]], now) + 1 : 1;
+    pages[key] = [url, title || old?.[1] || "", count, now];
+
+    const keys = Object.keys(pages);
+    if (keys.length > MAX_PAGES_PER_SPACE) {
+      keys.sort((a, b) => pages[a][3] - pages[b][3]);
+      for (const k of keys.slice(0, keys.length - MAX_PAGES_PER_SPACE)) {
+        delete pages[k];
+      }
+    }
+    const spaceIds = Object.keys(spaces);
+    if (spaceIds.length > MAX_SPACES) {
+      // Drop the space you haven't used for the longest (most likely deleted).
+      const newest = id =>
+        Math.max(0, ...Object.values(spaces[id]).map(p => p[3]));
+      spaceIds.sort((a, b) => newest(a) - newest(b));
+      for (const id of spaceIds.slice(0, spaceIds.length - MAX_SPACES)) {
+        delete spaces[id];
+      }
+    }
+    this.#file?.saveSoon();
+  }
+
+  /**
+   * Updates the title of a page already logged, once the page has one.
+   *
+   * @param {string} spaceId
+   * @param {string} url
+   * @param {string} title
+   */
+  setVisitTitle(spaceId, url, title) {
+    const page = spaceId && this.#data.spaces[spaceId]?.[pageKey(url)];
+    if (page && title && page[1] !== title) {
+      page[1] = title;
+      this.#file?.saveSoon();
+    }
+  }
+
+  /**
+   * Pages you've been on in one space, most recent first, shaped like the
+   * rows of queryHistory() so they rank the same way. `frecency` here is
+   * the fading visit count.
+   *
+   * @param {string} spaceId
+   * @param {object} [options]
+   * @param {number} [options.days]
+   * @param {number} [options.limit]
+   * @param {number} [options.now]
+   */
+  spaceVisits(spaceId, { days = 14, limit = 200, now = Date.now() } = {}) {
+    const pages = (spaceId && this.#data.spaces[spaceId]) || {};
+    const since = now - days * DAY_MS;
+    return Object.values(pages)
+      .filter(([, , , lastUsed]) => lastUsed > since)
+      .sort((a, b) => b[3] - a[3])
+      .slice(0, limit)
+      .map(([url, title, count, lastUsed]) => ({
+        url,
+        title,
+        lastUsed,
+        frecency: decayed([count, lastUsed], now),
+      }));
+  }
+
+  /** Whether open tabs were already copied into the per-space log. */
+  get seeded() {
+    return !!this.#data.seeded;
+  }
+
+  markSeeded() {
+    this.#data.seeded = true;
+    this.#file?.saveSoon();
   }
 
   async finalize() {

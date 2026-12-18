@@ -6,10 +6,12 @@
  * Arc-style split panel for the URL bar that replaces a new tab (Cmd+T).
  *
  * Left column: a guess at what you'll switch to next. Open tabs of the
- * current space and recently visited pages are ranked together by
- * ZenTabPredictor (habits learned from your tab switches, recency and
- * frecency), filtered as you type. Right column: Essentials and pinned tabs while the box is empty,
- * search engine autocomplete (Google by default) once you type.
+ * current space and pages you recently had open in that space are ranked
+ * together by ZenTabPredictor (habits learned from your tab switches,
+ * recency and how often you go there), filtered as you type. Set
+ * `zen.urlbar.split-newtab.history-scope` to "all" to mix in every page
+ * from history instead. Right column: Essentials and pinned tabs while the
+ * box is empty, search engine autocomplete (Google by default) once you type.
  *
  * Keys, only while the panel is shown:
  *   Down/Up     move through the selected column. Up from the text box with
@@ -28,6 +30,7 @@ const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
   PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
+  SessionStore: "resource:///modules/sessionstore/SessionStore.sys.mjs",
   SearchService: "moz-src:///toolkit/components/search/SearchService.sys.mjs",
   SearchSuggestionController:
     "moz-src:///toolkit/components/search/SearchSuggestionController.sys.mjs",
@@ -47,6 +50,7 @@ const PREF_AI_URL = "zen.urlbar.split-newtab.ai-url";
 const PREF_SUGGEST_ENGINE = "zen.urlbar.split-newtab.suggest-engine";
 const PREF_HISTORY = "zen.urlbar.split-newtab.history";
 const PREF_HISTORY_DAYS = "zen.urlbar.split-newtab.history-days";
+const PREF_HISTORY_SCOPE = "zen.urlbar.split-newtab.history-scope";
 
 const SUGGEST_DEBOUNCE_MS = 100;
 
@@ -100,6 +104,12 @@ export class nsZenSplitNewTab {
       PREF_HISTORY_DAYS,
       14
     );
+    XPCOMUtils.defineLazyPreferenceGetter(
+      this,
+      "historyScope",
+      PREF_HISTORY_SCOPE,
+      "space"
+    );
   }
 
   init() {
@@ -134,13 +144,114 @@ export class nsZenSplitNewTab {
     if (lazy.PrivateBrowsingUtils.isWindowPrivate(window)) {
       return;
     }
-    lazy.zenTabHabits.load().catch(e => {
-      console.error("Zen split new tab: could not load tab habits", e);
-    });
+    lazy.zenTabHabits
+      .load()
+      .then(() => this.#seedSpaceVisits())
+      .catch(e => {
+        console.error("Zen split new tab: could not load tab habits", e);
+      });
     this.#settledURL = this.#tabURL(gBrowser.selectedTab);
     gBrowser.tabContainer.addEventListener("TabSelect", event =>
       this.#onTabSelect(event.target)
     );
+    gBrowser.tabContainer.addEventListener("TabAttrModified", event => {
+      if (event.detail.changed.includes("label")) {
+        const tab = event.target;
+        lazy.zenTabHabits.setVisitTitle(
+          this.#spaceIdOf(tab),
+          this.#tabURL(tab),
+          tab.label
+        );
+      }
+    });
+    gBrowser.addTabsProgressListener({
+      onLocationChange: (browser, webProgress, request, uri, flags) => {
+        if (
+          !webProgress.isTopLevel ||
+          flags & Ci.nsIWebProgressListener.LOCATION_CHANGE_ERROR_PAGE
+        ) {
+          return;
+        }
+        this.#recordVisit(gBrowser.getTabForBrowser(browser));
+      },
+    });
+  }
+
+  /**
+   * The space a tab belongs to, for the per-space page log. Essentials and
+   * Glance previews belong to none: Essentials are on the right already.
+   *
+   * @param {MozTabbrowserTab} tab
+   * @returns {string|null}
+   */
+  #spaceIdOf(tab) {
+    if (
+      !tab ||
+      tab.hasAttribute("zen-essential") ||
+      tab.hasAttribute("zen-glance-tab") ||
+      tab.hasAttribute("zen-empty-tab")
+    ) {
+      return null;
+    }
+    return tab.getAttribute("zen-workspace-id") || null;
+  }
+
+  #recordVisit(tab) {
+    const spaceId = this.#spaceIdOf(tab);
+    if (spaceId) {
+      lazy.zenTabHabits.recordVisit(spaceId, this.#tabURL(tab), {
+        title: tab.label,
+      });
+    }
+  }
+
+  /**
+   * The per-space log starts empty, so the first time it's used copy in the
+   * pages your open tabs already went through (their back history too).
+   * Runs once per profile, after the session is restored.
+   */
+  async #seedSpaceVisits() {
+    if (lazy.zenTabHabits.seeded) {
+      return;
+    }
+    await lazy.SessionStore.promiseAllWindowsRestored;
+    if (lazy.zenTabHabits.seeded) {
+      return;
+    }
+    const now = Date.now();
+    for (const win of Services.wm.getEnumerator("navigator:browser")) {
+      if (
+        lazy.PrivateBrowsingUtils.isWindowPrivate(win) ||
+        !win.gZenWorkspaces
+      ) {
+        continue;
+      }
+      for (const tab of win.gZenWorkspaces.allStoredTabs) {
+        const spaceId = this.#spaceIdOf(tab);
+        if (!spaceId) {
+          continue;
+        }
+        let entries = [];
+        let current = 0;
+        try {
+          const state = JSON.parse(lazy.SessionStore.getTabState(tab));
+          entries = state.entries || [];
+          current = (state.index || entries.length) - 1;
+        } catch {
+          continue;
+        }
+        const lastUsed = tab.lastAccessed || now;
+        entries.forEach((entry, i) => {
+          lazy.zenTabHabits.recordVisit(spaceId, entry.url, {
+            title: entry.title,
+            // Pages further back in the tab count as a bit older.
+            now: lastUsed - Math.abs(current - i) * 60 * 1000,
+            ifMissing: true,
+          });
+        });
+      }
+    }
+    lazy.zenTabHabits.markSeeded();
   }
 
   #onTabSelect(tab) {
@@ -158,6 +269,7 @@ export class nsZenSplitNewTab {
         lazy.zenTabHabits.record(this.#settledURL, url);
       }
       this.#settledURL = url;
+      this.#recordVisit(tab);
     }, lazy.DWELL_MS);
   }
 
@@ -226,8 +338,10 @@ export class nsZenSplitNewTab {
     this.#query = query;
     this.#select(null, -1);
 
-    this.#items.left = this.#suggestedItems(query, []);
-    this.#loadHistory(query);
+    this.#items.left = this.#suggestedItems(query, this.#spaceHistoryRows());
+    if (!this.#spaceScoped) {
+      this.#loadHistory(query);
+    }
     if (query) {
       this.#items.right = [];
       this.#scheduleSuggestions(query);
@@ -287,6 +401,24 @@ export class nsZenSplitNewTab {
 
   #tokens(query) {
     return query.toLowerCase().split(/\s+/).filter(Boolean);
+  }
+
+  /** Whether the left column only offers pages from the current space. */
+  get #spaceScoped() {
+    return this.historyScope !== "all" && gZenWorkspaces.workspaceEnabled;
+  }
+
+  /**
+   * Pages you had open in the current space, or [] when that's off. Comes
+   * from memory, so the first render can use it straight away.
+   */
+  #spaceHistoryRows() {
+    if (!this.historyEnabled || !this.#spaceScoped) {
+      return [];
+    }
+    return lazy.zenTabHabits.spaceVisits(gZenWorkspaces.activeWorkspace, {
+      days: this.historyDays,
+    });
   }
 
   /**

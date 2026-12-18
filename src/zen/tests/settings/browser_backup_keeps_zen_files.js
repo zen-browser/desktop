@@ -7,10 +7,19 @@ const { PreferencesBackupResource } = ChromeUtils.importESModule(
   "moz-src:///browser/components/backup/resources/PreferencesBackupResource.sys.mjs"
 );
 
-add_task(async function test_backup_keeps_mod_list() {
+const ZEN_FILES = [
+  "zen-themes.json",
+  "zen-boosts.jsonlz4",
+  "zen-boosts/boost.css",
+  "zen-space-routing.jsonlz4",
+  "zen-live-folders.jsonlz4",
+  "zen-urlbar-commands.json",
+];
+
+add_task(async function test_backup_keeps_zen_files() {
   const root = await IOUtils.createUniqueDirectory(
     PathUtils.tempDir,
-    "zen-backup-mods"
+    "zen-backup-files"
   );
   registerCleanupFunction(() => IOUtils.remove(root, { recursive: true }));
   const source = PathUtils.join(root, "source");
@@ -19,18 +28,22 @@ add_task(async function test_backup_keeps_mod_list() {
   for (const dir of [source, staging, restored]) {
     await IOUtils.makeDirectory(dir);
   }
-  const mods = { "test-mod": { id: "test-mod", name: "Test mod" } };
-  await IOUtils.writeJSON(PathUtils.join(source, "zen-themes.json"), mods);
+  for (const name of ZEN_FILES) {
+    const path = PathUtils.join(source, ...name.split("/"));
+    await IOUtils.makeDirectory(PathUtils.parent(path));
+    await IOUtils.writeUTF8(path, name);
+  }
 
   const resource = new PreferencesBackupResource();
   await resource.backup(staging, source);
   await resource.recover({ profileDirName: "source" }, staging, restored);
 
-  const restoredMods = PathUtils.join(restored, "zen-themes.json");
-  Assert.ok(await IOUtils.exists(restoredMods), "The mod list is restored");
-  Assert.deepEqual(
-    await IOUtils.readJSON(restoredMods),
-    mods,
-    "The restored mod list is the one that was backed up"
-  );
+  for (const name of ZEN_FILES) {
+    const path = PathUtils.join(restored, ...name.split("/"));
+    Assert.equal(
+      await IOUtils.readUTF8(path).catch(() => null),
+      name,
+      `${name} is restored`
+    );
+  }
 });

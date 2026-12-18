@@ -7,7 +7,7 @@ support-files = [
   "head.js",
 ]
 
-["browser_backup_keeps_mods.js"]
+["browser_backup_keeps_zen_files.js"]
 
 ["browser_settings_containers.js"]
 

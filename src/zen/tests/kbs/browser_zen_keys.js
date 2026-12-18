@@ -179,6 +179,36 @@ add_task(async function test_customized_zen_key_runs_command() {
   }
 });
 
+add_task(function test_unsupported_shortcut_keycode() {
+  const key = document.getElementById("zen-new-little-window");
+  const record = name =>
+    ZenKeyboardShortcuts.describeKeyEvent(
+      window,
+      new KeyboardEvent("keydown", { key: name, altKey: true })
+    );
+  const media = record("LaunchMediaPlayer");
+  ok(!media.isValid, "An unsupported media key cannot be recorded");
+
+  try {
+    CustomKeys.changeKey(key.id, {
+      modifiers: "alt",
+      keycode: "VK_LAUNCH_MEDIA_PLAYER",
+    });
+    ok(
+      isUnassigned(key),
+      "An existing binding cannot catch unrelated Alt keys"
+    );
+    ok(!key.hasAttribute("modifiers"), "Alt alone is not bound");
+
+    const arrow = record("ArrowUp");
+    ok(arrow.isValid, "A supported keycode can still be recorded");
+    CustomKeys.changeKey(key.id, arrow);
+    is(key.getAttribute("keycode"), "VK_UP", "The new binding takes effect");
+  } finally {
+    CustomKeys.resetKey(key.id);
+  }
+});
+
 add_task(async function test_legacy_migration_keeps_customkeys_settings() {
   const legacyPath = ZenKeyboardShortcuts.legacyFilePath;
   const libraryKey = document.getElementById("zen-library-toggle");

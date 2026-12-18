@@ -1,5 +1,5 @@
 diff --git a/browser/modules/BrowserWindowTracker.sys.mjs b/browser/modules/BrowserWindowTracker.sys.mjs
-index d90f63e373a7cdc7caee4ff5b9d94a5a57febece..5a07fd282ffd0c2bd416d44ff4850ca61b885101 100644
+index d90f63e373a7cdc7caee4ff5b9d94a5a57febece..6f901e924aafb29e313ad737d87e7c72b03e4e12 100644
 --- a/browser/modules/BrowserWindowTracker.sys.mjs
 +++ b/browser/modules/BrowserWindowTracker.sys.mjs
 @@ -211,6 +211,7 @@ export const BrowserWindowTracker = {
@@ -10,7 +10,25 @@ index d90f63e373a7cdc7caee4ff5b9d94a5a57febece..5a07fd282ffd0c2bd416d44ff4850ca6
          (options.allowPopups || win.toolbar.visible) &&
          (options.allowTaskbarTabs ||
            !win.document.documentElement.hasAttribute("taskbartab")) &&
-@@ -343,6 +344,7 @@ export const BrowserWindowTracker = {
+@@ -261,11 +262,13 @@ export const BrowserWindowTracker = {
+    * @returns {Promise<Window> | null}
+    */
+   getPendingWindow(options = {}) {
+-    for (let pending of this.pendingWindows.values()) {
++    for (let [win, pending] of this.pendingWindows.entries()) {
+       if (
+-        !("private" in options) ||
+-        lazy.PrivateBrowsingUtils.permanentPrivateBrowsing ||
+-        pending.isPrivate == options.private
++        !win._zenIsLittleWindow &&
++        !win.document?.documentElement?.hasAttribute("zen-little-window") &&
++        (!("private" in options) ||
++          lazy.PrivateBrowsingUtils.permanentPrivateBrowsing ||
++          pending.isPrivate == options.private)
+       ) {
+         return pending.deferred.promise;
+       }
+@@ -343,6 +346,7 @@ export const BrowserWindowTracker = {
        args = null,
        remote = undefined,
        fission = undefined,
@@ -18,7 +36,7 @@ index d90f63e373a7cdc7caee4ff5b9d94a5a57febece..5a07fd282ffd0c2bd416d44ff4850ca6
      } = options;
  
      args = lazy.AIWindow.handleAIWindowOptions(options);
-@@ -399,6 +401,12 @@ export const BrowserWindowTracker = {
+@@ -399,6 +403,12 @@ export const BrowserWindowTracker = {
        windowFeatures,
        args
      );

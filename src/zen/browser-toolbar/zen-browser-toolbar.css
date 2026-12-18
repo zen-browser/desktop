@@ -15,6 +15,20 @@
     margin-top: var(--zen-browser-toolbar-inset);
   }
 
+  /* Responsive Design Mode splits the stack into columns for the emulated
+     page and its gutters. Keep the toolbar across the visible scrollport. */
+  & .browserContainer.responsive-mode > .browserStack {
+    container-type: inline-size;
+
+    & > .zen-browser-toolbar {
+      grid-column: 1 / -1;
+      /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- relative to the scrollport, even for an oversized viewport */
+      max-inline-size: 100cqi;
+      position: sticky;
+      inset: 0;
+    }
+  }
+
   & > .screenshotsPagePanel {
     top: var(--zen-browser-toolbar-inset);
   }

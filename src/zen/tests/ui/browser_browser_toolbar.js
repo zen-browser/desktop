@@ -183,6 +183,45 @@ add_task(async function test_toolbar_commands() {
   });
 });
 
+add_task(async function test_developer_toolbar_in_responsive_mode() {
+  const { require } = ChromeUtils.importESModule(
+    "resource://devtools/shared/loader/Loader.sys.mjs"
+  );
+  const manager = require("resource://devtools/client/responsive/manager.js");
+  await BrowserTestUtils.withNewTab(localURL, async browser => {
+    const tab = gBrowser.getTabForBrowser(browser);
+    const stack = browser.closest(".browserStack");
+    const toolbar = toolbarFor(browser);
+    try {
+      const ui = await manager.openIfNeeded(window, tab);
+      is(
+        toolbar.clientWidth,
+        stack.clientWidth,
+        "The toolbar spans the stack, including the viewport gutters"
+      );
+
+      ui.updateViewportSize(stack.clientWidth + 200, stack.clientHeight + 200);
+      const before = toolbar.getBoundingClientRect();
+      stack.scrollTo({
+        left: stack.scrollLeftMax || stack.scrollLeftMin,
+        top: 100,
+        behavior: "instant",
+      });
+      ok(stack.scrollLeft && stack.scrollTop, "The page scrolls on both axes");
+      const bar = toolbar.getBoundingClientRect();
+      is(
+        toolbar.clientWidth,
+        stack.clientWidth,
+        "A wide page does not widen the toolbar"
+      );
+      is(bar.top, before.top, "The toolbar stays at the top when scrolling");
+      is(bar.left, before.left, "The toolbar stays in view horizontally");
+    } finally {
+      await manager.closeIfNeeded(window, tab);
+    }
+  });
+});
+
 add_task(async function test_developer_toolbar_wears_the_accent() {
   await BrowserTestUtils.withNewTab(localURL, async browser => {
     const toolbar = toolbarFor(browser);

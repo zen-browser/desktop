@@ -21,6 +21,12 @@ support-files = [
 
 ["browser_sidebar_provider.js"]
 
+["browser_single_toolbar_blur_revert.js"]
+prefs = [
+  "zen.view.sidebar-expanded=true",
+  "zen.view.use-single-toolbar=true",
+]
+
 ["browser_site_search.js"]
 
 ["browser_top_sites_shortcuts.js"]

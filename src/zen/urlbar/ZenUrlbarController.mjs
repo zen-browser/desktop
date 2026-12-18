@@ -29,6 +29,7 @@ export class nsZenUrlbarController {
   #clearTimeout = null;
   #lastTab = null;
   #openedOnTab = null;
+  #drafts = new WeakMap();
   #sessionCounter = 0;
   #owner = null;
 
@@ -68,6 +69,32 @@ export class nsZenUrlbarController {
     window.addEventListener("Zen:UrlbarSearchModeChanged", event =>
       this.#onSearchModeChanged(event)
     );
+
+    // Capture before the tab switch can blur the field or replace its value.
+    gBrowser.tabpanels.addEventListener(
+      "select",
+      event => {
+        if (
+          event.target === gBrowser.tabpanels &&
+          !gBrowser.selectedTab?.selected
+        ) {
+          this.#saveDraft();
+        }
+      },
+      true
+    );
+
+    gURLBar.inputField.addEventListener("focus", () => this.#restoreDraft());
+    gBrowser.addTabsProgressListener({
+      onLocationChange: (browser, progress, request, location, flags) => {
+        // Page-driven changes such as pushState don't end an edit.
+        const sameDocument =
+          flags & Ci.nsIWebProgressListener.LOCATION_CHANGE_SAME_DOCUMENT;
+        if (progress.isTopLevel && (!sameDocument || browser.isNavigating)) {
+          this.#drafts.delete(browser);
+        }
+      },
+    });
 
     this.#initAcrylicUnderlay();
     this.#initSiteSearch();
@@ -266,6 +293,7 @@ export class nsZenUrlbarController {
       this.#lastTab._visuallySelected = false;
     }
 
+    this.#saveDraft();
     this.#prevUrlbarLabel = gURLBar._untrimmedValue || "";
 
     // A new tab starts from a clean urlbar: drop any one-off search mode
@@ -309,6 +337,66 @@ export class nsZenUrlbarController {
       typeof closeToken?.id === "number" &&
       event?.detail?.closeSeq === closeToken.id
     );
+  }
+
+  // The single toolbar shows the loaded address while unfocused. Keep the edit
+  // separate so that it is only shown again when the user resumes editing.
+  #saveDraft() {
+    const browser = gBrowser.selectedBrowser;
+    if (
+      !gZenVerticalTabsManager._hasSetSingleToolbar ||
+      !gURLBar.focused ||
+      !gURLBar.hasAttribute("usertyping") ||
+      !browser?.userTypedValue ||
+      browser.didStartLoadSinceLastUserTyping()
+    ) {
+      return;
+    }
+    if (!gURLBar.hasAttribute("zen-newtab")) {
+      if (gURLBar.searchMode) {
+        return;
+      }
+      this.#drafts.set(browser, browser.userTypedValue);
+    }
+    browser.userTypedValue = null;
+  }
+
+  #restoreDraft() {
+    const browser = gBrowser.selectedBrowser;
+    const value = this.#drafts.get(browser);
+    if (!value || gURLBar.hasAttribute("zen-newtab")) {
+      return;
+    }
+    this.#drafts.delete(browser);
+    if (browser.userTypedValue) {
+      return;
+    }
+    gURLBar.userTypedValue = value;
+    gURLBar.setValue(value, { valueIsTyped: true });
+    gURLBar.toggleAttribute("usertyping", true);
+    gURLBar.setPageProxyState("invalid", false);
+    gURLBar.select();
+
+    // F6 can focus the field without opening the popup, bypassing the
+    // usual revert on popup close. Switching windows also fires blur,
+    // but the field keeps focus in this window until the user leaves it.
+    const onBlur = () => {
+      if (gURLBar.focused) {
+        return;
+      }
+      gURLBar.inputField.removeEventListener("blur", onBlur);
+      if (
+        gZenVerticalTabsManager._hasSetSingleToolbar &&
+        !gURLBar.view.isOpen &&
+        !gURLBar.hasAttribute("zen-newtab") &&
+        gBrowser.selectedBrowser === browser &&
+        browser.userTypedValue === value &&
+        !browser.didStartLoadSinceLastUserTyping()
+      ) {
+        gURLBar.handleRevert();
+      }
+    };
+    gURLBar.inputField.addEventListener("blur", onBlur);
   }
 
   #clearSessionData() {

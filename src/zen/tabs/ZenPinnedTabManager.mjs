@@ -426,7 +426,6 @@ class nsZenPinnedTabManager extends nsZenDOMOperatedFeature {
                 // We have a glance tab inside the tab we are trying to unload,
                 // before we used to just ignore it but now we need to fully close
                 // it as well.
-                gZenGlanceManager.manageTabClose(tab.glanceTab);
                 await new Promise(resolve => {
                   let hasRan = false;
                   const onGlanceClose = () => {
@@ -436,6 +435,7 @@ class nsZenPinnedTabManager extends nsZenDOMOperatedFeature {
                   window.addEventListener("GlanceClose", onGlanceClose, {
                     once: true,
                   });
+                  gZenGlanceManager.manageTabClose(tab.glanceTab);
                   // Set a timeout to resolve the promise if the event doesn't fire.
                   // We do this to prevent any future issues where glance woudnt close such as
                   // glance requering to ask for permit unload.

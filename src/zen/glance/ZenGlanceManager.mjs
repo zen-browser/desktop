@@ -28,7 +28,6 @@ class nsZenGlanceManager extends nsZenDOMOperatedFeature {
   animatingFullOpen = false;
   closingGlance = false;
   #duringOpening = false;
-  #ignoreClose = false;
 
   // Click handling
   #lastLinkClickData = { clientX: 0, clientY: 0, height: 0, width: 0 };
@@ -597,7 +596,9 @@ class nsZenGlanceManager extends nsZenDOMOperatedFeature {
     this.fillOverlay(browserElement);
     this.overlay.classList.add("zen-glance-overlay");
 
-    return this.#animateGlanceOpening(data, browserElement);
+    const glance = this.#glances.get(this.#currentGlanceID);
+    glance.animation = this.#animateGlanceOpening(data, browserElement);
+    return glance.animation;
   }
 
   /**
@@ -1172,10 +1173,11 @@ class nsZenGlanceManager extends nsZenDOMOperatedFeature {
   /**
    * Check if unload is permitted
    *
+   * @param {Browser} browser - The glance browser being closed
    * @returns {boolean} True if unload is permitted
    */
-  #checkPermitUnload() {
-    const { permitUnload } = this.#currentBrowser.permitUnload();
+  #checkPermitUnload(browser = this.#currentBrowser) {
+    const { permitUnload } = browser.permitUnload();
     return permitUnload;
   }
 
@@ -1239,7 +1241,9 @@ class nsZenGlanceManager extends nsZenDOMOperatedFeature {
     this.#animateSidebarButtons(sidebarButtons);
     this.#animateParentBackgroundClose(browserSidebarContainer);
 
-    return this.#executeClosingAnimation(setNewID, onTabClose);
+    const glance = this.#glances.get(this.#currentGlanceID);
+    glance.animation = this.#executeClosingAnimation(setNewID, onTabClose);
+    return glance.animation;
   }
 
   /**
@@ -1427,9 +1431,9 @@ class nsZenGlanceManager extends nsZenDOMOperatedFeature {
     this.overlay.removeAttribute("fade-out");
     this.browserWrapper.removeAttribute("animate");
 
-    const lastCurrentTab = this.#currentTab;
-    this.#cleanupGlanceElements(lastCurrentTab);
-    this.#resetGlanceState(setNewID);
+    this.#cleanupGlanceElements(this.#currentGlanceID);
+    this.#currentGlanceID = setNewID;
+    this.#duringOpening = false;
 
     this.#setAnimationState(false);
     this.closingGlance = false;
@@ -1444,58 +1448,46 @@ class nsZenGlanceManager extends nsZenDOMOperatedFeature {
   /**
    * Clean up glance DOM elements
    *
-   * @param {Tab} lastCurrentTab - The tab being closed
+   * @param {string} glanceID - The glance being closed
    */
-  #cleanupGlanceElements(lastCurrentTab) {
-    this.overlay.classList.remove("zen-glance-overlay");
+  #cleanupGlanceElements(glanceID) {
+    const { tab, parentTab, browser, closeOptions } =
+      this.#glances.get(glanceID);
+    const overlay = browser.closest(".browserSidebarContainer");
+    overlay.classList.remove("zen-glance-overlay");
     gBrowser
       ._getSwitcher()
-      .setTabStateNoAction(
-        lastCurrentTab,
-        gBrowser.AsyncTabSwitcher.STATE_UNLOADED
-      );
+      .setTabStateNoAction(tab, gBrowser.AsyncTabSwitcher.STATE_UNLOADED);
 
-    if (!this.#currentParentTab.selected) {
-      this.#currentParentTab._visuallySelected = false;
+    if (!parentTab.selected) {
+      parentTab._visuallySelected = false;
     }
 
-    if (gBrowser.selectedTab === lastCurrentTab) {
-      gBrowser.selectedTab = this.#currentParentTab;
+    if (gBrowser.selectedTab === tab) {
+      gBrowser.selectedTab = parentTab;
     }
 
-    if (
-      this.#currentParentTab.linkedBrowser &&
-      !this.#currentParentTab.hasAttribute("split-view")
-    ) {
-      this.#currentParentTab.linkedBrowser.zenModeActive = false;
+    if (parentTab.linkedBrowser && !parentTab.hasAttribute("split-view")) {
+      parentTab.linkedBrowser.zenModeActive = false;
     }
 
-    // Reset overlay references
-    this.browserWrapper = null;
-    this.overlay = null;
-    this.contentWrapper = null;
+    if (this.overlay === overlay) {
+      this.browserWrapper = null;
+      this.overlay = null;
+      this.contentWrapper = null;
+    }
 
-    lastCurrentTab.removeAttribute("zen-glance-tab");
-
-    this.#ignoreClose = true;
-    lastCurrentTab.dispatchEvent(new Event("GlanceClose", { bubbles: true }));
-    gBrowser.removeTab(lastCurrentTab, {
+    tab.removeAttribute("zen-glance-tab");
+    tab.removeAttribute("glance-id");
+    tab.dispatchEvent(new Event("GlanceClose", { bubbles: true }));
+    gBrowser.removeTab(tab, {
       animate: true,
+      ...closeOptions,
       skipPermitUnload: true,
     });
     gBrowser.tabContainer._invalidateCachedTabs();
-  }
-
-  /**
-   * Reset glance state
-   *
-   * @param {string} setNewID - New glance ID to set
-   */
-  #resetGlanceState(setNewID) {
-    this.#currentParentTab.removeAttribute("glance-id");
-    this.#deleteGlance(this.#currentGlanceID);
-    this.#currentGlanceID = setNewID;
-    this.#duringOpening = false;
+    parentTab.removeAttribute("glance-id");
+    this.#deleteGlance(glanceID);
   }
 
   /**
@@ -1724,30 +1716,51 @@ class nsZenGlanceManager extends nsZenDOMOperatedFeature {
    * Manage tab close for glance tabs
    *
    * @param {Tab} tab - The tab being closed
-   * @returns {boolean} Whether to continue with tab close
+   * @param {object} options - Original removeTab options
+   * @returns {boolean} Whether to stop the original tab close
    */
-  manageTabClose(tab) {
-    if (!tab.hasAttribute("glance-id")) {
+  manageTabClose(tab, options = {}) {
+    const glanceID = tab.getAttribute("glance-id");
+    const glance = this.#glances.get(glanceID);
+    if (!glance) {
       return false;
     }
 
-    const oldGlanceID = this.#currentGlanceID;
-    const newGlanceID = tab.getAttribute("glance-id");
-    this.#currentGlanceID = newGlanceID;
-    const isDifferent = newGlanceID !== oldGlanceID;
-
-    if (this.#ignoreClose) {
-      this.#ignoreClose = false;
-      return false;
+    const active = glanceID === this.#currentGlanceID;
+    const bulkParent = options.inMultiselection && tab === glance.parentTab;
+    if (active && this._animating) {
+      // A bulk parent close takes priority because it closes both tabs.
+      const alreadyQueued = !!glance.pendingClose;
+      if (bulkParent || (this.animatingOpen && !alreadyQueued)) {
+        glance.pendingClose = { tab, options };
+      }
+      if (!alreadyQueued && glance.pendingClose) {
+        glance.animation.then(() => {
+          const pending = glance.pendingClose;
+          delete glance.pendingClose;
+          gBrowser.removeTab(pending.tab, pending.options);
+        });
+      }
+      return true;
+    }
+    if (active && !bulkParent) {
+      if (this.closeGlance({ onTabClose: true })) {
+        glance.closeOptions = options;
+      }
+      return true;
     }
 
-    this.closeGlance({
-      onTabClose: true,
-      setNewID: isDifferent ? oldGlanceID : null,
-    });
-
-    // Only continue tab close if we are not on the currently selected tab
-    return !isDifferent;
+    // Closing a parent in bulk also closes its glance. Never retarget an
+    // unrelated active glance or its in-flight animation.
+    if (!this.#checkPermitUnload(glance.browser)) {
+      return true;
+    }
+    if (active) {
+      this.quickCloseGlance();
+    }
+    glance.closeOptions = options;
+    this.#cleanupGlanceElements(glanceID);
+    return tab === glance.tab;
   }
 
   /**

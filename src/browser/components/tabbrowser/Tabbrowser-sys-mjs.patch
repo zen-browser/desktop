@@ -794,7 +794,7 @@ index 6787ab6028bebbf2df58f41134e91ecc600d2852..50161afac00793894e902cb8e689a4e2
      let tabWidth =
        this.documentGlobal.windowUtils.getBoundsWithoutFlushing(aTab).width;
      let isLastTab = this.#isLastTabInWindow(aTab);
-+    if (this.documentGlobal.gZenGlanceManager.manageTabClose(aTab)) {
++    if (this.documentGlobal.gZenGlanceManager.manageTabClose(aTab, arguments[1])) {
 +      return;
 +    }
      if (

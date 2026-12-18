@@ -61,6 +61,16 @@ add_task(function test_zen_keys_have_defaults() {
     isUnassigned(document.getElementById("zen-toggle-sidebar")),
     "Toggle sidebar is unbound by default"
   );
+  for (const [id, command] of [
+    ["zen-collapse-all-folders", "cmd_zenCollapseAllFolders"],
+    ["zen-expand-all-folders", "cmd_zenExpandAllFolders"],
+  ]) {
+    const keyEl = document.getElementById(id);
+    ok(keyEl, `${id} exists`);
+    is(keyEl.parentElement, keyset, `${id} is in the Zen keyset`);
+    is(keyEl.getAttribute("command"), command, `${id} runs ${command}`);
+    ok(isUnassigned(keyEl), `${id} is unbound by default`);
+  }
 });
 
 add_task(function test_firefox_keys_adjusted() {

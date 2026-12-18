@@ -251,3 +251,5 @@ zen-split-view-shortcut-unsplit = Close Split View
 zen-new-empty-split-view-shortcut = New Empty Split View
 zen-close-all-unpinned-tabs-shortcut = Close All Unpinned Tabs
 zen-duplicate-tab-shortcut = Duplicate Tab
+zen-collapse-all-folders-shortcut = Collapse All Folders
+zen-expand-all-folders-shortcut = Expand All Folders

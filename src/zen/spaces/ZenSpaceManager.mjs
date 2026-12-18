@@ -3512,7 +3512,10 @@ class nsZenWorkspaces {
   }
 
   getTabsToExclude(aTab) {
-    const tabWorkspaceId = aTab.getAttribute("zen-workspace-id");
+    // Essentials don't belong to any space, so compare against the active one.
+    // Otherwise, every regular tab would be excluded. See gh-17317.
+    const tabWorkspaceId =
+      aTab.getAttribute("zen-workspace-id") || this.activeWorkspace;
     const containerId = aTab.getAttribute("usercontextid") ?? "0";
     return gBrowser.tabs.filter(
       tab =>

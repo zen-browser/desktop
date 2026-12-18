@@ -175,16 +175,16 @@ class nsZenUIManager {
     if (enabled) {
       if (!savedJSON) {
         const saved = {};
-        for (const name of Object.keys(LOW_GPU_OVERRIDES)) {
-          saved[name] = Services.prefs.prefHasUserValue(name)
-            ? this.#readPref(name)
+        for (const prefName of Object.keys(LOW_GPU_OVERRIDES)) {
+          saved[prefName] = Services.prefs.prefHasUserValue(prefName)
+            ? this.#readPref(prefName)
             : null;
         }
         Services.prefs.setStringPref(LOW_GPU_SAVED_PREF, JSON.stringify(saved));
       }
-      for (const [name, value] of Object.entries(LOW_GPU_OVERRIDES)) {
-        if (this.#readPref(name) !== value) {
-          this.#writePref(name, value);
+      for (const [prefName, value] of Object.entries(LOW_GPU_OVERRIDES)) {
+        if (this.#readPref(prefName) !== value) {
+          this.#writePref(prefName, value);
         }
       }
       return;
@@ -199,35 +199,35 @@ class nsZenUIManager {
     } catch (e) {
       console.error("ZMN low-GPU mode: bad saved prefs", e);
     }
-    for (const name of Object.keys(LOW_GPU_OVERRIDES)) {
-      const value = saved[name];
+    for (const prefName of Object.keys(LOW_GPU_OVERRIDES)) {
+      const value = saved[prefName];
       if (value === null || value === undefined) {
-        Services.prefs.clearUserPref(name);
+        Services.prefs.clearUserPref(prefName);
       } else {
-        this.#writePref(name, value);
+        this.#writePref(prefName, value);
       }
     }
   }
 
-  #readPref(name) {
-    switch (Services.prefs.getPrefType(name)) {
+  #readPref(prefName) {
+    switch (Services.prefs.getPrefType(prefName)) {
       case Services.prefs.PREF_BOOL:
-        return Services.prefs.getBoolPref(name);
+        return Services.prefs.getBoolPref(prefName);
       case Services.prefs.PREF_INT:
-        return Services.prefs.getIntPref(name);
+        return Services.prefs.getIntPref(prefName);
       case Services.prefs.PREF_STRING:
-        return Services.prefs.getStringPref(name);
+        return Services.prefs.getStringPref(prefName);
     }
     return null;
   }
 
-  #writePref(name, value) {
+  #writePref(prefName, value) {
     if (typeof value === "boolean") {
-      Services.prefs.setBoolPref(name, value);
+      Services.prefs.setBoolPref(prefName, value);
     } else if (typeof value === "number") {
-      Services.prefs.setIntPref(name, value);
+      Services.prefs.setIntPref(prefName, value);
     } else {
-      Services.prefs.setStringPref(name, String(value));
+      Services.prefs.setStringPref(prefName, String(value));
     }
   }
 

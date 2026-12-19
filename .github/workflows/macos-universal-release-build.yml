@@ -120,6 +120,7 @@ jobs:
           cd engine
           echo "ac_add_options --enable-project=tools/update-packaging" > mar-mozconfig
           echo "mk_add_options MOZ_OBJDIR=@TOPSRCDIR@/obj-mar-tools" >> mar-mozconfig
+          echo "ac_add_options --with-macos-sdk=$(ls -d ~/mac-sdk/MacOSX[0-9]*.sdk | head -n 1)" >> mar-mozconfig
           MOZCONFIG=$PWD/mar-mozconfig ./mach build -v
           cp obj-mar-tools/dist/host/bin/mar ../zen-macos-host-mar
           rm -rf obj-mar-tools mar-mozconfig

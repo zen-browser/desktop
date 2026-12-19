@@ -12,7 +12,7 @@ tab-context-zen-reset-pinned-tab =
         }
     .accesskey = R
 tab-context-zen-move-to-essentials = 
-    .label = Essentials
+    .label = Essenziali
     .accesskey = E
 tab-context-zen-add-essential-badge = { $num } / { $max } slot riempiti
 tab-context-zen-remove-essential = 
@@ -93,17 +93,18 @@ zen-icons-picker-svg =
 zen-emojis-picker-search = 
     .placeholder = Cerca emoji
 urlbar-search-mode-zen_actions = Azioni
+urlbar-search-mode-workspaces = Spaces
 # Shown at the end of the address bar, next to the name of the key that starts
 # a search on the website.
 # Variables:
 #   $name (String) - The name of the website, e.g. "YouTube".
-zen-site-search-hint = Search { $name }
-zen-site-search-hint-key = Press Tab
-zen-site-search-hint-key-or-space = Press Tab or Space
+zen-site-search-hint = Cerca { $name}
+zen-site-search-hint-key = Premi Tab
+zen-site-search-hint-key-or-space = Premi Tab o Spazio
 # Variables:
 #   $name (String) - The name of the website, e.g. "YouTube".
 #   $query (String) - What the user typed.
-zen-site-search-result = Search { $name } for “{ $query }”
+zen-site-search-result = Cerca { $name } per “{ $query}”
 zen-site-data-settings = Impostazioni
 zen-generic-manage = Gestisci
 zen-generic-more = Altro

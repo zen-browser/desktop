@@ -97,6 +97,7 @@ zen-icons-picker-svg =
 zen-emojis-picker-search = 
     .placeholder = Szukaj emoji
 urlbar-search-mode-zen_actions = Akcje
+urlbar-search-mode-workspaces = Przestrzenie
 # Shown at the end of the address bar, next to the name of the key that starts
 # a search on the website.
 # Variables:

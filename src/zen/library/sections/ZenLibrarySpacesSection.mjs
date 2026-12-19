@@ -106,8 +106,9 @@ export class ZenLibrarySpacesSection extends MozLitElement {
       return;
     }
     if (event.type === "ZenFolderChangedWorkspace") {
-      this.#scheduleStripsRefresh(null);
-      return;
+      // The folder already belongs to its new space, so its copy in the old
+      // card is left behind; that card has nothing else to rebuild.
+      this.querySelector(`#${CSS.escape(event.target.id)}-copy`)?.remove();
     }
     this.#scheduleStripsRefresh(spaceOf(event.target));
   };

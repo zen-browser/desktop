@@ -710,6 +710,12 @@
     }
 
     handle_dragover(event) {
+      if (gZenViewSplitter.getDraggedSplitTab(event)) {
+        event.preventDefault();
+        event.stopPropagation();
+        event.dataTransfer.dropEffect = "move";
+        return;
+      }
       super.handle_dragover(event);
       if (!gZenVerticalTabsManager._prefsSidebarExpanded) {
         return;
@@ -1152,7 +1158,45 @@
       });
     }
 
+    #dropSplitTab(event, tab) {
+      event.preventDefault();
+      event.stopPropagation();
+      const source = tab.documentGlobal;
+      let target = this._getDragTarget(event);
+      const elementIndex = this._getDropIndex(event);
+      const before = target && elementIndex === target.elementIndex;
+      // A two-pane split loses its label on detach. Keep the surviving tab
+      // as the anchor for a drop above or below the split's own row.
+      const group = tab.group;
+      if (group && target === group.labelElement && group.tabs.length === 2) {
+        target = group.tabs.find(other => other !== tab);
+      }
+      source.gZenViewSplitter.detachDraggedTab(event);
+      if (source !== window) {
+        // Let synced windows ungroup their copy before adoptTab moves it.
+        const selectTab = !event.shiftKey;
+        requestAnimationFrame(() => {
+          if (tab.isConnected && !source.closed) {
+            gBrowser.adoptTab(tab, { elementIndex, selectTab });
+          }
+        });
+      } else if (!target) {
+        gBrowser.moveTabToEnd(tab);
+      } else if (target.isConnected) {
+        if (before) {
+          gBrowser.moveTabBefore(tab, target);
+        } else {
+          gBrowser.moveTabAfter(tab, target);
+        }
+      }
+    }
+
     handle_drop(event) {
+      const pane = gZenViewSplitter.getDraggedSplitTab(event);
+      if (pane) {
+        this.#dropSplitTab(event, pane);
+        return;
+      }
       const ownerGlobal = event.dataTransfer.mozGetDataAt(
         TAB_DROP_TYPE,
         0

@@ -41,6 +41,7 @@ const STRIP_EVENTS = [
   "TabGroupCreate",
   "TabGroupRemoved",
   "TabGroupMoved",
+  "ZenFolderChangedWorkspace",
 ];
 const SHOWN_ATTRIBUTES = ["label", "image", "pending", "muted", "soundplaying"];
 
@@ -102,6 +103,10 @@ export class ZenLibrarySpacesSection extends MozLitElement {
       event.type === "TabAttrModified" &&
       !event.detail?.changed?.some(attr => SHOWN_ATTRIBUTES.includes(attr))
     ) {
+      return;
+    }
+    if (event.type === "ZenFolderChangedWorkspace") {
+      this.#scheduleStripsRefresh(null);
       return;
     }
     this.#scheduleStripsRefresh(spaceOf(event.target));

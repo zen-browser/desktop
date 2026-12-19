@@ -7,15 +7,42 @@ import { ZenUIComponent } from "resource:///modules/zen/ui/ZenUIComponent.sys.mj
 /**
  * Per-window listener that re-routes in-place navigations for Space Routing.
  *
- * When any top-level navigation (link click, address bar, JS redirect, form
- * submit, ...) targets a URL whose rule points at a *different* space than the
- * one the tab currently lives in, the load is cancelled and re-opened in a new
- * tab. The new tab flows through tabbrowser's addTab() routing, which moves it
- * into the matching space.
+ * When any top-level GET navigation (link click, address bar, JS redirect, ...)
+ * targets a URL whose rule points at a *different* space than the one the tab
+ * currently lives in, the load is cancelled and re-opened in a new tab, which
+ * addTab() routing moves into the matching space. A form POST loads in place,
+ * since a new tab would lose its data.
  */
 export class ZenSpaceRoutingNavigation extends ZenUIComponent {
   init() {
     this.listenBrowserTabsProgress();
+    Services.obs.addObserver(this, "http-on-opening-request");
+  }
+
+  uninit() {
+    Services.obs.removeObserver(this, "http-on-opening-request");
+  }
+
+  /**
+   * An already-loaded page navigating in place is re-routed here, when the
+   * parent opens the channel and the request method is known.
+   *
+   * @param {nsIHttpChannel} aChannel - The channel being opened
+   */
+  observe(aChannel) {
+    aChannel.QueryInterface(Ci.nsIHttpChannel);
+    const { loadInfo } = aChannel;
+    if (
+      loadInfo.externalContentPolicyType != Ci.nsIContentPolicy.TYPE_DOCUMENT ||
+      aChannel.requestMethod != "GET" ||
+      !aChannel.isDocument
+    ) {
+      return;
+    }
+    const browser = loadInfo.targetBrowsingContext?.embedderElement;
+    if (browser) {
+      this.#route(browser, aChannel.URI, aChannel);
+    }
   }
 
   /**
@@ -44,7 +71,16 @@ export class ZenSpaceRoutingNavigation extends ZenUIComponent {
     if (!uri || !(uri.schemeIs("http") || uri.schemeIs("https"))) {
       return;
     }
+    this.#route(aBrowser, uri, null);
+  }
 
+  /**
+   * @param {MozBrowser} aBrowser - The browser that is navigating
+   * @param {nsIURI} uri - The URL it is navigating to
+   * @param {nsIHttpChannel|null} aChannel - The channel of an in-place
+   *   navigation, or null for a progress notification
+   */
+  #route(aBrowser, uri, aChannel) {
     // Don't disturb a tab that is merely (re)loading the page it already shows.
     let currentURI = null;
     try {
@@ -87,6 +123,9 @@ export class ZenSpaceRoutingNavigation extends ZenUIComponent {
         false) ||
       (currentURI?.spec === "about:blank" && !aBrowser.canGoBack);
     if (isInitialDocument) {
+      if (aChannel) {
+        return;
+      }
       const wasSelected = tab.selected;
       // Defer so we don't mutate the tab strip from inside a progress notification.
       win.setTimeout(() => {
@@ -113,27 +152,15 @@ export class ZenSpaceRoutingNavigation extends ZenUIComponent {
 
     // An already-loaded page is navigating in place. Preserve it in its current
     // tab and re-open the destination in a new routed tab instead.
-    //
-    // Under Fission the parent-side aRequest is a RemoteWebProgress stand-in
-    // whose cancel()/loadInfo throw NS_ERROR_NOT_IMPLEMENTED (the real channel
-    // lives in the content process). Stop the in-place load through the browser,
-    // which proxies the request to the content process.
-    try {
-      aBrowser.stop();
-    } catch (e) {
+    if (!aChannel) {
       return;
     }
+    aChannel.cancel(Cr.NS_BINDING_ABORTED);
 
     const urlToOpen = uri.spec;
+    const principal = aChannel.loadInfo.triggeringPrincipal;
 
-    // loadInfo isn't reachable on the remote request, so use the navigating
-    // page as the triggering principal (correct for link clicks), with a null
-    // principal as the safe last resort.
-    const principal =
-      aBrowser.contentPrincipal ||
-      Services.scriptSecurityManager.createNullPrincipal({});
-
-    // Defer so we don't mutate the tab strip from inside a progress notification.
+    // Defer so we don't mutate the tab strip from inside the observer.
     win.setTimeout(() => {
       gBrowser.addTab(urlToOpen, {
         triggeringPrincipal: principal,

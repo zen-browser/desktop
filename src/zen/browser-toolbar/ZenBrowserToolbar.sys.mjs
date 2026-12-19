@@ -99,7 +99,8 @@ export class ZenBrowserToolbar extends ZenUIComponent {
 
   init() {
     this.window.gZenBrowserToolbar = this;
-    this.listenBrowserProgress();
+    this.listenBrowserTabsProgress();
+    this.addEventListener("TabSelect");
     this.addEventListener("EndSwapDocShells", { capture: true });
     Services.prefs.addObserver(ENABLED_PREF, this);
     Services.prefs.addObserver(TINT_PREF, this);
@@ -180,8 +181,7 @@ export class ZenBrowserToolbar extends ZenUIComponent {
 
   /**
    * Refreshes the address and history buttons of a browser's toolbar once a
-   * new document has loaded in it, which is the only navigation signal a
-   * background pane sends.
+   * new document has loaded in it.
    *
    * @param {XULBrowserElement} browser
    */
@@ -229,17 +229,29 @@ export class ZenBrowserToolbar extends ZenUIComponent {
       relativeLuminance(shown) > 0.179 ? "light" : "dark";
   }
 
-  onLocationChange(webProgress, request, location) {
-    if (!webProgress.isTopLevel) {
-      return;
+  onLocationChange(browser, webProgress, request, location) {
+    if (webProgress.isTopLevel) {
+      this.#updateNavigation(browser, location);
     }
+  }
+
+  on_TabSelect() {
     const browser = this.window.gBrowser.selectedBrowser;
-    this.#updateDeveloperMode(browser, location);
+    this.#updateNavigation(browser, browser.currentURI);
+  }
+
+  #updateNavigation(browser, location) {
+    const selected = browser === this.window.gBrowser.selectedBrowser;
+    if (selected) {
+      this.#updateDeveloperMode(browser, location);
+    }
     const entry = this.#entries.get(browser);
     if (entry?.toolbar) {
       this.#setNavigation(entry.toolbar, browser, location);
     }
-    this.#updateNavigationOwner();
+    if (selected) {
+      this.#updateNavigationOwner();
+    }
   }
 
   on_click(event) {

@@ -664,6 +664,7 @@ window.gZenCompactModeManager = {
       "zen-has-hover",
       "has-popup-menu",
       "zen-compact-mode-active",
+      "zen-fullscreen-titlebar-open",
     ];
     const isToolbar = element.id === "zen-appcontent-navbar-wrapper";
     this.log("Setting", attr, "to", value, "on element", element?.id);

@@ -178,6 +178,21 @@ jobs:
           . "$HOME/.cargo/env"
           npm run import -- --verbose
 
+      - name: Point update and release-notes links at ZMN
+        run: bash scripts/zmn-branding-prefs.sh
+
+      # The update URL is compiled into the app from build/application.ini.in
+      # (Surfer sets it to Zen's update server on import). Editing the app's
+      # Resources/application.ini afterwards has no effect: b9 and b10 asked
+      # Zen's server and downloaded official Zen's update.
+      - name: Build the ZMN update URL into the app
+        run: |
+          set -ex
+          ini=engine/build/application.ini.in
+          grep -n "^URL=.*update.xml" "$ini"
+          sed -i "s#^URL=.*update.xml#URL=${ZMN_UPDATE_URL}#" "$ini"
+          grep -nF "URL=${ZMN_UPDATE_URL}" "$ini"
+
       - name: Bootstrap
         run: npm run bootstrap
 
@@ -241,13 +256,19 @@ jobs:
           echo "APP_PATH=$app" >> "$GITHUB_ENV"
           echo "STAGE_DIR=$RUNNER_TEMP/stage" >> "$GITHUB_ENV"
 
-      - name: Point updates away from official Zen
+      - name: Check the app asks ZMN for updates
         run: |
           set -ex
           ini="$APP_PATH/Contents/Resources/application.ini"
-          grep -n "URL=" "$ini"
           sed -i "s#^URL=.*update.xml#URL=${ZMN_UPDATE_URL}#" "$ini"
-          grep -n "URL=" "$ini"
+          # The URL the app really uses is compiled into the executable.
+          if ! LC_ALL=C grep -aqrF "${ZMN_UPDATE_URL}" "$APP_PATH/Contents/MacOS"; then
+            echo "::error::The app's built-in update URL is not ${ZMN_UPDATE_URL}"
+            exit 1
+          fi
+          if LC_ALL=C grep -aqrF "updates.zen-browser.app" "$APP_PATH/Contents/MacOS"; then
+            echo "::warning::Zen's update server name still appears somewhere in the app"
+          fi
 
       - name: Sign the app
         env:

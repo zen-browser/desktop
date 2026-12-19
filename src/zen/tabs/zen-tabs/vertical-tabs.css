@@ -1376,6 +1376,22 @@ zen-library {
       }
     }
 
+    @media (-moz-platform: windows) and (-moz-pref("layout.css.corner-shape.enabled")) {
+      /* Gecko clips the mask's content box with a round arc. Approximate the
+         squarer Windows corners without changing the shape of the tile. */
+      &[visuallyselected]:not([drag-image]) > .tab-stack > .tab-background::after {
+        corner-shape: round;
+        border-radius: calc(
+          var(--zen-essential-backdrop-bleed) + var(--zen-essential-bg-margin) +
+          round(
+            up,
+            max(0px, var(--border-radius-medium) - var(--zen-essential-bg-margin)) / max(1, var(--zen-squircle-value)),
+            1px
+          )
+        );
+      }
+    }
+
     &[visuallyselected]:hover .tab-background::before {
       background: var(--zen-essential-tab-selected-bg-hover);
     }

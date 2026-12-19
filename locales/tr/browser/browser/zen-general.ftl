@@ -95,6 +95,7 @@ zen-icons-picker-svg =
 zen-emojis-picker-search = 
     .placeholder = Emojilerde ara
 urlbar-search-mode-zen_actions = Eylemler
+urlbar-search-mode-workspaces = Alanlar
 # Shown at the end of the address bar, next to the name of the key that starts
 # a search on the website.
 # Variables:

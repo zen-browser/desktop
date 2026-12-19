@@ -4,7 +4,7 @@
 
 zen-settings-window-title = 
     .title = 設定
-zen-settings-window-restart-note = 此設定將於重開{ -brand-short-name }後生效
+zen-settings-window-restart-note = 更動此設定將於重開{ -brand-short-name }後生效
 
 ## Sidebar
 
@@ -151,12 +151,12 @@ zen-settings-window-space-routing-button = 網址導向設定
 zen-settings-window-search-engine = 預設搜尋引擎
 zen-settings-window-search-suggestions = 顯示搜尋建議
 zen-settings-window-search-suggestions-private = 在隱私瀏覽視窗中顯示搜尋建議
-zen-settings-window-site-search-key = Key that starts searching a site
-zen-settings-window-site-search-key-description = Press it after typing a site or its keyword in the address bar.
+zen-settings-window-site-search-key = 啟動網站搜尋的關鍵字
+zen-settings-window-site-search-key-description = 請在網址欄輸入網站名稱或關鍵字並點擊
 zen-settings-window-site-search-key-tab = 
-    .label = Tab
+    .label = Tab鍵
 zen-settings-window-site-search-key-tab-or-space = 
-    .label = Tab or Space
+    .label = Tab鍵或空白鍵
 zen-settings-window-search-engines-header = 搜尋引擎
 zen-settings-window-search-engines-description = 在網址欄中輸入搜尋引擎的關鍵字可直接使用該引擎來搜尋。也可以關掉搜尋引擎而不使用
 zen-settings-window-search-keyword = 

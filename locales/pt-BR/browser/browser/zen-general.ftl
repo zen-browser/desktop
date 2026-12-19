@@ -93,13 +93,14 @@ zen-icons-picker-svg =
 zen-emojis-picker-search = 
     .placeholder = Procurar emojis
 urlbar-search-mode-zen_actions = Ações
+urlbar-search-mode-workspaces = Espaços
 # Shown at the end of the address bar, next to the name of the key that starts
 # a search on the website.
 # Variables:
 #   $name (String) - The name of the website, e.g. "YouTube".
 zen-site-search-hint = Pesquisar { $name }
-zen-site-search-hint-key = Press Tab
-zen-site-search-hint-key-or-space = Press Tab or Space
+zen-site-search-hint-key = Pressione Tab
+zen-site-search-hint-key-or-space = Pressione Tab ou Espaço
 # Variables:
 #   $name (String) - The name of the website, e.g. "YouTube".
 #   $query (String) - What the user typed.

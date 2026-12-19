@@ -101,6 +101,7 @@ zen-icons-picker-svg =
 zen-emojis-picker-search = 
     .placeholder = Ieškokite jaustukų
 urlbar-search-mode-zen_actions = Veiksmai
+urlbar-search-mode-workspaces = Spaces
 # Shown at the end of the address bar, next to the name of the key that starts
 # a search on the website.
 # Variables:

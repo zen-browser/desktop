@@ -21,12 +21,12 @@ tab-context-zen-remove-essential =
 tab-context-zen-edit-pinned-page = 
     .label =
         { $isEssential ->
-            [true] Modifier l'URL de l'Essential
+            [true] Modifier l’URL de l’Essential
            *[false] Modifier de l'URL de l'onglet épinglé
         }
     .accesskey = P
 tab-context-zen-replace-pinned-url-with-current = 
-    .label = Remplacer par l'URL actuelle
+    .label = Remplacer par l’URL actuelle
     .accesskey = C
 tab-context-zen-edit-pinned-url = 
     .label = Modifier…
@@ -34,11 +34,11 @@ tab-context-zen-edit-pinned-url =
 tab-context-zen-pinned-url-description = 
     .label =
         { $isEssential ->
-            [true] La réinitialisation de l'Essential le renvoie à cette page.
-           *[false] La réinitialisation de l'onglet le renvoie à cette page.
+            [true] La réinitialisation de l’Essential le renvoie à cette page.
+           *[false] La réinitialisation de l’onglet le renvoie à cette page.
         }
 tab-context-zen-edit-title = 
-    .label = Changer le libellé...
+    .label = Changer le libellé…
 tab-context-zen-edit-icon = 
     .label = Changer l'icône...
 zen-themes-corrupted = Votre fichier de thèmes { -brand-short-name } est corrompu. Il a été réinitialisé au thème par défaut.
@@ -89,12 +89,13 @@ zen-close-label = Fermer
 zen-singletoolbar-urlbar-placeholder-with-name = 
     .placeholder = Rechercher...
 zen-icons-picker-emoji = 
-    .label = Émojis
+    .label = Émoticônes
 zen-icons-picker-svg = 
     .label = Icônes
 zen-emojis-picker-search = 
-    .placeholder = Rechercher des émojis
+    .placeholder = Rechercher des émoticônes
 urlbar-search-mode-zen_actions = Actions
+urlbar-search-mode-workspaces = Espaces
 # Shown at the end of the address bar, next to the name of the key that starts
 # a search on the website.
 # Variables:

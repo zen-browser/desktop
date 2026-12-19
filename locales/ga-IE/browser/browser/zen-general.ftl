@@ -95,13 +95,14 @@ zen-icons-picker-svg =
 zen-emojis-picker-search = 
     .placeholder = Cuardaigh emojis
 urlbar-search-mode-zen_actions = Gníomhartha
+urlbar-search-mode-workspaces = Spásanna
 # Shown at the end of the address bar, next to the name of the key that starts
 # a search on the website.
 # Variables:
 #   $name (String) - The name of the website, e.g. "YouTube".
 zen-site-search-hint = Cuardaigh { $name }
-zen-site-search-hint-key = Press Tab
-zen-site-search-hint-key-or-space = Press Tab or Space
+zen-site-search-hint-key = Brúigh Tab
+zen-site-search-hint-key-or-space = Brúigh Tab nó Spás
 # Variables:
 #   $name (String) - The name of the website, e.g. "YouTube".
 #   $query (String) - What the user typed.

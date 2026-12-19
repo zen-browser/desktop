@@ -11,7 +11,7 @@ tab-zen-split-tabs =
         }
     .accesskey = S
 zen-split-link = 
-    .label = Fractionner le lien vers un nouvel onglet
+    .label = Ouvrir le lien en vue fractionnée
     .accesskey = S
 zen-split-view-modifier-header = Vue fractionnée
 zen-split-view-modifier-activate-reallocation = 
@@ -41,6 +41,6 @@ zen-split-view-menu-add-below =
 zen-split-view-menu-separate = 
     .label = Séparer l'onglet de la vue fractionnée
 zen-split-view-menu-stack = 
-    .label = Passer en vue fractionnée verticale
-zen-split-view-menu-side-by-side = 
     .label = Passer en vue fractionnée horizontale
+zen-split-view-menu-side-by-side = 
+    .label = Passer en vue fractionnée verticale

@@ -1,0 +1,23 @@
+diff --git a/widget/gtk/MPRISServiceHandler.cpp b/widget/gtk/MPRISServiceHandler.cpp
+index 5cdf255f78e3a60627a13896450294846ab7a60f..e49b072305e511c7db1429197ef49ec232d7045d 100644
+--- a/widget/gtk/MPRISServiceHandler.cpp
++++ b/widget/gtk/MPRISServiceHandler.cpp
+@@ -482,7 +482,7 @@ void MPRISServiceHandler::InitIdentity() {
+       do_GetService("@mozilla.org/xre/app-info;1", &rv);
+   MOZ_ASSERT(NS_SUCCEEDED(rv));
+ 
+-  rv = appInfo->GetVendor(mIdentity);
++  rv = appInfo->GetName(mIdentity);
+   MOZ_ASSERT(NS_SUCCEEDED(rv));
+ 
+   if (gAppData) {
+@@ -492,9 +492,6 @@ void MPRISServiceHandler::InitIdentity() {
+     MOZ_ASSERT(NS_SUCCEEDED(rv));
+   }
+ 
+-  mIdentity.Append(' ');
+-  mIdentity.Append(mDesktopEntry);
+-
+   LOGMPRIS("InitIdentity() MPRIS desktop ID %s", mDesktopEntry.get());
+ }
+ 

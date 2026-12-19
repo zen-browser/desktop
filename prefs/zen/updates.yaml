@@ -5,10 +5,3 @@
 - name: zen.updates.show-update-notification
   value: true
 
-# When an update can't install itself, "Download" and "Learn more" open
-# ZMN's own releases instead of Mozilla's or Zen's download page.
-- name: app.update.url.manual
-  value: "https://github.com/abrarzaman2003/zmnbrowser/releases/latest"
-
-- name: app.update.url.details
-  value: "https://github.com/abrarzaman2003/zmnbrowser/releases/latest"

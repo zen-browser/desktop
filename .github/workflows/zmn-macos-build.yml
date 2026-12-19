@@ -178,6 +178,9 @@ jobs:
           . "$HOME/.cargo/env"
           npm run import -- --verbose
 
+      - name: Point update and release-notes links at ZMN
+        run: bash scripts/zmn-branding-prefs.sh
+
       - name: Bootstrap
         run: npm run bootstrap
 

@@ -110,3 +110,22 @@ add_task(async function test_failed_split_link_restores_tab() {
   restore();
   BrowserTestUtils.removeTab(shareTab);
 });
+
+add_task(async function test_split_link_closes_its_little_window() {
+  const { ZenLittleWindow } = ChromeUtils.importESModule(
+    "resource:///modules/zen/littlewindow/ZenLittleWindow.sys.mjs"
+  );
+  const restore = stubSharePreview(splitDoc(false));
+  const win = ZenLittleWindow.open({
+    openerWindow: window,
+    url: `${SHARE_BASE}/split/${SHARE_ID}`,
+  });
+  const closed = BrowserTestUtils.windowClosed(win);
+
+  await waitForSplitGroups(1);
+  await closed;
+  Assert.ok(win.closed, "the little window closes once the split opens");
+
+  restore();
+  await cleanupSpaces(initialWorkspace);
+});

@@ -10,8 +10,10 @@
  * together by ZenTabPredictor (habits learned from your tab switches,
  * recency and how often you go there), filtered as you type. Set
  * `zen.urlbar.split-newtab.history-scope` to "all" to mix in every page
- * from history instead. Right column: Essentials and pinned tabs while the
- * box is empty, search engine autocomplete (Google by default) once you type.
+ * from history instead. Right column: while the box is empty, tabs playing
+ * something in the background (audio, or video in the mini player) from any
+ * space, then Essentials and pinned tabs; search engine autocomplete (Google
+ * by default) once you type.
  *
  * Keys, only while the panel is shown:
  *   Down/Up     move through the selected column. Up from the text box with
@@ -347,7 +349,10 @@ export class nsZenSplitNewTab {
       this.#scheduleSuggestions(query);
     } else {
       this.#stopSuggestions();
-      this.#items.right = this.#pinnedTabs();
+      this.#items.right = [...this.#playingTabs(), ...this.#pinnedTabs()].slice(
+        0,
+        this.maxRows
+      );
     }
     this.#render();
   }
@@ -388,6 +393,7 @@ export class nsZenSplitNewTab {
     return {
       kind: "tab",
       tab,
+      playing: this.#playingState(tab),
       title: tab.label || url,
       url,
       displayURL: this.#displayURL(url),
@@ -423,8 +429,8 @@ export class nsZenSplitNewTab {
 
   /**
    * The left column: open tabs of the space plus pages from history,
-   * best guess first. With an empty box pinned tabs and Essentials are left
-   * out (they're on the right); once you type every tab in the space can
+   * best guess first. With an empty box pinned tabs, Essentials and playing
+   * tabs are left out (they're on the right); once you type every tab in the space can
    * match. Pages that are already open never show up twice.
    *
    * @param {string} query
@@ -435,7 +441,10 @@ export class nsZenSplitNewTab {
     const tabs = query
       ? spaceTabs
       : spaceTabs.filter(
-          tab => !tab.pinned && !tab.hasAttribute("zen-essential")
+          tab =>
+            !tab.pinned &&
+            !tab.hasAttribute("zen-essential") &&
+            !this.#playingState(tab)
         );
     const candidates = tabs.map(tab => ({
       ...this.#tabItem(tab),
@@ -525,9 +534,41 @@ export class nsZenSplitNewTab {
     }
   }
 
-  /** Essentials first, then the space's pinned tabs, in sidebar order. */
+  /**
+   * "pip" while the tab's video is in the mini player, "audio" while it
+   * makes sound, otherwise null.
+   */
+  #playingState(tab) {
+    if (tab.hasAttribute("pictureinpicture")) {
+      return "pip";
+    }
+    if (tab.hasAttribute("soundplaying")) {
+      return "audio";
+    }
+    return null;
+  }
+
+  /**
+   * Background tabs playing audio or a mini-player video, from every space,
+   * so you can jump back to what's playing. Mini-player tabs come first.
+   */
+  #playingTabs() {
+    return gZenWorkspaces.allStoredTabs
+      .filter(tab => this.#isUsableTab(tab) && this.#playingState(tab))
+      .sort(
+        (a, b) =>
+          (this.#playingState(b) === "pip") - (this.#playingState(a) === "pip")
+      )
+      .slice(0, this.maxRows)
+      .map(tab => this.#tabItem(tab));
+  }
+
+  /**
+   * Essentials first, then the space's pinned tabs, in sidebar order. Tabs
+   * already listed as playing are left out.
+   */
   #pinnedTabs() {
-    const tabs = this.#spaceTabs();
+    const tabs = this.#spaceTabs().filter(tab => !this.#playingState(tab));
     const essentials = tabs.filter(tab => tab.hasAttribute("zen-essential"));
     const pinned = tabs.filter(
       tab => tab.pinned && !tab.hasAttribute("zen-essential")
@@ -788,7 +829,12 @@ export class nsZenSplitNewTab {
     if (side === LEFT) {
       return this.#query ? "Matching" : "Suggested";
     }
-    return this.#query ? this.suggestEngineName : "Pinned";
+    if (this.#query) {
+      return this.suggestEngineName;
+    }
+    return this.#items.right.some(item => item.playing)
+      ? "Playing & pinned"
+      : "Pinned";
   }
 
   #emptyTextFor(side) {
@@ -814,6 +860,11 @@ export class nsZenSplitNewTab {
         row.dataset.column = side;
         row.dataset.index = index;
         row.dataset.kind = item.kind;
+        if (item.playing) {
+          row.dataset.playing = item.playing;
+          row.title =
+            item.playing === "pip" ? "Playing in mini player" : "Playing";
+        }
 
         const icon = this.#el("img", "zen-split-newtab-icon");
         if (item.icon) {

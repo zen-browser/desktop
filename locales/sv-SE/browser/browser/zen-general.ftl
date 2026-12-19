@@ -95,13 +95,14 @@ zen-icons-picker-svg =
 zen-emojis-picker-search = 
     .placeholder = Sök emojis
 urlbar-search-mode-zen_actions = Åtgärder
+urlbar-search-mode-workspaces = Arbetsytor
 # Shown at the end of the address bar, next to the name of the key that starts
 # a search on the website.
 # Variables:
 #   $name (String) - The name of the website, e.g. "YouTube".
 zen-site-search-hint = Sök { $name}
-zen-site-search-hint-key = Press Tab
-zen-site-search-hint-key-or-space = Press Tab or Space
+zen-site-search-hint-key = Tryck på tabb
+zen-site-search-hint-key-or-space = Tryck på tabb eller mellanslag
 # Variables:
 #   $name (String) - The name of the website, e.g. "YouTube".
 #   $query (String) - What the user typed.

@@ -537,6 +537,9 @@ export class nsZenSplitNewTab {
   /**
    * "pip" while the tab's video is in the mini player, "audio" while it
    * makes sound, otherwise null.
+   *
+   * @param {MozTabbrowserTab} tab
+   * @returns {"pip"|"audio"|null}
    */
   #playingState(tab) {
     if (tab.hasAttribute("pictureinpicture")) {

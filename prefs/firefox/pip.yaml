@@ -5,6 +5,8 @@
 - name: media.videocontrols.picture-in-picture.video-toggle.enabled
   value: true
 
-# TODO: Enable once we have a proper settings page
+# Arc-style mini player: a playing video pops out into picture-in-picture
+# when you switch to another tab or space, and goes back in when you return.
+# Muted videos (autoplay previews) are skipped. Toggle in Settings > Advanced.
 - name: media.videocontrols.picture-in-picture.enable-when-switching-tabs.enabled
-  value: false
+  value: true

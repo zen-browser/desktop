@@ -131,3 +131,21 @@
   fill: currentColor;
   opacity: 0.45;
 }
+
+/* Tabs playing in the background: a speaker, or the mini player icon while
+ * the video is popped out. */
+.zen-split-newtab-row[data-playing]::after {
+  content: "";
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  background: url("chrome://browser/skin/tabbrowser/tab-audio-playing-small.svg")
+    center / 14px no-repeat;
+  -moz-context-properties: fill;
+  fill: currentColor;
+  opacity: 0.7;
+}
+
+.zen-split-newtab-row[data-playing="pip"]::after {
+  background-image: url("chrome://global/skin/media/picture-in-picture-open.svg");
+}

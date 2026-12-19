@@ -6,6 +6,11 @@
 support-files = [
   "head.js",
 ]
+# These tests check the sidebar media bar after switching tabs; auto
+# picture-in-picture would hide it.
+prefs = [
+  "media.videocontrols.picture-in-picture.enable-when-switching-tabs.enabled=false",
+]
 
 ["browser_media_metadata.js"]
 

@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       release:
-        description: "Publish the DMG as a GitHub pre-release"
+        description: "Publish a GitHub Release (Latest with in-app update when the update key is set, else pre-release)"
         type: boolean
         default: true
       runner:

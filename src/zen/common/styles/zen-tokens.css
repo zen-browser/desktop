@@ -164,7 +164,8 @@
 
   /** components/boosts: text-color **/
   --zen-boosts-font-button-color: var(--color-black-alpha-60);
-  --zen-boosts-mode-button-color: #e2e2e2;
+  --zen-boosts-mode-button-color: #ffffff;
+  --zen-boosts-mode-button-color-warm: light-dark(#2b1400, #ffffff);
   --zen-boosts-zap-bar-color: #d1d1d1;
   --zen-boosts-zap-bar-button-color: #1c1c1c;
   --zen-boosts-share-info-button-color: light-dark(#595b86, #b3b3c4);
@@ -445,6 +446,9 @@
   --zen-tabs-essential-glance-tab-background: light-dark(#fafafa, #404040);
   --zen-tabs-reset-pin-separator-background: light-dark(rgba(66, 61, 61, 0.3), var(--color-white-alpha-30));
 
+  /** components/tabs: box-shadow **/
+  --zen-essential-tab-selected-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+
   /** components/tabs: font-size **/
   --zen-tabs-macos-font-size: 1.25rem;
 
@@ -456,11 +460,11 @@
   --zen-urlbar-selected-favicon-background: var(--color-white-alpha-90);
 
   /** components/urlbar: box-shadow **/
-  --zen-urlbar-floating-shadow: 0 30px 140px -15px light-dark(rgba(0, 0, 0, 0.8), rgba(0, 0, 0, 0.6));
+  --zen-urlbar-floating-shadow: 0 24px 88px rgba(0, 0, 0, 0.41);
   --zen-urlbar-shortcut-shadow: 0 0 0 1px rgba(0, 0, 0, 0.1);
 
   /** components/urlbar: border-color **/
-  --zen-urlbar-floating-outline-color: light-dark(var(--color-black-alpha-20), #4a4a4a);
+  --zen-urlbar-floating-outline-color: light-dark(rgba(0, 0, 0, 0.08), rgba(255, 255, 255, 0.12));
 
   /** components/urlbar: size **/
   --zen-urlbar-single-toolbar-open-width: min(90%, 40rem);
@@ -469,7 +473,7 @@
   --zen-urlbar-notification-height: 56px;
 
   /** components/urlbar: text-color **/
-  --zen-urlbar-view-url-color: light-dark(#4a4a4a, #aaaaaa);
+  --zen-urlbar-view-url-color: light-dark(rgba(0, 0, 0, 0.4), rgb(117, 117, 117));
 
   /** components/welcome: border-color **/
   --zen-welcome-check-border-color: light-dark(var(--color-black-alpha-30), var(--color-white-alpha-40));
@@ -522,7 +526,7 @@
   --zen-split-active-shadow: 0 0 8px 2px light-dark(transparent, rgba(255, 255, 255, 0.2));
 
   /** theme: background-color **/
-  --zen-toolbar-element-bg-hover: light-dark(rgba(0, 0, 0, 0.08), var(--color-white-alpha-10));
+  --zen-toolbar-element-bg-hover: light-dark(rgba(0, 0, 0, 0.09), rgba(255, 255, 255, 0.145));
 
   /** theme: space **/
   --zen-button-padding: 0.6rem 1.2rem;

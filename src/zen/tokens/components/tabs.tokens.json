@@ -10,6 +10,7 @@
   },
   "border-radius": {
     "--zen-essential-bg-margin": { "external": true, "also": ["space"] },
+    "--zen-essential-backdrop-bleed": { "external": true, "also": ["space"] },
     "--zen-essential-drag-image-bg-radius": { "external": true }
   },
   "background-color": {
@@ -29,6 +30,11 @@
   },
   "size": {
     "--zen-tab-button-line-length": { "external": true }
+  },
+  "box-shadow": {
+    "--zen-essential-tab-selected-shadow": {
+      "value": "0 1px 4px rgba(0, 0, 0, 0.1)"
+    }
   },
   "font-size": {
     "--zen-tabs-macos-font-size": { "value": "1.25rem" }

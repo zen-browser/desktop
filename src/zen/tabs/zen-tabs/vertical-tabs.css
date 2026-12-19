@@ -1291,7 +1291,7 @@ zen-library {
     border-radius: var(--border-radius-medium);
   }
 
-  --tab-background-color-selected: light-dark(rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.2));
+  --tab-background-color-selected: light-dark(rgba(255, 255, 255, 0.74), rgba(255, 255, 255, 0.13));
 
   &:not([visuallyselected], [multiselected="true"]) .tab-background {
     background: var(--zen-toolbar-element-bg);
@@ -1327,7 +1327,7 @@ zen-library {
   }
 
   &:hover .tab-background {
-    --zen-essential-tab-hover-bg: light-dark(rgba(0, 0, 0, 0.1), var(--tab-background-color-selected));
+    --zen-essential-tab-hover-bg: var(--zen-toolbar-element-bg-hover);
     background: var(--zen-essential-tab-hover-bg);
   }
 
@@ -1335,7 +1335,12 @@ zen-library {
     &[visuallyselected] > .tab-stack > .tab-background {
       &::after {
         content: "";
-        inset: -50%;
+        inset: calc(-1 * var(--zen-essential-backdrop-bleed));
+        padding: calc(var(--zen-essential-backdrop-bleed) + var(--zen-essential-bg-margin));
+        border-radius: calc(var(--border-radius-medium) + var(--zen-essential-backdrop-bleed) - 2px);
+        mask-image: linear-gradient(black 0 0), linear-gradient(black 0 0);
+        mask-clip: content-box, border-box;
+        mask-composite: exclude;
         filter: blur(20px);
         position: absolute;
         background-size: contain;
@@ -1350,16 +1355,13 @@ zen-library {
 
       background: transparent;
       overflow: hidden;
+      box-shadow: var(--zen-essential-tab-selected-shadow);
       position: relative;
       --zen-essential-bg-margin: 2px;
+      --zen-essential-backdrop-bleed: 40px;
 
-      --zen-essential-tab-selected-bg: light-dark(rgba(255, 255, 255, 0.85), color-mix(in srgb, var(--zen-primary-color), rgba(132, 132, 132, 0.85) 40%));
-      --zen-essential-tab-selected-bg-hover: light-dark(rgba(255, 255, 255, 0.8), color-mix(in srgb, var(--zen-primary-color), rgba(132, 132, 132, 0.85) 30%));
-
-      :root[zen-default-theme="true"] & {
-        --zen-essential-tab-selected-bg: light-dark(rgba(255, 255, 255, 0.85), rgba(68, 64, 64, 0.85));
-        --zen-essential-tab-selected-bg-hover: light-dark(rgba(255, 255, 255, 0.8), rgba(68, 64, 64, 0.75));
-      }
+      --zen-essential-tab-selected-bg: light-dark(rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.3));
+      --zen-essential-tab-selected-bg-hover: var(--zen-essential-tab-selected-bg);
 
       &::before {
         background: var(--zen-essential-tab-selected-bg);

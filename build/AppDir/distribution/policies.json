@@ -3,6 +3,7 @@
     "DisableAppUpdate": true,
     "AppAutoUpdate": false,
     "ManualAppUpdateOnly": true,
-    "BackgroundAppUpdate": false
+    "BackgroundAppUpdate": false,
+    "DefaultSerialGuardSetting": 3
   }
 }

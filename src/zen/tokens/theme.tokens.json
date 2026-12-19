@@ -47,8 +47,8 @@
     "--zen-toolbar-element-bg": { "external": true },
     "--zen-toolbar-element-bg-hover": {
       "value": {
-        "light": "rgba(0, 0, 0, 0.08)",
-        "dark": "var(--color-white-alpha-10)"
+        "light": "rgba(0, 0, 0, 0.09)",
+        "dark": "rgba(255, 255, 255, 0.145)"
       }
     },
     "--zen-transparent-browser-background": { "external": true }

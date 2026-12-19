@@ -811,6 +811,7 @@ class nsZenFolders extends nsZenDOMOperatedFeature {
     for (const tab of gBrowser.tabs) {
       if (!tab.hasAttribute("zen-essential")) {
         tab.setAttribute("zen-workspace-id", newSpace.uuid);
+        tab.group?.setAttribute("zen-workspace-id", newSpace.uuid);
         tab.style.opacity = "";
         tab.style.height = "";
       }

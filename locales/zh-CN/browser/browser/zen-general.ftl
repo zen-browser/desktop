@@ -93,6 +93,7 @@ zen-icons-picker-svg =
 zen-emojis-picker-search = 
     .placeholder = 搜索表情符号
 urlbar-search-mode-zen_actions = 操作
+urlbar-search-mode-workspaces = 工作区
 # Shown at the end of the address bar, next to the name of the key that starts
 # a search on the website.
 # Variables:

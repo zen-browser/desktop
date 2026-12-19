@@ -467,3 +467,29 @@ body,
     contain: none;
   }
 }
+
+/* ==== ZMN low-GPU mode (zen.view.low-gpu-mode) ====
+ * Stops the UI from asking the compositor for extra work: no backdrop blurs
+ * (each one is an offscreen render target), no looping or long CSS
+ * animations (they repaint every frame, for example the media controls'
+ * scrolling title while a video plays), and no tiled grain texture over the
+ * background. Durations are 0.01ms rather than 0 so transitionend and
+ * animationend still fire for code that waits on them. */
+@media -moz-pref("zen.view.low-gpu-mode") {
+  :root,
+  :root *,
+  :root *::before,
+  :root *::after {
+    backdrop-filter: none !important;
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+  }
+
+  .zen-browser-generic-background {
+    --zen-grain-texture: none !important;
+    --zen-grain-texture-old: none !important;
+  }
+}

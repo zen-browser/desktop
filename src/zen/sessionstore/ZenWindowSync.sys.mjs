@@ -654,6 +654,28 @@ class nsZenWindowSync {
   }
 
   /**
+   * Whether a copy sits in the same place as its original.
+   *
+   * @param {MozTabbrowserTab|MozTabbrowserTabGroup} aOriginal - The original.
+   * @param {MozTabbrowserTab|MozTabbrowserTabGroup} aCopy - Its copy.
+   * @returns {boolean} Whether they are in the same place.
+   */
+  #isInPlace(aOriginal, aCopy) {
+    if (aOriginal.group || aCopy.group) {
+      return aOriginal.group?.id === aCopy.group?.id;
+    }
+    const sectionOf = item => {
+      const essentials = item.closest(".zen-essentials-container");
+      if (essentials) {
+        return `essentials ${essentials.getAttribute("container")}`;
+      }
+      const pinned = !!item.closest(".zen-workspace-pinned-tabs-section");
+      return `${item.closest("zen-workspace")?.id} ${pinned}`;
+    };
+    return sectionOf(aOriginal) === sectionOf(aCopy);
+  }
+
+  /**
    * Moves the target item to match the position of the original item.
    *
    * @param {MozTabbrowserTab|MozTabbrowserTabGroup} aOriginalItem - The original item to match.
@@ -692,15 +714,25 @@ class nsZenWindowSync {
       // Skip space fake elements.
       originalSibling = originalSibling.previousElementSibling;
     }
-    let isFirstTab = true;
-    if (
-      gBrowser.isTabGroup(originalSibling) ||
-      gBrowser.isTab(originalSibling)
+    // Skip siblings whose copies haven't been moved here yet.
+    let relativeTab = null;
+    while (
+      (gBrowser.isTabGroup(originalSibling) ||
+        gBrowser.isTab(originalSibling)) &&
+      originalSibling.hasAttribute("id") &&
+      !originalSibling.hasAttribute("zen-empty-tab")
     ) {
-      isFirstTab =
-        !originalSibling.hasAttribute("id") ||
-        originalSibling.hasAttribute("zen-empty-tab");
+      const copy = this.getItemFromWindow(aWindow, originalSibling.id);
+      if (copy && this.#isInPlace(originalSibling, copy)) {
+        relativeTab = copy;
+        break;
+      }
+      originalSibling = originalSibling.previousElementSibling;
+      if (originalSibling?.classList.contains("space-fake-collapsible-start")) {
+        originalSibling = originalSibling.previousElementSibling;
+      }
     }
+    const isFirstTab = !relativeTab;
 
     gBrowser.zenHandleTabMove(aTargetItem, () => {
       if (isFirstTab) {
@@ -737,20 +769,17 @@ class nsZenWindowSync {
         }
         return;
       }
-      const relativeTab = this.getItemFromWindow(aWindow, originalSibling.id);
-      if (relativeTab) {
-        try {
-          gBrowser.tabContainer.tabDragAndDrop.handle_drop_transition(
-            relativeTab,
-            aTargetItem,
-            [aTargetItem],
-            false
-          );
-        } catch (e) {
-          console.error("ZenWindowSync: failed to animate a synced move", e);
-        }
-        relativeTab.after(aTargetItem);
+      try {
+        gBrowser.tabContainer.tabDragAndDrop.handle_drop_transition(
+          relativeTab,
+          aTargetItem,
+          [aTargetItem],
+          false
+        );
+      } catch (e) {
+        console.error("ZenWindowSync: failed to animate a synced move", e);
       }
+      relativeTab.after(aTargetItem);
     });
   }
 

@@ -114,8 +114,6 @@ export class ZenContentHandlerChild extends JSWindowActorChild {
     // Get the largest element we can get. If the `A` element
     // is a parent of the original target, use the anchor element,
     // otherwise use the original target.
-    // Use getBoundsWithoutFlushing to avoid forcing a synchronous layout flush
-    // on every mousedown; the clicked element was just hit-tested.
     let rect = windowUtils.getBoundsWithoutFlushing(node);
     // Reading the geometry of the same element twice is pointless, so only
     // read it again when the two targets actually differ.

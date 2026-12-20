@@ -670,8 +670,13 @@
     background-clip: text;
     /* Still works on firefox */
     -webkit-text-fill-color: transparent;
-    animation: zen-text-gradient 5s linear infinite;
     font-size: initial;
+
+    @media (prefers-reduced-motion: no-preference) {
+      &:not(:-moz-window-inactive) {
+        animation: zen-text-gradient 5s linear 2;
+      }
+    }
   }
 
   #mainContentSubheader {

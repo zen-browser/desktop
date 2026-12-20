@@ -18,7 +18,7 @@ zen-integrations-settings =
 zen-integrations-menu-refresh = 
     .label = Uppdatera
 zen-integrations-menu-updated-now = 
-    .label = Uppdaterad just nu
+    .label = Uppdaterad precis
 # Variables:
 #   $age (String): how long ago, for example "5 minutes ago"
 zen-integrations-menu-updated = 
@@ -30,7 +30,7 @@ zen-integrations-menu-open =
 zen-integrations-menu-account = 
     .label = Konto
 zen-integrations-menu-feedback = 
-    .label = Skicka Feedback…
+    .label = Skicka feedback…
 zen-integrations-menu-meetings = 
     .label = Påminn mig om möten
 zen-integrations-menu-disable-events = 
@@ -79,7 +79,7 @@ zen-integrations-open-button =
 zen-integrations-failed-events = Kunde inte läsa dina { $provider } händelser.
 # Variables:
 #   $provider (String): the service, for example "Gmail"
-zen-integrations-failed-messages = Kunde inte läsa din { $provider } mail.
+zen-integrations-failed-messages = Kunde inte läsa din { $provider } e-post.
 # Variables:
 #   $provider (String): the service, for example "Notion"
 zen-integrations-failed-pages = Kan inte läsa dina { $provider } sidor.

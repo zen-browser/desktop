@@ -44,6 +44,21 @@ XPCOMUtils.defineLazyPreferenceGetter(
   true
 );
 
+let cachedExtensions = null;
+let extensionListenerAdded = false;
+
+function invalidateExtensionCache() {
+  cachedExtensions = null;
+}
+
+const extensionCacheListener = {
+  onEnabled: invalidateExtensionCache,
+  onDisabled: invalidateExtensionCache,
+  onInstalled: invalidateExtensionCache,
+  onUninstalled: invalidateExtensionCache,
+  onOperationCancelled: invalidateExtensionCache,
+};
+
 /**
  * A convenience function that takes a payload annotated with
  * UrlbarShared.HIGHLIGHT enums and returns the payload and the payload's
@@ -389,19 +404,25 @@ export class ZenUrlbarProviderGlobalActions extends UrlbarProvider {
   }
 
   async #getExtensionActions(window) {
-    const addons = await lazy.AddonManager.getAddonsByTypes(["extension"]);
     if (window.gBrowser.selectedTab.hasAttribute("zen-empty-tab")) {
       // Don't show extension actions on empty tabs, as extensions can't run there.
       return [];
     }
-    return addons
-      .filter(
-        addon =>
-          addon.isActive &&
-          !addon.isSystem &&
-          window.gUnifiedExtensions.browserActionFor(
-            window.WebExtensionPolicy.getByID(addon.id)
-          )
+    if (!cachedExtensions) {
+      if (!extensionListenerAdded) {
+        lazy.AddonManager.addAddonListener(extensionCacheListener);
+        extensionListenerAdded = true;
+      }
+      const addons = await lazy.AddonManager.getAddonsByTypes(["extension"]);
+      cachedExtensions = addons.filter(
+        addon => addon.isActive && !addon.isSystem
+      );
+    }
+    return cachedExtensions
+      .filter(addon =>
+        window.gUnifiedExtensions.browserActionFor(
+          window.WebExtensionPolicy.getByID(addon.id)
+        )
       )
       .map(addon => {
         return {

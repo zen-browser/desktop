@@ -90,19 +90,19 @@ zen-panel-ui-workspaces-change-back =
 ## PIN on Windows).
 
 zen-space-lock-menu = 
-    .label = Lås utrymme
+    .label = Lås arbetsyta
 # Disabled menu item that explains what locking does. It sits at the top of the "Lock Space" submenu.
 zen-space-lock-description = 
-    .label = Döljer detta utrymme tills du bekräftar att det är du
+    .label = Döljer denna arbetsyta tills du bekräftar att det är du
 zen-space-lock-toggle = 
-    .label = Lås detta utrymme
+    .label = Lås denna arbetsyta
 zen-space-lock-now = 
     .label = Lås nu
 # Title of the Windows authentication prompt when unlocking spaces.
 zen-space-lock-os-auth-caption = { -brand-full-name }
 # This message is shown in the Windows authentication prompt when unlocking spaces.
-zen-space-lock-os-auth-message-win = För att låsa upp dina låsta utrymmen, ange dina inloggningsuppgifter i Windows för att bekräfta att det är du.
+zen-space-lock-os-auth-message-win = För att låsa upp dina låsta arbetsytor, ange dina inloggningsuppgifter i Windows för att bekräfta att det är du.
 # This message is shown in the macOS authentication prompt when unlocking spaces.
 # On macOS, only provide the reason that account verification is needed. Do not put a complete sentence here
 # (the system adds “Zen is trying to…” before it).
-zen-space-lock-os-auth-message-macosx = lås upp dina låsta utrymmen
+zen-space-lock-os-auth-message-macosx = lås upp dina låsta arbetsytor

@@ -273,7 +273,10 @@ export class ZenIntegrationsUI extends ZenUIComponent {
     }
     this.#showMeeting(meeting, { retire: meetingsEnabled });
     if (needsTimer && !this.#pillTimer) {
-      this.#pillTimer = this.window.setInterval(() => this.updatePills(), 30000);
+      this.#pillTimer = this.window.setInterval(
+        () => this.updatePills(),
+        30000
+      );
     } else if (!needsTimer && this.#pillTimer) {
       this.window.clearInterval(this.#pillTimer);
       this.#pillTimer = null;

@@ -873,6 +873,9 @@ window.gZenCompactModeManager = {
             continue;
           }
           const target = entry.element;
+          if (!this._canTrackOutsideWindow(target)) {
+            continue;
+          }
           const boundAxis =
             entry.screenEdge === "right" || entry.screenEdge === "left"
               ? "y"
@@ -903,10 +906,10 @@ window.gZenCompactModeManager = {
           document.addEventListener(
             "mousemove",
             () => {
+              this._stopTrackingMouseOutsideWindow();
               if (target.matches(":hover")) {
                 return;
               }
-              // Closing the element also stops the outside mouse tracking
               this._setElementExpandAttribute(target, false);
               this.clearFlashTimeout("has-hover" + target.id);
             },
@@ -927,13 +930,28 @@ window.gZenCompactModeManager = {
     });
   },
 
+  _canTrackOutsideWindow(target) {
+    if (target === this.sidebar) {
+      return this.preference && this.canHideSidebar;
+    }
+    if (target?.id === "zen-appcontent-navbar-wrapper") {
+      return (
+        (this.preference && this.canHideToolbar) ||
+        (gZenVerticalTabsManager._hasSetSingleToolbar &&
+          (target.hasAttribute("should-hide") ||
+            document.documentElement.hasAttribute("zen-has-bookmarks")))
+      );
+    }
+    return false;
+  },
+
   _getCrossedEdge(
     posX,
     posY,
     element = document.documentElement,
     maxDistance = 10
   ) {
-    const targetBox = element.getBoundingClientRect();
+    const targetBox = window.windowUtils.getBoundsWithoutFlushing(element);
     posX = Math.max(targetBox.left, Math.min(posX, targetBox.right));
     posY = Math.max(targetBox.top, Math.min(posY, targetBox.bottom));
     return ["top", "bottom", "left", "right"].find((edge, i) => {
@@ -943,7 +961,7 @@ window.gZenCompactModeManager = {
   },
 
   _positionInBounds(axis = "x", element, x, y, error = 0) {
-    const bBox = element.getBoundingClientRect();
+    const bBox = window.windowUtils.getBoundsWithoutFlushing(element);
     if (axis === "y") {
       return bBox.top - error < y && y < bBox.bottom + error;
     }

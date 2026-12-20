@@ -58,7 +58,7 @@ zen-settings-window-update-history-button = Visa…
 
 zen-settings-window-layout-header = Layout
 zen-settings-window-layout = Verktygsfälts layout
-zen-settings-window-layout-single = Enstaka verktygsfält
+zen-settings-window-layout-single = Ett verktygsfält
 zen-settings-window-layout-multiple = Flera verktygsfält
 zen-settings-window-layout-collapsed = Hopfällt sidofält
 zen-settings-window-tabs-right = Visa flikar till höger
@@ -105,7 +105,7 @@ zen-settings-window-integrations-calendar = Dagens händelser på Google Calenda
 zen-settings-window-integrations-gmail = Olästa mail på Gmail flikar
 zen-settings-window-integrations-notion = Senaste sidor på Notion flikar
 zen-settings-window-integrations-figma = Senaste filer på Figma flikar
-zen-settings-window-spaces-header = Utrymmen
+zen-settings-window-spaces-header = Arbetsytor
 zen-settings-window-spaces-sync-pinned-only = Synkronisera endast fästa flikar mellan fönster
 zen-settings-window-spaces-force-container = Växla till det utrymme där en behållare är inställd som standard vid öppnandet av behållarflikar
 zen-settings-window-spaces-hide-default-container = Dölj behållarindikatorn för ett utrymmes standardbehållare
@@ -132,7 +132,7 @@ zen-settings-window-containers-remove-cancel = Avbryt
 ## Links
 
 zen-settings-window-little-header = Liten { -brand-short-name }
-zen-settings-window-little-description = Liten { -brand-short-name } är ett mindre, enklare { -brand-short-name } fönster, perfekt för länkar från andra appar eller tillfälliga länkar som du inte vill ha med i huvudsamlingen { -brand-short-name } window.
+zen-settings-window-little-description = Liten { -brand-short-name } är ett mindre, enklare { -brand-short-name } fönster, perfekt för länkar från andra appar eller tillfälliga länkar som du inte vill ha med i huvudsamlingen { -brand-short-name } fönster.
 zen-settings-window-little-global-shortcut = Öppna liten { -brand-short-name } med en genväg från vilken app som helst
 # Variables:
 #   $shortcut (String): the keyboard shortcut, e.g. ⌥⌘N
@@ -151,12 +151,12 @@ zen-settings-window-space-routing-button = Platsrutning…
 zen-settings-window-search-engine = Standard sökmotor
 zen-settings-window-search-suggestions = Visa sökförslag
 zen-settings-window-search-suggestions-private = Visa sökförslag i privata fönster
-zen-settings-window-site-search-key = Key that starts searching a site
-zen-settings-window-site-search-key-description = Press it after typing a site or its keyword in the address bar.
+zen-settings-window-site-search-key = Tangent som startar sökandet efter en sajt
+zen-settings-window-site-search-key-description = Tryck på den efter att ha skrivit en webbplats eller dess sökord i adressfältet.
 zen-settings-window-site-search-key-tab = 
-    .label = Tab
+    .label = Tabb
 zen-settings-window-site-search-key-tab-or-space = 
-    .label = Tab or Space
+    .label = Tabb eller mellanslag
 zen-settings-window-search-engines-header = Sökmotorer
 zen-settings-window-search-engines-description = Skriv en motors sökord i adressfältet för att söka med den. Stäng av motorn för att dölja den från sökning.
 zen-settings-window-search-keyword = 
@@ -239,12 +239,12 @@ zen-settings-window-sync-turn-on = Slå på synkronisering…
 zen-settings-window-sync-status = Status
 zen-settings-window-sync-status-syncing = Synkroniserar…
 zen-settings-window-sync-status-never = Inte synkroniserad än
-zen-settings-window-sync-status-just-now = Uppdaterad just nu
+zen-settings-window-sync-status-just-now = Uppdaterad precis
 # Variables:
 #   $date (Date): when the last sync finished
 zen-settings-window-sync-status-date = Uppdaterad { DATETIME($date, dateStyle: "medium", tidStil: "kort") }
 zen-settings-window-sync-now = Synkronisera nu
-zen-settings-window-sync-engine-spaces = Utrymmen
+zen-settings-window-sync-engine-spaces = Arbetsytor
 zen-settings-window-sync-spaces-unpinned = Inkludera ej fästa flikar
 zen-settings-window-sync-spaces-unpinned-description = Synkronisera också de vanliga flikarna i varje utrymme, inte bara dina fästa flikar och mappar.
 zen-settings-window-sync-engine-bookmarks = Bokmärken
@@ -267,7 +267,7 @@ zen-settings-window-caret-browsing = Använd alltid piltangenterna för att navi
 zen-settings-window-find-as-you-type = Sök efter text när du börjar skriva
 zen-settings-window-media-header = Media
 zen-settings-window-drm = Spela upp DRM-kontrollerat innehåll
-zen-settings-window-pip-toggle = Visa bild-i-bild videokontroller
+zen-settings-window-pip-toggle = Visa videokontroller för bild-i-bild
 zen-settings-window-pip-auto = Aktivera bild-i-bild när du lämnar en videoflik
 zen-settings-window-window-header = Fönster
 zen-settings-window-haptic-feedback = Haptisk feedback vid omsortering av flikar

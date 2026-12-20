@@ -1,5 +1,5 @@
 diff --git a/browser/components/urlbar/content/UrlbarView.mjs b/browser/components/urlbar/content/UrlbarView.mjs
-index 82852e1a20700ae1d737f0481f28883d3d01c173..b18fb8ede8b1737e0ade59ed73fb18b5f7584826 100644
+index 82852e1..b7c8059 100644
 --- a/browser/components/urlbar/content/UrlbarView.mjs
 +++ b/browser/components/urlbar/content/UrlbarView.mjs
 @@ -180,7 +180,7 @@ export class UrlbarView {
@@ -71,7 +71,7 @@ index 82852e1a20700ae1d737f0481f28883d3d01c173..b18fb8ede8b1737e0ade59ed73fb18b5
  
      // Reset actionmode if we left the actions search mode.
      // We do this after updating the result rows to ensure the attribute stays
-@@ -3428,6 +3443,15 @@ export class UrlbarView {
+@@ -3428,6 +3443,16 @@ export class UrlbarView {
        if (row?.hasAttribute("row-selectable")) {
          row?.toggleAttribute("selected", true);
        }
@@ -88,7 +88,7 @@ index 82852e1a20700ae1d737f0481f28883d3d01c173..b18fb8ede8b1737e0ade59ed73fb18b5
        if (element != row) {
          row?.toggleAttribute("descendant-selected", true);
        }
-@@ -3447,7 +3471,7 @@ export class UrlbarView {
+@@ -3447,7 +3472,7 @@ export class UrlbarView {
      this.#setAccessibleFocus(setAccessibleFocus && element);
      this.#rawSelectedElement = element;
  
@@ -97,7 +97,7 @@ index 82852e1a20700ae1d737f0481f28883d3d01c173..b18fb8ede8b1737e0ade59ed73fb18b5
        let urlOverride = null;
        if (element?.classList?.contains("urlbarView-button")) {
          // Clear the input when a button is selected.
-@@ -4103,7 +4127,7 @@ export class UrlbarView {
+@@ -4103,7 +4128,7 @@ export class UrlbarView {
    }
  
    #enableOrDisableRowWrap() {
@@ -106,7 +106,7 @@ index 82852e1a20700ae1d737f0481f28883d3d01c173..b18fb8ede8b1737e0ade59ed73fb18b5
      this.#rows.toggleAttribute("wrap", wrap);
      this.oneOffSearchButtons?.container.toggleAttribute("wrap", wrap);
    }
-@@ -4746,6 +4770,13 @@ export class UrlbarView {
+@@ -4746,6 +4771,13 @@ export class UrlbarView {
    }
  
    on_blur() {

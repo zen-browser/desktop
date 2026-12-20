@@ -21,6 +21,11 @@ class nsZenBoostsManager {
 
   static OBSERVED_TOPICS = ["zen-boost-applied", "zen-space-gradient-update"];
 
+  static CODE_FILES = [
+    ["customCSS", "css"],
+    ["customJS", "js"],
+  ];
+
   constructor() {
     XPCOMUtils.defineLazyPreferenceGetter(
       this,
@@ -225,6 +230,7 @@ class nsZenBoostsManager {
         zapSelectors: [],
         focusSelectors: [],
         customCSS: "",
+        customJS: "",
 
         changeWasMade: false,
       },
@@ -535,12 +541,12 @@ class nsZenBoostsManager {
   }
 
   /**
-   * Gets the directory path where user css is stored in the user's profile directory.
+   * Gets the directory path where user code is stored in the user's profile directory.
    *
-   * @returns {string} The full path to the boost userCSS directory.
+   * @returns {string} The full path to the boost user code directory.
    * @private
    */
-  get #cssPath() {
+  get #codePath() {
     const profilePath = PathUtils.profileDir;
     return PathUtils.join(profilePath, "zen-boosts");
   }
@@ -565,10 +571,12 @@ class nsZenBoostsManager {
     for (const [domain, entry] of Object.entries(raw)) {
       const boostsMap = new Map();
       for (const [id, boostEntry] of Object.entries(entry.boostEntries ?? {})) {
-        // Reuinite the user css with the boost data if any exists
-        const userCSS = await this.#readBoostCSS(id);
-        if (userCSS) {
-          boostEntry.boostData.customCSS = userCSS;
+        // Reuinite the user code with the boost data if any exists
+        for (const [key, extension] of nsZenBoostsManager.CODE_FILES) {
+          const code = await this.#readBoostCode(id, extension);
+          if (code) {
+            boostEntry.boostData[key] = code;
+          }
         }
 
         boostsMap.set(id, boostEntry);
@@ -584,22 +592,21 @@ class nsZenBoostsManager {
   }
 
   /**
-   * Reads the user CSS of a boost with the given id from the dedicated folder.
+   * Reads the user code of a boost with the given id from the dedicated folder.
    * Returns null if the file doesn't exist.
    *
    * @param {string} id - The id of the boost
-   * @returns {string|null} Returns the user CSS or null
+   * @param {string} extension - "css" or "js"
+   * @returns {string|null} Returns the user code or null
    */
-  async #readBoostCSS(id) {
-    const fileName = `${id}.css`;
-    const directoryPath = this.#cssPath;
-    const savePath = PathUtils.join(directoryPath, fileName);
+  async #readBoostCode(id, extension) {
+    const directoryPath = this.#codePath;
+    const savePath = PathUtils.join(directoryPath, `${id}.${extension}`);
 
     await IOUtils.makeDirectory(directoryPath, { createAncestors: true });
 
     if (await IOUtils.exists(savePath)) {
-      const css = await IOUtils.readUTF8(savePath);
-      return css;
+      return IOUtils.readUTF8(savePath);
     }
 
     return null;
@@ -617,11 +624,12 @@ class nsZenBoostsManager {
     for (const [domain, entry] of map) {
       const boostsObj = {};
       for (const [id, boostEntry] of entry.boostEntries) {
-        // Split the user css from the boost data
+        // Split the user code from the boost data
         boostsObj[id] = structuredClone(boostEntry);
-        delete boostsObj[id].boostData.customCSS;
-
-        this.#writeBoostCSS(id, boostEntry.boostData.customCSS);
+        for (const [key, extension] of nsZenBoostsManager.CODE_FILES) {
+          delete boostsObj[id].boostData[key];
+          this.#writeBoostCode(id, extension, boostEntry.boostData[key]);
+        }
       }
       obj[domain] = {
         activeBoostId: entry.activeBoostId ?? null,
@@ -634,24 +642,63 @@ class nsZenBoostsManager {
   }
 
   /**
-   * Writes the user CSS of a boost with the given id to a dedicated folder.
+   * Writes the user code of a boost with the given id to a dedicated folder.
    *
    * @param {string} id - The id of the boost
-   * @param {string} css - The user CSS
+   * @param {string} extension - "css" or "js"
+   * @param {string} code - The user code
    */
-  async #writeBoostCSS(id, css) {
-    const fileName = `${id}.css`;
-    const directoryPath = this.#cssPath;
-    const savePath = PathUtils.join(directoryPath, fileName);
+  async #writeBoostCode(id, extension, code) {
+    const directoryPath = this.#codePath;
+    const savePath = PathUtils.join(directoryPath, `${id}.${extension}`);
 
-    if (!css || css.trim() === "") {
+    if (!code || code.trim() === "") {
       if (await IOUtils.exists(savePath)) {
         await IOUtils.remove(savePath);
       }
       return;
     }
     await IOUtils.makeDirectory(directoryPath, { createAncestors: true });
-    await IOUtils.writeUTF8(savePath, css);
+    await IOUtils.writeUTF8(savePath, code);
+  }
+
+  /**
+   * @param {object} boostData - The boost data
+   * @returns {boolean} Whether the boost runs JavaScript on its site. Such a
+   *   boost stays on this profile: it cannot be shared, exported or imported.
+   */
+  boostHasJS(boostData) {
+    return (
+      typeof boostData?.customJS === "string" && !!boostData.customJS.trim()
+    );
+  }
+
+  /**
+   * The JavaScript the active boost of a page runs on it.
+   *
+   * @param {nsIURI} uri - The URI of a top-level document
+   * @returns {string|null} The script, or null when there is none to run
+   */
+  scriptForURI(uri) {
+    if (
+      !this.boostsEnabledPref ||
+      Services.appinfo.inSafeMode ||
+      !this.canBoostSite(uri)
+    ) {
+      return null;
+    }
+    const domain = uri.asciiHost;
+    if (!this.registeredBoostForDomain(domain)) {
+      return null;
+    }
+    const { boostData } = this.loadActiveBoostFromStore(domain).boostEntry;
+    return this.boostHasJS(boostData) ? boostData.customJS : null;
+  }
+
+  #showToast(messageId) {
+    Services.wm
+      .getMostRecentWindow("navigator:browser")
+      ?.gZenUIManager?.showToast(messageId);
   }
 
   /**
@@ -744,8 +791,11 @@ class nsZenBoostsManager {
             "nsIWebProgressListener",
             "nsISupportsWeakReference",
           ]),
-          onLocationChange: webProgress => {
-            if (webProgress.isTopLevel) {
+          onLocationChange: (webProgress, request, location, flags) => {
+            if (
+              webProgress.isTopLevel &&
+              !(flags & Ci.nsIWebProgressListener.LOCATION_CHANGE_RELOAD)
+            ) {
               editor.close();
             }
           },
@@ -807,6 +857,10 @@ class nsZenBoostsManager {
    * @returns {Promise<void>} Resolves once the dialog closes
    */
   shareBoost(parentWindow, boost, browser = null) {
+    if (this.boostHasJS(boost.boostEntry.boostData)) {
+      this.#showToast("zen-boost-share-js-toast");
+      return Promise.resolve();
+    }
     return parentWindow.gDialogBox.open(
       "chrome://browser/content/zen-components/windows/zen-boost-share.xhtml",
       { parentWindow, browser, boost }
@@ -835,6 +889,10 @@ class nsZenBoostsManager {
    */
   async receiveBoost(parentWindow, shared, author = null) {
     if (!this.isValidSharedDomain(shared?.domain)) {
+      return false;
+    }
+    if (this.boostHasJS(shared.boostData)) {
+      this.#showToast("zen-boost-import-js-toast");
       return false;
     }
     const args = { parentWindow, shared, author, added: false };
@@ -897,6 +955,7 @@ class nsZenBoostsManager {
       }
     }
     result.customCSS = this.sanitizeSharedCSS(result.customCSS);
+    result.customJS = "";
     for (const key of ["zapSelectors", "focusSelectors"]) {
       result[key] = result[key].filter(selector =>
         this.isSafeSharedSelector(selector)
@@ -951,6 +1010,11 @@ class nsZenBoostsManager {
    * @returns {Promise<void>} Returns a promise which will be resolved after the export action is complete
    */
   exportBoost(parentWindow, boostData) {
+    if (this.boostHasJS(boostData)) {
+      this.#showToast("zen-boost-export-js-toast");
+      return Promise.resolve(false);
+    }
+
     // From: firefox-main/browser/base/content/browser-commands.js:354
     // https://searchfox.org/firefox-main/source/browser/base/content/browser-commands.js#355:~:text=try%20%7B-,const,fp%2Eopen%28fpCallback%29%3B
 
@@ -1029,6 +1093,11 @@ class nsZenBoostsManager {
           try {
             const fileContent = await IOUtils.readUTF8(fp.file.path);
             const data = JSON.parse(fileContent);
+            if (this.boostHasJS(data)) {
+              this.#showToast("zen-boost-import-js-toast");
+              resolve(null);
+              return;
+            }
             resolve(this.boostDataFromShared(data, data?.boostName));
           } catch (e) {
             console.error("Import failed:", e);

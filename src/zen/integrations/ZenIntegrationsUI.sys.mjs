@@ -10,6 +10,8 @@ ChromeUtils.defineESModuleGetters(lazy, {
   ZenIntegrationsManager:
     "resource:///modules/zen/integrations/ZenIntegrationsManager.sys.mjs",
   clearTimeout: "resource://gre/modules/Timer.sys.mjs",
+  isWebUrl:
+    "resource:///modules/zen/integrations/ZenGoogleCalendarAgenda.sys.mjs",
   setTimeout: "resource://gre/modules/Timer.sys.mjs",
 });
 
@@ -500,13 +502,33 @@ export class ZenIntegrationsUI extends ZenUIComponent {
     return fragment;
   }
 
+  /**
+   * Opens a meeting in a new tab the way a link on the calendar page would.
+   *
+   * @param {nsZenIntegration} integration
+   * @param {object} item
+   */
+  #joinMeeting(integration, item) {
+    if (!lazy.isWebUrl(item.meetUrl)) {
+      return;
+    }
+    const { userContextId } = integration;
+    this.window.openLinkIn(item.meetUrl, "tab", {
+      triggeringPrincipal:
+        Services.scriptSecurityManager.createContentPrincipal(integration.uri, {
+          userContextId,
+        }),
+      userContextId,
+    });
+  }
+
   #onMeetingClick(row, event) {
     const { integration, item, tab } = row.meeting;
     switch (
       event.target.closest("[data-meeting-action]")?.dataset.meetingAction
     ) {
       case "join":
-        this.window.openTrustedLinkIn(item.meetUrl, "tab");
+        this.#joinMeeting(integration, item);
         return;
       case "dismiss":
         retiredMeetings.add(row.dataset.key);
@@ -1009,7 +1031,7 @@ export class ZenIntegrationsUI extends ZenUIComponent {
         const item = this.#itemFor(element);
         if (item?.meetUrl) {
           this.hide();
-          this.window.openTrustedLinkIn(item.meetUrl, "tab");
+          this.#joinMeeting(integration, item);
         }
         break;
       }

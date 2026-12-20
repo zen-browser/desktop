@@ -772,6 +772,17 @@
         },
         "type": "boxShadow"
       },
+      "zen-boosts-code-tab-shadow": {
+        "value": {
+          "x": "0",
+          "y": "1px",
+          "blur": "2px",
+          "spread": "0",
+          "color": "#00000030",
+          "type": "dropShadow"
+        },
+        "type": "boxShadow"
+      },
       "zen-boosts-font-wrapper-shadow": {
         "value": {
           "x": "0",

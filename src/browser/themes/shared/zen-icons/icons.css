@@ -555,23 +555,19 @@
 
 /* tab icons */
 .tab-icon-image[src="chrome://branding/content/icon32.png"],
-.tab-icon-image[src="chrome://browser/skin/privatebrowsing/favicon.svg"]
-{
+.tab-icon-image[src="chrome://browser/skin/privatebrowsing/favicon.svg"] {
   content: url("new-tab-image.svg") !important;
 }
 
-.tab-icon-image[src="chrome://global/skin/icons/settings.svg"]
-{
+.tab-icon-image[src="chrome://global/skin/icons/settings.svg"] {
   content: url("settings.svg") !important;
 }
 
-.tab-icon-image[src="chrome://mozapps/skin/extensions/extension.svg"]
-{
+.tab-icon-image[src="chrome://mozapps/skin/extensions/extension.svg"] {
   content: url("extension.svg") !important;
 }
 
-.tab-icon-image[src="chrome://browser/skin/customize.svg"]
-{
+.tab-icon-image[src="chrome://browser/skin/customize.svg"] {
   content: url("customize.svg") !important;
 }
 
@@ -1228,6 +1224,14 @@
 
 #zen-boost-css-inspector {
   list-style-image: url("hammer.svg");
+}
+
+#zen-boost-js-refresh {
+  list-style-image: url("reload.svg");
+}
+
+#zen-boost-js-notice-close {
+  list-style-image: url("close.svg");
 }
 
 #zen-boost-save {

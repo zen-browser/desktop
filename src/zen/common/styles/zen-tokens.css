@@ -183,6 +183,7 @@
 
   /** components/boosts: box-shadow **/
   --zen-boosts-magic-theme-shadow: 0 2px 4px #00000010;
+  --zen-boosts-code-tab-shadow: 0 1px 2px #00000030;
   --zen-boosts-font-wrapper-shadow: 0 0 6px rgba(0, 0, 0, .1);
   --zen-boosts-color-picker-shadow: 0 4px 12px #00000021;
   --zen-boosts-color-picker-dot-shadow: 0 2px 4px #00000022;

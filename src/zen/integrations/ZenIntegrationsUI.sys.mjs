@@ -156,7 +156,6 @@ export class ZenIntegrationsUI extends ZenUIComponent {
     Services.obs.addObserver(this, "zen-integrations-updated");
     Services.prefs.addObserver(MEETING_PREF, this);
     Services.prefs.addObserver(COUNTDOWN_PREF, this);
-    this.#pillTimer = this.window.setInterval(() => this.updatePills(), 30000);
     this.window.gBrowser.addTabsProgressListener(this.#tabsProgressListener);
   }
 
@@ -165,7 +164,10 @@ export class ZenIntegrationsUI extends ZenUIComponent {
     Services.obs.removeObserver(this, "zen-integrations-updated");
     Services.prefs.removeObserver(MEETING_PREF, this);
     Services.prefs.removeObserver(COUNTDOWN_PREF, this);
-    this.window.clearInterval(this.#pillTimer);
+    if (this.#pillTimer) {
+      this.window.clearInterval(this.#pillTimer);
+      this.#pillTimer = null;
+    }
     this.#cancelShow();
     this.#cancelHide();
   }
@@ -210,6 +212,7 @@ export class ZenIntegrationsUI extends ZenUIComponent {
   updatePills() {
     const now = Date.now();
     let meeting = null;
+    let needsTimer = false;
     const meetingsEnabled = Services.prefs.getBoolPref(MEETING_PREF, true);
     const countdownEnabled = Services.prefs.getBoolPref(COUNTDOWN_PREF, true);
     let openPages = null;
@@ -241,6 +244,9 @@ export class ZenIntegrationsUI extends ZenUIComponent {
       if (integration && !inSplit && this.manager.isActive(integration)) {
         const { items } = this.manager.status(integration.contextKey);
         if (integration.kind === "events") {
+          if (items.length && (meetingsEnabled || countdownEnabled)) {
+            needsTimer = true;
+          }
           const item =
             meetingsEnabled &&
             this.#meetingAbout(items, integration, now, isOpen);
@@ -266,6 +272,12 @@ export class ZenIntegrationsUI extends ZenUIComponent {
       this.#setSublabel(tab, sublabel);
     }
     this.#showMeeting(meeting, { retire: meetingsEnabled });
+    if (needsTimer && !this.#pillTimer) {
+      this.#pillTimer = this.window.setInterval(() => this.updatePills(), 30000);
+    } else if (!needsTimer && this.#pillTimer) {
+      this.window.clearInterval(this.#pillTimer);
+      this.#pillTimer = null;
+    }
   }
 
   #setPill(tab, pill) {

@@ -44,21 +44,6 @@ XPCOMUtils.defineLazyPreferenceGetter(
   true
 );
 
-let cachedExtensions = null;
-let extensionListenerAdded = false;
-
-function invalidateExtensionCache() {
-  cachedExtensions = null;
-}
-
-const extensionCacheListener = {
-  onEnabled: invalidateExtensionCache,
-  onDisabled: invalidateExtensionCache,
-  onInstalled: invalidateExtensionCache,
-  onUninstalled: invalidateExtensionCache,
-  onOperationCancelled: invalidateExtensionCache,
-};
-
 /**
  * A convenience function that takes a payload annotated with
  * UrlbarShared.HIGHLIGHT enums and returns the payload and the payload's
@@ -373,6 +358,22 @@ export function actionViewTemplate() {
  * A provider that lets the user view all available global actions for a query.
  */
 export class ZenUrlbarProviderGlobalActions extends UrlbarProvider {
+  #cachedExtensions = null;
+
+  constructor() {
+    super();
+    const invalidate = () => {
+      this.#cachedExtensions = null;
+    };
+    lazy.AddonManager.addAddonListener({
+      onEnabled: invalidate,
+      onDisabled: invalidate,
+      onInstalled: invalidate,
+      onUninstalled: invalidate,
+      onOperationCancelled: invalidate,
+    });
+  }
+
   get name() {
     return "ZenUrlbarProviderGlobalActions";
   }
@@ -408,17 +409,13 @@ export class ZenUrlbarProviderGlobalActions extends UrlbarProvider {
       // Don't show extension actions on empty tabs, as extensions can't run there.
       return [];
     }
-    if (!cachedExtensions) {
-      if (!extensionListenerAdded) {
-        lazy.AddonManager.addAddonListener(extensionCacheListener);
-        extensionListenerAdded = true;
-      }
+    if (!this.#cachedExtensions) {
       const addons = await lazy.AddonManager.getAddonsByTypes(["extension"]);
-      cachedExtensions = addons.filter(
+      this.#cachedExtensions = addons.filter(
         addon => addon.isActive && !addon.isSystem
       );
     }
-    return cachedExtensions
+    return this.#cachedExtensions
       .filter(addon =>
         window.gUnifiedExtensions.browserActionFor(
           window.WebExtensionPolicy.getByID(addon.id)

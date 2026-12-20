@@ -2,7 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-zen-panel-ui-current-profile-text = nuvarande profil
+zen-panel-ui-current-profile-text = aktuell profil
 unified-extensions-description = Tillägg används för att få fler extra funktioner i { -brand-short-name }.
 tab-context-zen-reset-pinned-tab = 
     .label =
@@ -154,7 +154,7 @@ zen-browser-toolbar-screenshot =
 zen-browser-toolbar-capture = 
     .aria-label = Porträttfångst
 zen-browser-toolbar-capture-plain = 
-    .tooltiptext = Enfärgad bakgrund
+    .tooltiptext = Enkel bakgrund
 zen-browser-toolbar-capture-hue = 
     .aria-label = Bakgrundsfärg
 zen-browser-toolbar-capture-desktop = 
@@ -229,7 +229,7 @@ zen-little-window-open-in-space = Öppna i <b data-l10n-name="space">{ $space }<
 zen-little-window-open-in-new-window = Öppna i { -brand-short-name }
 zen-little-window-choose-space = 
     .tooltiptext = Välj en arbetsyta
-zen-little-window-title = Liten Zen
+zen-little-window-title = Lilla Zen
 zen-little-window-intro-title = Öppnat i <i data-l10n-name="name">Liten Zen</i>
 zen-little-window-intro-description = Klicka på "Öppna i" för att flytta denna sida till ett full stort fönster, eller { $shortcut } för att stänga
 zen-little-window-shortcut-notice-title = 

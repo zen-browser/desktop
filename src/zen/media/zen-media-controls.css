@@ -243,7 +243,7 @@
      is visible and the notes would poke through it */
   &.playing:not([muted], [zen-removing], [zen-hiding], [stacked-behind]) .zen-media-notes {
     opacity: 1;
-    visibility: visible;
+    visibility: inherit;
     --zen-media-notes-play-state: running;
     transition: opacity 0.8s ease;
   }
@@ -425,6 +425,20 @@
 .zen-media-notes:not(:-moz-window-inactive)::before {
   animation: var(--zen-media-notes-animation, none) 3s steps(90, jump-none) infinite;
   animation-play-state: var(--zen-media-notes-play-state, running);
+}
+
+:root[zen-compact-mode="true"]:not([zen-renaming-tab="true"])
+  #navigator-toolbox:not(
+    [zen-has-hover],
+    [zen-user-show],
+    [zen-has-empty-tab],
+    [flash-popup],
+    [has-popup-menu],
+    [movingtab],
+    [zen-compact-mode-active]
+  )
+  .zen-media-notes {
+  --zen-media-notes-play-state: paused !important;
 }
 
 @keyframes zen-note-sprite {

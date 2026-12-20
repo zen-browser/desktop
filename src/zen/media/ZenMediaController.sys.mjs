@@ -24,6 +24,8 @@ class ZenMediaCard {
   #updateInterval = null;
   #tabTimeout = null;
   #controllerListeners = null;
+  #positionAnchor = 0;
+  #positionAnchorTime = 0;
 
   static supportedKeys = ["playpause", "previoustrack", "nexttrack"];
 
@@ -137,6 +139,12 @@ class ZenMediaCard {
 
   #onPlaybackstateChange() {
     this.element.classList.toggle("playing", this.controller.isPlaying);
+    if (this.duration) {
+      this.#positionAnchor = this.#currentPosition();
+      this.#positionAnchorTime = this.controller.isPlaying
+        ? this.window.performance.now()
+        : 0;
+    }
     this.updatePosition();
   }
 
@@ -171,6 +179,8 @@ class ZenMediaCard {
       this.element.removeAttribute("zen-hiding");
       if (this.element.hidden) {
         this.element.hidden = false;
+        this.updateLabelOverflows();
+        this.updatePosition();
         this.manager.onCardVisibilityChanged();
       }
       return;
@@ -191,6 +201,7 @@ class ZenMediaCard {
         return;
       }
       this.element.hidden = true;
+      this.updatePosition();
       this.manager.onCardVisibilityChanged();
     });
   }
@@ -228,6 +239,9 @@ class ZenMediaCard {
   }
 
   updateLabelOverflows() {
+    if (this.element.hidden) {
+      return;
+    }
     for (const label of [this.titleEl, this.artistEl]) {
       label.removeAttribute("overflow"); // So we can properly recalculate the overflow
       if (label.scrollWidth > label.parentElement.clientWidth) {
@@ -247,7 +261,21 @@ class ZenMediaCard {
     this.position = positionState.position;
     this.duration = positionState.duration;
     this.playbackRate = positionState.playbackRate;
+    this.#positionAnchor = positionState.position || 0;
+    this.#positionAnchorTime = this.controller?.isPlaying
+      ? this.window.performance.now()
+      : 0;
     this.updatePosition();
+  }
+
+  #currentPosition() {
+    if (!this.#positionAnchorTime || !this.controller?.isPlaying) {
+      return this.#positionAnchor;
+    }
+    const elapsed =
+      ((this.window.performance.now() - this.#positionAnchorTime) / 1000) *
+      (this.playbackRate || 1);
+    return Math.min(this.duration, this.#positionAnchor + elapsed);
   }
 
   updatePosition() {
@@ -266,16 +294,26 @@ class ZenMediaCard {
       return;
     }
 
+    if (this.element.hidden || this.element.hasAttribute("stack-overflow")) {
+      return;
+    }
+
+    this.position = this.#currentPosition();
     this.currentTimeEl.textContent = this.formatSecondsToTime(this.position);
     this.durationEl.textContent = this.formatSecondsToTime(this.duration);
     this.progressBar.value = (this.position / this.duration) * 100;
 
+    if (!this.controller?.isPlaying) {
+      return;
+    }
+
     this.#updateInterval = this.window.setInterval(() => {
-      if (this.controller?.isPlaying) {
-        this.position += 1 * this.playbackRate;
-        if (this.position > this.duration) {
-          this.position = this.duration;
-        }
+      if (
+        this.controller?.isPlaying &&
+        !this.element.hidden &&
+        !this.element.hasAttribute("stack-overflow")
+      ) {
+        this.position = this.#currentPosition();
         this.currentTimeEl.textContent = this.formatSecondsToTime(
           this.position
         );
@@ -674,6 +712,12 @@ export class ZenMediaController extends ZenUIComponent {
 
   #addCard(key, browser, controller = null) {
     const element = this.#createCardElement();
+    if (controller) {
+      // Media cards start hidden and appear via the delayed check in
+      // onAudioPlaybackStarted or on tab switch, like the original bar;
+      // sharing cards show right away.
+      element.hidden = true;
+    }
     let card;
     try {
       card = new ZenMediaCard(this, element, browser, controller);
@@ -684,12 +728,7 @@ export class ZenMediaController extends ZenUIComponent {
       return null;
     }
     this.#cards.set(key, card);
-    if (controller) {
-      // Media cards start hidden and appear via the delayed check in
-      // onAudioPlaybackStarted or on tab switch, like the original bar;
-      // sharing cards show right away.
-      card.element.hidden = true;
-    } else {
+    if (!controller) {
       card.refreshVisibility();
     }
     this.onCardVisibilityChanged();
@@ -712,10 +751,12 @@ export class ZenMediaController extends ZenUIComponent {
     // only compensates the flex-order shift, so a reindexed card keeps
     // its visual position through this step.
     visibleCards.forEach((card, index) => {
-      card.element.toggleAttribute(
-        "stack-overflow",
-        index >= MAX_STACKED_CARDS
-      );
+      const wasOverflow = card.element.hasAttribute("stack-overflow");
+      const isOverflow = index >= MAX_STACKED_CARDS;
+      card.element.toggleAttribute("stack-overflow", isOverflow);
+      if (wasOverflow !== isOverflow) {
+        card.updatePosition();
+      }
       card.element.toggleAttribute("stacked-behind", index > 0);
       card.element.setAttribute("zen-reindexing", "true");
       card.element.style.setProperty("--zen-media-card-index", index);

@@ -1337,7 +1337,7 @@ zen-library {
         content: "";
         inset: calc(-1 * var(--zen-essential-backdrop-bleed));
         padding: calc(var(--zen-essential-backdrop-bleed) + var(--zen-essential-bg-margin));
-        border-radius: calc(var(--border-radius-medium) + var(--zen-essential-backdrop-bleed) - 2px);
+        border-radius: calc(var(--zen-essential-inner-radius) + var(--zen-essential-backdrop-bleed) + var(--zen-essential-bg-margin));
         mask-image: linear-gradient(black 0 0), linear-gradient(black 0 0);
         mask-clip: content-box, border-box;
         mask-composite: exclude;
@@ -1350,7 +1350,7 @@ zen-library {
         background-position: center;
         fill: currentColor;
         -moz-context-properties: fill, fill-opacity;
-        corner-shape: superellipse(var(--zen-squircle-value));
+        corner-shape: round;
       }
 
       background: transparent;
@@ -1359,6 +1359,9 @@ zen-library {
       position: relative;
       --zen-essential-bg-margin: 2px;
       --zen-essential-backdrop-bleed: 40px;
+      --zen-essential-inner-radius: calc(
+        var(--border-radius-medium) / var(--zen-squircle-value) - var(--zen-essential-bg-margin) / 2
+      );
 
       --zen-essential-tab-selected-bg: light-dark(rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.3));
       --zen-essential-tab-selected-bg-hover: var(--zen-essential-tab-selected-bg);
@@ -1366,13 +1369,13 @@ zen-library {
       &::before {
         background: var(--zen-essential-tab-selected-bg);
         margin: var(--zen-essential-bg-margin);
-        border-radius: calc(var(--border-radius-medium) - var(--zen-essential-bg-margin));
+        border-radius: var(--zen-essential-inner-radius);
         position: absolute;
         inset: 0;
         z-index: 0;
         content: "";
         transition: background 0.1s ease-in-out;
-        corner-shape: superellipse(var(--zen-squircle-value));
+        corner-shape: round;
       }
     }
 

@@ -53,6 +53,24 @@ add_task(function test_parse_events_api() {
         },
       },
       {
+        id: "f",
+        summary: "Odd link",
+        start: { dateTime: iso(10 * 60) },
+        end: { dateTime: iso(11 * 60) },
+        conferenceData: {
+          entryPoints: [
+            { entryPointType: "video", uri: "file:///etc/hostname" },
+          ],
+        },
+      },
+      {
+        id: "g",
+        summary: "Script link",
+        start: { dateTime: iso(11 * 60) },
+        end: { dateTime: iso(12 * 60) },
+        hangoutLink: "javascript:alert(1)",
+      },
+      {
         id: "c",
         summary: "Holiday",
         start: { date: base },
@@ -75,7 +93,7 @@ add_task(function test_parse_events_api() {
   };
 
   const items = parseEvents(payload);
-  Assert.equal(items.length, 3, "cancelled and untitled events are dropped");
+  Assert.equal(items.length, 5, "cancelled and untitled events are dropped");
 
   Assert.ok(items[0].allDay, "the all-day event sorts first");
   Assert.equal(items[0].title, "Holiday");
@@ -118,4 +136,9 @@ add_task(function test_parse_events_api() {
     "a long event keeps its true length"
   );
   Assert.equal(review.location, "", "no location is an empty string");
+  Assert.deepEqual(
+    ["f", "g"].map(id => items.find(i => i.id === id).meetUrl),
+    ["", ""],
+    "A meeting link that is not a web page is dropped, so it never shows a Join button"
+  );
 });

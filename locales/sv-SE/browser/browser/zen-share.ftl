@@ -3,7 +3,7 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 zen-share-space = 
-    .label = Dela utrymme…
+    .label = Dela arbetsyta…
 zen-share-folder = 
     .label = Dela mapp…
 zen-share-split-view = 
@@ -19,7 +19,7 @@ zen-share-error-network-description = Kan inte nå delningsservern
 zen-share-error-empty-description = Det finns inget att dela här
 zen-share-error-server-description = Delningsservern returnerade ett fel
 zen-share-overlay-loading = Laddar delade flikar…
-zen-share-overlay-from-space = Ett utrymme från { $name }
+zen-share-overlay-from-space = En arbetsyta från { $name }
 zen-share-overlay-from-folder = En mapp från { $name}
 zen-share-overlay-shared-with-you = Delat med dig
 zen-share-overlay-add-space = Lägg till utrymme till Zen

@@ -5,7 +5,7 @@
 pane-zen-looks-title = Utseende och känsla
 category-zen-looks = 
     .tooltiptext = { pane-zen-looks-title }
-zen-warning-language = Att ändra standardspråk kan göra det lättare för webbplatser att spåra dig.
+zen-warning-language = Genom att ändra standardspråk kan göra det lättare för webbplatser att spåra dig.
 zen-vertical-tabs-layout-header = Webbläsarlayout
 zen-vertical-tabs-layout-description = Välj vilken layout som passar dig bäst
 zen-layout-single-toolbar = Endast sidofältet
@@ -23,24 +23,40 @@ zen-glance-trigger-label = Utlösare metod
 zen-glance-enabled = 
     .label = Aktivera Glance
 zen-glance-trigger-ctrl-click = 
-    .label = Ctrl + klicka
+    .label =
+        { PLATFORM() ->
+            [macos] ⌃ + klick
+           *[other] Ctrl + klick
+        }
     .aria-label =
         { PLATFORM() ->
             [macos] Control + klick
            *[other] Ctrl + klick
         }
 zen-glance-trigger-alt-click = 
-    .label = Alt + Klicka
+    .label =
+        { PLATFORM() ->
+            [macos] ⌥ + klick
+           *[other] Alt + klick
+        }
     .aria-label =
         { PLATFORM() ->
             [macos] Option + klick
            *[other] Alt + klick
         }
 zen-glance-trigger-shift-click = 
-    .label = Skift + Klicka
+    .label =
+        { PLATFORM() ->
+            [macos] ⇧ + klick
+           *[other] Shift + klick
+        }
     .aria-label = Shift + klick
 zen-glance-trigger-meta-click = 
-    .label = Meta (Command) + klicka
+    .label =
+        { PLATFORM() ->
+            [macos] ⌘ + klick
+           *[other] Meta (Command) + klick
+        }
     .aria-label =
         { PLATFORM() ->
             [macos] Command + klick
@@ -70,7 +86,7 @@ zen-settings-workspaces-sync =
     .label = Synkronisera ditt sidofält mellan enheter
     .description = Behåll dina arbetsytor, flikar och mappar synkroniserade på alla dina enheter via ditt Mozilla-konto.
 zen-settings-normal-tabs-sync = 
-    .label = Inkludera ej fästa flikar
+    .label = Inkludera icke-fästa flikar
     .description = Synkronisera också de vanliga flikarna i varje utrymme, inte bara dina fästa flikar och mappar.
 zen-settings-workspaces-sync-unpinned-tabs = 
     .label = Synkronisera endast fästa flikar i arbetsytor
@@ -111,7 +127,7 @@ zen-settings-workspaces-enabled =
 zen-settings-workspaces-hide-default-container-indicator = 
     .label = Dölj standardindikatorn för behållare i flikfältet
 pane-zen-theme-title = Inställningar för tema
-zen-vertical-tabs-title = Sidofält och flikar layout
+zen-vertical-tabs-title = Layout för sidofält och flikar
 zen-vertical-tabs-header = Vertikala flikar
 zen-vertical-tabs-description = Hantera dina flikar i en vertikal layout
 zen-vertical-tabs-show-expand-button = 
@@ -167,7 +183,7 @@ zen-dark-theme-styles-description = Anpassa det mörka temat till ditt tycke
 zen-dark-theme-styles-amoled = Natt tema
 zen-dark-theme-styles-default = Standard mörkt tema
 zen-dark-theme-styles-colorful = Färgglada mörkt tema
-zen-compact-mode-styles-left = Dölj flik-fält
+zen-compact-mode-styles-left = Dölj flikfält
 zen-compact-mode-styles-top = Dölj översta fältet
 zen-compact-mode-styles-both = Dölj båda
 pane-zen-CKS-title = Genvägar för tangentbord
@@ -179,7 +195,7 @@ zenCKSOption-group-zen-workspace = Arbetsytor
 zenCKSOption-group-zen-tabs = Flikar
 zenCKSOption-group-zen-split-view = Delad vy
 zenCKSOption-group-zen-layout = Layout
-zen-text-action-copy-url-shortcut = Kopiera nuvarande URL
+zen-text-action-copy-url-shortcut = Kopiera aktiv URL
 zen-text-action-copy-url-markdown-shortcut = Kopiera aktiv URL som Markdown
 zen-rename-tab-shortcut = Byt namn på flik
 zen-toggle-pin-tab-shortcut = Växla fäst flik

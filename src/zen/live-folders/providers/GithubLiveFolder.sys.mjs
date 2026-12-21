@@ -338,7 +338,10 @@ export class nsGithubLiveFolderProvider extends nsZenLiveFolderProvider {
     }
 
     repoOptions.push({
-      l10nId: this.state.type === "pull-requests" ? "zen-live-folder-github-option-repo-list-pr-note" : "zen-live-folder-github-option-repo-list-issue-note",
+      l10nId:
+        this.state.type === "pull-requests"
+          ? "zen-live-folder-github-option-repo-list-pr-note"
+          : "zen-live-folder-github-option-repo-list-issue-note",
       disabled: true,
     });
 

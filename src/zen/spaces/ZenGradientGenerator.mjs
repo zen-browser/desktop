@@ -2682,7 +2682,7 @@ export class nsZenThemePicker extends nsZenMultiWindowFeature {
   }
 
   invalidateGradientCache(uuid) {
-    delete this.#gradientsCache[uuid];
+    this.#gradientsCache.delete(uuid);
     gZenWorkspaces.workspaceElement(uuid)?.onGradientCacheChanged();
   }
 
@@ -2698,7 +2698,7 @@ export class nsZenThemePicker extends nsZenMultiWindowFeature {
   getGradientForWorkspace(workspace, { getGradient = true } = {}) {
     const uuid = workspace.uuid;
     const signature = this.#gradientSignature(workspace.theme ?? {});
-    let cachedData = this.#gradientsCache[uuid];
+    const cachedData = this.#gradientsCache.get(uuid);
     if (
       cachedData &&
       cachedData.signature === signature &&
@@ -2736,7 +2736,7 @@ export class nsZenThemePicker extends nsZenMultiWindowFeature {
       ...this.toolbarTextStyles(dominantColor, isDarkMode),
       "--zen-primary-color": primaryColor,
     };
-    this.#gradientsCache[uuid] = {
+    const result = {
       signature,
       gradient,
       toolbarGradient,
@@ -2750,6 +2750,7 @@ export class nsZenThemePicker extends nsZenMultiWindowFeature {
     this.currentOpacity = previousOpacity;
     this.#currentLightness = previousLightness;
     this.useAlgo = previousAlgo;
-    return this.#gradientsCache[uuid];
+    this.#gradientsCache.set(uuid, result);
+    return result;
   }
 }

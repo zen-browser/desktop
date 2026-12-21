@@ -53,7 +53,15 @@ const HOUR_MS = 60 * 60 * 1000;
 const MEETING_PREF = "zen.integrations.meeting-reminder.enabled";
 const COUNTDOWN_PREF = "zen.integrations.meeting-countdown.enabled";
 
-const retiredMeetings = new Set();
+const MEETING_GRACE_MS = 10 * 60 * 1000;
+const retiredMeetings = new Map();
+
+function retireMeeting(row) {
+  const expires = row.meeting.item.start + MEETING_GRACE_MS;
+  if (expires > Date.now()) {
+    retiredMeetings.set(row.dataset.key, expires);
+  }
+}
 
 /**
  * The word for where a pull request stands.
@@ -211,6 +219,12 @@ export class ZenIntegrationsUI extends ZenUIComponent {
    */
   updatePills() {
     const now = Date.now();
+    // Dismissals are shared across windows only while a reminder can appear.
+    for (const [key, expires] of retiredMeetings) {
+      if (expires <= now) {
+        retiredMeetings.delete(key);
+      }
+    }
     let meeting = null;
     let needsTimer = false;
     const meetingsEnabled = Services.prefs.getBoolPref(MEETING_PREF, true);
@@ -389,7 +403,7 @@ export class ZenIntegrationsUI extends ZenUIComponent {
         item.allDay ||
         !item.meetUrl ||
         item.start - 2 * 60 * 1000 > now ||
-        Math.min(item.start + 10 * 60 * 1000, item.end) <= now ||
+        Math.min(item.start + MEETING_GRACE_MS, item.end) <= now ||
         isOpen(item.meetUrl) ||
         retiredMeetings.has(this.#meetingKey(integration, item))
       ) {
@@ -473,13 +487,12 @@ export class ZenIntegrationsUI extends ZenUIComponent {
    * @param {string} key
    */
   #updateMeetingRow(row, meeting, key) {
+    if (row.dataset.key && row.dataset.key !== key) {
+      retireMeeting(row);
+    }
     row.meeting = meeting;
     if (row.dataset.key === key) {
       return;
-    }
-    const replacing = !!row.dataset.key;
-    if (replacing) {
-      retiredMeetings.add(row.dataset.key);
     }
     row.dataset.key = key;
     const title = row.querySelector(".zen-integrations-meeting-title");
@@ -546,7 +559,7 @@ export class ZenIntegrationsUI extends ZenUIComponent {
         this.#joinMeeting(integration, item);
         return;
       case "dismiss":
-        retiredMeetings.add(row.dataset.key);
+        retireMeeting(row);
         this.updatePills();
         return;
     }
@@ -590,7 +603,7 @@ export class ZenIntegrationsUI extends ZenUIComponent {
    */
   #dismissMeetingRow(row, { retire = true } = {}) {
     if (retire) {
-      retiredMeetings.add(row.dataset.key);
+      retireMeeting(row);
     }
     row.setAttribute("leaving", "true");
     if (this.#reducedMotion) {

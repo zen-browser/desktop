@@ -1025,89 +1025,74 @@ class nsZenWindowSync {
    * @param {object} aOtherTab - The tab in the other window.
    * @param {Function|undefined} callback - The callback function to execute after styling.
    */
-  #styleSwapedBrowsers(aOurTab, aOtherTab, callback = undefined) {
+  async #styleSwapedBrowsers(aOurTab, aOtherTab, callback = undefined) {
     const ourBrowser = aOurTab.linkedBrowser;
     const otherBrowser = aOtherTab.linkedBrowser;
-    // eslint-disable-next-line no-async-promise-executor
-    return new Promise(async resolve => {
-      if (callback) {
-        const otherVisible =
-          aOtherTab.documentGlobal?.gBrowser?.selectedBrowsers.includes(
-            otherBrowser
-          );
-        if (otherVisible) {
-          const mySrc = await this.#captureBrowserToURL(aOtherTab);
-          await this.#createPseudoImageForBrowser(otherBrowser, mySrc);
-        } else {
-          this.#maybeRemovePseudoImageForBrowser(otherBrowser);
+    if (callback) {
+      const otherVisible =
+        aOtherTab.documentGlobal?.gBrowser?.selectedBrowsers.includes(
+          otherBrowser
+        );
+      this.#maybeRemovePseudoImageForBrowser(otherBrowser);
+      if (otherVisible) {
+        try {
+          await this.#showBrowserSnapshot(otherBrowser);
+        } catch (error) {
+          // A missing preview must not leave the tab swap in flight.
+          console.error("Could not capture the other window's tab", error);
         }
-        callback();
-        lazy.setTimeout(() => {
-          otherBrowser.setAttribute("zen-pseudo-hidden", "true");
-          ourBrowser.removeAttribute("zen-pseudo-hidden");
-          this.#maybeRemovePseudoImageForBrowser(ourBrowser);
-          ourBrowser.focus();
-          resolve();
-        });
-        return;
       }
-      ourBrowser.removeAttribute("zen-pseudo-hidden");
-      this.#maybeRemovePseudoImageForBrowser(ourBrowser);
-      resolve();
-    });
+      callback();
+      await new Promise(resolve => lazy.setTimeout(resolve));
+      otherBrowser.setAttribute("zen-pseudo-hidden", "true");
+    }
+    ourBrowser.removeAttribute("zen-pseudo-hidden");
+    this.#maybeRemovePseudoImageForBrowser(ourBrowser);
+    if (callback) {
+      ourBrowser.focus();
+    }
   }
 
   /**
-   * Captures a tab's viewport as an object URL to stand in for its web
-   * contents while they live in another window.
+   * Transfer the viewport directly to its placeholder. Encoding a PNG and
+   * decoding it again would keep multiple copies of the viewport in memory.
    *
-   * @param {object} aTab - The tab whose contents to capture.
-   * @returns {Promise<string>} The object URL, or "" if nothing was captured.
+   * @param {XULBrowserElement} browser - The pane losing its live contents.
    */
-  async #captureBrowserToURL(aTab) {
-    const win = aTab.documentGlobal;
-    const bitmap = await aTab.linkedBrowser.drawSnapshot(
+  async #showBrowserSnapshot(browser) {
+    const bitmap = await browser.drawSnapshot(
       0,
       0,
       0,
       0,
-      win.devicePixelRatio || 1,
+      browser.documentGlobal.devicePixelRatio || 1,
       "transparent",
       /* fullViewport */ true
     );
     if (!bitmap) {
-      return "";
-    }
-    const canvas = new win.OffscreenCanvas(bitmap.width, bitmap.height);
-    canvas.getContext("2d").drawImage(bitmap, 0, 0);
-    const blob = await canvas.convertToBlob({ type: "image/png" });
-    bitmap.close();
-    return win.URL.createObjectURL(blob);
-  }
-
-  /**
-   * Create and insert a new pseudo image for a browser element.
-   *
-   * @param {object} aBrowser - The browser element to create the pseudo image for.
-   * @param {string} aSrc - The source URL of the image.
-   */
-  async #createPseudoImageForBrowser(aBrowser, aSrc) {
-    if (!aSrc) {
       return;
     }
-    const doc = aBrowser.ownerDocument;
-    const img = doc.createElement("img");
-    img.className = "zen-pseudo-browser-image";
-    img.src = aSrc;
-    await img.decode().catch(console.error);
-    if (aBrowser.isConnected) {
-      this.#maybeRemovePseudoImageForBrowser(aBrowser);
-      aBrowser.after(img);
+    try {
+      if (!browser.isConnected) {
+        return;
+      }
+      const canvas = browser.ownerDocument.createElementNS(
+        "http://www.w3.org/1999/xhtml",
+        "canvas"
+      );
+      canvas.className = "zen-pseudo-browser-image";
+      canvas.width = bitmap.width;
+      canvas.height = bitmap.height;
+      const renderer = canvas.getContext("bitmaprenderer");
+      if (renderer) {
+        renderer.transferFromImageBitmap(bitmap);
+      } else {
+        canvas.getContext("2d").drawImage(bitmap, 0, 0);
+      }
+      browser.after(canvas);
+    } finally {
+      bitmap.close();
     }
-    // The image keeps its own copy of the data once loaded. Without this the
-    // URL would also keep the blob alive until the window closes, even after
-    // the image is gone (e.g. when its tab is closed).
-    doc.defaultView?.URL.revokeObjectURL(aSrc);
   }
 
   /**
@@ -1120,7 +1105,10 @@ class nsZenWindowSync {
       ".zen-pseudo-browser-image"
     );
     if (elements) {
-      elements.forEach(element => element.remove());
+      for (const canvas of elements) {
+        canvas.width = 0;
+        canvas.remove();
+      }
     }
   }
 

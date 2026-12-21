@@ -23,10 +23,8 @@ fi
 
 if test "$SURFER_COMPAT" = "x86_64"; then
   ac_add_options --target=x86_64-pc-windows-msvc
-  ac_add_options --enable-eme=widevine,wmfcdm
 elif test "$SURFER_COMPAT" = "aarch64"; then
   ac_add_options --target=aarch64-pc-windows-msvc
-  ac_add_options --enable-eme=widevine
 
   # override LTO settings
   export MOZ_LTO=cross,thin

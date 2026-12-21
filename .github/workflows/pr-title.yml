@@ -37,6 +37,7 @@ jobs:
           HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
           L10N_BRANCH: l10n_dev
           L10N_MILESTONE: Localization
+          L10N_INTERVAL_DAYS: 30
         run: |
           set -euo pipefail
 
@@ -74,6 +75,7 @@ jobs:
           AUTHOR=$(jq -r '.user.login' <<< "$pr")
           AUTHOR_TYPE=$(jq -r '.user.type' <<< "$pr")
           HEAD_REF=$(jq -r '.head.ref' <<< "$pr")
+          HEAD_REPO=$(jq -r '.head.repo.full_name // ""' <<< "$pr")
           LABELS=$(jq -c '[.labels[].name]' <<< "$pr")
 
           if printf '%s' "$LABELS" | grep -q '"skip-title-check"'; then
@@ -91,6 +93,23 @@ jobs:
             }' --jq '[.data.repository.pullRequest.closingIssuesReferences.nodes[].number] | join(" ")')
 
           issue=$(printf '%s' "$TITLE" | sed -nE 's/^[[:space:]]*gh-([0-9]+)[[:space:]]*:.*/\1/p')
+
+          if [ "$HEAD_REF" = "$L10N_BRANCH" ] && [ "$HEAD_REPO" = "$REPO" ]; then
+            last_merged=$(gh pr list --repo "$REPO" --state merged --head "$L10N_BRANCH" \
+              --limit 1 --json mergedAt --jq '.[0].mergedAt // empty')
+            if [ -n "$last_merged" ]; then
+              age_days=$(( ($(date +%s) - $(date -d "$last_merged" +%s)) / 86400 ))
+              if [ "$age_days" -lt "$L10N_INTERVAL_DAYS" ]; then
+                gh pr close "$PR" --repo "$REPO"
+                for tracker in $linked; do
+                  gh issue close "$tracker" --repo "$REPO" --reason "not planned" \
+                    || echo "::warning::Could not close #$tracker."
+                done
+                echo "Closed #$PR: translations were last merged $age_days days ago, the next sync is due after $L10N_INTERVAL_DAYS."
+                exit 0
+              fi
+            fi
+          fi
 
           if [ -z "$issue" ] && [ "$HEAD_REF" = "$L10N_BRANCH" ]; then
             if [ -n "$linked" ]; then

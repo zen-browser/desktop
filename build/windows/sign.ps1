@@ -122,6 +122,28 @@ $files += Get-ChildItem windsign-temp\windows-x64-obj-arm64\ -Recurse -Include *
 
 signtool.exe sign /n "$SignIdentity" /t http://time.certum.pl/ /fd sha256 /v $files
 
+function InvokeEvs {
+    python -m @args
+    if ($LASTEXITCODE -ne 0) {
+        throw "castlabs_evs failed: $args"
+    }
+}
+
+if ($env:EVS_ACCOUNT_NAME) {
+    echo "VMP signing the CDM host binaries"
+    $env:EVS_NO_ASK="1"
+    InvokeEvs pip install --upgrade castlabs-evs
+    InvokeEvs castlabs_evs.account reauth
+    foreach ($name in @("x86_64", "arm64")) {
+        $bin = "windsign-temp\windows-x64-obj-$name\dist\bin"
+        InvokeEvs castlabs_evs.vmp sign "$bin\plugin-container.exe"
+        InvokeEvs castlabs_evs.vmp sign --intermediate "$bin\zen.exe"
+        InvokeEvs castlabs_evs.vmp sign --intermediate "$bin\xul.dll"
+    }
+} else {
+    echo "EVS credentials are not configured, skipping VMP signing"
+}
+
 $env:ZEN_RELEASE="true"
 $env:SURFER_SIGNING_MODE="true"
 $env:SCCACHE_GHA_ENABLED="false"

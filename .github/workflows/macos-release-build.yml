@@ -51,16 +51,12 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v5
 
-      - name: Read Firefox version
-        id: firefox
-        run: echo "version=$(jq -r .version.version surfer.json)" >> "$GITHUB_OUTPUT"
-
       - name: macOS SDK Cache
         id: cache-mac-sdk
         uses: actions/cache@v4
         with:
           path: ~/mac-sdk/MacOSX.sdk.tar.gz
-          key: mac-sdk-firefox-${{ steps.firefox.outputs.version }}
+          key: mac-sdk-${{ hashFiles('scripts/fetch_macos_sdk.py') }}
 
       - name: Fetch macOS SDK
         if: steps.cache-mac-sdk.outputs.cache-hit != 'true'

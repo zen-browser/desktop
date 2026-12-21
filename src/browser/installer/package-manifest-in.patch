@@ -1,18 +1,20 @@
 diff --git a/browser/installer/package-manifest.in b/browser/installer/package-manifest.in
-index 04bd23515eb4505cee3d9752db6388c4961ec315..7e77fa9155437454c482f0f323518f83adf86c84 100644
+index 04bd23515eb4505cee3d9752db6388c4961ec315..141aaece31be19d3be90095067d7f143e1dfad7b 100644
 --- a/browser/installer/package-manifest.in
 +++ b/browser/installer/package-manifest.in
-@@ -150,6 +150,9 @@
+@@ -150,6 +150,11 @@
  ; [Base Browser Files]
  #ifndef XP_UNIX
  @BINPATH@/@MOZ_APP_NAME@.exe
++#ifdef ZEN_VMP_SIGNED
 +@BINPATH@/@MOZ_APP_NAME@.exe.sig
 +@BINPATH@/@MOZ_CHILD_PROCESS_NAME@.sig
 +@BINPATH@/@DLL_PREFIX@xul@DLL_SUFFIX@.sig
++#endif
  @BINPATH@/firefox.VisualElementsManifest.xml
  @BINPATH@/browser/VisualElements/VisualElements_150.png
  @BINPATH@/browser/VisualElements/VisualElements_70.png
-@@ -395,9 +398,9 @@ bin/libfreebl_64int_3.so
+@@ -395,9 +400,9 @@ bin/libfreebl_64int_3.so
  ;
  #ifdef MOZ_CRASHREPORTER
  #ifdef XP_MACOSX

@@ -132,6 +132,7 @@ function InvokeEvs {
 if ($env:EVS_ACCOUNT_NAME) {
     echo "VMP signing the CDM host binaries"
     $env:EVS_NO_ASK="1"
+    $env:ZEN_VMP_SIGNED="1"
     InvokeEvs pip install --upgrade castlabs-evs
     InvokeEvs castlabs_evs.account reauth
     foreach ($name in @("x86_64", "arm64")) {

@@ -127,8 +127,8 @@ add_task(async function test_fetch_with_the_tabs_session() {
   );
   Assert.equal(
     fetchStub.callCount,
-    3,
-    "The app page for each slot until one repeats, then the events"
+    4,
+    "The app page for each slot until one repeats, the calendars, then the events"
   );
   const eventsUrl = new URL(fetchStub.lastCall.args[0]);
   Assert.equal(
@@ -156,8 +156,8 @@ add_task(async function test_fetch_with_the_tabs_session() {
   await ZenIntegrationsManager.refresh(integration, { force: true });
   Assert.equal(
     fetchStub.callCount,
-    4,
-    "The accounts are not looked up again, only the agenda"
+    6,
+    "The accounts are not looked up again, only the calendars and the agenda"
   );
 
   fetchStub.callsFake(async url => ({ status: 404, finalUrl: url, text: "" }));
@@ -242,6 +242,70 @@ add_task(async function test_accounts_per_tab() {
     new URL(fetchStub.lastCall.args[0]).searchParams.get("calendarId"),
     "home@example.com"
   );
+  sandbox.restore();
+  BrowserTestUtils.removeTab(tab);
+});
+
+add_task(async function test_every_shown_calendar_is_read() {
+  const tab = addCalendarTab("https://calendar.google.com/calendar/u/0/r");
+  const integration = ZenIntegrationsManager.integrationFor(tab);
+  const { contextKey } = integration;
+  const sandbox = sinon.createSandbox();
+  registerCleanupFunction(() => sandbox.restore());
+  registerCleanupFunction(() => forgetContext(contextKey));
+
+  const soon = agendaTime(inHours(0, 5), inHours(0, 45));
+  const later = agendaTime(inHours(0, 10), inHours(0, 50));
+  const shared = agendaRow("shared", "Shared", soon);
+  const fetchStub = stubCalendarPages(sandbox, integration, {
+    email: "me@example.com",
+    calendars: [
+      {
+        id: "school@group.calendar.google.com",
+        selected: true,
+        backgroundColor: "#16a765",
+        rows: [agendaRow("study", "Study", later), shared],
+      },
+      {
+        id: "me@example.com",
+        primary: true,
+        selected: true,
+        backgroundColor: "#9fe1e7",
+        rows: [agendaRow("standup", "Standup", soon), shared],
+      },
+      {
+        id: "unticked@group.calendar.google.com",
+        selected: false,
+        rows: [agendaRow("off", "Unticked", soon)],
+      },
+      {
+        id: "hidden@group.calendar.google.com",
+        selected: true,
+        hidden: true,
+        rows: [agendaRow("gone", "Hidden", soon)],
+      },
+    ],
+  });
+  await ZenIntegrationsManager.refresh(integration, { force: true });
+  const { items } = ZenIntegrationsManager.status(contextKey);
+  Assert.deepEqual(
+    items.map(item => item.title).sort(),
+    ["Shared", "Standup", "Study"],
+    "Every calendar ticked in Calendar's sidebar is read, each event once"
+  );
+  Assert.deepEqual(
+    fetchStub.args
+      .map(([url]) => new URL(url).searchParams.get("calendarId"))
+      .filter(Boolean)
+      .sort(),
+    ["me@example.com", "school@group.calendar.google.com"],
+    "Unticked and hidden calendars are not fetched"
+  );
+  const colorOf = title => items.find(item => item.title === title).color;
+  Assert.equal(colorOf("Study"), "#16a765", "Other calendars keep their colour");
+  Assert.equal(colorOf("Standup"), "", "The account's own calendar does not");
+  Assert.equal(colorOf("Shared"), "", "A shared event is kept as the own one");
+  ZenIntegrationsManager.invalidate(contextKey);
   sandbox.restore();
   BrowserTestUtils.removeTab(tab);
 });

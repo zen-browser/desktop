@@ -21,6 +21,14 @@ ChromeUtils.defineESModuleGetters(lazy, {
 
 const ENABLED_PREF = "zen.urlbar.suggestions.recent-history";
 
+// Mirrors UrlbarProviderTopSites.TOP_SITES_ENABLED_PREFS: when both are on,
+// top sites fill the empty bar; recent history only takes over once the user
+// turns them off.
+const TOP_SITES_PREFS = [
+  "browser.urlbar.suggest.topsites",
+  "browser.newtabpage.activity-stream.feeds.system.topsites",
+];
+
 // Most recently visited, non-hidden pages. moz_places has one row per url, so
 // a page visited several times only shows up once.
 const QUERY = `
@@ -50,6 +58,9 @@ export class ZenUrlbarProviderRecentHistory extends UrlbarProvider {
       !queryContext.searchString &&
       !queryContext.restrictSource &&
       !queryContext.restrictInSearchMode() &&
+      !TOP_SITES_PREFS.every(pref =>
+        Services.prefs.getBoolPref(pref, false)
+      ) &&
       Services.prefs.getBoolPref(ENABLED_PREF, true)
     );
   }

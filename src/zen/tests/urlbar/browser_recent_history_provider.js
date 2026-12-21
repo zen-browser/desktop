@@ -4,15 +4,21 @@
 "use strict";
 
 ChromeUtils.defineESModuleGetters(this, {
+  AboutNewTab: "resource:///modules/AboutNewTab.sys.mjs",
   PlacesTestUtils: "resource://testing-common/PlacesTestUtils.sys.mjs",
   PlacesUtils: "resource://gre/modules/PlacesUtils.sys.mjs",
   UrlbarShared: "chrome://browser/content/urlbar/UrlbarShared.mjs",
   UrlbarTestUtils: "resource://testing-common/UrlbarTestUtils.sys.mjs",
+  sinon: "resource://testing-common/Sinon.sys.mjs",
 });
 
 const PROVIDER_NAME = "ZenUrlbarProviderRecentHistory";
 const ENABLED_PREF = "zen.urlbar.suggestions.recent-history";
 const MAX_RESULTS_PREF = "browser.urlbar.maxRichResults";
+const TOP_SITES_PREFS = [
+  "browser.urlbar.suggest.topsites",
+  "browser.newtabpage.activity-stream.feeds.system.topsites",
+];
 
 const PAGES = [1, 2, 3, 4, 5, 6, 7].map(i => ({
   url: `https://example.com/zen-recent-${i}`,
@@ -62,6 +68,7 @@ add_setup(async function () {
     set: [
       [ENABLED_PREF, true],
       [MAX_RESULTS_PREF, 5],
+      ...TOP_SITES_PREFS.map(pref => [pref, false]),
     ],
   });
   registerCleanupFunction(async () => {
@@ -134,6 +141,34 @@ add_task(async function test_disabled_pref() {
     await closeUrlbar();
   });
   await SpecialPowers.popPrefEnv();
+  await PlacesUtils.history.clear();
+});
+
+add_task(async function test_top_sites_enabled_shows_no_recents() {
+  await seedHistory(PAGES);
+  const sandbox = sinon.createSandbox();
+  const sites = [{ url: "https://topsite.example/", title: "Top Site" }];
+  sandbox.stub(AboutNewTab, "getTopSites").returns(sites);
+  await SpecialPowers.pushPrefEnv({
+    set: TOP_SITES_PREFS.map(pref => [pref, true]),
+  });
+  await BrowserTestUtils.withNewTab("about:blank", async () => {
+    await openEmptyUrlbar();
+    Assert.equal(
+      (await getProviderRows()).length,
+      0,
+      "Top site users don't get recent history rows"
+    );
+    const firstResult = (await UrlbarTestUtils.getRowAt(window, 0)).result;
+    Assert.equal(
+      firstResult.payload.url,
+      "https://topsite.example/",
+      "Top sites still fill the empty bar"
+    );
+    await closeUrlbar();
+  });
+  await SpecialPowers.popPrefEnv();
+  sandbox.restore();
   await PlacesUtils.history.clear();
 });
 

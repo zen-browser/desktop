@@ -34,6 +34,17 @@
   --zen-boosts-color-picker-background: light-dark(#fbfbfdea, #1c1c1eea);
   --zen-boosts-color-picker-pattern-color: light-dark(#e3e9e4, #3a3a3a);
 
+  --zen-boosts-code-tab-active-background: light-dark(white, #4a4a4c);
+  --zen-boosts-js-notice-background: light-dark(#ee6767, #b94a50);
+
+  --zen-boosts-intro-backdrop-background: light-dark(rgb(0 0 0 / 0.3), rgb(0 0 0 / 0.5));
+  --zen-boosts-intro-background: light-dark(white, #1c1c1e);
+  --zen-boosts-intro-accent-color: light-dark(#3037f5, #8f93ff);
+  --zen-boosts-intro-icon-background: var(--zen-boosts-intro-accent-color);
+  --zen-boosts-intro-icon-border-color: var(--zen-boosts-intro-background);
+  --zen-boosts-intro-icon-color: white;
+  --zen-boosts-intro-actions-background: light-dark(#d3dbf8, #262a45);
+
   appearance: none;
   border: none;
 }
@@ -57,6 +68,7 @@
 }
 
 #zen-boost-code-top-bar {
+  position: relative;
   top: 0;
   z-index: 10;
 
@@ -138,6 +150,7 @@ body {
 }
 
 #zen-boost-editor-root,
+#zen-boost-intro,
 #zen-boost-code-editor-root {
   user-select: none;
 
@@ -338,6 +351,7 @@ body {
 
 #zen-boost-code-bottom-bar button {
   content: "";
+  flex-shrink: 0;
   width: auto !important;
   aspect-ratio: 1/1 !important;
 
@@ -639,7 +653,7 @@ body {
 }
 
 .mod-button[mode="orange"] {
-  color: var(--zen-boosts-mode-button-color);
+  color: var(--zen-boosts-mode-button-color-warm);
   --mod-button-c1: light-dark(#ffbb5d, #c37a3f);
   --mod-button-c2: light-dark(#ffa01d, #9f5a2a);
 }
@@ -812,7 +826,8 @@ body {
 }
 
 #zen-boost-editor-root:hover {
-  & .zen-boost-color-picker-circle, .zen-boost-color-picker-arc-svg {
+  & .zen-boost-color-picker-circle,
+  .zen-boost-color-picker-arc-svg {
     opacity: var(--zen-opacity-40);
   }
 }
@@ -884,4 +899,179 @@ body {
     linear-gradient(#fff 0 0) content-box,
     linear-gradient(#fff 0 0);
   mask-composite: exclude;
+}
+
+#zen-boost-code-language {
+  position: absolute;
+  inset-block: var(--zen-space-6);
+  left: 50%;
+  translate: -50%;
+  padding: var(--zen-space-2);
+  border-radius: var(--zen-border-radius-8);
+  background-color: var(--zen-boosts-button-background);
+  -moz-window-dragging: no-drag;
+
+  & button {
+    width: var(--zen-size-70);
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    border-radius: var(--zen-border-radius-6);
+    background-color: transparent;
+    opacity: 1;
+
+    &:hover {
+      opacity: 1;
+    }
+
+    &[enabled="true"] {
+      background-color: var(--zen-boosts-code-tab-active-background);
+      box-shadow: var(--zen-boosts-code-tab-shadow);
+    }
+  }
+
+  & p {
+    width: 100%;
+    margin: 0;
+    font-size: var(--zen-font-size-12);
+    text-align: center;
+  }
+}
+
+#zen-boost-code-editor-root {
+  position: relative;
+}
+
+#zen-boost-js-notice {
+  position: absolute;
+  inset-inline: 0;
+  bottom: var(--zen-size-60);
+  z-index: 10;
+  align-items: center;
+  gap: var(--zen-space-8);
+  padding: var(--zen-space-8) var(--zen-space-16);
+  background-color: var(--zen-boosts-js-notice-background);
+  color: white;
+
+  & p {
+    flex: 1;
+    margin: 0;
+    font-size: var(--zen-font-size-11);
+    font-weight: var(--font-weight-bold);
+  }
+
+  & button {
+    width: var(--zen-size-22);
+    height: var(--zen-size-22);
+    opacity: 1;
+    color: inherit;
+    background: transparent;
+  }
+}
+
+#zen-boost-js-run {
+  flex: 1;
+  height: 100%;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--zen-space-10);
+
+  & p {
+    margin: 0;
+    font-size: var(--zen-font-size-12);
+    font-weight: var(--zen-font-weight-medium);
+    color: var(--zen-boosts-secondary-color);
+  }
+}
+
+#zen-boost-share[disabled] {
+  opacity: var(--zen-opacity-50);
+  pointer-events: none;
+}
+
+#zen-boost-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  justify-content: flex-end;
+  background-color: var(--zen-boosts-intro-backdrop-background);
+  -moz-window-dragging: drag;
+}
+
+#zen-boost-intro-card {
+  align-items: center;
+  padding: 0 var(--zen-space-16) var(--zen-space-24);
+  background-color: var(--zen-boosts-intro-background);
+  text-align: center;
+
+  & h1 {
+    margin: var(--zen-space-8) 0 var(--zen-space-12);
+    font-size: var(--zen-font-size-16);
+    line-height: 1.15;
+    color: var(--zen-boosts-intro-accent-color);
+  }
+
+  & p {
+    margin: 0;
+    font-size: var(--zen-font-size-12);
+    color: var(--zen-boosts-secondary-color);
+  }
+}
+
+#zen-boost-intro-icon {
+  position: relative;
+  width: var(--zen-size-64);
+  height: var(--zen-size-64);
+  margin-top: calc(-1 * var(--zen-space-32));
+  rotate: -8deg;
+  border: 4px solid var(--zen-boosts-intro-icon-border-color);
+  border-radius: var(--zen-border-radius-18);
+  background-color: var(--zen-boosts-intro-icon-background);
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 10%;
+    rotate: 8deg;
+    background: url("chrome://browser/skin/zen-icons/boost.svg") center / contain no-repeat;
+    -moz-context-properties: fill, fill-opacity;
+    fill: var(--zen-boosts-intro-icon-color);
+  }
+}
+
+#zen-boost-intro-actions {
+  position: relative;
+  gap: var(--zen-space-8);
+  padding: var(--zen-space-16) var(--zen-space-12) var(--zen-space-12);
+  background-color: var(--zen-boosts-intro-actions-background);
+  -moz-window-dragging: no-drag;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    bottom: 100%;
+    height: var(--zen-size-4);
+    background: conic-gradient(from 123.69deg at 50% 0, var(--zen-boosts-intro-actions-background) 112.62deg, transparent 0) 0 0 / var(--zen-space-12) 100%
+      repeat-x;
+  }
+
+  & button {
+    width: 100% !important;
+    margin: 0;
+    text-indent: 0;
+
+    & p {
+      width: 100%;
+      text-align: center;
+    }
+  }
+}
+
+#zen-boost-intro-later {
+  background: transparent;
+  color: var(--zen-boosts-secondary-color);
 }

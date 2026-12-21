@@ -10,6 +10,8 @@ ChromeUtils.defineESModuleGetters(lazy, {
   ZenIntegrationsManager:
     "resource:///modules/zen/integrations/ZenIntegrationsManager.sys.mjs",
   clearTimeout: "resource://gre/modules/Timer.sys.mjs",
+  isWebUrl:
+    "resource:///modules/zen/integrations/ZenGoogleCalendarAgenda.sys.mjs",
   setTimeout: "resource://gre/modules/Timer.sys.mjs",
 });
 
@@ -154,7 +156,6 @@ export class ZenIntegrationsUI extends ZenUIComponent {
     Services.obs.addObserver(this, "zen-integrations-updated");
     Services.prefs.addObserver(MEETING_PREF, this);
     Services.prefs.addObserver(COUNTDOWN_PREF, this);
-    this.#pillTimer = this.window.setInterval(() => this.updatePills(), 30000);
     this.window.gBrowser.addTabsProgressListener(this.#tabsProgressListener);
   }
 
@@ -163,7 +164,10 @@ export class ZenIntegrationsUI extends ZenUIComponent {
     Services.obs.removeObserver(this, "zen-integrations-updated");
     Services.prefs.removeObserver(MEETING_PREF, this);
     Services.prefs.removeObserver(COUNTDOWN_PREF, this);
-    this.window.clearInterval(this.#pillTimer);
+    if (this.#pillTimer) {
+      this.window.clearInterval(this.#pillTimer);
+      this.#pillTimer = null;
+    }
     this.#cancelShow();
     this.#cancelHide();
   }
@@ -208,6 +212,7 @@ export class ZenIntegrationsUI extends ZenUIComponent {
   updatePills() {
     const now = Date.now();
     let meeting = null;
+    let needsTimer = false;
     const meetingsEnabled = Services.prefs.getBoolPref(MEETING_PREF, true);
     const countdownEnabled = Services.prefs.getBoolPref(COUNTDOWN_PREF, true);
     let openPages = null;
@@ -239,6 +244,9 @@ export class ZenIntegrationsUI extends ZenUIComponent {
       if (integration && !inSplit && this.manager.isActive(integration)) {
         const { items } = this.manager.status(integration.contextKey);
         if (integration.kind === "events") {
+          if (items.length && (meetingsEnabled || countdownEnabled)) {
+            needsTimer = true;
+          }
           const item =
             meetingsEnabled &&
             this.#meetingAbout(items, integration, now, isOpen);
@@ -264,6 +272,15 @@ export class ZenIntegrationsUI extends ZenUIComponent {
       this.#setSublabel(tab, sublabel);
     }
     this.#showMeeting(meeting, { retire: meetingsEnabled });
+    if (needsTimer && !this.#pillTimer) {
+      this.#pillTimer = this.window.setInterval(
+        () => this.updatePills(),
+        30000
+      );
+    } else if (!needsTimer && this.#pillTimer) {
+      this.window.clearInterval(this.#pillTimer);
+      this.#pillTimer = null;
+    }
   }
 
   #setPill(tab, pill) {
@@ -500,13 +517,33 @@ export class ZenIntegrationsUI extends ZenUIComponent {
     return fragment;
   }
 
+  /**
+   * Opens a meeting in a new tab the way a link on the calendar page would.
+   *
+   * @param {nsZenIntegration} integration
+   * @param {object} item
+   */
+  #joinMeeting(integration, item) {
+    if (!lazy.isWebUrl(item.meetUrl)) {
+      return;
+    }
+    const { userContextId } = integration;
+    this.window.openLinkIn(item.meetUrl, "tab", {
+      triggeringPrincipal:
+        Services.scriptSecurityManager.createContentPrincipal(integration.uri, {
+          userContextId,
+        }),
+      userContextId,
+    });
+  }
+
   #onMeetingClick(row, event) {
     const { integration, item, tab } = row.meeting;
     switch (
       event.target.closest("[data-meeting-action]")?.dataset.meetingAction
     ) {
       case "join":
-        this.window.openTrustedLinkIn(item.meetUrl, "tab");
+        this.#joinMeeting(integration, item);
         return;
       case "dismiss":
         retiredMeetings.add(row.dataset.key);
@@ -761,6 +798,7 @@ export class ZenIntegrationsUI extends ZenUIComponent {
   #canShowFor(tab) {
     if (
       this.window.gBrowser.tabContainer.hasAttribute("movingtab") ||
+      tab.group?.hasAttribute("split-view-group") ||
       !this.manager.isAnchorTab(tab)
     ) {
       return false;
@@ -1008,7 +1046,7 @@ export class ZenIntegrationsUI extends ZenUIComponent {
         const item = this.#itemFor(element);
         if (item?.meetUrl) {
           this.hide();
-          this.window.openTrustedLinkIn(item.meetUrl, "tab");
+          this.#joinMeeting(integration, item);
         }
         break;
       }

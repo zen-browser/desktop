@@ -465,9 +465,10 @@ class nsZenShareManager extends nsZenDOMOperatedFeature {
     target.gZenShareManager.openSplitView(item);
     if (target !== window) {
       target.focus();
+      window._zenReturnsToPreviousApplication = false;
     }
     gBrowser.removeTab(shareTab, {
-      closeWindowWithLastTab: false,
+      closeWindowWithLastTab: !!window.gZenLittleWindow,
       skipSessionStore: true,
     });
   }
@@ -610,11 +611,11 @@ class nsZenShareManager extends nsZenDOMOperatedFeature {
       try {
         const target = await this.#importWindow();
         await target.gZenShareManager.importDocument(doc);
-        gZenUIManager.showToast("zen-share-imported-toast");
+        target.gZenUIManager.showToast("zen-share-imported-toast");
         const tab = gBrowser.getTabForBrowser(browser);
         if (tab) {
           gBrowser.removeTab(tab, {
-            closeWindowWithLastTab: false,
+            closeWindowWithLastTab: !!window.gZenLittleWindow,
             skipSessionStore: true,
           });
         }

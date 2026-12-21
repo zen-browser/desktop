@@ -613,6 +613,15 @@ export class nsZenUrlbarController {
     }
     if (site) {
       gURLBar.style.setProperty("--zen-primary-color", site.color);
+      const picker = window.gZenThemePicker;
+      if (picker) {
+        gURLBar.style.setProperty(
+          "--zen-theme-shaded-dark",
+          picker.toolbarTextStyles(picker.hexToRgb(site.color), false)[
+            "--zen-theme-shaded-dark"
+          ]
+        );
+      }
       gURLBar._searchModeIndicatorTitle.textContent = site.name;
       document.l10n.setAttributes(
         gURLBar.inputField,
@@ -621,6 +630,7 @@ export class nsZenUrlbarController {
       );
     } else {
       gURLBar.style.removeProperty("--zen-primary-color");
+      gURLBar.style.removeProperty("--zen-theme-shaded-dark");
     }
     this.#updateSiteSearchHint();
   }

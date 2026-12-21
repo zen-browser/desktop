@@ -108,6 +108,7 @@ zen-emojis-picker-search =
   .placeholder = Search emojis
 
 urlbar-search-mode-zen_actions = Actions
+urlbar-search-mode-workspaces = Spaces
 
 # Shown at the end of the address bar, next to the name of the key that starts
 # a search on the website.

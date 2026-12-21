@@ -97,7 +97,7 @@ add_task(async function test_fetch_with_the_tabs_session() {
     "sign-in",
     "Being sent to the Google sign-in page means no session in this container"
   );
-  Assert.equal(integration.config.source, undefined, "No account was kept");
+  Assert.deepEqual(integration.accounts, [], "No account was kept");
 
   // The agenda only ever lists today, so a row past the window exists only
   // while the evening leaves room for one.
@@ -120,9 +120,9 @@ add_task(async function test_fetch_with_the_tabs_session() {
     ["Holiday", "Soon"],
     "Today's all-day events and those starting inside the window are kept"
   );
-  Assert.equal(
-    integration.config.source,
-    "mauro@example.com",
+  Assert.deepEqual(
+    integration.accounts,
+    [{ slot: 0, email: "mauro@example.com" }],
     "The signed-in account is learnt from the app page and kept"
   );
   Assert.equal(
@@ -165,9 +165,9 @@ add_task(async function test_fetch_with_the_tabs_session() {
   status = ZenIntegrationsManager.status(contextKey);
   Assert.equal(status.error, "failed", "A missing calendar is a failure");
   Assert.equal(status.items.length, 2, "The cached events stay");
-  Assert.equal(
-    integration.config.source,
-    undefined,
+  Assert.deepEqual(
+    integration.accounts,
+    [],
     "And the accounts are looked up again next time"
   );
 
@@ -181,7 +181,6 @@ add_task(async function test_fetch_with_the_tabs_session() {
     [],
     "And forgets the accounts, since someone else may sign in"
   );
-  Assert.equal(integration.config.source, undefined);
 
   await optInPrefs({ enabled: false });
   const disabledStub = stubCalendarPages(sandbox, integration);
@@ -218,23 +217,19 @@ add_task(async function test_accounts_per_tab() {
     "Every signed-in account is found, stopping where slots repeat"
   );
   Assert.equal(
-    integration.config.source,
-    "work@example.com",
-    "A /u/1/ tab shows the second account"
-  );
-  Assert.equal(
     integration.homeUrl,
     "https://calendar.google.com/calendar/u/1/r/day"
   );
   Assert.equal(
     new URL(fetchStub.lastCall.args[0]).searchParams.get("calendarId"),
-    "work@example.com"
+    "work@example.com",
+    "A /u/1/ tab shows the second account"
   );
 
   integration.useAccount(0);
   await ZenIntegrationsManager.refresh(integration, { force: true });
   Assert.equal(
-    integration.config.source,
+    new URL(fetchStub.lastCall.args[0]).searchParams.get("calendarId"),
     "home@example.com",
     "Choosing another account switches the calendar"
   );

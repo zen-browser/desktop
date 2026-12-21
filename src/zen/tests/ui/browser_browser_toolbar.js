@@ -875,121 +875,146 @@ add_task(async function test_minimal_toolbar() {
     }
   );
 
-  await BrowserTestUtils.withNewTab("https://example.com/", async browser => {
-    const toolbar = await TestUtils.waitForCondition(
-      () => toolbarFor(browser),
-      "A regular tab gets a minimal toolbar"
-    );
-    ok(toolbar.hasAttribute("minimal"), "The toolbar is marked as minimal");
-    ok(
-      !toolbar.hasAttribute("split"),
-      "A non-split tab is not marked as split"
-    );
-    is(addressOf(browser), "example.com", "The minimal toolbar shows the host");
-    ok(
-      toolbar.querySelector(".zen-browser-toolbar-back").checkVisibility(),
-      "Navigation buttons are visible"
-    );
-    const sidebarToggle = toolbar.querySelector(".zen-browser-toolbar-sidebar");
-    ok(
-      !sidebarToggle.checkVisibility(),
-      "Sidebar toggle is hidden when compact mode is off"
-    );
-    ok(
-      gZenCompactModeManager.canHideSidebar &&
-        !gZenCompactModeManager.canHideToolbar,
-      "Compact mode hides the sidebar and keeps the minimal toolbar"
-    );
-    try {
-      gZenCompactModeManager.preference = true;
-      await TestUtils.waitForCondition(
-        () =>
-          root.getAttribute("zen-compact-mode") === "true" &&
-          !root.hasAttribute("zen-compact-animating") &&
-          sidebarToggle.checkVisibility(),
-        "Sidebar toggle appears in minimal toolbar when compact mode is active"
+  await BrowserTestUtils.withNewTab(
+    "https://example.com/browser/",
+    async browser => {
+      const toolbar = await TestUtils.waitForCondition(
+        () => toolbarFor(browser),
+        "A regular tab gets a minimal toolbar"
       );
-    } finally {
-      await TestUtils.waitForCondition(
-        () => !root.hasAttribute("zen-compact-animating"),
-        "Compact mode animation settles before restoring"
+      ok(toolbar.hasAttribute("minimal"), "The toolbar is marked as minimal");
+      ok(
+        !toolbar.hasAttribute("split"),
+        "A non-split tab is not marked as split"
       );
-      gZenCompactModeManager.preference = false;
-      await TestUtils.waitForCondition(
-        () =>
-          root.getAttribute("zen-compact-mode") !== "true" &&
-          !root.hasAttribute("zen-compact-animating") &&
-          !sidebarToggle.checkVisibility(),
-        "Sidebar toggle hides again when leaving compact mode"
+      is(
+        addressOf(browser),
+        "example.com",
+        "The minimal toolbar shows the host by default"
       );
-    }
-    ok(
-      toolbar.querySelector(".zen-browser-toolbar-site-info").checkVisibility(),
-      "Site info button is visible"
-    );
-    ok(
-      !toolbar.querySelector(".zen-browser-toolbar-layout").checkVisibility() &&
+      await SpecialPowers.pushPrefEnv({
+        set: [["zen.browser-toolbar.full-url", true]],
+      });
+      await TestUtils.waitForCondition(
+        () => addressOf(browser) === "example.com/browser",
+        "Enabling full-url shows the full address in the minimal toolbar"
+      );
+      await SpecialPowers.popPrefEnv();
+      await TestUtils.waitForCondition(
+        () => addressOf(browser) === "example.com",
+        "Disabling full-url returns to showing only the host"
+      );
+      ok(
+        toolbar.querySelector(".zen-browser-toolbar-back").checkVisibility(),
+        "Navigation buttons are visible"
+      );
+      const sidebarToggle = toolbar.querySelector(
+        ".zen-browser-toolbar-sidebar"
+      );
+      ok(
+        !sidebarToggle.checkVisibility(),
+        "Sidebar toggle is hidden when compact mode is off"
+      );
+      ok(
+        gZenCompactModeManager.canHideSidebar &&
+          !gZenCompactModeManager.canHideToolbar,
+        "Compact mode hides the sidebar and keeps the minimal toolbar"
+      );
+      try {
+        gZenCompactModeManager.preference = true;
+        await TestUtils.waitForCondition(
+          () =>
+            root.getAttribute("zen-compact-mode") === "true" &&
+            !root.hasAttribute("zen-compact-animating") &&
+            sidebarToggle.checkVisibility(),
+          "Sidebar toggle appears in minimal toolbar when compact mode is active"
+        );
+      } finally {
+        await TestUtils.waitForCondition(
+          () => !root.hasAttribute("zen-compact-animating"),
+          "Compact mode animation settles before restoring"
+        );
+        gZenCompactModeManager.preference = false;
+        await TestUtils.waitForCondition(
+          () =>
+            root.getAttribute("zen-compact-mode") !== "true" &&
+            !root.hasAttribute("zen-compact-animating") &&
+            !sidebarToggle.checkVisibility(),
+          "Sidebar toggle hides again when leaving compact mode"
+        );
+      }
+      ok(
+        toolbar
+          .querySelector(".zen-browser-toolbar-site-info")
+          .checkVisibility(),
+        "Site info button is visible"
+      );
+      ok(
         !toolbar
-          .querySelector(".zen-browser-toolbar-unsplit")
-          .checkVisibility(),
-      "Split-only buttons are hidden"
-    );
-    ok(
-      root.hasAttribute("zen-browser-toolbar-navigation"),
-      "The minimal toolbar owns navigation"
-    );
-
-    const emptyTab = gZenWorkspaces._emptyTab;
-    const prevTab = gBrowser.selectedTab;
-    try {
-      gBrowser.selectedTab = emptyTab;
-      const emptyToolbar = await TestUtils.waitForCondition(
-        () => toolbarFor(emptyTab.linkedBrowser),
-        "The empty tab gets a minimal toolbar"
-      );
-      ok(
-        emptyToolbar.hasAttribute("empty") &&
-          emptyToolbar.hasAttribute("minimal"),
-        "The empty tab toolbar has empty and minimal attributes"
-      );
-      ok(
-        !emptyToolbar
-          .querySelector(".zen-browser-toolbar-navigation")
+          .querySelector(".zen-browser-toolbar-layout")
           .checkVisibility() &&
-          !emptyToolbar
-            .querySelector(".zen-browser-toolbar-copy-domain")
-            .checkVisibility() &&
-          !emptyToolbar
-            .querySelector(".zen-browser-toolbar-split")
+          !toolbar
+            .querySelector(".zen-browser-toolbar-unsplit")
             .checkVisibility(),
-        "All buttons are hidden in the empty minimal toolbar state"
+        "Split-only buttons are hidden"
       );
       ok(
-        emptyToolbar
-          .querySelector(".zen-browser-toolbar-url")
-          .checkVisibility(),
-        "The empty state address prompt remains visible"
+        root.hasAttribute("zen-browser-toolbar-navigation"),
+        "The minimal toolbar owns navigation"
       );
-    } finally {
-      gBrowser.selectedTab = prevTab;
+
+      const emptyTab = gZenWorkspaces._emptyTab;
+      const prevTab = gBrowser.selectedTab;
+      try {
+        gBrowser.selectedTab = emptyTab;
+        const emptyToolbar = await TestUtils.waitForCondition(
+          () => toolbarFor(emptyTab.linkedBrowser),
+          "The empty tab gets a minimal toolbar"
+        );
+        ok(
+          emptyToolbar.hasAttribute("empty") &&
+            emptyToolbar.hasAttribute("minimal"),
+          "The empty tab toolbar has empty and minimal attributes"
+        );
+        ok(
+          !emptyToolbar
+            .querySelector(".zen-browser-toolbar-navigation")
+            .checkVisibility() &&
+            !emptyToolbar
+              .querySelector(".zen-browser-toolbar-copy-domain")
+              .checkVisibility() &&
+            !emptyToolbar
+              .querySelector(".zen-browser-toolbar-split")
+              .checkVisibility(),
+          "All buttons are hidden in the empty minimal toolbar state"
+        );
+        ok(
+          emptyToolbar
+            .querySelector(".zen-browser-toolbar-url")
+            .checkVisibility(),
+          "The empty state address prompt remains visible"
+        );
+      } finally {
+        gBrowser.selectedTab = prevTab;
+      }
+
+      await openAddress(toolbar);
+      ok(
+        gURLBar.hasAttribute("zen-floating-urlbar"),
+        "Opening the address from the minimal toolbar floats the URL bar"
+      );
+      await closeAddress();
+
+      Services.prefs.setStringPref("zen.view.toolbar-style", "integrated");
+      await TestUtils.waitForCondition(
+        () =>
+          !root.hasAttribute("zen-minimal-toolbar") &&
+          gZenVerticalTabsManager.toolbarMode === "integrated" &&
+          !toolbarFor(browser),
+        "Switching to integrated toolbar removes the minimal toolbar"
+      );
     }
-
-    await openAddress(toolbar);
-    ok(
-      gURLBar.hasAttribute("zen-floating-urlbar"),
-      "Opening the address from the minimal toolbar floats the URL bar"
-    );
-    await closeAddress();
-
-    Services.prefs.setStringPref("zen.view.toolbar-style", "integrated");
-    await TestUtils.waitForCondition(
-      () =>
-        !root.hasAttribute("zen-minimal-toolbar") &&
-        gZenVerticalTabsManager.toolbarMode === "integrated" &&
-        !toolbarFor(browser),
-      "Switching to integrated toolbar removes the minimal toolbar"
-    );
-  });
+  );
 
   await SpecialPowers.popPrefEnv();
 });

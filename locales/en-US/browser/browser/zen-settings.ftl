@@ -59,15 +59,18 @@ zen-settings-window-update-history-button = Show…
 ## Appearance
 
 zen-settings-window-layout-header = Layout
-zen-settings-window-layout = Toolbar layout
-zen-settings-window-layout-single = Single toolbar
-zen-settings-window-layout-multiple = Multiple toolbars
-zen-settings-window-layout-collapsed = Collapsed sidebar
+zen-settings-window-sidebar = Sidebar
+zen-settings-window-sidebar-expanded = Expanded
+zen-settings-window-sidebar-collapsed = Collapsed
+zen-settings-window-toolbar = Toolbar
+zen-settings-window-toolbar-sidebar = Sidebar
+zen-settings-window-toolbar-integrated = Integrated
+zen-settings-window-toolbar-minimal = Minimal
 zen-settings-window-tabs-right = Show tabs on the right
 zen-settings-window-newtab-button = Show the new tab button in the tab list
 zen-settings-window-newtab-button-top = Keep the new tab button above the tabs
-zen-settings-window-toolbar-tint = Tint pane toolbars with the page color
-zen-settings-window-toolbar-tint-description = In split view, each pane’s toolbar takes the color of its page.
+zen-settings-window-toolbar-tint = Tint toolbars with the page color
+zen-settings-window-toolbar-tint-description = In minimal toolbar mode, each page’s toolbar takes the color of its page.
 zen-settings-window-backdrop-header = Window
 zen-settings-window-backdrop = Window backdrop
 zen-settings-window-backdrop-description = The material Windows draws behind { -brand-short-name }’s windows

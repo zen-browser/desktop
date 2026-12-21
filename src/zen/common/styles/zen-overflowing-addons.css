@@ -7,7 +7,7 @@
 #zen-overflow-extensions-list {
   display: none;
 
-  :root[zen-single-toolbar="true"] &:not(:empty) {
+  :root:is([zen-single-toolbar="true"], [zen-minimal-toolbar="true"]) &:not(:empty) {
     --uei-icon-size: 14px;
     display: grid;
     gap: var(--zen-space-8);

@@ -3,6 +3,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 const kSingleToolbarPref = "zen.view.use-single-toolbar";
+const kToolbarStylePref = "zen.view.toolbar-style";
 const kExpandedSidebarPref = "zen.view.sidebar-expanded";
 const kBackdropPref = "widget.windows.mica.toplevel-backdrop";
 
@@ -30,34 +31,20 @@ export class ZenSettingsAppearance {
     });
   }
 
-  #initLayout() {
-    const group = document.getElementById("zen-settings-layout");
+  #initThumbnailGroup(group, onSelect) {
     const options = [...group.querySelectorAll(".zen-settings-layout-option")];
-    const currentLayout = () => {
-      if (!Services.prefs.getBoolPref(kExpandedSidebarPref, true)) {
-        return "collapsed";
-      }
-      return Services.prefs.getBoolPref(kSingleToolbarPref, true)
-        ? "single"
-        : "multiple";
-    };
-    const select = layout => {
-      Services.prefs.setBoolPref(kExpandedSidebarPref, layout != "collapsed");
-      Services.prefs.setBoolPref(kSingleToolbarPref, layout == "single");
-    };
-    this.settings.watchPrefs([kSingleToolbarPref, kExpandedSidebarPref], () => {
-      const layout = currentLayout();
-      group.dataset.value = layout;
+    const render = value => {
+      group.dataset.value = value;
       for (const option of options) {
-        const isSelected = option.dataset.layout == layout;
+        const isSelected = !option.disabled && option.dataset.value == value;
         option.setAttribute("aria-checked", isSelected);
         option.tabIndex = isSelected ? 0 : -1;
       }
-    });
+    };
     group.addEventListener("click", event => {
       const option = event.target.closest(".zen-settings-layout-option");
-      if (option) {
-        select(option.dataset.layout);
+      if (option && !option.disabled) {
+        onSelect(option.dataset.value);
       }
     });
     group.addEventListener("keydown", event => {
@@ -67,13 +54,60 @@ export class ZenSettingsAppearance {
         ArrowLeft: -1,
         ArrowUp: -1,
       }[event.key];
-      const index = options.indexOf(document.activeElement);
-      const next = options[index + offset];
+      const enabled = options.filter(option => !option.disabled);
+      const index = enabled.indexOf(document.activeElement);
+      const next = enabled[index + offset];
       if (offset && next) {
         event.preventDefault();
         next.focus();
-        select(next.dataset.layout);
+        onSelect(next.dataset.value);
       }
     });
+    return render;
+  }
+
+  #initLayout() {
+    const sidebarPicker = document.getElementById("zen-settings-sidebar-style");
+    const toolbarPicker = document.getElementById("zen-settings-toolbar-style");
+    const sidebarOption = toolbarPicker.querySelector('[data-value="sidebar"]');
+
+    const renderSidebar = this.#initThumbnailGroup(sidebarPicker, value => {
+      Services.prefs.setBoolPref(kExpandedSidebarPref, value == "expanded");
+    });
+    const renderToolbar = this.#initThumbnailGroup(toolbarPicker, value => {
+      if (value == "sidebar") {
+        Services.prefs.setBoolPref(kSingleToolbarPref, true);
+      } else {
+        Services.prefs.setBoolPref(kSingleToolbarPref, false);
+        Services.prefs.setStringPref(kToolbarStylePref, value);
+      }
+    });
+
+    this.settings.watchPrefs(
+      [kSingleToolbarPref, kExpandedSidebarPref, kToolbarStylePref],
+      () => {
+        const sidebarExpanded = Services.prefs.getBoolPref(
+          kExpandedSidebarPref,
+          true
+        );
+        const useSingleToolbar = Services.prefs.getBoolPref(
+          kSingleToolbarPref,
+          true
+        );
+        const toolbarStyle = Services.prefs.getStringPref(
+          kToolbarStylePref,
+          "integrated"
+        );
+        renderSidebar(sidebarExpanded ? "expanded" : "collapsed");
+        sidebarOption.disabled = !sidebarExpanded;
+        let activeToolbar = "integrated";
+        if (sidebarExpanded && useSingleToolbar) {
+          activeToolbar = "sidebar";
+        } else if (toolbarStyle === "minimal") {
+          activeToolbar = "minimal";
+        }
+        renderToolbar(activeToolbar);
+      }
+    );
   }
 }

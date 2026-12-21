@@ -81,14 +81,14 @@
       bottom: var(--zen-compact-float);
       padding: 0 var(--zen-compact-float) !important;
       width: unset !important;
-      :root[zen-single-toolbar='true'] & {
+      :root:is([zen-single-toolbar='true'], [zen-minimal-toolbar='true']) & {
         /* We add an extra offset since windows users have a border top
              * in the window in order to compensate how windows renders the
              * titlebar */
         top: calc(var(--zen-compact-float) / 2 + var(--zen-sidebar-compact-top-offset, 0px));
         height: calc(100% - var(--zen-compact-float));
       }
-      :root:not([zen-single-toolbar='true']) & {
+      :root:not([zen-single-toolbar='true'], [zen-minimal-toolbar='true']) & {
         bottom: calc(var(--zen-compact-float) / 2);
         height: calc(100% - var(--zen-toolbar-height-with-bookmarks));
         @media -moz-pref('zen.view.compact.hide-toolbar') {
@@ -113,7 +113,7 @@
    * we need to adjust the top-padding of the toolbox to account for the
    * extra toolbar height. */
   @media not -moz-pref('zen.view.compact.hide-toolbar') {
-    &:not([zen-single-toolbar='true']) {
+    &:not([zen-single-toolbar='true'], [zen-minimal-toolbar='true']) {
       #navigator-toolbox:not([animate='true']) {
         margin-top: var(--zen-toolbar-height-with-bookmarks) !important;
       }

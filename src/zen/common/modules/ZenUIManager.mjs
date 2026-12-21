@@ -453,15 +453,17 @@ class nsZenUIManager {
 
   #onFullZoomChange(browser) {
     const isSingleToolbar = gZenVerticalTabsManager._hasSetSingleToolbar;
+    const hidesTopNavBar = gZenVerticalTabsManager._hidesTopNavBar;
     const zoomButtonHidden =
-      isSingleToolbar &&
-      !Services.prefs.getBoolPref(
-        "zen.urlbar.single-toolbar-show-zoom-button",
-        false
-      );
+      (isSingleToolbar &&
+        !Services.prefs.getBoolPref(
+          "zen.urlbar.single-toolbar-show-zoom-button",
+          false
+        )) ||
+      (hidesTopNavBar && !isSingleToolbar);
     const urlbarHidden =
       gZenCompactModeManager.preference &&
-      (isSingleToolbar ||
+      (hidesTopNavBar ||
         Services.prefs.getBoolPref("zen.view.compact.hide-toolbar", false));
     const showToast = zoomButtonHidden || urlbarHidden;
     const isBlankPage =
@@ -680,10 +682,11 @@ class nsZenUIManager {
       block = "topleft";
     }
     const singleToolbar = gZenVerticalTabsManager._hasSetSingleToolbar;
+    const sidebarButtons = gZenVerticalTabsManager._hasMovedSidebarButtons;
     if (
-      (singleToolbar && gZenVerticalTabsManager._prefsRightSide) ||
+      (sidebarButtons && gZenVerticalTabsManager._prefsRightSide) ||
       (panel?.id === "zen-unified-site-data-panel" && !singleToolbar) ||
-      (panel?.id === "unified-extensions-panel" && singleToolbar)
+      (panel?.id === "unified-extensions-panel" && sidebarButtons)
     ) {
       block = "bottomright";
       inline = "topright";

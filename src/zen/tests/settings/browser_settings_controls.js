@@ -106,6 +106,7 @@ add_task(async function test_menulists() {
     set: [
       ["zen.view.window.scheme", 2],
       ["zen.view.use-single-toolbar", true],
+      ["zen.view.toolbar-style", "integrated"],
       ["zen.view.sidebar-expanded", true],
     ],
   });
@@ -119,32 +120,116 @@ add_task(async function test_menulists() {
     "The window keeps the system color scheme when the browser forces one"
   );
 
-  const layout = doc.getElementById("zen-settings-layout");
-  const layoutOption = name => layout.querySelector(`[data-layout="${name}"]`);
+  const sidebar = doc.getElementById("zen-settings-sidebar-style");
+  const sidebarOption = value =>
+    sidebar.querySelector(`[data-value="${value}"]`);
+  const toolbar = doc.getElementById("zen-settings-toolbar-style");
+  const toolbarOption = value =>
+    toolbar.querySelector(`[data-value="${value}"]`);
+
   is(
-    layoutOption("single").getAttribute("aria-checked"),
+    sidebarOption("expanded").getAttribute("aria-checked"),
     "true",
-    "The layout picker reads both layout prefs"
+    "Sidebar picker selects expanded when expanded"
   );
-  layoutOption("collapsed").click();
+  is(
+    toolbarOption("sidebar").getAttribute("aria-checked"),
+    "true",
+    "Toolbar picker selects sidebar when single toolbar is enabled"
+  );
   ok(
-    !Services.prefs.getBoolPref("zen.view.sidebar-expanded"),
-    "The collapsed layout collapses the sidebar"
+    !toolbarOption("sidebar").disabled,
+    "Sidebar toolbar option is enabled in expanded sidebar mode"
   );
+
+  toolbarOption("integrated").click();
   ok(
     !Services.prefs.getBoolPref("zen.view.use-single-toolbar"),
-    "The collapsed layout leaves the single toolbar"
+    "Selecting integrated toolbar disables single toolbar"
   );
-  Services.prefs.setBoolPref("zen.view.sidebar-expanded", true);
   is(
-    layoutOption("multiple").getAttribute("aria-checked"),
+    Services.prefs.getStringPref("zen.view.toolbar-style"),
+    "integrated",
+    "Selecting integrated toolbar sets toolbar-style to integrated"
+  );
+  is(
+    toolbarOption("integrated").getAttribute("aria-checked"),
     "true",
-    "The layout picker follows the prefs"
+    "Integrated toolbar option is checked"
+  );
+
+  toolbarOption("minimal").click();
+  ok(
+    !Services.prefs.getBoolPref("zen.view.use-single-toolbar"),
+    "Selecting minimal toolbar keeps single toolbar disabled"
   );
   is(
-    layout.querySelectorAll('[aria-checked="true"]').length,
-    1,
-    "Only one layout is selected"
+    Services.prefs.getStringPref("zen.view.toolbar-style"),
+    "minimal",
+    "Selecting minimal toolbar sets toolbar-style to minimal"
+  );
+  is(
+    toolbarOption("minimal").getAttribute("aria-checked"),
+    "true",
+    "Minimal toolbar option is checked"
+  );
+
+  toolbarOption("sidebar").click();
+  ok(
+    Services.prefs.getBoolPref("zen.view.use-single-toolbar"),
+    "Selecting sidebar toolbar re-enables single toolbar"
+  );
+  is(
+    toolbarOption("sidebar").getAttribute("aria-checked"),
+    "true",
+    "Sidebar toolbar option is checked"
+  );
+
+  sidebarOption("collapsed").click();
+  ok(
+    !Services.prefs.getBoolPref("zen.view.sidebar-expanded"),
+    "Selecting collapsed sets sidebar-expanded to false"
+  );
+  is(
+    sidebarOption("collapsed").getAttribute("aria-checked"),
+    "true",
+    "Collapsed sidebar option is checked"
+  );
+  ok(
+    toolbarOption("sidebar").disabled,
+    "Sidebar toolbar option is disabled when sidebar is collapsed"
+  );
+  is(
+    toolbarOption("minimal").getAttribute("aria-checked"),
+    "true",
+    "Collapsed sidebar uses the selected top toolbar style"
+  );
+
+  toolbarOption("integrated").click();
+  is(
+    Services.prefs.getStringPref("zen.view.toolbar-style"),
+    "integrated",
+    "Switching to integrated while collapsed updates toolbar-style"
+  );
+  is(
+    toolbarOption("integrated").getAttribute("aria-checked"),
+    "true",
+    "Integrated toolbar option is checked while collapsed"
+  );
+
+  sidebarOption("expanded").click();
+  ok(
+    Services.prefs.getBoolPref("zen.view.sidebar-expanded"),
+    "Selecting expanded restores sidebar-expanded to true"
+  );
+  is(
+    sidebarOption("expanded").getAttribute("aria-checked"),
+    "true",
+    "Expanded sidebar option is checked"
+  );
+  ok(
+    !toolbarOption("sidebar").disabled,
+    "Sidebar toolbar option is re-enabled in expanded sidebar mode"
   );
 
   const engines = doc.getElementById("zen-settings-search-engine");

@@ -7,19 +7,32 @@
             <html:h2 data-l10n-id="zen-settings-window-layout-header"/>
             <html:div class="zen-settings-card">
               <html:div class="zen-settings-row zen-settings-layout-row">
-                <html:span id="zen-settings-layout-label" class="zen-settings-row-text" data-l10n-id="zen-settings-window-layout"/>
-                <html:div id="zen-settings-layout" role="radiogroup" aria-labelledby="zen-settings-layout-label">
-                  <html:button class="zen-settings-layout-option" role="radio" data-layout="single">
-                    <html:img src="chrome://browser/content/zen-images/layouts/single-toolbar.png" alt=""/>
-                    <html:span data-l10n-id="zen-settings-window-layout-single"/>
+                <html:span id="zen-settings-sidebar-style-label" class="zen-settings-row-text" data-l10n-id="zen-settings-window-sidebar"/>
+                <html:div id="zen-settings-sidebar-style" class="zen-settings-layout-picker" role="radiogroup" aria-labelledby="zen-settings-sidebar-style-label">
+                  <html:button class="zen-settings-layout-option" role="radio" data-value="expanded">
+                    <html:img src="chrome://browser/content/zen-images/layouts/integrated-toolbar.png" alt=""/>
+                    <html:span data-l10n-id="zen-settings-window-sidebar-expanded"/>
                   </html:button>
-                  <html:button class="zen-settings-layout-option" role="radio" data-layout="multiple">
-                    <html:img src="chrome://browser/content/zen-images/layouts/multiple-toolbar.png" alt=""/>
-                    <html:span data-l10n-id="zen-settings-window-layout-multiple"/>
-                  </html:button>
-                  <html:button class="zen-settings-layout-option" role="radio" data-layout="collapsed">
+                  <html:button class="zen-settings-layout-option" role="radio" data-value="collapsed">
                     <html:img src="chrome://browser/content/zen-images/layouts/collapsed.png" alt=""/>
-                    <html:span data-l10n-id="zen-settings-window-layout-collapsed"/>
+                    <html:span data-l10n-id="zen-settings-window-sidebar-collapsed"/>
+                  </html:button>
+                </html:div>
+              </html:div>
+              <html:div id="zen-settings-toolbar-style-row" class="zen-settings-row zen-settings-layout-row">
+                <html:span id="zen-settings-toolbar-style-label" class="zen-settings-row-text" data-l10n-id="zen-settings-window-toolbar"/>
+                <html:div id="zen-settings-toolbar-style" class="zen-settings-layout-picker" role="radiogroup" aria-labelledby="zen-settings-toolbar-style-label">
+                  <html:button class="zen-settings-layout-option" role="radio" data-value="sidebar">
+                    <html:img src="chrome://browser/content/zen-images/layouts/single-toolbar.png" alt=""/>
+                    <html:span data-l10n-id="zen-settings-window-toolbar-sidebar"/>
+                  </html:button>
+                  <html:button class="zen-settings-layout-option" role="radio" data-value="integrated">
+                    <html:img src="chrome://browser/content/zen-images/layouts/integrated-toolbar.png" alt=""/>
+                    <html:span data-l10n-id="zen-settings-window-toolbar-integrated"/>
+                  </html:button>
+                  <html:button class="zen-settings-layout-option" role="radio" data-value="minimal">
+                    <html:img src="chrome://browser/content/zen-images/layouts/minimal-toolbar.png" alt=""/>
+                    <html:span data-l10n-id="zen-settings-window-toolbar-minimal"/>
                   </html:button>
                 </html:div>
               </html:div>

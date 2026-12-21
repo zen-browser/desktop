@@ -10,6 +10,8 @@ import { nsZenMultiWindowFeature } from "chrome://browser/content/zen-components
  */
 window.gZenVerticalTabsManager = {
   _hasSetSingleToolbar: false,
+  _hasMovedSidebarButtons: false,
+  _hidesTopNavBar: false,
 
   init() {
     this._multiWindowFeature = new nsZenMultiWindowFeature();
@@ -47,7 +49,6 @@ window.gZenVerticalTabsManager = {
   toggleExpand() {
     const newVal = !Services.prefs.getBoolPref("zen.view.sidebar-expanded");
     Services.prefs.setBoolPref("zen.view.sidebar-expanded", newVal);
-    Services.prefs.setBoolPref("zen.view.use-single-toolbar", false);
   },
 
   get navigatorToolbox() {
@@ -292,6 +293,13 @@ window.gZenVerticalTabsManager = {
     );
     XPCOMUtils.defineLazyPreferenceGetter(
       this,
+      "_prefsToolbarStyle",
+      "zen.view.toolbar-style",
+      "integrated",
+      updateEvent
+    );
+    XPCOMUtils.defineLazyPreferenceGetter(
+      this,
       "_prefsSidebarExpanded",
       "zen.view.sidebar-expanded",
       false,
@@ -369,7 +377,7 @@ window.gZenVerticalTabsManager = {
       return 169;
     }
 
-    let useCaptionButtons = this._prefsUseSingleToolbar;
+    let useCaptionButtons = this._resolveLayoutState().hidesTopNavBar;
     if (this._prefsRightSide) {
       useCaptionButtons &&= this.isWindowsStyledButtons;
     } else {
@@ -383,6 +391,157 @@ window.gZenVerticalTabsManager = {
     }
 
     return 152;
+  },
+
+  /**
+   * Resolves the independent sidebar, compact-mode, and toolbar-style
+   * preferences into the effective window layout state.
+   *
+   * @param {boolean} [forCustomizableMode=false]
+   * @returns {object}
+   */
+  _resolveLayoutState(forCustomizableMode = false) {
+    const isLittleWindow = this.isLittleWindow;
+    const isCompactMode =
+      gZenCompactModeManager.preference &&
+      !forCustomizableMode &&
+      !isLittleWindow;
+    const isVerticalTabs = this._prefsVerticalTabs || forCustomizableMode;
+    const isSidebarExpanded =
+      (this._prefsSidebarExpanded || !isVerticalTabs) && !isLittleWindow;
+    const isRightSide =
+      this._prefsRightSide && isVerticalTabs && !isLittleWindow;
+
+    const canUseCustomToolbar =
+      !forCustomizableMode && !this.hidesTabsToolbar && !isLittleWindow;
+    const isSingleToolbar =
+      canUseCustomToolbar &&
+      ((this._prefsUseSingleToolbar && isVerticalTabs && isSidebarExpanded) ||
+        !isVerticalTabs);
+    const isMinimalToolbar =
+      canUseCustomToolbar &&
+      !isSingleToolbar &&
+      this._prefsToolbarStyle === "minimal";
+    let toolbarMode = "integrated";
+    if (isSingleToolbar) {
+      toolbarMode = "sidebar";
+    } else if (isMinimalToolbar) {
+      toolbarMode = "minimal";
+    }
+
+    return {
+      isLittleWindow,
+      isCompactMode,
+      isVerticalTabs,
+      isSidebarExpanded,
+      isRightSide,
+      toolbarMode,
+      isSingleToolbar,
+      isMinimalToolbar,
+      hidesTopNavBar: isSingleToolbar || isMinimalToolbar,
+      usesSidebarButtons:
+        isSingleToolbar || (isMinimalToolbar && isSidebarExpanded),
+    };
+  },
+
+  /** @returns {"sidebar" | "integrated" | "minimal"} */
+  get toolbarMode() {
+    return this._resolveLayoutState().toolbarMode;
+  },
+
+  _syncToolbarModeAttributes(toolbarMode) {
+    const root = document.documentElement;
+    if (toolbarMode === "sidebar") {
+      root.setAttribute("zen-single-toolbar", true);
+    } else {
+      root.removeAttribute("zen-single-toolbar");
+    }
+    if (toolbarMode === "minimal") {
+      root.setAttribute("zen-minimal-toolbar", true);
+    } else {
+      root.removeAttribute("zen-minimal-toolbar");
+    }
+    window.gZenBrowserToolbar?.refresh();
+  },
+
+  _moveButtonsToSidebar({
+    navBar,
+    buttonsTarget,
+    topButtons,
+    titlebar,
+    appContentNavbarContainer,
+    windowButtons,
+    doNotChangeWindowButtons,
+    isCompactMode,
+    isSingleToolbar,
+  }) {
+    this._navbarParent = navBar.parentElement;
+    const elements = Array.from(
+      document.querySelectorAll(
+        '#nav-bar-customization-target > :is([cui-areatype="toolbar"], .chromeclass-toolbar-additional):not(#urlbar-container):not(toolbarspring)'
+      )
+    );
+    const normalButtons = [];
+    const extensionButtons = [];
+    for (const element of elements) {
+      if (
+        element.hasAttribute("data-extensionid") &&
+        Services.prefs.getBoolPref("zen.view.overflow-webext-toolbar", true)
+      ) {
+        extensionButtons.push(element);
+      } else {
+        normalButtons.push(element);
+      }
+    }
+    if (!this._hasMovedSidebarButtons) {
+      buttonsTarget.append(this._topButtonsSeparatorElement);
+    }
+    this._hasMovedSidebarButtons = true;
+    this._hasSetSingleToolbar = isSingleToolbar;
+    for (const button of normalButtons.reverse()) {
+      this.appendCustomizableItem(this._topButtonsSeparatorElement, button);
+    }
+    for (const extension of extensionButtons) {
+      this.appendCustomizableItem(this._topButtonsSeparatorElement, extension);
+    }
+    buttonsTarget.prepend(document.getElementById("unified-extensions-button"));
+    const panelUIButton = document.getElementById("PanelUI-button");
+    buttonsTarget.prepend(panelUIButton);
+    panelUIButton.setAttribute("overflows", "false");
+    buttonsTarget.parentElement.append(
+      document.getElementById("nav-bar-overflow-button")
+    );
+    if (this.isWindowsStyledButtons && !doNotChangeWindowButtons) {
+      appContentNavbarContainer.append(windowButtons);
+    }
+    if (isCompactMode) {
+      titlebar.moveBefore(navBar, titlebar.firstChild);
+      titlebar.moveBefore(topButtons, titlebar.firstChild);
+    } else {
+      titlebar.parentNode.moveBefore(topButtons, titlebar);
+      titlebar.parentNode.moveBefore(navBar, titlebar);
+    }
+  },
+
+  _restoreButtonsToNavBar({ navBar, dontRebuildAreas }) {
+    this._hasMovedSidebarButtons = false;
+    this._hasSetSingleToolbar = false;
+    this._navbarParent.prepend(navBar);
+    const elements = document.querySelectorAll(
+      '#zen-sidebar-top-buttons-customization-target > :is([cui-areatype="toolbar"], .chromeclass-toolbar-additional)'
+    );
+    for (const button of elements) {
+      document.getElementById("nav-bar-customization-target").append(button);
+    }
+    this._topButtonsSeparatorElement.remove();
+    const panelUIButton = document.getElementById("PanelUI-button");
+    navBar.appendChild(panelUIButton);
+    panelUIButton.removeAttribute("overflows");
+    navBar.appendChild(document.getElementById("nav-bar-overflow-button"));
+    this._toolbarOriginalParent.prepend(navBar);
+    if (!dontRebuildAreas) {
+      this.rebuildAreas();
+    }
   },
 
   // eslint-disable-next-line complexity
@@ -402,23 +561,18 @@ window.gZenVerticalTabsManager = {
       }
 
       const topButtons = document.getElementById("zen-sidebar-top-buttons");
-      const isLittleWindow = this.isLittleWindow;
-      const isCompactMode =
-        gZenCompactModeManager.preference &&
-        !forCustomizableMode &&
-        !isLittleWindow;
-      const isVerticalTabs = this._prefsVerticalTabs || forCustomizableMode;
-      const isSidebarExpanded =
-        (this._prefsSidebarExpanded || !isVerticalTabs) && !isLittleWindow;
-      const isRightSide =
-        this._prefsRightSide && isVerticalTabs && !isLittleWindow;
-      const isSingleToolbar =
-        ((this._prefsUseSingleToolbar && isVerticalTabs && isSidebarExpanded) ||
-          !isVerticalTabs) &&
-        !forCustomizableMode &&
-        !this.hidesTabsToolbar &&
-        !isLittleWindow;
       const titlebar = document.getElementById("titlebar");
+      const {
+        isCompactMode,
+        isVerticalTabs,
+        isSidebarExpanded,
+        isRightSide,
+        toolbarMode,
+        isSingleToolbar,
+        isMinimalToolbar,
+        hidesTopNavBar,
+        usesSidebarButtons,
+      } = this._resolveLayoutState(forCustomizableMode);
 
       gBrowser.tabContainer.setAttribute(
         "orient",
@@ -462,7 +616,8 @@ window.gZenVerticalTabsManager = {
         }
       }
 
-      const appContentNavbarContaienr = document.getElementById(
+      this._hidesTopNavBar = hidesTopNavBar;
+      const appContentNavbarContainer = document.getElementById(
         "zen-appcontent-navbar-container"
       );
       const appContentNavbarWrapper = document.getElementById(
@@ -471,10 +626,10 @@ window.gZenVerticalTabsManager = {
       appContentNavbarWrapper.style.transition = "none";
       let shouldHide = false;
       if (
+        hidesTopNavBar &&
         ((!isRightSide && this.isWindowsStyledButtons) ||
           (isRightSide && !this.isWindowsStyledButtons) ||
-          (isCompactMode && isSingleToolbar && this.isWindowsStyledButtons)) &&
-        isSingleToolbar
+          (isCompactMode && this.isWindowsStyledButtons))
       ) {
         appContentNavbarWrapper.setAttribute("should-hide", true);
         shouldHide = true;
@@ -490,89 +645,27 @@ window.gZenVerticalTabsManager = {
         this.navigatorToolbox.prepend(topButtons);
       }
 
-      let windowButtons = this.actualWindowButtons;
-      let doNotChangeWindowButtons =
+      const windowButtons = this.actualWindowButtons;
+      const doNotChangeWindowButtons =
         !isCompactMode && isRightSide && this.isWindowsStyledButtons;
       const navBar = document.getElementById("nav-bar");
 
-      if (isSingleToolbar) {
-        this._navbarParent = navBar.parentElement;
-        let elements = Array.from(
-          document.querySelectorAll(
-            '#nav-bar-customization-target > :is([cui-areatype="toolbar"], .chromeclass-toolbar-additional):not(#urlbar-container):not(toolbarspring)'
-          )
-        );
-        let normalButtons = [];
-        let extensionButtons = [];
-        for (const element of elements) {
-          if (
-            element.hasAttribute("data-extensionid") &&
-            Services.prefs.getBoolPref("zen.view.overflow-webext-toolbar", true)
-          ) {
-            extensionButtons.push(element);
-          } else {
-            normalButtons.push(element);
-          }
-        }
-        // Add separator if it doesn't exist
-        if (!this._hasSetSingleToolbar) {
-          buttonsTarget.append(this._topButtonsSeparatorElement);
-        }
-        this._hasSetSingleToolbar = true;
-        for (const button of normalButtons.reverse()) {
-          this.appendCustomizableItem(this._topButtonsSeparatorElement, button);
-        }
-        for (const extension of extensionButtons) {
-          this.appendCustomizableItem(
-            this._topButtonsSeparatorElement,
-            extension
-          );
-        }
-        buttonsTarget.prepend(
-          document.getElementById("unified-extensions-button")
-        );
-        const panelUIButton = document.getElementById("PanelUI-button");
-        buttonsTarget.prepend(panelUIButton);
-        panelUIButton.setAttribute("overflows", "false");
-        buttonsTarget.parentElement.append(
-          document.getElementById("nav-bar-overflow-button")
-        );
-        if (this.isWindowsStyledButtons && !doNotChangeWindowButtons) {
-          appContentNavbarContaienr.append(windowButtons);
-        }
-        if (isCompactMode) {
-          titlebar.moveBefore(navBar, titlebar.firstChild);
-          titlebar.moveBefore(topButtons, titlebar.firstChild);
-        } else {
-          titlebar.parentNode.moveBefore(topButtons, titlebar);
-          titlebar.parentNode.moveBefore(navBar, titlebar);
-        }
-        document.documentElement.setAttribute("zen-single-toolbar", true);
-        window.gZenBrowserToolbar?.refresh();
-      } else if (this._hasSetSingleToolbar) {
-        this._hasSetSingleToolbar = false;
-        // Do the opposite
-        this._navbarParent.prepend(navBar);
-        const elements = document.querySelectorAll(
-          '#zen-sidebar-top-buttons-customization-target > :is([cui-areatype="toolbar"], .chromeclass-toolbar-additional)'
-        );
-        for (const button of elements) {
-          document
-            .getElementById("nav-bar-customization-target")
-            .append(button);
-        }
-        this._topButtonsSeparatorElement.remove();
-        document.documentElement.removeAttribute("zen-single-toolbar");
-        window.gZenBrowserToolbar?.refresh();
-        const panelUIButton = document.getElementById("PanelUI-button");
-        navBar.appendChild(panelUIButton);
-        panelUIButton.removeAttribute("overflows");
-        navBar.appendChild(document.getElementById("nav-bar-overflow-button"));
-        this._toolbarOriginalParent.prepend(navBar);
-        if (!dontRebuildAreas) {
-          this.rebuildAreas();
-        }
+      if (usesSidebarButtons) {
+        this._moveButtonsToSidebar({
+          navBar,
+          buttonsTarget,
+          topButtons,
+          titlebar,
+          appContentNavbarContainer,
+          windowButtons,
+          doNotChangeWindowButtons,
+          isCompactMode,
+          isSingleToolbar,
+        });
+      } else if (this._hasMovedSidebarButtons) {
+        this._restoreButtonsToNavBar({ navBar, dontRebuildAreas });
       }
+      this._syncToolbarModeAttributes(toolbarMode);
 
       if (isCompactMode) {
         titlebar.prepend(topButtons);
@@ -582,10 +675,10 @@ window.gZenVerticalTabsManager = {
         titlebar.prepend(topButtons);
       }
 
-      // Case: single toolbar, not compact mode, not right side and macos styled buttons
+      // Case: single or minimal toolbar, not compact mode, not right side and macos styled buttons
       if (
         !doNotChangeWindowButtons &&
-        isSingleToolbar &&
+        hidesTopNavBar &&
         !isCompactMode &&
         !isRightSide &&
         !this.isWindowsStyledButtons
@@ -601,15 +694,15 @@ window.gZenVerticalTabsManager = {
         ((!this.isWindowsStyledButtons && !isRightSide) ||
           (this.isWindowsStyledButtons && isRightSide));
       if (
-        (!isSingleToolbar && isCompactMode && !captionsShouldStayOnSidebar) ||
-        !isSidebarExpanded
+        (!hidesTopNavBar && isCompactMode && !captionsShouldStayOnSidebar) ||
+        (!isSidebarExpanded && !isMinimalToolbar)
       ) {
         navBar.prepend(topButtons);
       }
 
-      // Case: single toolbar, compact mode, right side and windows styled buttons
+      // Case: single or minimal toolbar, compact mode, right side and windows styled buttons
       if (
-        isSingleToolbar &&
+        hidesTopNavBar &&
         isCompactMode &&
         isRightSide &&
         this.isWindowsStyledButtons
@@ -618,15 +711,15 @@ window.gZenVerticalTabsManager = {
       }
 
       if (doNotChangeWindowButtons) {
-        if (isRightSide && !isSidebarExpanded) {
+        if (isRightSide && !isSidebarExpanded && !isMinimalToolbar) {
           navBar.appendChild(windowButtons);
         } else {
           topButtons.appendChild(windowButtons);
         }
-      } else if (!isSingleToolbar && !isCompactMode) {
+      } else if (!hidesTopNavBar && !isCompactMode) {
         if (this.isWindowsStyledButtons) {
           if (isRightSide) {
-            appContentNavbarContaienr.append(windowButtons);
+            appContentNavbarContainer.append(windowButtons);
           } else {
             navBar.append(windowButtons);
           }
@@ -639,24 +732,24 @@ window.gZenVerticalTabsManager = {
             topButtons.prepend(windowButtons);
           }
         }
-      } else if (!isSingleToolbar && isCompactMode) {
+      } else if (!hidesTopNavBar && isCompactMode) {
         if (captionsShouldStayOnSidebar) {
           topButtons.prepend(windowButtons);
         } else {
           navBar.appendChild(windowButtons);
         }
-      } else if (isSingleToolbar && isCompactMode) {
+      } else if (hidesTopNavBar && isCompactMode) {
         if (!isRightSide && !this.isWindowsStyledButtons) {
           topButtons.prepend(windowButtons);
         }
       }
 
       if (shouldHide) {
-        appContentNavbarContaienr.append(windowButtons);
+        appContentNavbarContainer.append(windowButtons);
       }
 
       if (
-        this._hasSetSingleToolbar &&
+        this._hasMovedSidebarButtons &&
         Services.prefs.getBoolPref("zen.view.overflow-webext-toolbar", true)
       ) {
         topButtons.setAttribute(
@@ -670,7 +763,7 @@ window.gZenVerticalTabsManager = {
         );
       }
 
-      gZenCompactModeManager.updateCompactModeContext(isSingleToolbar);
+      gZenCompactModeManager.updateCompactModeContext(hidesTopNavBar);
       window.dispatchEvent(new Event("resize"));
       gZenUIManager.updateTabsToolbar();
       this.rebuildURLBarMenus();
@@ -722,7 +815,7 @@ window.gZenVerticalTabsManager = {
 
   appendCustomizableItem(target, child, placements = []) {
     if (
-      this._hasSetSingleToolbar &&
+      this._hasMovedSidebarButtons &&
       (target.id === "zen-sidebar-top-buttons-customization-target" ||
         target === this._topButtonsSeparatorElement)
     ) {
@@ -730,6 +823,7 @@ window.gZenVerticalTabsManager = {
         this._topButtonsSeparatorElement.before(child);
         return;
       } else if (
+        this._hasSetSingleToolbar &&
         child.hasAttribute("data-extensionid") &&
         Services.prefs.getBoolPref("zen.view.overflow-webext-toolbar", true)
       ) {

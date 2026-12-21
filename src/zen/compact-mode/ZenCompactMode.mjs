@@ -413,14 +413,14 @@ window.gZenCompactModeManager = {
   get canHideSidebar() {
     return (
       Services.prefs.getBoolPref("zen.view.compact.hide-tabbar") ||
-      gZenVerticalTabsManager._hasSetSingleToolbar
+      gZenVerticalTabsManager._hidesTopNavBar
     );
   },
 
   get canHideToolbar() {
     return (
       Services.prefs.getBoolPref("zen.view.compact.hide-toolbar") &&
-      !gZenVerticalTabsManager._hasSetSingleToolbar
+      !gZenVerticalTabsManager._hidesTopNavBar
     );
   },
 
@@ -696,12 +696,12 @@ window.gZenCompactModeManager = {
       element.setAttribute(attr, "true");
       if (
         isToolbar &&
-        ((gZenVerticalTabsManager._hasSetSingleToolbar &&
+        ((gZenVerticalTabsManager._hidesTopNavBar &&
           (element.hasAttribute("should-hide") ||
             document.documentElement.hasAttribute("zen-has-bookmarks"))) ||
           (this.preference &&
             Services.prefs.getBoolPref("zen.view.compact.hide-toolbar") &&
-            !gZenVerticalTabsManager._hasSetSingleToolbar))
+            !gZenVerticalTabsManager._hidesTopNavBar))
       ) {
         gBrowser.tabpanels.setAttribute("has-toolbar-hovered", "true");
       }

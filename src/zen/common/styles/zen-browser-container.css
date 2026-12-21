@@ -35,7 +35,7 @@
     .browserSidebarContainer:is(.deck-selected, [zen-split="true"]) .browserContainer {
       transition: margin var(--zen-hidden-toolbar-transition);
 
-      :root[zen-single-toolbar="true"] & {
+      :root:is([zen-single-toolbar="true"], [zen-minimal-toolbar="true"]) & {
         transition-delay: 0.2s;
         --zen-toolbar-height: 34px;
       }
@@ -43,12 +43,12 @@
       #tabbrowser-tabpanels[has-toolbar-hovered] & {
         --zen-browser-container-margin-top-fix: calc(-1 * var(--zen-toolbar-height) + var(--zen-element-separation));
 
-        :root:not([zen-single-toolbar="true"]) & {
+        :root:not([zen-single-toolbar="true"], [zen-minimal-toolbar="true"]) & {
           --zen-browser-container-margin-top-fix: calc(-1 * var(--zen-toolbar-height-with-bookmarks) + var(--zen-element-separation));
         }
 
         @media -moz-pref("zen.view.experimental-no-window-controls") or (not -moz-pref("browser.tabs.inTitlebar")) {
-          :root:not([zen-has-bookmarks])[zen-single-toolbar="true"] & {
+          :root:not([zen-has-bookmarks]):is([zen-single-toolbar="true"], [zen-minimal-toolbar="true"]) & {
             --zen-browser-container-margin-top-fix: 0px;
           }
         }

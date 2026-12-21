@@ -4,7 +4,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 
-&:not([zen-single-toolbar='true']) {
+&:not([zen-single-toolbar='true'], [zen-minimal-toolbar='true']) {
   & #navigator-toolbox {
     --zen-toolbox-top-align: var(--zen-element-separation);
   }

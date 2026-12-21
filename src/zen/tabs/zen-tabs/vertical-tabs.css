@@ -27,9 +27,9 @@
 }
 
 /* ==========================================================================
-   Single Toolbar Mode Specific Styles (`zen-single-toolbar='true'`)
+   Sidebar & Minimal Toolbar Mode Specific Styles
    ========================================================================== */
-:root[zen-single-toolbar="true"] {
+:root:is([zen-single-toolbar="true"], [zen-minimal-toolbar="true"]) {
   @media (-moz-platform: macos) and (not -moz-pref("zen.view.mac.show-three-dot-menu")) {
     &:not([customizing]) #PanelUI-button:not([open]):not([panelopen]) {
       position: absolute;
@@ -110,7 +110,9 @@ zen-library {
       display: none;
     }
   }
+}
 
+:root:is([zen-single-toolbar="true"], [zen-minimal-toolbar="true"][zen-sidebar-expanded="true"]) {
   & #zen-sidebar-top-buttons {
     margin: calc(var(--zen-toolbox-padding) / 2) 0;
 
@@ -1122,7 +1124,7 @@ zen-library {
     --toolbarbutton-padding-inner: var(--zen-toolbar-button-inner-padding);
   }
 
-  :root[zen-single-toolbar="true"] & {
+  :root:is([zen-single-toolbar="true"], [zen-minimal-toolbar="true"]) & {
     --zen-toolbar-height: 36px;
     @media (-moz-platform: macos) {
       --zen-toolbar-height: 38px;

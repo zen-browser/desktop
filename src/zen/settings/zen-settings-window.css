@@ -841,7 +841,7 @@
 
 /* Layout picker */
 
-#zen-settings-layout {
+.zen-settings-layout-picker {
   flex: none;
   display: flex;
   gap: var(--zen-space-4);
@@ -900,6 +900,11 @@
     & > img {
       outline-color: AccentColor;
     }
+  }
+
+  &:disabled {
+    opacity: var(--zen-opacity-50);
+    pointer-events: none;
   }
 
   &:focus-visible {

@@ -288,6 +288,14 @@
   list-style-image: url("info.svg");
 }
 
+.zen-browser-toolbar-sidebar {
+  list-style-image: url("sidebar.svg");
+
+  :root[zen-right-side="true"] & {
+    list-style-image: url("sidebar-right.svg");
+  }
+}
+
 .zen-browser-toolbar-back {
   list-style-image: url("back.svg");
 }

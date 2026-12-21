@@ -21,7 +21,7 @@ ChromeUtils.defineESModuleGetters(lazy, {
 const ENABLED_PREF = "zen.browser-toolbar.enabled";
 const TINT_PREF = "zen.browser-toolbar.tint-from-page";
 const POLICY_DISABLED_PREF = "devtools.policy.disabled";
-const REASONS = ["developer", "split"];
+const REASONS = ["developer", "split", "minimal"];
 
 export function isLocalDevelopmentURI(uri) {
   if (!uri || (!uri.schemeIs("http") && !uri.schemeIs("https"))) {
@@ -101,6 +101,8 @@ export class ZenBrowserToolbar extends ZenUIComponent {
     this.window.gZenBrowserToolbar = this;
     this.listenBrowserProgress();
     this.addEventListener("EndSwapDocShells", { capture: true });
+    this.addEventListener("TabOpen");
+    this.addEventListener("TabSelect");
     Services.prefs.addObserver(ENABLED_PREF, this);
     Services.prefs.addObserver(TINT_PREF, this);
     Services.prefs.addObserver("zen.browser-toolbar.full-url", this);
@@ -117,8 +119,15 @@ export class ZenBrowserToolbar extends ZenUIComponent {
       ) {
         this.toggle(browser, "split", true);
       }
+      if (this.#isMinimal) {
+        this.toggle(browser, "minimal", true);
+      }
     }
     this.observe();
+  }
+
+  get #isMinimal() {
+    return this.document.documentElement.hasAttribute("zen-minimal-toolbar");
   }
 
   uninit() {
@@ -135,7 +144,7 @@ export class ZenBrowserToolbar extends ZenUIComponent {
    * Shows the toolbar of a browser for a reason, or withdraws that reason.
    *
    * @param {XULBrowserElement} browser
-   * @param {"developer" | "split"} reason
+   * @param {"developer" | "split" | "minimal"} reason
    * @param {boolean} active
    */
   toggle(browser, reason, active) {
@@ -154,15 +163,25 @@ export class ZenBrowserToolbar extends ZenUIComponent {
       this.#entries.set(browser, entry);
     }
     entry.reasons[active ? "add" : "delete"](reason);
+    if (reason === "split" && active) {
+      this.#updateDeveloperMode(browser, browser.currentURI);
+    }
     this.#update(browser, entry);
   }
 
   /** Re-evaluates every toolbar after the window's toolbar layout changed. */
   refresh() {
+    const minimal = this.#isMinimal;
     for (const tab of this.window.gBrowser.tabs) {
-      const entry = this.#entries.get(tab.linkedBrowser);
-      if (entry) {
-        this.#update(tab.linkedBrowser, entry);
+      const browser = tab.linkedBrowser;
+      if (minimal) {
+        this.toggle(browser, "minimal", true);
+      } else {
+        const entry = this.#entries.get(browser);
+        if (entry) {
+          entry.reasons.delete("minimal");
+          this.#update(browser, entry);
+        }
       }
     }
   }
@@ -187,6 +206,9 @@ export class ZenBrowserToolbar extends ZenUIComponent {
    */
   onPageLoaded(browser) {
     const entry = this.#entries.get(browser);
+    if (entry?.reasons.has("split")) {
+      this.#updateDeveloperMode(browser, browser.currentURI);
+    }
     if (entry?.toolbar) {
       this.#setNavigation(entry.toolbar, browser, browser.currentURI);
     }
@@ -235,11 +257,29 @@ export class ZenBrowserToolbar extends ZenUIComponent {
     }
     const browser = this.window.gBrowser.selectedBrowser;
     this.#updateDeveloperMode(browser, location);
+    this.#ensureMinimal(browser);
     const entry = this.#entries.get(browser);
     if (entry?.toolbar) {
       this.#setNavigation(entry.toolbar, browser, location);
     }
     this.#updateNavigationOwner();
+  }
+
+  #ensureMinimal(browser) {
+    if (
+      this.#isMinimal &&
+      !this.#entries.get(browser)?.reasons.has("minimal")
+    ) {
+      this.toggle(browser, "minimal", true);
+    }
+  }
+
+  on_TabOpen(event) {
+    this.#ensureMinimal(event.target.linkedBrowser);
+  }
+
+  on_TabSelect(event) {
+    this.#ensureMinimal(event.target.linkedBrowser);
   }
 
   on_click(event) {
@@ -527,17 +567,20 @@ export class ZenBrowserToolbar extends ZenUIComponent {
 
   #update(browser, entry) {
     const stack = browser.closest(".browserStack");
-    const enabled =
-      Services.prefs.getBoolPref(ENABLED_PREF, false) &&
-      !this.window.gBrowser
-        .getTabForBrowser(browser)
-        ?.hasAttribute("zen-empty-tab");
+    const prefEnabled = Services.prefs.getBoolPref(ENABLED_PREF, false);
+    const tab = this.window.gBrowser.getTabForBrowser(browser);
+    const isEmptyTab = !!tab?.hasAttribute("zen-empty-tab");
+    const enabled = prefEnabled && !isEmptyTab;
+    const minimal = this.#isMinimal;
+    const developer = enabled && entry.reasons.has("developer");
     const active = {
-      developer: enabled && entry.reasons.has("developer"),
-      split:
-        enabled &&
-        entry.reasons.has("split") &&
-        this.document.documentElement.hasAttribute("zen-single-toolbar"),
+      developer,
+      split: enabled && entry.reasons.has("split") && (minimal || developer),
+      minimal:
+        prefEnabled &&
+        entry.reasons.has("minimal") &&
+        minimal &&
+        !(isEmptyTab && entry.reasons.has("split")),
     };
     if (!stack || !Object.values(active).includes(true)) {
       if (entry.toolbar) {
@@ -571,7 +614,8 @@ export class ZenBrowserToolbar extends ZenUIComponent {
     for (const reason of REASONS) {
       entry.toolbar.toggleAttribute(reason, active[reason]);
     }
-    if (active.split) {
+    entry.toolbar.toggleAttribute("empty", isEmptyTab);
+    if ((active.split || active.minimal) && !isEmptyTab) {
       entry.toolbar.setAttribute("context", "zen-browser-toolbar-menu");
       this.document.getElementById("zen-browser-toolbar-menu").hidden = false;
     } else {
@@ -583,7 +627,9 @@ export class ZenBrowserToolbar extends ZenUIComponent {
     );
     this.#setNavigation(entry.toolbar, browser, browser.currentURI);
     const sampled =
-      !active.developer && Services.prefs.getBoolPref(TINT_PREF, true);
+      !active.developer &&
+      !isEmptyTab &&
+      Services.prefs.getBoolPref(TINT_PREF, true);
     if (sampled !== entry.sampled) {
       entry.sampled = sampled;
       if (!sampled) {
@@ -602,7 +648,7 @@ export class ZenBrowserToolbar extends ZenUIComponent {
     const root = this.document.documentElement;
     const owns =
       !!toolbar &&
-      toolbar.hasAttribute("split") &&
+      (toolbar.hasAttribute("split") || toolbar.hasAttribute("minimal")) &&
       !toolbar.hasAttribute("developer");
     if (owns !== root.hasAttribute("zen-browser-toolbar-navigation")) {
       root.toggleAttribute("zen-browser-toolbar-navigation", owns);
@@ -611,27 +657,36 @@ export class ZenBrowserToolbar extends ZenUIComponent {
   }
 
   #setNavigation(toolbar, browser, uri) {
-    const exposable = uri && Services.io.createExposableURI(uri);
+    const isEmpty = toolbar.hasAttribute("empty");
+    const exposable = !isEmpty && uri && Services.io.createExposableURI(uri);
     const spec = exposable
       ? lazy.BrowserUIUtils.trimURL(exposable.displaySpec)
       : "";
     toolbar.querySelector(".zen-browser-toolbar-input").value = spec;
+    let address;
+    if (isEmpty) {
+      address = this.window.gURLBar?.inputField?.placeholder || "";
+    } else if (
+      exposable &&
+      /^https?$/.test(exposable.scheme) &&
+      !Services.prefs.getBoolPref("zen.browser-toolbar.full-url", false)
+    ) {
+      address = exposable.displayHost.replace(/^www\./, "");
+    } else {
+      address = spec.replace(/\/$/, "");
+    }
     toolbar
       .querySelector(".zen-browser-toolbar-address")
-      .setAttribute(
-        "value",
-        exposable &&
-          /^https?$/.test(exposable.scheme) &&
-          !Services.prefs.getBoolPref("zen.browser-toolbar.full-url", false)
-          ? exposable.displayHost.replace(/^www\./, "")
-          : spec.replace(/\/$/, "")
-      );
+      .setAttribute("value", address);
     toolbar
       .querySelector(".zen-browser-toolbar-back")
-      .toggleAttribute("disabled", !browser.canGoBack);
+      .toggleAttribute("disabled", isEmpty || !browser.canGoBack);
     toolbar
       .querySelector(".zen-browser-toolbar-forward")
-      .toggleAttribute("disabled", !browser.canGoForward);
+      .toggleAttribute("disabled", isEmpty || !browser.canGoForward);
+    toolbar
+      .querySelector(".zen-browser-toolbar-reload")
+      .toggleAttribute("disabled", isEmpty);
   }
 
   #browserOf(element) {

@@ -16,6 +16,9 @@
 - name: zen.view.use-single-toolbar
   value: true
 
+- name: zen.view.toolbar-style
+  value: "integrated"
+
 - name: zen.view.sidebar-expanded
   value: true
 

@@ -228,6 +228,12 @@ add_task(async function test_developer_field_opens_urlbar_inline() {
 });
 
 add_task(async function test_split_pane_follows_page_header() {
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      ["zen.view.use-single-toolbar", false],
+      ["zen.view.toolbar-style", "minimal"],
+    ],
+  });
   const headerURL = `data:text/html,<body style="margin:0;background:white"><header style="position:sticky;top:0;height:60px;background:rgb(${HEADER_COLOR})"></header><main style="height:3000px"></main>`;
   const headerTab = await BrowserTestUtils.openNewForegroundTab(
     gBrowser,
@@ -300,12 +306,20 @@ add_task(async function test_split_pane_follows_page_header() {
   );
   BrowserTestUtils.removeTab(otherTab);
   BrowserTestUtils.removeTab(headerTab);
+  await SpecialPowers.popPrefEnv();
 });
 
-add_task(async function test_split_panes_in_single_toolbar_mode() {
-  ok(
-    gZenVerticalTabsManager._hasSetSingleToolbar,
-    "The window starts with a single toolbar"
+add_task(async function test_split_panes_in_minimal_toolbar_mode() {
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      ["zen.view.use-single-toolbar", false],
+      ["zen.view.toolbar-style", "minimal"],
+    ],
+  });
+  is(
+    gZenVerticalTabsManager.toolbarMode,
+    "minimal",
+    "The window is in minimal toolbar mode"
   );
   const publicTab = await BrowserTestUtils.openNewForegroundTab(
     gBrowser,
@@ -462,29 +476,29 @@ add_task(async function test_split_panes_in_single_toolbar_mode() {
   gBrowser.selectedTab = publicTab;
 
   await SpecialPowers.pushPrefEnv({
-    set: [["zen.view.use-single-toolbar", false]],
+    set: [["zen.view.toolbar-style", "integrated"]],
   });
   await TestUtils.waitForCondition(
-    () => !gZenVerticalTabsManager._hasSetSingleToolbar,
-    "Multiple toolbars are active"
+    () => gZenVerticalTabsManager.toolbarMode === "integrated",
+    "Integrated toolbar is active"
   );
   ok(
     !toolbarFor(publicTab.linkedBrowser),
-    "Multiple toolbars hide the split pane toolbar"
+    "Integrated toolbar hides the split pane toolbar"
   );
   ok(
     toolbarFor(localTab.linkedBrowser)?.hasAttribute("developer") &&
-      !toolbarFor(localTab.linkedBrowser).hasAttribute("split"),
-    "The developer toolbar stays without the split actions"
+      toolbarFor(localTab.linkedBrowser).hasAttribute("split"),
+    "The developer toolbar stays with split actions in integrated mode"
   );
   await SpecialPowers.popPrefEnv();
   await TestUtils.waitForCondition(
-    () => gZenVerticalTabsManager._hasSetSingleToolbar,
-    "The single toolbar is restored"
+    () => gZenVerticalTabsManager.toolbarMode === "minimal",
+    "Minimal toolbar is restored"
   );
   ok(
     toolbarFor(publicTab.linkedBrowser)?.hasAttribute("split"),
-    "The single toolbar restores the split pane toolbar"
+    "Minimal toolbar restores the split pane toolbar"
   );
 
   gBrowser.selectedTab = publicTab;
@@ -516,6 +530,7 @@ add_task(async function test_split_panes_in_single_toolbar_mode() {
   );
 
   BrowserTestUtils.removeTab(localTab);
+  await SpecialPowers.popPrefEnv();
   await TestUtils.waitForCondition(
     () => siteData.checkVisibility(),
     "The site data icon returns once no pane toolbar is shown"
@@ -523,6 +538,12 @@ add_task(async function test_split_panes_in_single_toolbar_mode() {
 });
 
 add_task(async function test_empty_split_pane_has_no_toolbar() {
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      ["zen.view.use-single-toolbar", false],
+      ["zen.view.toolbar-style", "minimal"],
+    ],
+  });
   await BrowserTestUtils.withNewTab("https://example.com/", async browser => {
     const originalTab = gBrowser.getTabForBrowser(browser);
     const emptyTab = gZenWorkspaces._emptyTab;
@@ -543,8 +564,12 @@ add_task(async function test_empty_split_pane_has_no_toolbar() {
       () => !originalTab.splitView && gBrowser.selectedTab === originalTab,
       "The staged pane is discarded"
     );
-    ok(!toolbarFor(browser), "The toolbar leaves with the split");
+    ok(
+      !toolbarFor(browser)?.hasAttribute("split"),
+      "The split attribute leaves with the split"
+    );
   });
+  await SpecialPowers.popPrefEnv();
 });
 
 add_task(async function test_glance_gets_a_toolbar_inside_its_card() {
@@ -576,6 +601,12 @@ add_task(async function test_glance_gets_a_toolbar_inside_its_card() {
 });
 
 add_task(async function test_split_pane_tints_like_safari() {
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      ["zen.view.use-single-toolbar", false],
+      ["zen.view.toolbar-style", "minimal"],
+    ],
+  });
   const base =
     "https://example.com/browser/zen/tests/ui/color-tinting/index.html";
   const other = await BrowserTestUtils.openNewForegroundTab(
@@ -619,6 +650,7 @@ add_task(async function test_split_pane_tints_like_safari() {
   );
   BrowserTestUtils.removeTab(demo);
   BrowserTestUtils.removeTab(other);
+  await SpecialPowers.popPrefEnv();
 });
 
 add_task(async function test_portrait_capture_panel() {
@@ -722,6 +754,12 @@ add_task(async function test_portrait_capture_panel() {
 });
 
 add_task(async function test_split_pane_context_menu() {
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      ["zen.view.use-single-toolbar", false],
+      ["zen.view.toolbar-style", "minimal"],
+    ],
+  });
   const other = await BrowserTestUtils.openNewForegroundTab(
     gBrowser,
     "https://example.com/browser/"
@@ -803,4 +841,155 @@ add_task(async function test_split_pane_context_menu() {
   );
   BrowserTestUtils.removeTab(tab);
   BrowserTestUtils.removeTab(other);
+  await SpecialPowers.popPrefEnv();
+});
+
+add_task(async function test_minimal_toolbar() {
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      ["zen.view.use-single-toolbar", false],
+      ["zen.view.toolbar-style", "minimal"],
+    ],
+  });
+  const root = document.documentElement;
+  await TestUtils.waitForCondition(
+    () =>
+      root.hasAttribute("zen-minimal-toolbar") &&
+      !root.hasAttribute("zen-single-toolbar") &&
+      gZenVerticalTabsManager.toolbarMode === "minimal",
+    "Minimal toolbar mode is active"
+  );
+
+  await BrowserTestUtils.withNewTab(
+    `data:text/html,<body style="margin:0;background:white">`,
+    async browser => {
+      const toolbar = await TestUtils.waitForCondition(
+        () => toolbarFor(browser),
+        "A white tab gets a minimal toolbar"
+      );
+      await TestUtils.waitForCondition(
+        () => backgroundOf(toolbar) === "rgb(255,255,255)",
+        "The minimal toolbar tints to match a white page"
+      );
+      is(toolbar.style.colorScheme, "light", "A white page gets dark text");
+    }
+  );
+
+  await BrowserTestUtils.withNewTab("https://example.com/", async browser => {
+    const toolbar = await TestUtils.waitForCondition(
+      () => toolbarFor(browser),
+      "A regular tab gets a minimal toolbar"
+    );
+    ok(toolbar.hasAttribute("minimal"), "The toolbar is marked as minimal");
+    ok(
+      !toolbar.hasAttribute("split"),
+      "A non-split tab is not marked as split"
+    );
+    is(addressOf(browser), "example.com", "The minimal toolbar shows the host");
+    ok(
+      toolbar.querySelector(".zen-browser-toolbar-back").checkVisibility(),
+      "Navigation buttons are visible"
+    );
+    const sidebarToggle = toolbar.querySelector(".zen-browser-toolbar-sidebar");
+    ok(
+      !sidebarToggle.checkVisibility(),
+      "Sidebar toggle is hidden when compact mode is off"
+    );
+    ok(
+      gZenCompactModeManager.canHideSidebar &&
+        !gZenCompactModeManager.canHideToolbar,
+      "Compact mode hides the sidebar and keeps the minimal toolbar"
+    );
+    try {
+      gZenCompactModeManager.preference = true;
+      await TestUtils.waitForCondition(
+        () =>
+          root.getAttribute("zen-compact-mode") === "true" &&
+          !root.hasAttribute("zen-compact-animating") &&
+          sidebarToggle.checkVisibility(),
+        "Sidebar toggle appears in minimal toolbar when compact mode is active"
+      );
+    } finally {
+      await TestUtils.waitForCondition(
+        () => !root.hasAttribute("zen-compact-animating"),
+        "Compact mode animation settles before restoring"
+      );
+      gZenCompactModeManager.preference = false;
+      await TestUtils.waitForCondition(
+        () =>
+          root.getAttribute("zen-compact-mode") !== "true" &&
+          !root.hasAttribute("zen-compact-animating") &&
+          !sidebarToggle.checkVisibility(),
+        "Sidebar toggle hides again when leaving compact mode"
+      );
+    }
+    ok(
+      toolbar.querySelector(".zen-browser-toolbar-site-info").checkVisibility(),
+      "Site info button is visible"
+    );
+    ok(
+      !toolbar.querySelector(".zen-browser-toolbar-layout").checkVisibility() &&
+        !toolbar
+          .querySelector(".zen-browser-toolbar-unsplit")
+          .checkVisibility(),
+      "Split-only buttons are hidden"
+    );
+    ok(
+      root.hasAttribute("zen-browser-toolbar-navigation"),
+      "The minimal toolbar owns navigation"
+    );
+
+    const emptyTab = gZenWorkspaces._emptyTab;
+    const prevTab = gBrowser.selectedTab;
+    try {
+      gBrowser.selectedTab = emptyTab;
+      const emptyToolbar = await TestUtils.waitForCondition(
+        () => toolbarFor(emptyTab.linkedBrowser),
+        "The empty tab gets a minimal toolbar"
+      );
+      ok(
+        emptyToolbar.hasAttribute("empty") &&
+          emptyToolbar.hasAttribute("minimal"),
+        "The empty tab toolbar has empty and minimal attributes"
+      );
+      ok(
+        !emptyToolbar
+          .querySelector(".zen-browser-toolbar-navigation")
+          .checkVisibility() &&
+          !emptyToolbar
+            .querySelector(".zen-browser-toolbar-copy-domain")
+            .checkVisibility() &&
+          !emptyToolbar
+            .querySelector(".zen-browser-toolbar-split")
+            .checkVisibility(),
+        "All buttons are hidden in the empty minimal toolbar state"
+      );
+      ok(
+        emptyToolbar
+          .querySelector(".zen-browser-toolbar-url")
+          .checkVisibility(),
+        "The empty state address prompt remains visible"
+      );
+    } finally {
+      gBrowser.selectedTab = prevTab;
+    }
+
+    await openAddress(toolbar);
+    ok(
+      gURLBar.hasAttribute("zen-floating-urlbar"),
+      "Opening the address from the minimal toolbar floats the URL bar"
+    );
+    await closeAddress();
+
+    Services.prefs.setStringPref("zen.view.toolbar-style", "integrated");
+    await TestUtils.waitForCondition(
+      () =>
+        !root.hasAttribute("zen-minimal-toolbar") &&
+        gZenVerticalTabsManager.toolbarMode === "integrated" &&
+        !toolbarFor(browser),
+      "Switching to integrated toolbar removes the minimal toolbar"
+    );
+  });
+
+  await SpecialPowers.popPrefEnv();
 });

@@ -1,5 +1,5 @@
 diff --git a/browser/components/customizableui/CustomizableUI.sys.mjs b/browser/components/customizableui/CustomizableUI.sys.mjs
-index 09086411d3c70673ff3e1a123951067a59afbc25..cef59d84b924f17c91a5af070674f3c8bcaa86a0 100644
+index 5fbe159bff..9a8eeba1f5 100644
 --- a/browser/components/customizableui/CustomizableUI.sys.mjs
 +++ b/browser/components/customizableui/CustomizableUI.sys.mjs
 @@ -13,6 +13,7 @@ ChromeUtils.defineESModuleGetters(lazy, {
@@ -125,7 +125,7 @@ index 09086411d3c70673ff3e1a123951067a59afbc25..cef59d84b924f17c91a5af070674f3c8
     *   The identifier string of the area that aNode is being inserted into.
     */
    insertWidgetBefore(aNode, aNextNode, aContainer, aAreaId) {
-+    if (aAreaId === CustomizableUI.AREA_NAVBAR && aNode.documentGlobal.gZenVerticalTabsManager._hasSetSingleToolbar) {
++    if (aAreaId === CustomizableUI.AREA_NAVBAR && aNode.documentGlobal.gZenVerticalTabsManager._hasMovedSidebarButtons) {
 +      aContainer = aNode.ownerDocument.getElementById("zen-sidebar-top-buttons-customization-target");
 +      aAreaId = "zen-sidebar-top-buttons";
 +    }
@@ -190,8 +190,8 @@ index 09086411d3c70673ff3e1a123951067a59afbc25..cef59d84b924f17c91a5af070674f3c8
            continue;
          }
 -        sum += parseFloat(style.marginLeft) + parseFloat(style.marginRight);
-+        sum += parseFloat(style.marginLeft) + (win.gZenVerticalTabsManager._hasSetSingleToolbar ? Math.max(0, parseFloat(style.marginRight)) : parseFloat(style.marginRight));
-+        if (win.gZenVerticalTabsManager._hasSetSingleToolbar && child != aExceptChild && toolbar.id == 'zen-sidebar-top-buttons' && toolbar.hasAttribute("overflowing")) {
++        sum += parseFloat(style.marginLeft) + (win.gZenVerticalTabsManager._hasMovedSidebarButtons ? Math.max(0, parseFloat(style.marginRight)) : parseFloat(style.marginRight));
++        if (win.gZenVerticalTabsManager._hasMovedSidebarButtons && child != aExceptChild && toolbar.id == 'zen-sidebar-top-buttons' && toolbar.hasAttribute("overflowing")) {
 +          sum += 2; // Add extra padding that we remove from the CSS
 +        }
          if (child != aExceptChild) {
@@ -202,12 +202,12 @@ index 09086411d3c70673ff3e1a123951067a59afbc25..cef59d84b924f17c91a5af070674f3c8
          parseFloat(style.paddingRight) -
          toolbarChildrenWidth;
 -      targetWidth = getInlineSize(this.#target);
-+      targetWidth = getInlineSize(this.#target) - ((win.gZenVerticalTabsManager._hasSetSingleToolbar && this.#target.id == 'zen-sidebar-top-buttons-customization-target') ? win.gZenVerticalTabsManager._topButtonsSeparatorElement.getBoundingClientRect().width : 0);
++      targetWidth = getInlineSize(this.#target) - ((win.gZenVerticalTabsManager._hasMovedSidebarButtons && this.#target.id == 'zen-sidebar-top-buttons-customization-target') ? win.gZenVerticalTabsManager._topButtonsSeparatorElement.getBoundingClientRect().width : 0);
        targetChildrenWidth =
          this.#target == this.#toolbar
            ? toolbarChildrenWidth
 -          : sumChildrenInlineSize(this.#target);
-+          : sumChildrenInlineSize((win.gZenVerticalTabsManager._hasSetSingleToolbar && this.#target.id == 'nav-bar-customization-target') ? win.document.getElementById("zen-sidebar-top-buttons-customization-target") : this.#target, win.gZenVerticalTabsManager._topButtonsSeparatorElement);
++          : sumChildrenInlineSize((win.gZenVerticalTabsManager._hasMovedSidebarButtons && this.#target.id == 'nav-bar-customization-target') ? win.document.getElementById("zen-sidebar-top-buttons-customization-target") : this.#target, win.gZenVerticalTabsManager._topButtonsSeparatorElement);
      });
  
      lazy.log.debug(
@@ -244,9 +244,9 @@ index 09086411d3c70673ff3e1a123951067a59afbc25..cef59d84b924f17c91a5af070674f3c8
 +        }
 +      }
 +    }
-+    if (win.gZenVerticalTabsManager._hasSetSingleToolbar && this.#toolbar.id == 'nav-bar') return { isOverflowing: false, targetContentWidth, totalAvailWidth };
++    if (win.gZenVerticalTabsManager._hidesTopNavBar && this.#toolbar.id == 'nav-bar') return { isOverflowing: false, targetContentWidth, totalAvailWidth };
      let isOverflowing = targetContentWidth > totalAvailWidth;
-+    if (win.gZenVerticalTabsManager._hasSetSingleToolbar &&
++    if (win.gZenVerticalTabsManager._hasMovedSidebarButtons &&
 +      this.#target.id == 'zen-sidebar-top-buttons-customization-target' &&
 +      Array.from(this.#target.children).filter(child => child.getAttribute("overflows") != "false").length == 1 &&
 +      this.#overflowedInfo.size == 0) {
@@ -260,7 +260,7 @@ index 09086411d3c70673ff3e1a123951067a59afbc25..cef59d84b924f17c91a5af070674f3c8
            }
          }
 -        if (totalAvailWidth <= minSize) {
-+        let isLastItem = win.gZenVerticalTabsManager._hasSetSingleToolbar && 
++        let isLastItem = win.gZenVerticalTabsManager._hasMovedSidebarButtons && 
 +          this.#target.id == 'zen-sidebar-top-buttons-customization-target' && 
 +          this.#overflowedInfo.size == 1 && 
 +          !child.classList.contains('unified-extensions-item');

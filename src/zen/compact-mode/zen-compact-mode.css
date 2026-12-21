@@ -47,7 +47,7 @@
     visibility: visible;
   }
 
-  @media -moz-pref('zen.view.compact.hide-tabbar') or -moz-pref('zen.view.use-single-toolbar') {
+  @media -moz-pref('zen.view.compact.hide-tabbar') or -moz-pref('zen.view.use-single-toolbar') or -moz-pref('zen.view.toolbar-style', 'minimal') {
 %include sidebar.inc.css
   }
 

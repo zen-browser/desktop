@@ -191,6 +191,26 @@ jobs:
           echo "Copying provisioning profile for .app on both architectures (${{ env.APP_NAME }})"
           cp ./Zen_Browser.provisionprofile "./embedded.provisionprofile"
 
+      - name: VMP sign .app
+        env:
+          EVS_ACCOUNT_NAME: ${{ secrets.EVS_ACCOUNT_NAME }}
+          EVS_PASSWD: ${{ secrets.EVS_PASSWD }}
+          EVS_NO_ASK: 1
+        run: |
+          set -e
+          if test -z "$EVS_ACCOUNT_NAME"; then
+            echo "EVS credentials are not configured, skipping VMP signing"
+            exit 0
+          fi
+          python3 -m pip install --user --upgrade castlabs-evs
+          python3 -m castlabs_evs.account reauth
+          contents="engine/obj-x86_64-apple-darwin/dist/${{ env.APP_NAME }}.app/Contents"
+          helper="$contents/MacOS/media-plugin-helper.app/Contents"
+          helper_name="$(ls "$helper/MacOS")"
+          python3 -m castlabs_evs.vmp sign "$helper/MacOS/$helper_name" "$helper/Resources/$helper_name.sig"
+          python3 -m castlabs_evs.vmp sign --intermediate "$contents/MacOS/zen" "$contents/Resources/zen.sig"
+          python3 -m castlabs_evs.vmp sign --intermediate "$contents/MacOS/XUL" "$contents/Resources/XUL.sig"
+
       - name: Sign .app
         run: |
           cd engine

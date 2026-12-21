@@ -5,7 +5,6 @@
 unset MOZ_STDCXX_COMPAT
 
 ac_add_options --disable-dmd
-ac_add_options --enable-eme=widevine
 
 if test "$ZEN_CROSS_COMPILING"; then
   ZEN_MAC_CROSS="$HOME/mac-cross"

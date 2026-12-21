@@ -62,6 +62,7 @@ export class ZenPortraitCapture {
   #browser = null;
   #snapshot = null;
   #desktop;
+  #copying = false;
   #mode = "hue";
   #hue = 48;
   #shown = null;
@@ -74,6 +75,14 @@ export class ZenPortraitCapture {
     for (const type of ["popupshowing", "popuphidden", "command", "input"]) {
       this.panel.addEventListener(type, this);
     }
+    window.addEventListener("unload", () => this.#closeDesktop(), {
+      once: true,
+    });
+  }
+
+  #closeDesktop() {
+    this.#desktop?.close();
+    this.#desktop = undefined;
   }
 
   get panel() {
@@ -113,6 +122,7 @@ export class ZenPortraitCapture {
     }
     if (this.#browser !== browser || !anchor.isConnected) {
       snapshot.close();
+      this.#closeDesktop();
       return;
     }
     this.#snapshot = snapshot;
@@ -135,6 +145,9 @@ export class ZenPortraitCapture {
       case "popuphidden":
         this.#snapshot?.close();
         this.#snapshot = null;
+        if (!this.#copying) {
+          this.#closeDesktop();
+        }
         this.#browser = null;
         this.#shown = null;
         this.#transition = null;
@@ -500,27 +513,35 @@ export class ZenPortraitCapture {
     if (!browser || panel.state === "closed") {
       return;
     }
-    const hidden = new Promise(resolve =>
-      panel.addEventListener("popuphidden", resolve, { once: true })
-    );
-    panel.hidePopup();
-    await hidden;
-    const windowGlobal = browser.browsingContext?.currentWindowGlobal;
-    if (!windowGlobal || this.#snapshot) {
-      return;
+    this.#copying = true;
+    try {
+      const hidden = new Promise(resolve =>
+        panel.addEventListener("popuphidden", resolve, { once: true })
+      );
+      panel.hidePopup();
+      await hidden;
+      const windowGlobal = browser.browsingContext?.currentWindowGlobal;
+      if (!windowGlobal || this.#snapshot) {
+        return;
+      }
+      this.#snapshot = await windowGlobal.drawSnapshot(
+        null,
+        this.#window.devicePixelRatio,
+        "rgb(255,255,255)"
+      );
+      const blob = await this.#render();
+      this.#snapshot.close();
+      this.#snapshot = null;
+      await this.#putOnClipboard(await blob.arrayBuffer());
+      this.#window.gZenUIManager.showToast(
+        "zen-browser-toolbar-capture-copied-toast"
+      );
+    } finally {
+      this.#snapshot?.close();
+      this.#snapshot = null;
+      this.#copying = false;
+      this.#closeDesktop();
     }
-    this.#snapshot = await windowGlobal.drawSnapshot(
-      null,
-      this.#window.devicePixelRatio,
-      "rgb(255,255,255)"
-    );
-    const blob = await this.#render();
-    this.#snapshot.close();
-    this.#snapshot = null;
-    await this.#putOnClipboard(await blob.arrayBuffer());
-    this.#window.gZenUIManager.showToast(
-      "zen-browser-toolbar-capture-copied-toast"
-    );
   }
 
   /**

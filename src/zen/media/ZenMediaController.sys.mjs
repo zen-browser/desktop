@@ -22,6 +22,8 @@ const MAX_PEEK_LEVELS = 2;
  */
 class ZenMediaCard {
   #updateInterval = null;
+  #playingSince = null;
+  #playbackTimeout = null;
   #tabTimeout = null;
   #controllerListeners = null;
 
@@ -44,8 +46,27 @@ class ZenMediaCard {
     this.#initListeners();
 
     if (controller) {
-      const positionState = controller.getPositionState();
+      // Wait for sustained playback or a tab switch before showing the card.
+      element.hidden = true;
+      this.element.classList.toggle("playing", controller.isPlaying);
+      this.updateMetadata();
+      this.updatePositionState(controller.getPositionState());
+      this.updateSupportedKeys();
+    } else {
+      this.element.setAttribute("media-sharing", "");
+      this.element.setAttribute("media-position-hidden", "true");
+      this.titleEl.textContent =
+        this.window.gBrowser.getTabForBrowser(browser)?.label || "";
+      this.artistEl.textContent = "";
+      this.updateIcon();
+    }
 
+    this.updatePipButton();
+    this.updateMuteState();
+
+    // A controller can disappear during setup. Only let it retain the card
+    // once all the initial state has been read successfully.
+    if (controller) {
       this.#controllerListeners = {
         positionstatechange: this.#onPositionstateChange.bind(this),
         playbackstatechange: this.#onPlaybackstateChange.bind(this),
@@ -59,22 +80,7 @@ class ZenMediaCard {
       )) {
         controller.addEventListener(event, listener);
       }
-
-      this.element.classList.toggle("playing", controller.isPlaying);
-      this.updateMetadata();
-      this.updatePositionState(positionState);
-      this.updateSupportedKeys();
-    } else {
-      this.element.setAttribute("media-sharing", "");
-      this.element.setAttribute("media-position-hidden", "true");
-      this.titleEl.textContent =
-        this.window.gBrowser.getTabForBrowser(browser)?.label || "";
-      this.artistEl.textContent = "";
-      this.updateIcon();
     }
-
-    this.updatePipButton();
-    this.updateMuteState();
   }
 
   get isSharing() {
@@ -137,7 +143,7 @@ class ZenMediaCard {
 
   #onPlaybackstateChange() {
     this.element.classList.toggle("playing", this.controller.isPlaying);
-    this.updatePosition();
+    this.#setPosition(this.#currentPosition);
   }
 
   #onSupportedKeysChange() {
@@ -165,12 +171,28 @@ class ZenMediaCard {
     this.setHidden(!this.shouldBeVisible);
   }
 
+  onPlaybackStarted() {
+    // Ignore short sounds without queuing multiple checks for the same card.
+    if (!this.#controllerListeners || this.#playbackTimeout !== null) {
+      return;
+    }
+    this.#playbackTimeout = this.window.setTimeout(() => {
+      this.#playbackTimeout = null;
+      if (this.controller.isPlaying) {
+        this.refreshVisibility();
+      } else if (this.element.hidden) {
+        this.destroy();
+      }
+    }, 1000);
+  }
+
   setHidden(hidden) {
     if (!hidden) {
       // Showing cancels a hide that may still be animating.
       this.element.removeAttribute("zen-hiding");
       if (this.element.hidden) {
         this.element.hidden = false;
+        this.updatePosition();
         this.manager.onCardVisibilityChanged();
       }
       return;
@@ -191,6 +213,7 @@ class ZenMediaCard {
         return;
       }
       this.element.hidden = true;
+      this.#stopUpdatingPosition();
       this.manager.onCardVisibilityChanged();
     });
   }
@@ -244,18 +267,42 @@ class ZenMediaCard {
   }
 
   updatePositionState(positionState) {
-    this.position = positionState.position;
     this.duration = positionState.duration;
     this.playbackRate = positionState.playbackRate;
+    this.#setPosition(positionState.position);
+  }
+
+  #setPosition(position) {
+    this.position = position;
+    this.#playingSince = this.controller.isPlaying
+      ? this.window.performance.now()
+      : null;
     this.updatePosition();
   }
 
-  updatePosition() {
-    if (this.#updateInterval) {
+  // Gecko reports the last known position. Account for time spent playing
+  // while hidden without keeping a timer or updating the DOM in that state.
+  get #currentPosition() {
+    if (this.#playingSince === null) {
+      return this.position;
+    }
+    const elapsed = (this.window.performance.now() - this.#playingSince) / 1000;
+    return Math.min(this.duration, this.position + elapsed * this.playbackRate);
+  }
+
+  #stopUpdatingPosition() {
+    if (this.#updateInterval !== null) {
       this.window.clearInterval(this.#updateInterval);
       this.#updateInterval = null;
     }
+  }
 
+  updatePosition() {
+    if (this.element.hidden || !this.#controllerListeners) {
+      return;
+    }
+
+    this.#stopUpdatingPosition();
     if (this.duration >= 900_000) {
       this.element.setAttribute("media-position-hidden", "true");
       return;
@@ -266,25 +313,16 @@ class ZenMediaCard {
       return;
     }
 
-    this.currentTimeEl.textContent = this.formatSecondsToTime(this.position);
     this.durationEl.textContent = this.formatSecondsToTime(this.duration);
-    this.progressBar.value = (this.position / this.duration) * 100;
-
-    this.#updateInterval = this.window.setInterval(() => {
-      if (this.controller?.isPlaying) {
-        this.position += 1 * this.playbackRate;
-        if (this.position > this.duration) {
-          this.position = this.duration;
-        }
-        this.currentTimeEl.textContent = this.formatSecondsToTime(
-          this.position
-        );
-        this.progressBar.value = (this.position / this.duration) * 100;
-      } else {
-        this.window.clearInterval(this.#updateInterval);
-        this.#updateInterval = null;
-      }
-    }, 1000);
+    const render = () => {
+      const position = this.#currentPosition;
+      this.currentTimeEl.textContent = this.formatSecondsToTime(position);
+      this.progressBar.value = (position / this.duration) * 100;
+    };
+    render();
+    if (this.controller.isPlaying) {
+      this.#updateInterval = this.window.setInterval(render, 1000);
+    }
   }
 
   formatSecondsToTime(seconds) {
@@ -430,9 +468,10 @@ class ZenMediaCard {
       this.#controllerListeners = null;
     }
 
-    if (this.#updateInterval) {
-      this.window.clearInterval(this.#updateInterval);
-      this.#updateInterval = null;
+    this.#stopUpdatingPosition();
+    if (this.#playbackTimeout !== null) {
+      this.window.clearTimeout(this.#playbackTimeout);
+      this.#playbackTimeout = null;
     }
     if (this.#tabTimeout) {
       this.window.clearTimeout(this.#tabTimeout);
@@ -518,25 +557,14 @@ export class ZenMediaController extends ZenUIComponent {
   }
 
   onAudioPlaybackStarted(browser) {
-    // The card is created right away (while the controller is fresh) but
-    // only shown if the media is still playing a moment later, so short
-    // sounds (e.g. notification pings) never reveal it.
-    this.window.setTimeout(() => {
-      const card = this.#cardForBrowser(browser);
-      if (!card || card.isSharing) {
-        return;
-      }
-      if (card.controller.isPlaying) {
-        card.refreshVisibility();
-      } else if (card.element.hidden) {
-        card.destroy();
-      }
-    }, 1000);
-
     this.activateMediaControls(
       browser.browsingContext?.mediaController,
       browser
     );
+    const card = this.#cardForBrowser(browser);
+    if (card && !card.isSharing) {
+      card.onPlaybackStarted();
+    }
   }
 
   onAudioPlaybackStopped() {
@@ -684,12 +712,7 @@ export class ZenMediaController extends ZenUIComponent {
       return null;
     }
     this.#cards.set(key, card);
-    if (controller) {
-      // Media cards start hidden and appear via the delayed check in
-      // onAudioPlaybackStarted or on tab switch, like the original bar;
-      // sharing cards show right away.
-      card.element.hidden = true;
-    } else {
+    if (!controller) {
       card.refreshVisibility();
     }
     this.onCardVisibilityChanged();

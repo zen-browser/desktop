@@ -75,14 +75,20 @@ export class ZenPortraitCapture {
     for (const type of ["popupshowing", "popuphidden", "command", "input"]) {
       this.panel.addEventListener(type, this);
     }
-    window.addEventListener("unload", () => this.#closeDesktop(), {
-      once: true,
-    });
+    window.addEventListener("unload", () => this.#clear(), { once: true });
   }
 
-  #closeDesktop() {
-    this.#desktop?.close();
-    this.#desktop = undefined;
+  #clear({ keepDesktop = false } = {}) {
+    this.#snapshot?.close();
+    this.#snapshot = null;
+    if (!keepDesktop) {
+      this.#desktop?.close();
+      this.#desktop = undefined;
+    }
+    this.#browser = null;
+    this.#shown = null;
+    this.#transition = null;
+    this.#layers = null;
   }
 
   get panel() {
@@ -122,7 +128,9 @@ export class ZenPortraitCapture {
     }
     if (this.#browser !== browser || !anchor.isConnected) {
       snapshot.close();
-      this.#closeDesktop();
+      if (this.#browser === browser) {
+        this.#clear();
+      }
       return;
     }
     this.#snapshot = snapshot;
@@ -143,15 +151,7 @@ export class ZenPortraitCapture {
         this.#paintPreview();
         break;
       case "popuphidden":
-        this.#snapshot?.close();
-        this.#snapshot = null;
-        if (!this.#copying) {
-          this.#closeDesktop();
-        }
-        this.#browser = null;
-        this.#shown = null;
-        this.#transition = null;
-        this.#layers = null;
+        this.#clear({ keepDesktop: this.#copying });
         break;
       case "input":
         this.#hue = Number(event.target.value);
@@ -530,17 +530,14 @@ export class ZenPortraitCapture {
         "rgb(255,255,255)"
       );
       const blob = await this.#render();
-      this.#snapshot.close();
-      this.#snapshot = null;
+      this.#clear();
       await this.#putOnClipboard(await blob.arrayBuffer());
       this.#window.gZenUIManager.showToast(
         "zen-browser-toolbar-capture-copied-toast"
       );
     } finally {
-      this.#snapshot?.close();
-      this.#snapshot = null;
       this.#copying = false;
-      this.#closeDesktop();
+      this.#clear();
     }
   }
 

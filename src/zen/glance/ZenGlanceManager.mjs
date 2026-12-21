@@ -322,7 +322,9 @@ class nsZenGlanceManager extends nsZenDOMOperatedFeature {
       // The window is really going now, so stop listening. A quit request can
       // still be canceled, so that path leaves the observer in place.
       Services.obs.removeObserver(this, "quit-application-requested");
-      this.#glances.clear();
+      for (const id of this.#glances.keys()) {
+        this.#deleteGlance(id);
+      }
     } else {
       // A vetoed close leaves the Glance live, and successful closes remove
       // their own entries when they finish.
@@ -617,23 +619,35 @@ class nsZenGlanceManager extends nsZenDOMOperatedFeature {
    * @param {Browser} browserElement - The browser element
    * @returns {Promise<Tab>} Promise that resolves to the glance tab
    */
-  #animateGlanceOpening(data, browserElement) {
+  async #animateGlanceOpening(data, browserElement) {
     this.#prepareGlanceAnimation(data);
-    // FIXME(cheffy): We *must* have the call back async (at least,
-    // until a better solution is found). If we do it inside the requestAnimationFrame,
-    // we see flashing and if we do it directly, the animation does not play at all.
-    // eslint-disable-next-line no-async-promise-executor
-    return new Promise(async resolve => {
-      // Recalculate location. When opening from pinned tabs,
-      // view splitter doesn't catch if the tab is a glance tab or not.
-      gZenViewSplitter.onLocationChange(browserElement);
-      if (data.width && data.height) {
-        // It is guaranteed that we will animate this opacity later on
-        // when we start animating the glance.
-        this.contentWrapper.style.opacity = 0;
-        data.elementData = await this.#getElementPreviewData(data);
+    const glance = this.#glances.get(this.#currentGlanceID);
+    // Recalculate location when opening from pinned tabs.
+    gZenViewSplitter.onLocationChange(browserElement);
+    if (data.width && data.height) {
+      const wrapper = this.contentWrapper;
+      wrapper.style.opacity = 0;
+      let preview = null;
+      try {
+        preview = await this.#getElementPreviewData(data);
+      } catch (error) {
+        console.error("Could not capture Glance preview", error);
+        wrapper.style.opacity = "";
       }
-      this.#glances.get(this.#currentGlanceID).elementData = data.elementData;
+      if (glance !== this.#glances.get(this.#currentGlanceID)) {
+        // The tab closed or a different Glance took over during capture.
+        if (preview) {
+          URL.revokeObjectURL(preview);
+        }
+        if (wrapper !== this.contentWrapper) {
+          wrapper.style.opacity = "";
+        }
+        return null;
+      }
+      data.elementData = preview;
+    }
+    glance.elementData = data.elementData;
+    return new Promise(resolve => {
       this.#executeGlanceAnimation(data, browserElement, resolve);
     });
   }
@@ -1279,11 +1293,14 @@ class nsZenGlanceManager extends nsZenDOMOperatedFeature {
     // and base64 string copy that toDataURL performs on the main thread.
     // Callers must release the URL via #deleteGlance when the glance entry
     // is removed so the blob can be freed.
-    const canvas = new OffscreenCanvas(imageBitmap.width, imageBitmap.height);
-    const ctx = canvas.getContext("2d");
-    ctx.drawImage(imageBitmap, 0, 0);
+    let canvas;
+    try {
+      canvas = new OffscreenCanvas(imageBitmap.width, imageBitmap.height);
+      canvas.getContext("2d").drawImage(imageBitmap, 0, 0);
+    } finally {
+      imageBitmap.close();
+    }
     const blob = await canvas.convertToBlob({ type: "image/png" });
-    imageBitmap.close();
     return URL.createObjectURL(blob);
   }
 

@@ -51,7 +51,7 @@ export class nsZenGmailIntegration extends nsZenGoogleIntegration {
 
   async #feed(slot) {
     const { status, text, finalUrl } = await this.fetch(
-      `https://mail.google.com/mail/u/${slot}/feed/atom`
+      `https://mail.google.com/mail/u/${slot}/feed/atom/%5Esq_ig_i_personal`
     );
     if (isSignInPage(finalUrl) || status === 401 || status === 403) {
       // Whoever signs in next may be someone else.

@@ -29,6 +29,7 @@ class nsZenGlanceManager extends nsZenDOMOperatedFeature {
   closingGlance = false;
   #duringOpening = false;
   #ignoreClose = false;
+  #openingPromise = null;
 
   // Click handling
   #lastLinkClickData = { clientX: 0, clientY: 0, height: 0, width: 0 };
@@ -597,7 +598,8 @@ class nsZenGlanceManager extends nsZenDOMOperatedFeature {
     this.fillOverlay(browserElement);
     this.overlay.classList.add("zen-glance-overlay");
 
-    return this.#animateGlanceOpening(data, browserElement);
+    this.#openingPromise = this.#animateGlanceOpening(data, browserElement);
+    return this.#openingPromise;
   }
 
   /**
@@ -1871,10 +1873,25 @@ class nsZenGlanceManager extends nsZenDOMOperatedFeature {
    *
    * @param {object} options - Options for full opening
    * @param {boolean} options.forSplit - Whether this is for split view
+   * @returns {Promise<boolean>} Whether the glance was fully opened
    */
   async fullyOpenGlance({ forSplit = false } = {}) {
     if (!this.#currentGlanceID || !this.#currentTab) {
-      return;
+      return false;
+    }
+
+    if (this.animatingOpen) {
+      // closeGlance() refuses to run while the glance is opening, so expanding
+      // now would skip restoring the parent and leave it dimmed.
+      const glanceID = this.#currentGlanceID;
+      await this.#openingPromise;
+      if (
+        this.#currentGlanceID !== glanceID ||
+        this.closingGlance ||
+        this.animatingFullOpen
+      ) {
+        return false;
+      }
     }
 
     this.animatingFullOpen = true;
@@ -1906,17 +1923,18 @@ class nsZenGlanceManager extends nsZenDOMOperatedFeature {
 
     if (forSplit) {
       this.finishOpeningGlance();
-      return;
+      return true;
     }
 
     if (gReduceMotion) {
       gZenViewSplitter.deactivateCurrentSplitView();
       this.finishOpeningGlance();
-      return;
+      return true;
     }
 
     await this.#animateFullOpen();
     this.finishOpeningGlance();
+    return true;
   }
 
   /**
@@ -2069,7 +2087,9 @@ class nsZenGlanceManager extends nsZenDOMOperatedFeature {
     const currentParentTab = this.#currentParentTab;
 
     this.#handleZenFolderPinningForSplit(currentParentTab);
-    await this.fullyOpenGlance({ forSplit: true });
+    if (!(await this.fullyOpenGlance({ forSplit: true }))) {
+      return;
+    }
 
     const isRightSidebar = gZenVerticalTabsManager._prefsRightSide;
     gZenViewSplitter.splitTabs(

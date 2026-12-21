@@ -5,12 +5,19 @@
 import { UrlbarShared } from "chrome://browser/content/urlbar/UrlbarShared.mjs";
 
 const SEARCH_MODE_ANIMATION_RESET_MS = 1000;
+const SITE_SEARCH_SPACE_KEY_PREF = "zen.urlbar.site-search.space-key";
 
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
   ZenSiteSearch: "resource:///modules/ZenSiteSearch.sys.mjs",
 });
+
+ChromeUtils.defineLazyGetter(
+  lazy,
+  "l10n",
+  () => new Localization(["browser/zen-general.ftl"], true)
+);
 
 /**
  * Zen's behaviour on top of Firefox's URL bar.
@@ -524,6 +531,22 @@ export class nsZenUrlbarController {
       }
     });
 
+    gURLBar.inputField.addEventListener(
+      "keydown",
+      event => {
+        const { selectionEnd, value } = gURLBar.inputField;
+        if (
+          event.key == " " &&
+          !event.isComposing &&
+          Services.prefs.getBoolPref(SITE_SEARCH_SPACE_KEY_PREF, false) &&
+          selectionEnd == value.length
+        ) {
+          this.maybeEnterSiteSearch(event, true);
+        }
+      },
+      true
+    );
+
     const updateHint = () => this.#updateSiteSearchHint();
     for (const type of ["input", "keyup", "focus", "blur"]) {
       gURLBar.inputField.addEventListener(type, updateHint);
@@ -559,11 +582,24 @@ export class nsZenUrlbarController {
   #updateSiteSearchHint() {
     const site = this.#siteSearchCandidate;
     if (site) {
-      document.l10n.setAttributes(
-        this.#siteSearchHint.firstElementChild,
-        "zen-site-search-hint",
-        { name: site.engineName ?? site.name }
-      );
+      const label = this.#siteSearchHint.firstElementChild;
+      const siteName = site.engineName ?? site.name;
+      if (label.dataset.name !== siteName) {
+        label.dataset.name = siteName;
+        label.textContent = lazy.l10n.formatValueSync("zen-site-search-hint", {
+          name: siteName,
+        });
+      }
+      const key = this.#siteSearchHint.lastElementChild;
+      const keyId = Services.prefs.getBoolPref(
+        SITE_SEARCH_SPACE_KEY_PREF,
+        false
+      )
+        ? "zen-site-search-hint-key-or-space"
+        : "zen-site-search-hint-key";
+      if (key.dataset.l10nId !== keyId) {
+        document.l10n.setAttributes(key, keyId);
+      }
     }
     this.#siteSearchHint.hidden = !site;
   }
@@ -577,6 +613,15 @@ export class nsZenUrlbarController {
     }
     if (site) {
       gURLBar.style.setProperty("--zen-primary-color", site.color);
+      const picker = window.gZenThemePicker;
+      if (picker) {
+        gURLBar.style.setProperty(
+          "--zen-theme-shaded-dark",
+          picker.toolbarTextStyles(picker.hexToRgb(site.color), false)[
+            "--zen-theme-shaded-dark"
+          ]
+        );
+      }
       gURLBar._searchModeIndicatorTitle.textContent = site.name;
       document.l10n.setAttributes(
         gURLBar.inputField,
@@ -585,6 +630,7 @@ export class nsZenUrlbarController {
       );
     } else {
       gURLBar.style.removeProperty("--zen-primary-color");
+      gURLBar.style.removeProperty("--zen-theme-shaded-dark");
     }
     this.#updateSiteSearchHint();
   }
@@ -604,7 +650,7 @@ export class nsZenUrlbarController {
   }
 
   /**
-   * Turns a Tab press into a search of the site the URL bar is pointing at.
+   * Turns a key press into a search of the site the URL bar is pointing at.
    *
    * @param {KeyboardEvent} event
    * @param {boolean} executeAction - False when the key is only being checked.

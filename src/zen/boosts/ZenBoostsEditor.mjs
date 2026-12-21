@@ -24,6 +24,9 @@ export class nsZenBoostEditor {
   #codeEditorWidth = 450;
   #boostEditorWidth = 185;
   #pickerObserverAdded = false;
+  #codeLanguage = "css";
+  #editorModes = null;
+  #switchingCodeLanguage = false;
   #onMouseDown = null;
   #onMouseMove = null;
   #onMouseUp = null;
@@ -130,6 +133,21 @@ export class nsZenBoostEditor {
       .addEventListener("click", this.onCodeButtonPressed.bind(this));
     const shareButton = this.doc.getElementById("zen-boost-share");
     shareButton.addEventListener("click", this.onShareBoostPressed.bind(this));
+    for (const language of ["css", "js"]) {
+      this.doc
+        .getElementById(`zen-boost-code-${language}`)
+        .addEventListener("click", () => this.setCodeLanguage(language));
+    }
+    this.doc
+      .getElementById("zen-boost-js-notice-close")
+      .addEventListener("click", () => {
+        Services.prefs.setBoolPref("zen.boosts.js-notice.dismissed", true);
+        this.doc.getElementById("zen-boost-js-notice").hidden = true;
+      });
+    this.doc
+      .getElementById("zen-boost-js-refresh")
+      .addEventListener("click", () => this.linkedBrowser.reload());
+    this.initIntro();
     this.doc
       .getElementById("zen-boost-back")
       .addEventListener("click", this.onCodeBackButtonPressed.bind(this));
@@ -225,6 +243,7 @@ export class nsZenBoostEditor {
       case "zap-list-update":
         this.onUpdateZapValue();
         this.currentBoostData.changeWasMade = true;
+        this.updateShareButton();
         break;
       case "zen-boosts-kill-editor":
         this.editorWindow.close();
@@ -254,6 +273,74 @@ export class nsZenBoostEditor {
   }
 
   /**
+   * Covers the editor with an introduction to boosts until the user has
+   * chosen to make one.
+   */
+  initIntro() {
+    if (Services.prefs.getBoolPref("zen.boosts.intro.dismissed", false)) {
+      return;
+    }
+    const intro = this.doc.getElementById("zen-boost-intro");
+    this.doc.l10n.setAttributes(
+      this.doc.getElementById("zen-boost-intro-description"),
+      "zen-boost-intro-description",
+      { domain: this.editorWindow.domain }
+    );
+    this.doc
+      .getElementById("zen-boost-intro-accept")
+      .addEventListener("click", async () => {
+        Services.prefs.setBoolPref("zen.boosts.intro.dismissed", true);
+        if (!this.openerWindow.gReduceMotion) {
+          const options = {
+            duration: 300,
+            easing: "ease-in",
+            fill: "forwards",
+          };
+          intro.animate({ backgroundColor: "transparent" }, options);
+          await this.doc
+            .getElementById("zen-boost-intro-sheet")
+            .animate({ translate: "0 calc(100% + 40px)" }, options).finished;
+        }
+        intro.hidden = true;
+      });
+    this.doc
+      .getElementById("zen-boost-intro-later")
+      .addEventListener("click", () => this.editorWindow.close());
+    intro.hidden = false;
+  }
+
+  get #codeKey() {
+    return this.#codeLanguage === "js" ? "customJS" : "customCSS";
+  }
+
+  /**
+   * Switches the code editor between the CSS and the JavaScript of the boost
+   *
+   * @param {string} language - "css" or "js"
+   */
+  setCodeLanguage(language) {
+    if (language !== this.#codeLanguage) {
+      this.#codeLanguage = language;
+      const editor = this.editorWindow._editor;
+      editor.setMode(
+        language === "js" ? this.#editorModes.javascript : this.#editorModes.css
+      );
+      this.#switchingCodeLanguage = true;
+      editor.setText(this.currentBoostData[this.#codeKey] || "");
+      this.#switchingCodeLanguage = false;
+    }
+    for (const id of ["css", "js"]) {
+      this.doc
+        .getElementById(`zen-boost-code-${id}`)
+        .setAttribute("enabled", id === language ? "true" : "false");
+    }
+    this.doc.getElementById("zen-boost-js-run").hidden = language !== "js";
+    this.doc.getElementById("zen-boost-js-notice").hidden =
+      language !== "js" ||
+      Services.prefs.getBoolPref("zen.boosts.js-notice.dismissed", false);
+  }
+
+  /**
    * Initializes the code editor for the css editor
    */
   async initCodeEditor() {
@@ -270,6 +357,7 @@ export class nsZenBoostEditor {
     const { require } = loader;
     const Editor = require("resource://devtools/client/shared/sourceeditor/editor");
     const container = this.doc.getElementById("zen-boost-code-editor");
+    this.#editorModes = Editor.modes;
 
     const editor = new Editor({
       mode: Editor.modes.css,
@@ -332,19 +420,33 @@ export class nsZenBoostEditor {
   }
 
   onCodeEditorChange() {
-    this.currentBoostData.customCSS = this.editorWindow._editor.getText();
+    if (this.#switchingCodeLanguage) {
+      return;
+    }
+    this.currentBoostData[this.#codeKey] = this.editorWindow._editor.getText();
     this.currentBoostData.changeWasMade = true;
     this.onUpdateCodeButtonVisual();
     this.updateCurrentBoost();
   }
 
   /**
-   * Marks the code button as enabled only when the boost has custom CSS
+   * Marks the code button as enabled only when the boost has custom code
    */
   onUpdateCodeButtonVisual() {
     const button = this.doc.getElementById("zen-boost-code");
-    const hasCode = Boolean(this.currentBoostData?.customCSS?.trim());
+    const hasCode = Boolean(
+      this.currentBoostData?.customCSS?.trim() ||
+      this.currentBoostData?.customJS?.trim()
+    );
     button.setAttribute("enabled", hasCode ? "true" : "false");
+  }
+
+  /**
+   * Only a boost that changes something can be shared
+   */
+  updateShareButton() {
+    this.doc.getElementById("zen-boost-share").disabled =
+      !this.currentBoostData?.changeWasMade;
   }
 
   /**
@@ -548,9 +650,6 @@ export class nsZenBoostEditor {
 
   onShareBoostPressed() {
     if (!this.currentBoostData?.changeWasMade) {
-      this.openerWindow.gZenUIManager.showToast(
-        "zen-boost-share-nothing-toast"
-      );
       return;
     }
     this.saveBoost();
@@ -621,11 +720,14 @@ export class nsZenBoostEditor {
   onPickerPickedCallback(cssSelector) {
     this.disableAllPickers();
 
-    // Insert the css selector at the cursor position in the css editor
-    this.appendCode(`
+    this.appendCode(
+      this.#codeLanguage === "js"
+        ? `document.querySelectorAll(${JSON.stringify(cssSelector)})`
+        : `
 ${cssSelector} {
 
-}`);
+}`
+    );
 
     this.#removePickerObserver();
   }
@@ -1478,6 +1580,7 @@ ${cssSelector} {
     );
     boost.boostEntry.boostData = this.currentBoostData;
     gZenBoostsManager.updateBoost(boost);
+    this.updateShareButton();
   }
 
   /**
@@ -1768,9 +1871,9 @@ ${cssSelector} {
       };
     }
 
-    const css = this.currentBoostData.customCSS || "";
-    if (this.editorWindow._editor.getText() !== css) {
-      this.editorWindow._editor.setText(css);
+    const code = this.currentBoostData[this.#codeKey] || "";
+    if (this.editorWindow._editor.getText() !== code) {
+      this.editorWindow._editor.setText(code);
     }
 
     this.doc.getElementById("zen-boost-name-text").textContent =
@@ -1823,6 +1926,7 @@ ${cssSelector} {
     this.onUpdateZapValue();
     this.onUpdateZapButtonVisual();
     this.onUpdateCodeButtonVisual();
+    this.updateShareButton();
   }
 
   /**

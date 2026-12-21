@@ -103,9 +103,9 @@ tab-group[split-view-group] {
       }
     }
 
-    tab-group[split-view-group]:where([hasactivetab]) & {
+    tab-group[split-view-group]:is([hasactivetab]) & {
       /* stylelint-disable-next-line stylelint-plugin-mozilla/use-paired-color-tokens -- the tabs inside set their own text color */
-      background-color: var(--tab-background-color-selected);
+      background-color: var(--tab-background-color-selected) !important;
       box-shadow: var(--tab-box-shadow-selected);
 
       & > .tabbrowser-tab {
@@ -217,8 +217,8 @@ tab-group[split-view-group][zen-essential='true'] {
   --zen-folder-indent: 0 !important;
   --zen-essential-bg-margin: 2px;
   --zen-essential-tile-radius: var(--border-radius-medium);
-  --tab-background-color-selected: light-dark(rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.2));
-  --zen-essential-tab-hover-bg: light-dark(rgba(0, 0, 0, 0.1), var(--tab-background-color-selected));
+  --tab-background-color-selected: light-dark(rgba(255, 255, 255, 0.74), rgba(255, 255, 255, 0.13));
+  --zen-essential-tab-hover-bg: var(--zen-toolbar-element-bg-hover);
 
   :root[zen-sidebar-expanded='true'] & {
     margin-inline-start: 0 !important;
@@ -382,33 +382,40 @@ tab-group[split-view-group][zen-essential='true'] {
 
   @media -moz-pref("zen.theme.essentials-favicon-bg") {
     &:where([hasactivetab], [drag-image][selected]) > .tab-group-container {
-      box-shadow: none;
+      box-shadow: var(--zen-essential-tab-selected-shadow);
       position: relative;
       isolation: isolate;
-
-      --zen-essential-tab-selected-bg: light-dark(
-        rgba(255, 255, 255, 0.85),
-        color-mix(in srgb, var(--zen-primary-color), rgba(132, 132, 132, 0.85) 40%)
-      );
-      --zen-essential-tab-selected-bg-hover: light-dark(
-        rgba(255, 255, 255, 0.8),
-        color-mix(in srgb, var(--zen-primary-color), rgba(132, 132, 132, 0.85) 30%)
+      --zen-essential-backdrop-bleed: 40px;
+      --zen-essential-split-row-divider-size: 0 0;
+      --zen-essential-tile-radius: calc(
+        var(--border-radius-medium) / var(--zen-squircle-value) + var(--zen-essential-bg-margin) / 2
       );
 
-      :root[zen-default-theme='true'] & {
-        --zen-essential-tab-selected-bg: light-dark(
-          rgba(255, 255, 255, 0.85),
-          rgba(68, 64, 64, 0.85)
-        );
-        --zen-essential-tab-selected-bg-hover: light-dark(
-          rgba(255, 255, 255, 0.8),
-          rgba(68, 64, 64, 0.75)
-        );
+      &:has(> .tabbrowser-tab:nth-of-type(3):last-of-type) {
+        --zen-essential-split-row-divider-size: 50% var(--zen-essential-bg-margin);
+      }
+
+      &:has(> .tabbrowser-tab:nth-of-type(4)) {
+        --zen-essential-split-row-divider-size: 100% var(--zen-essential-bg-margin);
       }
 
       &::after {
         content: '';
-        inset: -50%;
+        inset: calc(-1 * var(--zen-essential-backdrop-bleed));
+        padding: calc(var(--zen-essential-backdrop-bleed) + var(--zen-essential-bg-margin));
+        border-radius: calc(var(--zen-essential-tile-radius) + var(--zen-essential-backdrop-bleed));
+        mask-image:
+          linear-gradient(black 0 0), linear-gradient(black 0 0),
+          linear-gradient(black 0 0), linear-gradient(black 0 0);
+        mask-origin: content-box, content-box, content-box, border-box;
+        mask-clip: content-box, content-box, content-box, border-box;
+        mask-position: center, left center, 0 0, 0 0;
+        mask-size:
+          var(--zen-essential-bg-margin) 100%,
+          var(--zen-essential-split-row-divider-size),
+          auto, auto;
+        mask-repeat: no-repeat;
+        mask-composite: add, add, exclude, add;
         filter: blur(20px);
         position: absolute;
         background-size: 50% 100%, 50% 100%;
@@ -421,16 +428,14 @@ tab-group[split-view-group][zen-essential='true'] {
         z-index: -1;
         fill: currentColor;
         -moz-context-properties: fill, fill-opacity;
-        corner-shape: superellipse(var(--zen-squircle-value));
+        corner-shape: round;
       }
 
       & > .tabbrowser-tab {
+        --zen-essential-tab-selected-bg: light-dark(rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.3));
         background-color: var(--zen-essential-tab-selected-bg);
+        corner-shape: round;
       }
-    }
-
-    &:where([hasactivetab]):hover > .tab-group-container > .tabbrowser-tab {
-      background-color: var(--zen-essential-tab-selected-bg-hover);
     }
 
     &[drag-image]:where([hasactivetab], [selected]) > .tab-group-container {

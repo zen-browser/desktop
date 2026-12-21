@@ -182,8 +182,8 @@ window.gZenVerticalTabsManager = {
             ...(marginBottom && { marginBottom }),
           },
           {
-            duration: 0.22,
-            ease: [0.32, 0.72, 0, 1],
+            duration: 0.12,
+            easing: "easeOut",
           }
         )
         .then(() => {})

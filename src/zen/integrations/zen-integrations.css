@@ -21,6 +21,12 @@
   );
   width: var(--zen-integrations-panel-width);
 
+  @media not (-moz-platform: macos) {
+    .zen-raised-button:not(.zen-integrations-join-meeting)::before {
+      box-shadow: var(--zen-integrations-action-shadow);
+    }
+  }
+
   :root[zen-right-side="true"] & {
     --panel-animation-origin-x: 100%;
   }
@@ -47,10 +53,7 @@
 
   &.zen-raised-button::before {
     border-radius: var(--zen-border-radius-round);
-
-    @media not (-moz-platform: macos) {
-      box-shadow: var(--zen-integrations-action-shadow);
-    }
+    corner-shape: round;
   }
 
   .toolbarbutton-text {
@@ -181,7 +184,7 @@
 
 .zen-integrations-day-view {
   --zen-integrations-minute-height: calc(var(--zen-integrations-day-hour-height) / 60);
-  --zen-integrations-day-offset: calc(-1 * var(--zen-integrations-day-skip) * var(--zen-integrations-minute-height));
+  --zen-integrations-day-offset: calc(-45 * var(--zen-integrations-minute-height));
   overflow: hidden;
 }
 

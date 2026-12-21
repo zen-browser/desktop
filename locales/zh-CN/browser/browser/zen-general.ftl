@@ -8,11 +8,11 @@ tab-context-zen-reset-pinned-tab =
     .label =
         { $isEssential ->
             [true] 重置常驻标签页
-           *[false] 重置标签页
+           *[false] 重置固定标签页
         }
     .accesskey = R
-tab-context-zen-add-essential = 
-    .label = 添加到常驻标签页
+tab-context-zen-move-to-essentials = 
+    .label = 常驻标签页
     .accesskey = E
 tab-context-zen-add-essential-badge = { $num } / { $max }
 tab-context-zen-remove-essential = 
@@ -31,6 +31,12 @@ tab-context-zen-replace-pinned-url-with-current =
 tab-context-zen-edit-pinned-url = 
     .label = 编辑…
     .accesskey = E
+tab-context-zen-pinned-url-description = 
+    .label =
+        { $isEssential ->
+            [true] 常驻标签页被重置时返回此页面。
+           *[false] 标签页被重置时返回此页面。
+        }
 tab-context-zen-edit-title = 
     .label = 更改标签…
 tab-context-zen-edit-icon = 
@@ -71,8 +77,8 @@ zen-shortcut-blocked-toast = 再按一次 <span>{ $shortcut }</span> 以{ $actio
 zen-shortcut-blocked-toast-default-action = 在 { -brand-short-name } 中使用该快捷键
 zen-sidebar-drag-collapsed-toast = 侧边栏已隐藏！按 <span>{ $shortcut }</span> 即可重新显示侧边栏。
 zen-toggle-compact-mode-button = 
-    .label = 简洁模式
-    .tooltiptext = 切换简洁模式
+    .label = 紧凑模式
+    .tooltiptext = 切换紧凑模式
 
 # note: Do not translate the "<br/>" tags in the following string
 
@@ -87,6 +93,17 @@ zen-icons-picker-svg =
 zen-emojis-picker-search = 
     .placeholder = 搜索表情符号
 urlbar-search-mode-zen_actions = 操作
+# Shown at the end of the address bar, next to the name of the key that starts
+# a search on the website.
+# Variables:
+#   $name (String) - The name of the website, e.g. "YouTube".
+zen-site-search-hint = 在 { $name } 上搜索
+zen-site-search-hint-key = 按下 Tab 键
+zen-site-search-hint-key-or-space = 按下 Tab 键或 Space 键
+# Variables:
+#   $name (String) - The name of the website, e.g. "YouTube".
+#   $query (String) - What the user typed.
+zen-site-search-result = 在 { $name } 上搜索 “{ $query }”
 zen-site-data-settings = 设置
 zen-generic-manage = 管理
 zen-generic-more = 更多
@@ -113,7 +130,7 @@ zen-site-data-site-settings =
 zen-site-data-header-share = 
     .tooltiptext = 分享此页面
 zen-site-data-header-boost = 
-    .tooltiptext = 创建 Boost
+    .tooltiptext = 新建 Boost
 zen-site-data-header-reader-mode = 
     .tooltiptext = 进入阅读模式
 zen-site-data-header-screenshot = 

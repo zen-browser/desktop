@@ -190,6 +190,12 @@ export class ZenBoostsParent extends JSWindowActorParent {
           focusSelectors: boostData.focusSelectors ?? [],
         };
       }
+      case "ZenBoost:GetScript": {
+        if (this.browsingContext.parent) {
+          break;
+        }
+        return lazy.gZenBoostsManager.scriptForURI(this.manager.documentURI);
+      }
       case "ZenBoost:ZapBarState": {
         this.#setZapBarVisible(!!message.data?.visible);
         break;

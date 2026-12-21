@@ -221,3 +221,66 @@ add_task(async function test_fetch_flow() {
   );
   BrowserTestUtils.removeTab(tab);
 });
+
+add_task(async function test_account_signed_in_later_is_found() {
+  const tab = addGmailTab("https://mail.google.com/mail/u/2/#inbox");
+  const integration = ZenIntegrationsManager.integrationFor(tab);
+  const { contextKey } = integration;
+  const sandbox = sinon.createSandbox();
+  registerCleanupFunction(() => sandbox.restore());
+  registerCleanupFunction(() => forgetContext(contextKey));
+
+  let fetchStub = stubGmailFeeds(sandbox, integration, {
+    accounts: { 0: "home@example.com" },
+  });
+  await ZenIntegrationsManager.refresh(integration, { force: true });
+  Assert.ok(
+    fetchStub.lastCall.args[0].includes("/mail/u/0/feed/atom"),
+    "With one account signed in, the tab falls back to it"
+  );
+
+  fetchStub = stubGmailFeeds(sandbox, integration, {
+    accounts: {
+      0: "home@example.com",
+      1: "work@example.com",
+      2: "side@example.com",
+    },
+  });
+  await ZenIntegrationsManager.refresh(integration, { force: true });
+  Assert.ok(
+    fetchStub.lastCall.args[0].includes("/mail/u/2/feed/atom"),
+    "Once its account signs in, the tab reads its own inbox"
+  );
+  Assert.equal(integration.slot, 2);
+});
+
+add_task(async function test_accounts_named_in_the_url() {
+  const sandbox = sinon.createSandbox();
+  registerCleanupFunction(() => sandbox.restore());
+  const accounts = {
+    0: "home@example.com",
+    1: "work@example.com",
+    2: "side@example.com",
+  };
+  const home = ZenIntegrationsManager.integrationFor(
+    addGmailTab("https://mail.google.com/mail/u/0/#inbox")
+  );
+  for (const [url, slot] of [
+    ["https://mail.google.com/mail/u/Work@example.com/#inbox", 1],
+    ["https://mail.google.com/mail/?authuser=2#inbox", 2],
+  ]) {
+    const integration = ZenIntegrationsManager.integrationFor(addGmailTab(url));
+    registerCleanupFunction(() => forgetContext(integration.contextKey));
+    Assert.notEqual(
+      integration.contextKey,
+      home.contextKey,
+      `${url} gets a panel of its own`
+    );
+    const fetchStub = stubGmailFeeds(sandbox, integration, { accounts });
+    await ZenIntegrationsManager.refresh(integration, { force: true });
+    Assert.ok(
+      fetchStub.lastCall.args[0].includes(`/mail/u/${slot}/feed/atom`),
+      `${url} reads its own account's inbox`
+    );
+  }
+});

@@ -61,7 +61,8 @@ export class ZenPortraitCapture {
   #window;
   #browser = null;
   #snapshot = null;
-  #desktop;
+  #desktop = null;
+  #copying = false;
   #mode = "hue";
   #hue = 48;
   #shown = null;
@@ -74,10 +75,28 @@ export class ZenPortraitCapture {
     for (const type of ["popupshowing", "popuphidden", "command", "input"]) {
       this.panel.addEventListener(type, this);
     }
+    window.addEventListener(
+      "unload",
+      () => {
+        this.#browser = null;
+        this.#snapshot?.close();
+        this.#snapshot = null;
+        this.#releaseDesktop();
+      },
+      { once: true }
+    );
   }
 
   get panel() {
     return this.#window.document.getElementById("zen-browser-toolbar-capture");
+  }
+
+  async #capturePane(windowGlobal) {
+    return windowGlobal.drawSnapshot(
+      null,
+      this.#window.devicePixelRatio,
+      "rgb(255,255,255)"
+    );
   }
 
   /**
@@ -92,30 +111,38 @@ export class ZenPortraitCapture {
       panel.hidePopup();
       return;
     }
+    if (this.#browser || this.#copying) {
+      return;
+    }
     const windowGlobal = browser.browsingContext?.currentWindowGlobal;
     if (!windowGlobal) {
       return;
     }
     this.#browser = browser;
-    let snapshot;
-    try {
-      [snapshot] = await Promise.all([
-        windowGlobal.drawSnapshot(
-          null,
-          this.#window.devicePixelRatio,
-          "rgb(255,255,255)"
-        ),
-        this.#loadDesktop(),
-      ]);
-    } catch (ex) {
-      console.error("ZenPortraitCapture: could not capture the pane:", ex);
+    // Let both tasks settle so a failed capture cannot leave a late desktop
+    // bitmap attached to the window.
+    const [snapshot] = await Promise.allSettled([
+      this.#capturePane(windowGlobal),
+      this.#loadDesktop(),
+    ]);
+    if (snapshot.status === "rejected") {
+      console.error(
+        "ZenPortraitCapture: could not capture the pane:",
+        snapshot.reason
+      );
+    }
+    if (
+      snapshot.status === "rejected" ||
+      this.#browser !== browser ||
+      !anchor.isConnected ||
+      !browser.isConnected
+    ) {
+      snapshot.value?.close();
+      this.#releaseDesktop();
+      this.#browser = null;
       return;
     }
-    if (this.#browser !== browser || !anchor.isConnected) {
-      snapshot.close();
-      return;
-    }
-    this.#snapshot = snapshot;
+    this.#snapshot = snapshot.value;
     if (this.#mode === "desktop" && !this.#desktop) {
       this.#mode = "hue";
     }
@@ -124,7 +151,26 @@ export class ZenPortraitCapture {
     this.#select(".zen-browser-toolbar-capture-hue").value = this.#hue;
     this.#updateThumb();
     this.#updateSelection();
-    panel.openPopup(anchor, "bottomcenter topcenter");
+    try {
+      panel.openPopup(anchor, "bottomcenter topcenter");
+    } finally {
+      if (panel.state === "closed") {
+        this.#resetPreview();
+      }
+    }
+  }
+
+  #resetPreview() {
+    this.#snapshot?.close();
+    this.#snapshot = null;
+    this.#browser = null;
+    this.#shown = null;
+    this.#transition = null;
+    this.#layers = null;
+    this.#select(".zen-browser-toolbar-capture-preview").width = 0;
+    if (!this.#copying) {
+      this.#releaseDesktop();
+    }
   }
 
   handleEvent(event) {
@@ -133,12 +179,7 @@ export class ZenPortraitCapture {
         this.#paintPreview();
         break;
       case "popuphidden":
-        this.#snapshot?.close();
-        this.#snapshot = null;
-        this.#browser = null;
-        this.#shown = null;
-        this.#transition = null;
-        this.#layers = null;
+        this.#resetPreview();
         break;
       case "input":
         this.#hue = Number(event.target.value);
@@ -219,11 +260,12 @@ export class ZenPortraitCapture {
     );
   }
 
-  async #loadDesktop() {
-    if (this.#desktop !== undefined) {
-      return this.#desktop;
-    }
+  #releaseDesktop() {
+    this.#desktop?.close();
     this.#desktop = null;
+  }
+
+  async #loadDesktop() {
     try {
       /* eslint-disable mozilla/valid-services */
       const path = Services.zen.getDesktopBackgroundPath();
@@ -247,7 +289,6 @@ export class ZenPortraitCapture {
         ex
       );
     }
-    return this.#desktop;
   }
 
   #thumbnail(image) {
@@ -497,26 +538,31 @@ export class ZenPortraitCapture {
   async #copy() {
     const browser = this.#browser;
     const { panel } = this;
-    if (!browser || panel.state === "closed") {
+    if (!browser || panel.state === "closed" || this.#copying) {
       return;
     }
     const hidden = new Promise(resolve =>
       panel.addEventListener("popuphidden", resolve, { once: true })
     );
-    panel.hidePopup();
-    await hidden;
-    const windowGlobal = browser.browsingContext?.currentWindowGlobal;
-    if (!windowGlobal || this.#snapshot) {
-      return;
+    this.#copying = true;
+    let rendered;
+    try {
+      panel.hidePopup();
+      await hidden;
+      const windowGlobal = browser.browsingContext?.currentWindowGlobal;
+      if (!windowGlobal) {
+        return;
+      }
+      this.#snapshot = await this.#capturePane(windowGlobal);
+      // Painting is synchronous. Only the PNG encoding needs to finish.
+      rendered = this.#render();
+    } finally {
+      this.#snapshot?.close();
+      this.#snapshot = null;
+      this.#releaseDesktop();
+      this.#copying = false;
     }
-    this.#snapshot = await windowGlobal.drawSnapshot(
-      null,
-      this.#window.devicePixelRatio,
-      "rgb(255,255,255)"
-    );
-    const blob = await this.#render();
-    this.#snapshot.close();
-    this.#snapshot = null;
+    const blob = await rendered;
     await this.#putOnClipboard(await blob.arrayBuffer());
     this.#window.gZenUIManager.showToast(
       "zen-browser-toolbar-capture-copied-toast"

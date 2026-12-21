@@ -687,6 +687,7 @@ add_task(async function test_portrait_capture_panel() {
       {}
     );
     await hidden;
+    is(preview.width, 0, "Closing the panel releases the preview canvas");
     await TestUtils.waitForCondition(
       () =>
         Services.clipboard.hasDataMatchingFlavors(

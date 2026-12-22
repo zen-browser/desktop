@@ -243,9 +243,8 @@ export class ZenBrowserToolbar extends ZenUIComponent {
   }
 
   on_click(event) {
-    const input = event.target;
-    if (event.button === 0 && input.selectionStart === input.selectionEnd) {
-      this.#openUrlbarFor(input);
+    if (event.button === 0) {
+      this.#openUrlbarFor(event.target);
     }
   }
 
@@ -645,6 +644,7 @@ export class ZenBrowserToolbar extends ZenUIComponent {
    */
   #openUrlbarFor(input) {
     const { gBrowser, gURLBar } = this.window;
+    const { value, selectionStart, selectionEnd } = input;
     const browser = this.#browserOf(input);
     gBrowser.selectedTab = gBrowser.getTabForBrowser(browser);
     const toolbar = input.closest(".zen-browser-toolbar");
@@ -654,6 +654,26 @@ export class ZenBrowserToolbar extends ZenUIComponent {
     gURLBar.style.setProperty("--zen-inline-urlbar-width", `${width}px`);
     gURLBar.setAttribute("zen-inline-urlbar", "true");
     this.document.getElementById("Browser:OpenLocation").doCommand();
+    if (selectionStart !== selectionEnd) {
+      this.#selectInUrlbar(value, selectionStart, selectionEnd);
+    }
+  }
+
+  /**
+   * Selects in the URL bar the part of the address that was selected in the
+   * developer toolbar, so it can be edited right away.
+   *
+   * @param {string} address - The address the developer toolbar showed.
+   * @param {number} start - Where the selection started in that address.
+   * @param {number} end - Where the selection ended in that address.
+   */
+  #selectInUrlbar(address, start, end) {
+    const { gURLBar } = this.window;
+    // The URL bar can show more of the address, such as its scheme.
+    const offset = gURLBar.value.indexOf(address);
+    if (offset !== -1) {
+      gURLBar.setSelectionRange(offset + start, offset + end);
+    }
   }
 
   #observePage(browser, observe) {

@@ -227,6 +227,30 @@ add_task(async function test_developer_field_opens_urlbar_inline() {
   });
 });
 
+add_task(async function test_developer_field_keeps_a_partial_selection() {
+  await BrowserTestUtils.withNewTab(localURL, async browser => {
+    const input = toolbarFor(browser).querySelector(
+      ".zen-browser-toolbar-input"
+    );
+    input.setSelectionRange(input.value.indexOf("?"), input.value.length);
+    // A drag ends with a click while part of the address is selected.
+    EventUtils.sendMouseEvent({ type: "click" }, input);
+    await TestUtils.waitForCondition(
+      () => gURLBar.hasAttribute("breakout-extend") && gURLBar.focused,
+      "Selecting part of the developer field opens the URL bar"
+    );
+    await new Promise(resolve =>
+      requestAnimationFrame(() => requestAnimationFrame(resolve))
+    );
+    is(
+      gURLBar.value.substring(gURLBar.selectionStart, gURLBar.selectionEnd),
+      "?test=1",
+      "The URL bar keeps the part that was selected"
+    );
+    await closeAddress();
+  });
+});
+
 add_task(async function test_split_pane_follows_page_header() {
   const headerURL = `data:text/html,<body style="margin:0;background:white"><header style="position:sticky;top:0;height:60px;background:rgb(${HEADER_COLOR})"></header><main style="height:3000px"></main>`;
   const headerTab = await BrowserTestUtils.openNewForegroundTab(

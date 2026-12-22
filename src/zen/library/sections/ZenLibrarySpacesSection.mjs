@@ -657,6 +657,13 @@ export class ZenLibrarySpacesSection extends MozLitElement {
         gBrowser.removeTab(tab, { animate: true });
         return;
       }
+      if (event.target.closest(".tab-reset-button")) {
+        // No strip event reports an unload, so the row is refreshed by hand.
+        gZenPinnedTabManager
+          .onCloseTabShortcut(event, tab)
+          .then(() => this.#scheduleStripsRefresh(spaceOf(tab)));
+        return;
+      }
       gBrowser.selectedTab = tab;
       this.library?.constructor.toggle();
     },

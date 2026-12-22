@@ -22,3 +22,6 @@
 
 - name: browser.translations.newSettingsUI.enable
   value: true
+
+- name: browser.newtab.preload
+  value: false

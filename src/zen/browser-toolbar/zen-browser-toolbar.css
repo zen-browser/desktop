@@ -217,8 +217,29 @@
   & > .zen-browser-toolbar-address {
     min-width: 0;
     margin: 0;
+    overflow: hidden;
     direction: ltr;
     opacity: var(--zen-opacity-70);
+
+    & > label {
+      min-width: 0;
+      margin: 0;
+      white-space: nowrap;
+    }
+
+    & > :is(.zen-browser-toolbar-address-subdomain, .zen-browser-toolbar-address-path) {
+      flex: 0 1 auto;
+    }
+
+    & > .zen-browser-toolbar-address-subdomain {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      direction: rtl;
+    }
+
+    & > .zen-browser-toolbar-address-domain {
+      flex: none;
+    }
   }
 }
 

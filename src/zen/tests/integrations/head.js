@@ -137,8 +137,9 @@ function stubCalendarPages(
         status: 200,
         finalUrl: url,
         text: JSON.stringify({
-          items: (calendars ?? [{ id: own, primary: true, selected: true }])
-            .map(({ rows: _rows, ...calendar }) => calendar),
+          items: (
+            calendars ?? [{ id: own, primary: true, selected: true }]
+          ).map(({ rows: _rows, ...calendar }) => calendar),
         }),
       };
     }
@@ -212,7 +213,9 @@ function stubGmailFeeds(
     if (!signedIn) {
       return { status: 401, finalUrl: url, text: "" };
     }
-    const slot = /\/mail\/u\/(\d+)\/feed\/atom\/%5Esq_ig_i_personal$/.exec(url)?.[1];
+    const slot = /\/mail\/u\/(\d+)\/feed\/atom\/%5Esq_ig_i_personal$/.exec(
+      url
+    )?.[1];
     Assert.notEqual(slot, undefined, `An inbox feed is fetched: ${url}`);
     // Google answers an unused slot with the first account's feed.
     const email = accounts[slot] ?? accounts[0];

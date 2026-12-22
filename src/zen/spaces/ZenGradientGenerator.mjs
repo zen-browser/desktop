@@ -2149,7 +2149,7 @@ export class nsZenThemePicker extends nsZenMultiWindowFeature {
       }
 
       if (theme === null) {
-        browser.gZenThemePicker.invalidateGradientCache(uuid);
+        browser.gZenThemePicker.invalidateGradientCacheIfChanged(workspace);
       }
 
       // Only rebuild for the workspace the window shows, or the one its
@@ -2684,6 +2684,15 @@ export class nsZenThemePicker extends nsZenMultiWindowFeature {
   invalidateGradientCache(uuid) {
     this.#gradientsCache.delete(uuid);
     gZenWorkspaces.workspaceElement(uuid)?.onGradientCacheChanged();
+  }
+
+  invalidateGradientCacheIfChanged(workspace) {
+    const uuid = workspace.uuid;
+    const cached = this.#gradientsCache[uuid];
+    if (cached?.signature === this.#gradientSignature(workspace.theme ?? {})) {
+      return;
+    }
+    this.invalidateGradientCache(uuid);
   }
 
   #gradientSignature(theme) {

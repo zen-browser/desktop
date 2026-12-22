@@ -2688,7 +2688,7 @@ export class nsZenThemePicker extends nsZenMultiWindowFeature {
 
   invalidateGradientCacheIfChanged(workspace) {
     const uuid = workspace.uuid;
-    const cached = this.#gradientsCache[uuid];
+    const cached = this.#gradientsCache.get(uuid);
     if (cached?.signature === this.#gradientSignature(workspace.theme ?? {})) {
       return;
     }

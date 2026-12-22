@@ -1,8 +1,16 @@
 diff --git a/browser/components/urlbar/UrlbarProviderTopSites.sys.mjs b/browser/components/urlbar/UrlbarProviderTopSites.sys.mjs
-index ffc093235abb3144cca4a9220fbe2d2ff84d001e..4200a5bcbad75b387652870e886a31d50572a239 100644
+index 612107e07544e8341afcc742aed845146346502e..db7ea903c8f698a9eca48ddeab3d23e8fd5b2adb 100644
 --- a/browser/components/urlbar/UrlbarProviderTopSites.sys.mjs
 +++ b/browser/components/urlbar/UrlbarProviderTopSites.sys.mjs
-@@ -151,7 +151,21 @@ export class UrlbarProviderTopSites extends UrlbarProvider {
+@@ -15,6 +15,7 @@ import {
+ 
+ const lazy = XPCOMUtils.declareLazy({
+   AboutNewTab: "resource:///modules/AboutNewTab.sys.mjs",
++  BrowserWindowTracker: "resource:///modules/BrowserWindowTracker.sys.mjs",
+   NewTabUtils: "resource://gre/modules/NewTabUtils.sys.mjs",
+   PlacesUtils: "resource://gre/modules/PlacesUtils.sys.mjs",
+   TopSites: "moz-src:///browser/components/topsites/TopSites.sys.mjs",
+@@ -153,7 +154,21 @@ export class UrlbarProviderTopSites extends UrlbarProvider {
        queryContext.maxResults,
        lazy.TOP_SITES_MAX_SITES_PER_ROW * UrlbarProviderTopSites.topSitesRows
      );
@@ -25,3 +33,30 @@ index ffc093235abb3144cca4a9220fbe2d2ff84d001e..4200a5bcbad75b387652870e886a31d5
  
      sites = sites.map(link => {
        let site = {
+@@ -185,6 +200,26 @@ export class UrlbarProviderTopSites extends UrlbarProvider {
+       return site;
+     });
+ 
++    let { currentPage } = queryContext;
++    let win = lazy.BrowserWindowTracker.getTopWindow();
++    if (currentPage && win && !win.isInitialPage(currentPage)) {
++      let tab = win.gBrowser.selectedTab;
++      addCallback(
++        this,
++        new lazy.UrlbarResult({
++          type: lazy.UrlbarShared.RESULT_TYPE.URL,
++          source: lazy.UrlbarShared.RESULT_SOURCE.OTHER_LOCAL,
++          payload: {
++            title:
++              tab.linkedBrowser.currentURI.spec == currentPage ? tab.label : "",
++            url: currentPage,
++            icon: `page-icon:${currentPage}`,
++          },
++        })
++      );
++      sites = sites.filter(site => !sameUrlIgnoringRef(currentPage, site.url));
++    }
++
+     let tabUrlsToContextIds = new Map();
+     if (lazy.UrlbarPrefs.get("suggest.openpage")) {
+       lazy.UrlbarProviderOpenTabs.getOpenTabUrls(

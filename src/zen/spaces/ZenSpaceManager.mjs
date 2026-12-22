@@ -890,6 +890,10 @@ class nsZenWorkspaces {
     if (aWinData.selected) {
       this._sessionSelected = aWinData.selected;
     }
+    if (aWinData._zenCollapseFoldersOnStartup) {
+      this._collapseFoldersOnStartup = true;
+      delete aWinData._zenCollapseFoldersOnStartup;
+    }
     const cmdLineWorkspace = this.privateWindowOrDisabled
       ? ""
       : Services.prefs.getStringPref(
@@ -1019,6 +1023,7 @@ class nsZenWorkspaces {
 
     const cleanup = () => {
       delete this._sessionSelected;
+      delete this._collapseFoldersOnStartup;
       delete this._tabToSelect;
       delete this._tabToRemoveForEmpty;
       delete this._shouldOverrideTabs;
@@ -1070,7 +1075,10 @@ class nsZenWorkspaces {
     ) {
       const tabs = gBrowser.tabs.filter(tab => !tab.collapsed);
       if (
-        Services.prefs.getBoolPref("zen.workspaces.continue-where-left-off")
+        Services.prefs.getBoolPref(
+          "zen.workspaces.continue-where-left-off",
+          false
+        )
       ) {
         this._tabToSelect = this._sessionSelected - 1;
       }
@@ -1087,6 +1095,9 @@ class nsZenWorkspaces {
         let tabToUse = gZenGlanceManager.getTabOrGlanceParent(
           tabs[this._tabToSelect] || this._emptyTab
         );
+        if (this._collapseFoldersOnStartup) {
+          this.#expandFoldersForTab(tabToUse);
+        }
         gBrowser.selectedTab = tabToUse;
         this._removedByStartupPage = true;
         gBrowser.removeTab(this._tabToRemoveForEmpty, {
@@ -1174,6 +1185,29 @@ class nsZenWorkspaces {
     window.dispatchEvent(
       new CustomEvent("AfterWorkspacesSessionRestore", { bubbles: true })
     );
+  }
+
+  #expandFoldersForTab(tab) {
+    if (!tab || tab.hasAttribute("zen-empty-tab")) {
+      return;
+    }
+    let group = tab.group;
+    if (group?.hasAttribute("split-view-group")) {
+      group = group.group;
+    }
+    const ancestors = [];
+    for (
+      let folder = group;
+      folder?.isZenFolder && !ancestors.includes(folder);
+      folder = folder.group
+    ) {
+      ancestors.push(folder);
+    }
+    for (const folder of ancestors.reverse()) {
+      if (folder.collapsed) {
+        folder.collapsed = false;
+      }
+    }
   }
 
   #hasSelectedStartPage = false;

@@ -1067,6 +1067,16 @@ zen-library:not([open]) :is(.zen-library-search-header, .zen-library-filter-head
 }
 
 zen-library-history-section {
+  /* Keep the restored offset while the rows settle during the opening slide. */
+  zen-library[transitioning] & .zen-library-search-results {
+    overflow-anchor: none;
+  }
+
+  /* An empty list would request another page while the first is loading. */
+  & .zen-library-search-sentinel:only-child {
+    display: none;
+  }
+
   & .zen-library-visit-date {
     display: none;
   }

@@ -946,6 +946,7 @@ export class ZenLibrary extends MozLitElement {
     this.#resizeObserver.disconnect();
     document.removeEventListener("keydown", this, true);
     window.removeEventListener("TabOpen", this);
+    this.#tellSection("onLibraryClosed");
     this.isHidden = true;
     this.#scheduleIdleCleanup();
   }
@@ -1085,7 +1086,7 @@ export class ZenLibrary extends MozLitElement {
    * Tells the section being looked at that the library is opening or closing,
    * for one that would rather not be dragged along as it slides.
    *
-   * @param {"onLibraryOpening"|"onLibraryClosing"} hook
+   * @param {"onLibraryOpening"|"onLibraryOpened"|"onLibraryClosing"|"onLibraryClosed"} hook
    */
   #tellSection(hook) {
     for (const section of this._content?.children ?? []) {

@@ -140,6 +140,7 @@ export class ZenLibraryHistorySection extends ZenLibrarySearchSection {
   #limit = PAGE_SIZE;
   #fetchGeneration = 0;
   #exhausted = false;
+  #savedScrollTop = 0;
   #menu = null;
   #menuVisit = null;
   #menuRow = null;
@@ -155,8 +156,15 @@ export class ZenLibraryHistorySection extends ZenLibrarySearchSection {
     );
   }
 
-  connectedCallback() {
-    super.connectedCallback();
+  onShown() {
+    super.onShown();
+    this.onLibraryOpening();
+  }
+
+  onLibraryOpening() {
+    if (this.#placesQuery) {
+      return;
+    }
     this.#placesQuery = new lazy.PlacesQuery();
     this.#placesQuery.observeHistory(() => this.#fetch());
     Services.obs.addObserver(this.#closedObserver, CLOSED_OBJECTS_TOPIC);
@@ -165,14 +173,36 @@ export class ZenLibraryHistorySection extends ZenLibrarySearchSection {
 
   disconnectedCallback() {
     super.disconnectedCallback();
+    this.onLibraryClosed();
+  }
+
+  // The Library keeps its last section mounted for a quick reopen. Drop the
+  // rows and stop watching Places only once the closing animation has settled.
+  onLibraryClosed() {
+    if (!this.#placesQuery) {
+      return;
+    }
+    this.#savedScrollTop =
+      this.querySelector(".zen-library-search-results")?.scrollTop ?? 0;
+    this.#fetchGeneration++;
     Services.obs.removeObserver(this.#closedObserver, CLOSED_OBJECTS_TOPIC);
-    this.#placesQuery?.close();
+    this.#placesQuery.close();
     this.#placesQuery = null;
+    this.visits = null;
     this.#menu?.hidePopup();
     this.#menu?.remove();
     this.#menu = null;
     this.#menuVisit = null;
     this.#menuRow = null;
+  }
+
+  updated(changedProperties) {
+    super.updated(changedProperties);
+    if (this.visits && this.#savedScrollTop) {
+      this.querySelector(".zen-library-search-results").scrollTop =
+        this.#savedScrollTop;
+      this.#savedScrollTop = 0;
+    }
   }
 
   #buildMenu() {
@@ -456,6 +486,9 @@ export class ZenLibraryHistorySection extends ZenLibrarySearchSection {
   }
 
   async #fetch() {
+    if (!this.#placesQuery) {
+      return;
+    }
     if (this.#showingClosed) {
       this.#fetchGeneration++;
       this.#exhausted = true;
@@ -463,13 +496,22 @@ export class ZenLibraryHistorySection extends ZenLibrarySearchSection {
       this.requestUpdate();
       return;
     }
-    if (!this.#placesQuery) {
-      return;
-    }
     const generation = ++this.#fetchGeneration;
     const daysOld = this.#activeDaysOld;
     let visits;
     if (this.searchQuery) {
+      // searchHistory reads the sort order from the last getHistory call.
+      // A restored search also needs that call to start observing visits.
+      if (!this.#placesQuery.cachedHistoryOptions) {
+        await this.#placesQuery.getHistory({
+          daysOld,
+          limit: PAGE_SIZE,
+          sortBy: this.#activeSort,
+        });
+        if (generation !== this.#fetchGeneration) {
+          return;
+        }
+      }
       visits =
         (await this.#placesQuery.searchHistory(
           this.searchQuery,

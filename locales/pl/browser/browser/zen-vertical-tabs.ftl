@@ -48,7 +48,7 @@ tabbrowser-reset-pin-button =
         }
 zen-tab-sublabel =
     { $tabSubtitle ->
-        [zen-default-pinned] Cofnij do przypiętego adresu URL
+        [zen-default-pinned] Wróć do przypiętego adresu URL
         [zen-default-pinned-cmd] Oddziel od przypiętej karty
        *[other] { $tabSubtitle }
     }

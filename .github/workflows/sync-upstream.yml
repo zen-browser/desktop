@@ -18,7 +18,6 @@ on:
 
 permissions:
   contents: write
-  issues: write
 
 jobs:
   check_candidates:

@@ -3,14 +3,19 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 EXTRA_JS_MODULES += [
+  "ZenNewTabPreload.sys.mjs",
   "ZenSiteDataPanel.sys.mjs",
+  "ZenSiteSearch.sys.mjs",
   "ZenUBActionsProvider.sys.mjs",
   "ZenUBGlobalActions.sys.mjs",
   "ZenUBProvider.sys.mjs",
   "ZenUBResultsLearner.sys.mjs",
   "ZenUBSidebarProvider.sys.mjs",
+  "ZenUBSiteSearchProvider.sys.mjs",
+  "ZenUBSpacesProvider.sys.mjs",
 ]
 
 EXTRA_JS_MODULES.zen.urlbar += [
+  "ZenSiteSearchDump.json",
   "ZenUrlbarController.mjs",
 ]

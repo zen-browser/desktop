@@ -1,0 +1,65 @@
+labels:
+  needs:
+    - name: info
+      color: D876E3
+      description: Waiting on more information from the reporter
+    - name: repro
+      color: D876E3
+      description: Waiting on steps that reproduce it
+    - name: logs
+      color: D876E3
+      description: Waiting on a log, profile or crash report
+    - name: testing
+      color: D876E3
+      description: Waiting on someone to confirm the fix
+
+  kind:
+    - name: regression
+      color: B60205
+      description: Worked in an earlier version and broke
+    - name: cleanup
+      color: C5DEF5
+    - name: refactor
+      color: C5DEF5
+    - name: docs
+      color: 0075CA
+    - name: test
+      color: BFDADC
+
+  area:
+    - name: build
+      color: D4C5F9
+    - name: ci
+      color: D4C5F9
+    - name: l10n
+      color: D4C5F9
+    - name: packaging
+      color: D4C5F9
+    - name: website
+      color: D4C5F9
+
+  priority:
+    - name: low
+      color: 0E8A16
+    - name: medium
+      color: FBCA04
+    - name: high
+      color: D93F0B
+    - name: critical
+      color: B60205
+
+  labels:
+    - twilight
+    - wontfix
+    - stale
+    - Bug
+    - Feature
+    - Improvement
+    - Question
+
+tide:
+  merge_on_events: false
+
+authorization:
+  labels: collaborators
+  hold: collaborators

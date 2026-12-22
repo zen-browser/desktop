@@ -1,5 +1,5 @@
 diff --git a/browser/base/content/navigator-toolbox.inc.xhtml b/browser/base/content/navigator-toolbox.inc.xhtml
-index 12c237929070194908b4c90481a42752d7099b7b..74fae7ab4155ee69463fea4af9b9562163d0621b 100644
+index 61a4c0694b71bdbba7296a9d3130b71aec1a54ab..805fa03d1717cbf73fe826097dcf8179a716f214 100644
 --- a/browser/base/content/navigator-toolbox.inc.xhtml
 +++ b/browser/base/content/navigator-toolbox.inc.xhtml
 @@ -2,7 +2,7 @@

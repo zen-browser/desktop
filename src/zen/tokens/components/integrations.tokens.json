@@ -1,0 +1,40 @@
+{
+  "size": {
+    "--zen-integrations-panel-width": { "value": "232px" },
+    "--zen-integrations-day-hour-height": { "value": "46px" },
+    "--zen-integrations-day-gutter": { "value": "44px", "also": ["space"] },
+    "--zen-integrations-action-size": { "value": "32px" },
+    "--zen-integrations-action-icon-size": { "value": "14px" },
+    "--zen-integrations-messages-max-height": { "value": "340px" },
+    "--zen-integrations-event-width": { "external": true }
+  },
+  "space": {
+    "--zen-integrations-day-offset": { "external": true },
+    "--zen-integrations-event-left": { "external": true }
+  },
+  "box-shadow": {
+    "--zen-integrations-meeting-join-shadow": {
+      "value": "0 1px 1px light-dark(rgba(0, 0, 0, 0.08), rgba(0, 0, 0, 0.25))"
+    },
+    "--zen-integrations-action-shadow": {
+      "value": "0 1px 2px light-dark(rgba(0, 0, 0, 0.12), rgba(0, 0, 0, 0.3))"
+    }
+  },
+  "text-color": {
+    "--zen-integrations-pill-color": {
+      "value": { "light": "currentColor", "dark": "black" }
+    }
+  },
+  "icon-color": {
+    "--zen-integrations-meeting-icon-color": { "external": true }
+  },
+  "background-color": {
+    "--zen-integrations-event-color": { "external": true },
+    "--zen-integrations-event-background": { "external": true },
+    "--zen-integrations-event-background-hover": { "external": true },
+    "--zen-integrations-now-color": { "external": true },
+    "--zen-integrations-pill-background": {
+      "value": { "light": "transparent", "dark": "rgba(255, 255, 255, 0.75)" }
+    }
+  }
+}

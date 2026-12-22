@@ -17,7 +17,7 @@ zen-about-version = Wersja { $version } ({ $arch })
 #   $arch (String): CPU architecture, e.g. 64-bit or aarch64
 zen-about-version-twilight = Wersja { $version } ({ $isodate }) ({ $arch })
 zen-about-version-button = 
-    .title = Skopiuj informacje o buildzie
+    .title = Skopiuj informacje o kompilacji
 zen-about-copied = Skopiowano
 # Variables:
 #   $firefoxVersion (String): engine version this build is based on, e.g. 159.0
@@ -25,7 +25,7 @@ zen-about-firefox-version = Bazuje na { -zen-engine-name } { $firefoxVersion }
 
 ## Update status
 
-zen-about-update-check = Sprawdź aktualizacje
+zen-about-update-check = Sprawdź dostępność aktualizacji
 zen-about-update-try-again = Spróbuj ponownie
 zen-about-update-checking = Sprawdzanie aktualizacji…
 zen-about-update-up-to-date = { -brand-short-name } jest aktualny
@@ -38,16 +38,16 @@ zen-about-update-download = Pobierz i zainstaluj
 zen-about-update-downloading = Pobieranie aktualizacji — { $transfer }
 zen-about-update-applying = Trwa instalowanie aktualizacji…
 zen-about-update-ready = Aktualizacja jest gotowa do zainstalowania
-zen-about-update-restart = Zrestartuj by zaktualizować
-zen-about-update-restarting = Restartowanie…
-zen-about-update-download-failed = Nie udało się pobrać aktualizacji.
+zen-about-update-restart = Uruchom ponownie, aby zaktualizować
+zen-about-update-restarting = Ponowne uruchamianie…
+zen-about-update-download-failed = Nie udało się pobrać aktualizacji
 zen-about-update-checking-failed = Nie udało się sprawdzić dostępności aktualizacji
 zen-about-update-internal-error = Aktualizacje nie są dostępne z powodu wewnętrznego błędu
 zen-about-update-download-manually = Pobierz ręcznie
 zen-about-update-manual = Nowa wersja jest dostępna na stronie pobierania
 zen-about-update-policy-disabled = Aktualizacje są wyłączone przez Twoją organizację
 zen-about-update-other-instance = { -brand-short-name } jest aktualizowany przez inną instancję
-zen-about-update-unsupported = Ten system nie może dłużej otrzymywać aktualizacji
+zen-about-update-unsupported = Ten system nie może już otrzymywać aktualizacji
 zen-about-update-learn-more = Dowiedz się więcej
 
 ## Links
@@ -55,7 +55,7 @@ zen-about-update-learn-more = Dowiedz się więcej
 zen-about-release-notes = Co nowego
 zen-about-donate = Wesprzyj
 zen-about-report-issue = Zgłoś problem
-zen-about-community = { -brand-short-name } jest darmowym i otwartym oprogramowaniem, zbudowany na { -zen-engine-name } przez <a data-l10n-name="github-link">społeczność twórców</a>.
+zen-about-community = { -brand-short-name } jest darmowym i otwartym oprogramowaniem, zbudowanym na { -zen-engine-name } przez <a data-l10n-name="github-link">społeczność twórców</a>.
 zen-about-license = Licencja
-zen-about-rights = Twoja prawa
+zen-about-rights = Twoje prawa
 zen-about-privacy = Prywatność

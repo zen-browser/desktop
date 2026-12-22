@@ -11,8 +11,8 @@ tab-context-zen-reset-pinned-tab =
            *[false] Atkurti prisegtą kortelę
         }
     .accesskey = R
-tab-context-zen-add-essential = 
-    .label = Įtraukti į būtiniausius
+tab-context-zen-move-to-essentials = 
+    .label = Būtiniausiai
     .accesskey = E
 tab-context-zen-add-essential-badge = { $num } / { $max }
 tab-context-zen-remove-essential = 
@@ -31,6 +31,12 @@ tab-context-zen-replace-pinned-url-with-current =
 tab-context-zen-edit-pinned-url = 
     .label = Redaguoti…
     .accesskey = E
+tab-context-zen-pinned-url-description = 
+    .label =
+        { $isEssential ->
+            [true] Resetting the Essential returns it to this page.
+           *[false] Resetting the tab returns it to this page.
+        }
 tab-context-zen-edit-title = 
     .label = Keisti žymę...
 tab-context-zen-edit-icon = 
@@ -45,8 +51,22 @@ pictureinpicture-minimize-btn =
     .aria-label = Sumažinti
     .tooltip = Sumažinti
 zen-panel-ui-gradient-generator-custom-color = Pasirinktinė spalva
-zen-copy-current-url-confirmation = Nukopijuotas dabartinis URL.
-zen-copy-current-url-as-markdown-confirmation = Nukopijuotas dabartinis URL kaip ženklinimas.
+zen-copy-urls-confirmation =
+    { $count ->
+        [1] Nukopijuotas dabartinis URL.
+        [one] Nukopijuotas { $count } URL.
+        [few] Nukopijuoti { $count } URL.
+        [many] Nukopijuota { $count } URL.
+       *[other] Nukopijuota { $count } URL.
+    }
+zen-copy-urls-as-markdown-confirmation =
+    { $count ->
+        [1] Nukopijuotas dabartinis URL kaip ženklinimas („Markdown“).
+        [one] Nukopijuotas { $count } URL kaip ženklinimas („Markdown“).
+        [few] Nukopijuoti { $count } URL kaip ženklinimas („Markdown“).
+        [many] Nukopijuota { $count } URL kaip ženklinimas („Markdown“).
+       *[other] Nukopijuota { $count } URL kaip ženklinimas („Markdown“).
+    }
 zen-general-cancel-label = 
     .label = Atšaukti
 zen-general-confirm = 
@@ -58,8 +78,11 @@ zen-pinned-tab-edit-url-title = Redaguoti prisegtą URL
 zen-pinned-tab-edit-url-label = Įveskite URL, į kurį turėtų nukreipti ši prisegta kortelė:
 zen-tabs-renamed = Kortelė sėkmingai pervadinta.
 zen-background-tab-opened-toast = Nauja fonos kortelė atverta.
+zen-zoom-changed-toast = { NUMBER($percentage, style: "percent") }
 zen-workspace-renamed-toast = Darbo sritis sėkmingai pervadintas.
 zen-split-view-limit-toast = Negalima įtraukti daugiau skydelių į suskaidytą rodinį.
+zen-shortcut-blocked-toast = <span>{ $shortcut }</span> again to { $action }
+zen-shortcut-blocked-toast-default-action = use it in { -brand-short-name }
 zen-sidebar-drag-collapsed-toast = Sidebar hidden! Use <span>{ $shortcut }</span> to bring the sidebar back.
 zen-toggle-compact-mode-button = 
     .label = Kompaktinis režimas
@@ -78,10 +101,21 @@ zen-icons-picker-svg =
 zen-emojis-picker-search = 
     .placeholder = Ieškokite jaustukų
 urlbar-search-mode-zen_actions = Veiksmai
+# Shown at the end of the address bar, next to the name of the key that starts
+# a search on the website.
+# Variables:
+#   $name (String) - The name of the website, e.g. "YouTube".
+zen-site-search-hint = Ieškoti „{ $name }“
+zen-site-search-hint-key = Press Tab
+zen-site-search-hint-key-or-space = Press Tab or Space
+# Variables:
+#   $name (String) - The name of the website, e.g. "YouTube".
+#   $query (String) - What the user typed.
+zen-site-search-result = Ieškoti „{ $name }“ užklausai „{ $query }“
 zen-site-data-settings = Nustatymai
 zen-generic-manage = Tvarkyti
 zen-generic-more = Daugiau
-zen-generic-next = Sekantis
+zen-generic-next = Tolesnis
 zen-essentials-promo-label = Įtraukti į būtiniausius
 zen-essentials-promo-sublabel = Laikykite mėgstamas korteles vos nuo vienu paspaudimu
 # These labels will be used for the site data panel settings
@@ -111,18 +145,71 @@ zen-site-data-header-screenshot =
     .tooltiptext = Daryti ekrano kopiją
 zen-site-data-header-bookmark = 
     .tooltiptext = Įtraukti šį puslapį į adresyną
+zen-browser-toolbar = 
+    .aria-label = Page toolbar
+zen-browser-toolbar-url = 
+    .tooltiptext = Edit address
+zen-browser-toolbar-input = 
+    .aria-label = Address
+    .placeholder = Enter an address
+zen-browser-toolbar-portrait = 
+    .tooltiptext = Capture in Portrait Mode
+zen-browser-toolbar-screenshot = 
+    .tooltiptext = Take a screenshot
+zen-browser-toolbar-capture = 
+    .aria-label = Portrait capture
+zen-browser-toolbar-capture-plain = 
+    .tooltiptext = Plain background
+zen-browser-toolbar-capture-hue = 
+    .aria-label = Background color
+zen-browser-toolbar-capture-desktop = 
+    .tooltiptext = Desktop background
+zen-browser-toolbar-capture-copy = 
+    .label = Capture in Portrait Mode
+zen-browser-toolbar-capture-copied-toast = Screenshot copied to the clipboard!
+zen-browser-toolbar-menu-copy-url = 
+    .label = Copy URL
+    .accesskey = C
+zen-browser-toolbar-menu-manage-extensions = 
+    .label = Manage Extensions…
+    .accesskey = M
+zen-browser-toolbar-menu-show-full-url = 
+    .label = Show Full URL
+    .accesskey = S
+zen-browser-toolbar-menu-hide-full-url = 
+    .label = Hide Full URL
+    .accesskey = U
+zen-browser-toolbar-console = 
+    .tooltiptext = Open Web Console
+zen-browser-toolbar-network = 
+    .tooltiptext = Open Network panel
+zen-browser-toolbar-inspector = 
+    .tooltiptext = Open Inspector
+zen-browser-toolbar-site-info = 
+    .tooltiptext = Site information
+zen-browser-toolbar-rearrange = 
+    .tooltiptext = Drag to rearrange
+zen-browser-toolbar-layout = 
+    .tooltiptext = Split view layout
+zen-browser-toolbar-unsplit = 
+    .tooltiptext = Close Tab
 zen-urlbar-copy-url-button = 
     .tooltiptext = Kopijuoti URL
 zen-site-data-setting-site-protection = Stebėjimo apsauga
+zen-site-data-setting-developer-mode = Developer Mode
 
 # Section: Feature callouts
 
 zen-site-data-panel-feature-callout-title = Nauji namai priedams, leidimams ir daugiau
 zen-site-data-panel-feature-callout-subtitle = Spustelėkite piktogramą, kad tvarkytumėte svetainės nustatymus, peržiūrėtumėte saugumo informaciją, pasiektumėte plėtinius ir atliktumėte įprastus veiksmus.
+zen-developer-mode-callout-title = Developer Mode is on for this site
+zen-developer-mode-callout-subtitle = Local sites get this toolbar. You can turn it off for any site from its site info panel.
+zen-developer-mode-callout-disable = Turn Off for This Site
+zen-developer-mode-callout-keep = Keep It On
 zen-open-link-in-glance = 
     .label = Atverti nuorodą rodinyje „Glance“
     .accesskey = G
-zen-sidebar-notification-updated-heading = Naujinimas baigtas.
+zen-sidebar-notification-updated-heading = Atnaujinimas baigtas.
 
 # See ZenSidebarNotification.mjs to see how these would be used
 
@@ -141,3 +228,24 @@ zen-window-sync-migration-dialog-learn-more = Sužinoti daugiau
 zen-window-sync-migration-dialog-accept = Supratau
 zen-appmenu-new-blank-window = 
     .label = Naujas tuščias langas
+zen-appmenu-new-little-window = 
+    .label = Naujas mažas langelis
+zen-little-window-open-in-space = Open in <b data-l10n-name="space">{ $space }</b>
+zen-little-window-open-in-new-window = Atverti mažame „{ -brand-short-name }“
+zen-little-window-choose-space = 
+    .tooltiptext = Pasirinkite sritį
+zen-little-window-title = Little Zen
+zen-little-window-intro-title = Opened in <i data-l10n-name="name">Little Zen</i>
+zen-little-window-intro-description = Click “Open in” to move this page to a full window, or { $shortcut } to close
+zen-little-window-shortcut-notice-title = 
+    .value = This shortcut opens Little { -brand-short-name } from any app.
+zen-little-window-shortcut-notice-title-key = 
+    .value = { $shortcut } opens Little { -brand-short-name } from any app.
+zen-little-window-shortcut-notice-description = 
+    .value = You can turn it off here, or later in Settings.
+zen-little-window-shortcut-notice-turn-off = 
+    .label = Turn Off
+zen-little-window-shortcut-notice-dismiss = 
+    .label = Dismiss
+zen-little-window-download-source = 
+    .value = From { $host }

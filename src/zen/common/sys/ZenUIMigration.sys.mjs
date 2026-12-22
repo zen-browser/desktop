@@ -15,7 +15,7 @@ ChromeUtils.defineESModuleGetters(lazy, {
 
 class nsZenUIMigration {
   PREF_NAME = "zen.ui.migration.version";
-  MIGRATION_VERSION = 9;
+  MIGRATION_VERSION = 10;
 
   init(isNewProfile) {
     if (!isNewProfile) {
@@ -217,20 +217,16 @@ class nsZenUIMigration {
     }
   }
 
-  _migrateV9() {
-    const kept = {
-      "zen.glance.activation-method": "alt",
-    };
-    for (const [pref, value] of Object.entries(kept)) {
-      if (!Services.prefs.prefHasUserValue(pref)) {
-        Services.prefs.setStringPref(pref, value);
-      }
-    }
+  _migrateV10() {
+    const oldMethod = "zen.glance.activation-method";
+    let modifiers = "alt";
     if (!Services.prefs.getBoolPref("zen.glance.enabled", true)) {
-      Services.prefs.setStringPref("zen.glance.activation-method", "none");
+      modifiers = "none";
+    } else if (Services.prefs.prefHasUserValue(oldMethod)) {
+      modifiers = Services.prefs.getStringPref(oldMethod);
     }
-    Services.prefs.clearUserPref("zen.glance.enabled");
-    Services.prefs.clearUserPref("zen.little-window.enabled");
+    Services.prefs.setStringPref("zen.glance.activation-modifiers", modifiers);
+    Services.prefs.clearUserPref(oldMethod);
   }
 }
 

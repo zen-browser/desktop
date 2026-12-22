@@ -1,11 +1,24 @@
 {
   "size": {
-    "--zen-bookmark-panel-favicon-container-size": { "value": "100px" },
-    "--zen-print-settings-min-width": { "value": "350px" }
+    "--zen-bookmark-panel-favicon-container-size": {
+      "value": "100px"
+    },
+    "--zen-print-settings-min-width": {
+      "value": "350px"
+    }
   },
   "background-color": {
     "--zen-bookmark-panel-favicon-container-background": {
-      "value": { "light": "#ffffff", "dark": "var(--color-white-alpha-10)" }
+      "value": {
+        "light": "#ffffff",
+        "dark": "var(--color-white-alpha-10)"
+      }
+    },
+    "--zen-panel-translucent-background": {
+      "value": {
+        "light": "rgb(252 252 252 / 65%)",
+        "dark": "rgb(16 16 16 / 65%)"
+      }
     }
   },
   "border-color": {
@@ -17,6 +30,8 @@
     }
   },
   "box-shadow": {
-    "--zen-dialog-box-shadow": { "value": "0 7px 8px rgba(0, 0, 0, 0.1)" }
+    "--zen-dialog-box-shadow": {
+      "value": "0 7px 8px rgba(0, 0, 0, 0.1)"
+    }
   }
 }

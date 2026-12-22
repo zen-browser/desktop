@@ -389,10 +389,12 @@ class nsZenGlanceManager extends nsZenDOMOperatedFeature {
       newTab.setAttribute("zenDefaultUserContextId", true);
     }
 
-    currentTab.querySelector(".tab-content").appendChild(newTab);
     newTab.setAttribute("zen-glance-tab", true);
+    currentTab.querySelector(".tab-content").appendChild(newTab);
     newTab.setAttribute("glance-id", glanceId);
     currentTab.setAttribute("glance-id", glanceId);
+
+    gZenWorkspaces.updateTabsContainers({ target: currentTab });
   }
 
   /**
@@ -472,17 +474,21 @@ class nsZenGlanceManager extends nsZenDOMOperatedFeature {
    * if not available
    */
   async #getElementPreviewData(data) {
-    // Make the rect relative to the tabpanels. We dont do it directly on the
-    // content process since it does not take into account scroll. This way, we can
-    // be sure that the coordinates are correct.
-    const tabPanelsRect = gBrowser.tabpanels.getBoundingClientRect();
-    const zoomLevel =
-      this.#currentParentTab?.linkedBrowser.browsingContext.fullZoom || 1;
+    // The child measures the element in its own viewport, so the snapshot is
+    // taken from the browser's own origin rather than the tab panels', which
+    // the browser is inset in. We dont do it directly on the content process
+    // since it does not take into account scroll. This way, we can be sure
+    // that the coordinates are correct.
+    const parentBrowser = this.#currentParentTab?.linkedBrowser;
+    const contentRect = window.windowUtils.getBoundsWithoutFlushing(
+      parentBrowser ?? gBrowser.tabpanels
+    );
+    const zoomLevel = parentBrowser?.browsingContext.fullZoom || 1;
     const rect = new DOMRect(
-      data.clientX / zoomLevel + tabPanelsRect.left,
-      data.clientY / zoomLevel + tabPanelsRect.top,
-      data.width / zoomLevel,
-      data.height / zoomLevel
+      data.clientX + contentRect.left,
+      data.clientY + contentRect.top,
+      data.width,
+      data.height
     );
     return await this.#imageBitmapToObjectURL(
       await window.browsingContext.currentWindowGlobal.drawSnapshot(
@@ -671,15 +677,41 @@ class nsZenGlanceManager extends nsZenDOMOperatedFeature {
   }
 
   /**
+   * The click is measured in the parent's content viewport, while the glance
+   * wrapper is translated inside the glance overlay. Zen insets the browser
+   * within its container by the toolbar and the content separation, and the
+   * glance overlay is exempt from that, so the two origins differ and the
+   * animation would start and land up and to the left of the element.
+   *
+   * @returns {{x: number, y: number}} What to add to the click point.
+   */
+  #contentOriginOffset() {
+    const parentBrowser = this.#currentParentTab?.linkedBrowser;
+    if (!parentBrowser || !this.overlay) {
+      return { x: 0, y: 0 };
+    }
+    const contentRect =
+      window.windowUtils.getBoundsWithoutFlushing(parentBrowser);
+    const originRect = window.windowUtils.getBoundsWithoutFlushing(
+      this.overlay
+    );
+    return {
+      x: contentRect.left - originRect.left,
+      y: contentRect.top - originRect.top,
+    };
+  }
+
+  /**
    * Set up glance positioning
    *
    * @param {object} data - Glance data with position and dimensions
    */
   #setupGlancePositioning(data) {
     const { clientX, clientY, width, height } = data;
+    const offset = this.#contentOriginOffset();
     // eslint-disable-next-line no-shadow
-    const top = clientY + height / 2;
-    const left = clientX + width / 2;
+    const top = clientY + offset.y + height / 2;
+    const left = clientX + offset.x + width / 2;
 
     this.overlay.removeAttribute("fade-out");
     this.browserWrapper.setAttribute("animate", true);
@@ -739,7 +771,15 @@ class nsZenGlanceManager extends nsZenDOMOperatedFeature {
 
     // Create the curved animation sequence. The transform origin is handled
     // separately (for example via CSS on the wrapper).
-    const arcSequence = this.#createGlanceArcSequence(data, "opening");
+    const offset = this.#contentOriginOffset();
+    const arcSequence = this.#createGlanceArcSequence(
+      {
+        ...data,
+        clientX: data.clientX + offset.x,
+        clientY: data.clientY + offset.y,
+      },
+      "opening"
+    );
 
     // Only animate if there is element data, so we can apply a
     // nice fade-in effect to the content. But if it doesn't exist,
@@ -1486,6 +1526,9 @@ class nsZenGlanceManager extends nsZenDOMOperatedFeature {
     parentBrowserContainer.classList.add("zen-glance-background");
     parentBrowserContainer.classList.remove("zen-glance-overlay");
     parentBrowserContainer.classList.add("deck-selected");
+    // A deck-selected panel stays in the accessibility tree, so without this
+    // the obscured parent is what assistive technology targets.
+    parentBrowserContainer.inert = true;
 
     this.overlay.classList.add("deck-selected");
     this.overlay.classList.add("zen-glance-overlay");
@@ -1549,6 +1592,7 @@ class nsZenGlanceManager extends nsZenDOMOperatedFeature {
   #removeParentBackground(parentHasBrowser, browserContainer) {
     if (parentHasBrowser) {
       browserContainer.classList.remove("zen-glance-background");
+      browserContainer.inert = false;
     }
   }
 
@@ -1898,9 +1942,11 @@ class nsZenGlanceManager extends nsZenDOMOperatedFeature {
     this.#currentParentTab.removeAttribute("glance-id");
     gBrowser.selectedTab = this.#currentTab;
 
-    this.#currentParentTab.linkedBrowser
-      .closest(".browserSidebarContainer")
-      .classList.remove("zen-glance-background");
+    const parentBrowserContainer = this.#currentParentTab.linkedBrowser.closest(
+      ".browserSidebarContainer"
+    );
+    parentBrowserContainer.classList.remove("zen-glance-background");
+    parentBrowserContainer.inert = false;
     this.#currentParentTab._visuallySelected = false;
     gBrowser.TabStateFlusher.flush(this.#currentTab.linkedBrowser);
   }
@@ -1938,7 +1984,7 @@ class nsZenGlanceManager extends nsZenDOMOperatedFeature {
    */
   openGlanceForBookmark(event) {
     const activationMethod = Services.prefs.getStringPref(
-      "zen.glance.activation-method",
+      "zen.glance.activation-modifiers",
       "shift"
     );
 

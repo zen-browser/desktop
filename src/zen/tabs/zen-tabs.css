@@ -4,7 +4,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 
-@import url('chrome://browser/content/zen-styles/zen-tabs/vertical-tabs.css');
+%include zen-tabs/vertical-tabs.css
 
 #zen-tabbox-wrapper {
   position: relative;

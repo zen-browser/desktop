@@ -10,6 +10,7 @@
 #include "mozilla/RefPtr.h"
 #include "mozilla/StaticPrefs_zen.h"
 #include "mozilla/TextEvents.h"
+#include "mozilla/dom/ContentList.h"
 #include "mozilla/dom/Document.h"
 #include "mozilla/dom/DocumentInlines.h"
 #include "mozilla/dom/Element.h"
@@ -23,10 +24,37 @@ using namespace mozilla::dom;
 
 namespace zen {
 
-static void GetConflict(Element* aKey, nsAString& aConflict) {
+static void GetOwnConflict(Element* aKey, nsAString& aConflict) {
   aKey->GetAttribute(u"zen-website-conflict"_ns, aConflict);
   if (aConflict.IsEmpty()) {
     aKey->GetAttribute(u"zen-website-conflict-default"_ns, aConflict);
+  }
+}
+
+static void GetConflictFromNamedAlias(Element* aKey, nsAString& aConflict) {
+  nsAutoString command;
+  if (!aKey->GetAttr(nsGkAtoms::command, command) || command.IsEmpty()) {
+    return;
+  }
+  RefPtr<ContentList> keys = aKey->OwnerDoc()->GetElementsByTagName(u"key"_ns);
+  for (uint32_t i = 0, length = keys->Length(); i < length; ++i) {
+    Element* named = keys->Item(i);
+    if (!named || named == aKey || !named->HasID() ||
+        !named->AttrValueIs(kNameSpaceID_None, nsGkAtoms::command, command,
+                            eCaseMatters)) {
+      continue;
+    }
+    GetOwnConflict(named, aConflict);
+    if (!aConflict.IsEmpty()) {
+      return;
+    }
+  }
+}
+
+static void GetConflict(Element* aKey, nsAString& aConflict) {
+  GetOwnConflict(aKey, aConflict);
+  if (aConflict.IsEmpty() && !aKey->HasID()) {
+    GetConflictFromNamedAlias(aKey, aConflict);
   }
 }
 

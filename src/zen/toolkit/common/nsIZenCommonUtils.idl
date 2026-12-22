@@ -35,19 +35,23 @@ interface nsIZenCommonUtils : nsISupports {
    */
   void playHapticFeedback();
   /*
-   * @brief Bring the application whose windows are right behind this one's
-   * forward. Only on macOS.
+   * @brief Bring the application that was active before this one forward,
+   * when this one is active. Only on macOS.
    */
   void returnToPreviousApplication();
-  /*
-   * @brief A window is about to open for a link sent by another application.
-   * Keep the other windows of this application behind that one, although the
-   * link activated this application. Only on macOS.
-   */
-  void keepWindowsBehindPreviousApplication();
   /*
    * @brief Whether the Space on screen belongs to a fullscreen window. Only
    * on macOS.
    */
   boolean isActiveSpaceFullScreen();
+  /*
+   * @brief Where the mouse pointer is, in desktop pixels. Returns false when
+   * it is not known, as on Wayland.
+   */
+  boolean getPointerPosition(out long x, out long y);
+  /*
+   * @brief The path of an image file showing the desktop background of the
+   * main screen, or an empty string when it is not known.
+   */
+  AString getDesktopBackgroundPath();
 };

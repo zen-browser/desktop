@@ -3,10 +3,11 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 import json
-import os
 import sys
 import requests
 from typing import Optional
+
+from discord_notify import notify
 
 METADATA_FILENAME = "surfer.json"
 TAGS_API_URL = "https://hg.mozilla.org/releases/mozilla-release/json-tags"
@@ -52,32 +53,6 @@ def get_rc_response() -> Optional[str]:
   return None
 
 
-def get_pings() -> str:
-  """Build a string of Discord user IDs for mentions."""
-  ping_ids = os.getenv("DISCORD_PING_IDS", "")
-  return " ".join(f"<@{ping.strip()}>" for ping in ping_ids.split(",")
-                  if ping.strip())
-
-
-def send_webhook(rc: str) -> None:
-  """Send a message to the Discord webhook."""
-  text = f"||{get_pings()}|| New Firefox RC version is available: **{rc}**"
-  webhook_url = os.getenv("DISCORD_WEBHOOK_URL")
-
-  if webhook_url:
-    message = {
-        "content": text,
-        "username": "Firefox RC Checker",
-    }
-    try:
-      response = requests.post(webhook_url, json=message)
-      response.raise_for_status()  # Raise an error for bad responses
-    except requests.RequestException as e:
-      print(f"Error sending webhook: {e}")
-  else:
-    print("Webhook URL not set.")
-
-
 def rc_should_be_updated(rc_response: str, current_version: str, rc_build: int, current_build: int) -> bool:
   return rc_response and (rc_response != current_version or rc_build != current_build)
 
@@ -87,7 +62,8 @@ def main() -> int:
   rc_response, rc_build = get_rc_response()
 
   if rc_should_be_updated(rc_response, current_version, rc_build, current_build):
-    send_webhook(rc_response)
+    notify(f"New Firefox RC version is available: **{rc_response}**",
+           username="Firefox RC Checker")
     return 0
 
   print(f"Current version: {current_version}, RC version: {rc_response}")

@@ -5,7 +5,7 @@
 zen-live-folder-options = 
     .label = Options du dossier dynamique
 zen-live-folder-last-fetched = 
-    .label = Dernière récupération : { $time}
+    .label = Dernière récupération : { $time }
 zen-live-folder-refresh = 
     .label = Actualiser
 zen-live-folder-github-option-author-self = 

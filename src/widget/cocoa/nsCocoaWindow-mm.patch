@@ -1,5 +1,5 @@
 diff --git a/widget/cocoa/nsCocoaWindow.mm b/widget/cocoa/nsCocoaWindow.mm
-index a12d7ac38124cc6f1df06e30434ef9bfe1848e06..72a9ed5b649cd130a41d0cf41b99e83228a50a5a 100644
+index a12d7ac38124cc6f1df06e30434ef9bfe1848e06..8c6a1d0b26be68ca1db9e3662fd5c56cd765aa1f 100644
 --- a/widget/cocoa/nsCocoaWindow.mm
 +++ b/widget/cocoa/nsCocoaWindow.mm
 @@ -89,9 +89,13 @@
@@ -191,7 +191,18 @@ index a12d7ac38124cc6f1df06e30434ef9bfe1848e06..72a9ed5b649cd130a41d0cf41b99e832
            [mWindow respondsToSelector:@selector(setAnimationBehavior:)]) {
          NSWindowAnimationBehavior behavior;
          if (mIsAnimationSuppressed) {
-@@ -6139,6 +6279,19 @@ static CGSRemoveWindowsFromSpacesFunc GetCGSRemoveWindowsFromSpacesFunc() {
+@@ -5792,6 +5932,10 @@ static void SyncPopoverBounds(NSPopover* aPopover,
+             case nsIWidget::eDocumentWindowAnimation:
+               behavior = NSWindowAnimationBehaviorDocumentWindow;
+               break;
++            case nsIWidget::eAlertWindowAnimation:
++              behavior = NSWindowAnimationBehaviorNone;
++              zen::ScheduleWindowScaleIn(this);
++              break;
+             default:
+               MOZ_FALLTHROUGH_ASSERT("unexpected mAnimationType value");
+             case nsIWidget::eGenericWindowAnimation:
+@@ -6139,6 +6283,19 @@ static CGSRemoveWindowsFromSpacesFunc GetCGSRemoveWindowsFromSpacesFunc() {
    return func;
  }
  
@@ -211,7 +222,7 @@ index a12d7ac38124cc6f1df06e30434ef9bfe1848e06..72a9ed5b649cd130a41d0cf41b99e832
  void nsCocoaWindow::GetWorkspaceID(nsAString& workspaceID) {
    workspaceID.Truncate();
    int32_t sid = GetWorkspaceID();
-@@ -8233,6 +8386,9 @@ - (void)windowDidDeminiaturize:(NSNotification*)aNotification {
+@@ -8233,6 +8390,9 @@ - (void)windowDidDeminiaturize:(NSNotification*)aNotification {
  }
  
  - (BOOL)windowShouldZoom:(NSWindow*)window toFrame:(NSRect)proposedFrame {
@@ -221,7 +232,7 @@ index a12d7ac38124cc6f1df06e30434ef9bfe1848e06..72a9ed5b649cd130a41d0cf41b99e832
    if (!mHasEverBeenZoomed && window.isZoomed) {
      return NO;  // See bug 429954.
    }
-@@ -8373,6 +8529,17 @@ + (NSUInteger)_validateStyleMask:(NSUInteger)aStyleMask {
+@@ -8373,6 +8533,17 @@ + (NSUInteger)_validateStyleMask:(NSUInteger)aStyleMask {
    return [super _validateStyleMask:(aStyleMask & ~keep)] | keep;
  }
  

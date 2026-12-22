@@ -5,7 +5,7 @@
 zen-live-folder-options = 
     .label = Opções de Pasta Dinâmica
 zen-live-folder-last-fetched = 
-    .label = Última busca: { $time}
+    .label = Última busca: { $time }
 zen-live-folder-refresh = 
     .label = Atualizar
 zen-live-folder-github-option-author-self = 

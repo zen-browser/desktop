@@ -4,14 +4,20 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 
-/** Zen Decks - ONLY USED FOR SPLIT VIEWS, DO NOT USE THIS CLASS FOR ANY OTHER PURPOSE **/
-
 %include zen-split-group.inc.css
 
 #tabbrowser-tabpanels[zen-split-view="true"] {
   display: flex;
   flex-direction: row;
+
+  /* Offset the split panes without moving the sidebar that shares their tabbox. */
   margin-top: calc(var(--zen-split-column-gap) * -1);
+  margin-right: calc(-1 * var(--zen-split-column-gap));
+
+  :root[zen-right-side="true"] & {
+    margin-right: 0;
+    margin-left: calc(-1 * var(--zen-split-column-gap));
+  }
 }
 
 #tabbrowser-tabpanels[zen-split-view="true"] > *:not([zen-split="true"]) {
@@ -19,18 +25,7 @@
   margin: 0;
 }
 
-#zen-splitview-dropzone {
-  border-radius: var(--zen-native-inner-radius);
-  transition: inset ease-out 0.08s;
-  display: none;
-  background-color: color-mix(in srgb, var(--zen-colors-secondary) 30%, transparent 70%);
-}
-#zen-splitview-dropzone[enabled="true"] {
-  display: initial;
-}
-
-#tabbrowser-tabpanels[zen-split-view="true"] > [zen-split="true"],
-#zen-splitview-dropzone {
+#tabbrowser-tabpanels[zen-split-view="true"] > [zen-split="true"] {
   flex: 1;
   overflow: hidden;
 
@@ -50,13 +45,17 @@
   }
 }
 
-.browserSidebarContainer[is-zen-split="true"],
-#zen-splitview-dropzone {
+.browserSidebarContainer[is-zen-split="true"] {
   position: absolute !important;
 
   margin: var(--zen-split-column-gap) var(--zen-split-row-gap);
   margin-bottom: 0;
   margin-left: 0;
+
+  :root[zen-right-side="true"] & {
+    margin-right: 0;
+    margin-left: var(--zen-split-row-gap);
+  }
 
   &.browserSidebarContainer:not([zen-split="true"]) {
     margin-top: 0;
@@ -64,22 +63,37 @@
   }
 }
 
-#zen-splitview-dropzone {
-  margin-top: 0 !important;
+#tabbrowser-tabpanels[zen-split-view="true"] > [zen-split="true"] {
+  --zen-active-split-outline-color: hsl(from var(--zen-primary-color) h s calc(l * 0.6));
 }
 
 #tabbrowser-tabpanels[zen-split-view="true"]:not(.zen-split-view-no-transition):not([zen-split-resizing]) > [zen-split="true"] {
-  --zen-active-split-outline-color: light-dark(hsl(from var(--zen-primary-color) h s calc(l - 20)), var(--button-background-color-primary));
-
-  transition: inset 0.09s ease-out !important;
+  transition: inset 0.15s ease !important;
   & browser {
     transition: opacity 0.2s ease-out !important;
   }
 }
 
+:root:not([inDOMFullscreen="true"], [popup-window]) #tabbrowser-tabbox #tabbrowser-tabpanels[zen-split-view="true"] .browserSidebarContainer[is-zen-split="true"][zen-split="true"]:not(.deck-selected):not([zen-split-dragging]) {
+  box-shadow: none;
+}
+
 :root:not([inDOMFullscreen="true"]) #tabbrowser-tabpanels[zen-split-view="true"] .browserSidebarContainer.deck-selected {
-  &:not(.zen-glance-overlay) {
-    outline: 2px solid var(--zen-active-split-outline-color) !important;
+  &:not(.zen-glance-overlay, [zen-split-dragging]) {
+    :root:not([zen-no-padding="true"], [popup-window]) #tabbrowser-tabbox &[zen-split="true"] {
+      box-shadow: var(--zen-big-shadow), var(--zen-split-active-shadow);
+    }
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      border: 2px solid var(--zen-active-split-outline-color);
+      border-radius: inherit;
+      corner-shape: inherit;
+    }
   }
 
   &.zen-glance-overlay {
@@ -98,11 +112,10 @@
   :root[zen-no-padding="true"] & {
     --zen-element-separation: 8px;
   }
-  margin-right: calc(-1 * var(--zen-split-column-gap));
 }
 
-:root:not([customizing]) #zen-splitview-overlay {
-  margin-top: calc(var(--zen-split-column-gap) * -1);
+#tabbrowser-tabpanels {
+  anchor-name: --zen-tabpanels;
 }
 
 #tabbrowser-tabpanels[zen-split-view] {
@@ -113,15 +126,16 @@
 
 #zen-splitview-overlay-wrapper {
   position: absolute;
+  position-anchor: --zen-tabpanels;
   pointer-events: none;
-  padding: inherit;
-  inset: 0;
+  inset: anchor(top) anchor(right) anchor(bottom) anchor(left);
 }
 
 #zen-splitview-overlay {
   position: relative;
   flex: 1;
   z-index: 2;
+  contain: layout size;
 }
 
 .zen-split-view-splitter {
@@ -136,70 +150,112 @@
   cursor: ns-resize;
 }
 
-.zen-view-splitter-header-container {
+.zen-split-view-dots {
   position: absolute;
-  top: calc(var(--zen-split-column-gap) / -2);
-  left: 50%;
-  opacity: 0;
-  transition: opacity 0.1s;
-  z-index: 100;
-  transform: translateX(-50%);
-  pointer-events: none;
-}
-
-.zen-view-splitter-header {
-  display: flex;
-  align-items: center;
-  position: fixed;
-  padding: calc(0.4 * var(--space-large)) calc(0.6 * var(--space-large)) calc(0.2 * var(--space-large)) calc(0.6 * var(--space-large));
-  border-radius: var(--zen-border-radius-6);
-  background-color: var(--zen-active-split-outline-color);
-  gap: calc(0.8 * var(--space-large));
-  transform: translateX(-50%);
-  box-shadow: var(--zen-split-view-header-shadow);
-  border-top-left-radius: 0;
-  border-top-right-radius: 0;
-}
-
-:root:not([inDOMFullscreen="true"]) .browserSidebarContainer:hover .zen-view-splitter-header-container,
-.zen-view-splitter-header-container:hover {
+  z-index: 3;
   pointer-events: all;
-  opacity: 1;
-  transition-delay: 0.1s;
+  width: calc(var(--zen-split-row-gap) + 1px);
+  height: calc(3 * var(--zen-space-6));
+  padding: var(--zen-space-10) var(--zen-space-12);
+  translate: var(--zen-space-12) calc(-1 * var(--zen-space-10));
+  opacity: var(--zen-opacity-40);
+  color: var(--toolbox-textcolor);
+  background: radial-gradient(
+      circle,
+      currentColor calc(var(--zen-size-3) / 2),
+      transparent calc(var(--zen-size-3) / 2 + 0.5px)
+    )
+    center / 100% var(--zen-space-6) repeat-y content-box;
+
+  :root[zen-right-side="true"] & {
+    translate: calc(-1 * var(--zen-space-12)) calc(-1 * var(--zen-space-10));
+  }
+
+  &[dragging] {
+    visibility: hidden;
+  }
 }
 
-.zen-view-splitter-header-container toolbarbutton {
-  display: flex;
-  -moz-context-properties: fill, fill-opacity;
-  border-radius: var(--tab-border-radius);
-  --zen-split-view-header-button-color: contrast-color(var(--zen-active-split-outline-color));
-  color: var(--zen-split-view-header-button-color);
-  opacity: var(--zen-opacity-80);
-  fill: currentColor;
-  width: var(--size-item-small);
-  height: var(--size-item-small);
-  cursor: pointer;
-  appearance: none;
-  outline: none;
-  border-top-left-radius: 0;
-  border-top-right-radius: 0;
+#zen-split-view-actions {
+  appearance: none !important;
+  --panel-background: transparent;
+  --panel-border-color: transparent;
+  --panel-shadow: none;
+  --panel-box-shadow: none;
+  --panel-shadow-margin: 0;
+  --panel-padding: 0;
+  margin: 0;
+  background-color: transparent !important;
 
-  & image {
-    width: var(--zen-size-14);
-    height: var(--zen-size-14);
+  &::part(content) {
+    background-color: transparent !important;
+    border: none;
+    box-shadow: none;
   }
 
-  &.zen-tab-unsplit-button image {
-    height: var(--zen-size-10);
-    width: var(--zen-size-10);
+  &[zen-split-dragging] > .zen-split-view-actions {
+    display: none;
   }
+}
 
-  &.zen-tab-rearrange-button {
-    cursor: move;
+.zen-split-view-actions {
+  overflow: hidden;
+  padding: 0;
+  border-radius: var(--zen-border-radius-pill);
+  background:
+    linear-gradient(to top right, transparent 40%, color-mix(in srgb, white 20%, transparent)),
+    var(--zen-primary-color);
+  color: contrast-color(var(--zen-primary-color));
+  box-shadow: var(--zen-split-view-header-shadow);
+  transform-origin: center;
 
-    & image {
-      transform: rotate(90deg);
+  & toolbarbutton {
+    appearance: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+    margin: 0;
+    padding: var(--zen-space-10) var(--zen-space-12);
+    color: inherit;
+    border-radius: 0;
+
+    & > .toolbarbutton-icon {
+      -moz-context-properties: fill, fill-opacity;
+      fill: currentColor;
+      fill-opacity: var(--zen-opacity-80);
+      width: var(--icon-size);
+      height: var(--icon-size);
+      margin: 0;
+      padding: 0;
     }
+
+    & > .toolbarbutton-text {
+      display: none;
+    }
+
+    &:hover {
+      background-color: color-mix(in srgb, currentColor 15%, transparent);
+    }
+
+    &.zen-split-view-actions-rearrange {
+      cursor: move;
+    }
+  }
+
+}
+
+.browserSidebarContainer[zen-split-dragging] {
+  z-index: 2;
+  pointer-events: none;
+  border: 2px solid var(--zen-primary-color);
+  background: var(--zen-split-view-fake-browser-background);
+  box-shadow: var(--zen-big-shadow);
+
+  & :is(browser, .zen-browser-toolbar) {
+    opacity: 0 !important;
   }
 }
 

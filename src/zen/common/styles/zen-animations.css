@@ -72,16 +72,8 @@
 @keyframes zen-urlbar-searchmode {
   0% {
     /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- depends on var(); a custom property declared inside @keyframes would animate discretely */
-    box-shadow: 0 0 20px
-      color-mix(
-        in srgb,
-        color-mix(
-          in srgb,
-          var(--zen-primary-color),
-          var(--toolbox-textcolor) 20%
-        ),
-        light-dark(rgba(0, 0, 0, 0.3), transparent) 50%
-      );
+    box-shadow: 0 0 40px 4px
+      oklch(from var(--zen-primary-color) clamp(0.55, l, 0.8) c h);
   }
 
   100% {
@@ -180,4 +172,21 @@
     opacity: 1;
     width: var(--zen-loading-progress-bar-settled-width);
   }
+}
+
+[zen-text-reveal] {
+  background: linear-gradient(270deg, var(--sidebar-text-color), color-mix(in srgb, var(--sidebar-text-color) 25%, transparent));
+  background-size: 400%;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.zen-text-reveal-dot {
+  --zen-text-reveal-dot-color: oklch(from var(--zen-primary-color) clamp(0.65, l, 0.85) c h);
+  --zen-text-reveal-dot-glow: 0 0 6px var(--zen-text-reveal-dot-color);
+  position: absolute;
+  border-radius: var(--zen-border-radius-round);
+  background-color: var(--zen-text-reveal-dot-color);
+  box-shadow: var(--zen-text-reveal-dot-glow);
+  pointer-events: none;
 }

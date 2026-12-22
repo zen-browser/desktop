@@ -8,3 +8,7 @@
 - name: zen.little-window.float-over-fullscreen
   value: true
   condition: "defined(XP_MACOSX)"
+
+- name: zen.little-window.urlbar-opens-new-window
+  value: "@cond"
+  condition: "defined(MOZ_WIDGET_GTK)"

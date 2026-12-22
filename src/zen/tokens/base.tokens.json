@@ -83,7 +83,8 @@
     "--zen-border-radius-22": { "value": "22px" },
     "--zen-border-radius-24": { "value": "24px" },
     "--zen-border-radius-30": { "value": "30px" },
-    "--zen-border-radius-round": { "value": "50%" }
+    "--zen-border-radius-round": { "value": "50%" },
+    "--zen-border-radius-pill": { "value": "999px" }
   },
   "font-size": {
     "--zen-font-size-8": { "value": "8px" },

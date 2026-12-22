@@ -1,8 +1,8 @@
 diff --git a/browser/components/preferences/preferences.xhtml b/browser/components/preferences/preferences.xhtml
-index a91a2b0efd9888a7343ff9e348c333331bfd58d2..d439d77579eebf0ee00775f8105f63bad554198d 100644
+index 981ba1075751627481fa181416a21f90bbabba28..97772c6aeb33d4a6f3a9cada8aed0aa494329116 100644
 --- a/browser/components/preferences/preferences.xhtml
 +++ b/browser/components/preferences/preferences.xhtml
-@@ -40,6 +40,8 @@
+@@ -30,6 +30,8 @@
    <link rel="stylesheet" href="chrome://browser/content/preferences/widgets/setting-control.css" />
    <link rel="stylesheet" href="chrome://browser/content/ipprotection/vpn-site-rules-list.css" />
  
@@ -11,7 +11,7 @@ index a91a2b0efd9888a7343ff9e348c333331bfd58d2..d439d77579eebf0ee00775f8105f63ba
    <link rel="localization" href="branding/brand.ftl"/>
    <link rel="localization" href="browser/browser.ftl"/>
      <!-- Used by fontbuilder.js -->
-@@ -115,12 +117,22 @@
+@@ -105,12 +107,22 @@
    <hbox flex="1">
  
      <html:moz-page-nav id="categories" data-l10n-id="category-nav-heading" allownoselection="true">
@@ -32,12 +32,12 @@ index a91a2b0efd9888a7343ff9e348c333331bfd58d2..d439d77579eebf0ee00775f8105f63ba
 +        data-l10n-id="pane-zen-marketplace-title">
 +      </html:moz-page-nav-button>
        <html:moz-page-nav-button id="category-sync"
-         hidden="true"
          view="paneSync"
-@@ -257,6 +269,7 @@
- #include privacy.inc.xhtml
- #include sync.inc.xhtml
- #include moreFromMozilla.inc.xhtml
+         iconsrc="chrome://browser/skin/fxa/avatar-empty.svg"
+@@ -242,6 +254,7 @@
+         <vbox id="mainPrefPane">
+ #include searchResults.inc.xhtml
+ #include main.inc.xhtml
 +#include zenMarketplace.inc.xhtml
          </vbox>
        </vbox>

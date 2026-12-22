@@ -44,8 +44,38 @@ on:
         default: false
 
 jobs:
+  mac-sdk:
+    name: Fetch macOS SDK
+    runs-on: 'macos-26'
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: macOS SDK Cache
+        id: cache-mac-sdk
+        uses: actions/cache@v4
+        with:
+          path: ~/mac-sdk/MacOSX.sdk.tar.gz
+          key: mac-sdk-${{ hashFiles('scripts/fetch_macos_sdk.py') }}
+
+      - name: Fetch macOS SDK
+        if: steps.cache-mac-sdk.outputs.cache-hit != 'true'
+        run: |
+          set -ex
+          python3 scripts/fetch_macos_sdk.py ~/mac-sdk/MacOSX.sdk
+          COPYFILE_DISABLE=1 tar --no-xattrs -czf ~/mac-sdk/MacOSX.sdk.tar.gz -C ~/mac-sdk MacOSX.sdk
+
+      - name: Upload macOS SDK
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-sdk
+          path: ~/mac-sdk/MacOSX.sdk.tar.gz
+          overwrite: true
+          retention-days: 1
+
   mac-build:
     name: Build macOS - ${{ matrix.arch }}
+    needs: mac-sdk
     runs-on: 'blacksmith-8vcpu-ubuntu-2404'
     env:
       SCCACHE_GHA_ENABLED: ${{ inputs.use-sccache && 'true' || 'false' }}
@@ -123,6 +153,20 @@ jobs:
           mv cctools dmg hfsplus ~/mac-cross/
           ls ~/mac-cross/cctools/bin/x86_64-apple-darwin-ld ~/mac-cross/cctools/bin/aarch64-apple-darwin-ld ~/mac-cross/dmg/dmg ~/mac-cross/hfsplus/newfs_hfs
 
+      - name: Download macOS SDK
+        uses: actions/download-artifact@v4
+        with:
+          name: macos-sdk
+          path: ~/mac-sdk
+
+      - name: Setup for macOS (SDK)
+        run: |
+          set -ex
+          tar -xzf ~/mac-sdk/MacOSX.sdk.tar.gz -C ~/mac-sdk
+          rm ~/mac-sdk/MacOSX.sdk.tar.gz
+          mv ~/mac-sdk/MacOSX.sdk ~/mac-sdk/MacOSX$(jq -r .Version ~/mac-sdk/MacOSX.sdk/SDKSettings.json).sdk
+          ls -d ~/mac-sdk/MacOSX[0-9]*.sdk
+
       - name: Setup Rust
         run: |
           curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain $(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)
@@ -132,6 +176,9 @@ jobs:
           else
             rustup target add x86_64-apple-darwin
           fi
+
+      - name: Fetch site search dump
+        run: sh scripts/fetch-site-search-dump.sh
 
       - name: Import
         env:
@@ -182,6 +229,7 @@ jobs:
           ZEN_RELEASE_BRANCH: ${{ inputs.release-branch }}
           ZEN_SAFEBROWSING_API_KEY: ${{ secrets.ZEN_SAFEBROWSING_API_KEY }}
           ZEN_MOZILLA_API_KEY: ${{ secrets.ZEN_MOZILLA_API_KEY }}
+          ZEN_GOOGLE_CALENDAR_API_KEY: ${{ secrets.ZEN_GOOGLE_CALENDAR_API_KEY }}
           ZEN_GOOGLE_LOCATION_SERVICE_API_KEY: ${{ secrets.ZEN_GOOGLE_LOCATION_SERVICE_API_KEY }}
         run: |
           set -x

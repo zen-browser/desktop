@@ -25,7 +25,7 @@ zen-folder {
   -moz-window-dragging: no-drag;
   transition: var(--zen-tabbox-element-indent-transition);
 
-  :root[zen-sidebar-expanded="true"] & {
+  :is(#navigator-toolbox, .zen-library-space-body)[zen-sidebar-expanded] & {
     margin-inline-start: var(--zen-folder-indent) !important;
   }
 
@@ -41,7 +41,7 @@ zen-folder {
     }
   }
 
-  :root:not([zen-sidebar-expanded]) & {
+  #navigator-toolbox:not([zen-sidebar-expanded]) & {
     width: var(--tab-min-width) !important;
     margin: 0 !important;
 
@@ -51,7 +51,7 @@ zen-folder {
   }
 
   & > .tab-group-container {
-    :root[zen-sidebar-expanded] & > * {
+    :is(#navigator-toolbox, .zen-library-space-body)[zen-sidebar-expanded] & > * {
       --zen-folder-indent: 14px; /* Can get overriden by the JS */
       margin-inline-start: var(--zen-folder-indent) !important;
     }
@@ -78,7 +78,7 @@ zen-folder {
     height: calc(var(--tab-margin-block) * 2 + var(--tab-min-height));
     padding-inline: var(--tab-group-label-padding);
 
-    :root[zen-sidebar-expanded="true"] & {
+    :is(#navigator-toolbox, .zen-library-space-body)[zen-sidebar-expanded] & {
       padding-inline-end: calc(var(--tab-group-label-padding) * 2);
     }
 
@@ -96,7 +96,7 @@ zen-folder {
       position: absolute;
       pointer-events: none;
 
-      :root[zen-sidebar-expanded] & {
+      :is(#navigator-toolbox, .zen-library-space-body)[zen-sidebar-expanded] & {
         left: var(--zen-space-5);
       }
 
@@ -104,7 +104,7 @@ zen-folder {
         filter: contrast(125%);
         transform: translate(-1px, -1px);
 
-        :root:not([zen-sidebar-expanded]) & {
+        #navigator-toolbox:not([zen-sidebar-expanded]) & {
           transition: transform 0.1s ease;
 
           &[state="open"] {
@@ -176,16 +176,9 @@ zen-folder {
       align-content: center;
       height: 100% !important;
 
-      :root:not([zen-sidebar-expanded]) & {
+      #navigator-toolbox:not([zen-sidebar-expanded]) & {
         padding: 0 !important;
         max-width: 100% !important;
-      }
-
-      &[live-folder-animation] {
-        background: linear-gradient(270deg, var(--sidebar-text-color), color-mix(in srgb, var(--sidebar-text-color) 25%, transparent));
-        background-size: 400%;
-        background-clip: text;
-        -webkit-text-fill-color: transparent;
       }
     }
 
@@ -208,6 +201,13 @@ zen-folder[collapsed] > .tab-group-container {
 
 /* Tabs popup */
 #zen-folder-tabs-popup {
+  --panel-animation-origin-x: 0%;
+  --panel-animation-origin-y: 50%;
+
+  :root[zen-right-side="true"] & {
+    --panel-animation-origin-x: 100%;
+  }
+
   --panel-padding: 0;
   width: var(--zen-folder-tabs-popup-width);
 
@@ -310,9 +310,9 @@ zen-folder[collapsed] > .tab-group-container {
   align-items: center;
   direction: ltr;
   padding: 0 var(--tab-padding-inline);
-  border-radius: var(--zen-border-radius-6);
+  border-radius: var(--zen-border-radius-4);
   margin: var(--zen-space-4) 0;
-  --zen-folder-tabs-list-item-edge-radius: max(calc(var(--panel-border-radius) - 2px), 4px);
+  --zen-folder-tabs-list-item-edge-radius: max(calc(var(--panel-border-radius) - 4px), 4px);
 
   .folders-tabs-list-item[selected] & {
     background-color: color-mix(in srgb, currentColor, transparent 90%);

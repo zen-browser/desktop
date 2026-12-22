@@ -24,12 +24,32 @@ zen-glance-enabled =
     .label = Włącz szybki podgląd
 zen-glance-trigger-ctrl-click = 
     .label = Ctrl + kliknięcie
+    .aria-label =
+        { PLATFORM() ->
+            [macos] Control + kliknięcie
+           *[other] Ctrl + kliknięcie
+        }
 zen-glance-trigger-alt-click = 
     .label = Alt + kliknięcie
+    .aria-label =
+        { PLATFORM() ->
+            [macos] Option + kliknięcie
+           *[other] Alt + kliknięcie
+        }
 zen-glance-trigger-shift-click = 
     .label = Shift + kliknięcie
+    .aria-label = Shift + kliknięcie
 zen-glance-trigger-meta-click = 
-    .label = Meta (Command) + kliknięcie
+    .label =
+        { PLATFORM() ->
+            [macos] ⌘ + kliknięcie
+           *[other] Meta (Command) + kliknięcie
+        }
+    .aria-label =
+        { PLATFORM() ->
+            [macos] Command + kliknięcie
+           *[other] Meta (Command) + kliknięcie
+        }
 zen-look-and-feel-compact-view-header = Pokaż w widoku kompaktowym
 zen-look-and-feel-compact-view-description = Pokaż tylko paski narzędzi, których używasz!
 zen-look-and-feel-compact-view-enabled = 
@@ -47,19 +67,19 @@ category-zen-workspaces =
     .tooltiptext = { pane-zen-tabs-title }
 pane-settings-workspaces-title = Obszary robocze
 zen-tabs-select-recently-used-on-close = 
-    .label = Podczas zamykania karty, przełącz na ostatnio używaną kartę zamiast na następną kartę
+    .label = Podczas zamykania karty przełącz na ostatnio używaną kartę zamiast na następną kartę
 zen-tabs-close-on-back-with-no-history = 
     .label = Zamknij kartę i przełącz na kartę nadrzędną (lub ostatnio używaną kartę) podczas cofania bez historii
 zen-settings-workspaces-sync = 
     .label = Synchronizuj panel boczny między urządzeniami
-    .description = Utrzymuj synchronizację obszarów roboczych, przypiętych kart i folderów na wszystkich swoich urządzeniach za pomocą konta Mozilla.
+    .description = Utrzymuj synchronizację przestrzeni, przypiętych kart i folderów na wszystkich swoich urządzeniach za pomocą konta Mozilla.
 zen-settings-normal-tabs-sync = 
-    .label = Uwzględnij przypięte karty
-    .description = Zsynchronizuj również zwykłe karty każdej przestrzeni, a nie tylko przypięte karty i foldery.
+    .label = Uwzględnij nieprzypięte karty
+    .description = Synchronizuj również zwykłe karty każdej przestrzeni, a nie tylko przypięte karty i foldery.
 zen-settings-workspaces-sync-unpinned-tabs = 
-    .label = Zsynchronizuj tylko przypięte karty w obszarach roboczych
+    .label = Synchronizuj tylko przypięte karty w przestrzeniach
 zen-tabs-cycle-by-attribute = 
-    .label = Ctrl+Tab przełącza tylko między kartami niezbędnymi lub kartami obszaru roboczego
+    .label = Ctrl+Tab przełącza tylko między niezbędnymi kartami lub kartami przestrzeni
 zen-tabs-cycle-ignore-pending-tabs = 
     .label = Ignoruj oczekujące karty podczas przełączania się za pomocą skrótu Ctrl+Tab
 zen-tabs-cycle-by-attribute-warning = Ctrl+Tab będzie przełączał karty według ostatnio używanej kolejności, ponieważ jest włączona
@@ -88,10 +108,10 @@ zen-pinned-tab-manager-reset-close-shortcut-option =
 zen-pinned-tab-manager-close-close-shortcut-option = 
     .label = Zamknij kartę
 pane-zen-workspaces-header = Obszary robocze
-zen-settings-workspaces-header = Ogólne ustawienia dla obszarów roboczych
-zen-settings-workspaces-description = Dzięki obszarom roboczym możesz prowadzić wiele sesji przeglądania jednocześnie!
+zen-settings-workspaces-header = Ogólne ustawienia przestrzeni
+zen-settings-workspaces-description = Dzięki przestrzeniom możesz prowadzić wiele sesji przeglądania jednocześnie!
 zen-settings-workspaces-enabled = 
-    .label = Włącz obszary robocze
+    .label = Włącz przestrzenie
 zen-settings-workspaces-hide-default-container-indicator = 
     .label = Ukryj domyślny wskaźnik kontenera na pasku kart
 pane-zen-theme-title = Ustawienia motywu
@@ -99,14 +119,14 @@ zen-vertical-tabs-title = Panel boczny i układ kart
 zen-vertical-tabs-header = Pionowe karty
 zen-vertical-tabs-description = Zarządzaj kartami w pionowym układzie
 zen-vertical-tabs-show-expand-button = 
-    .label = Pokaż przycisk rozwiń
+    .label = Pokaż przycisk rozwijania
 zen-vertical-tabs-newtab-on-tab-list = 
     .label = Pokaż przycisk nowej karty na liście kart
 zen-vertical-tabs-newtab-top-button-up = 
     .label = Przenieś przycisk nowej karty na górę
-zen-vertical-tabs-expand-tabs-by-default = Rozwiń karty domyślnie
+zen-vertical-tabs-expand-tabs-by-default = Rozwijaj karty domyślnie
 zen-vertical-tabs-dont-expand-tabs-by-default = Nie rozwijaj domyślnie kart
-zen-vertical-tabs-expand-tabs-on-hover = Rozwiń karty po najechaniu kursorem (nie działa w trybie kompaktowym)
+zen-vertical-tabs-expand-tabs-on-hover = Rozwijaj karty po najechaniu kursorem (nie działa w trybie kompaktowym)
 zen-vertical-tabs-expand-tabs-header = Jak rozwinąć karty
 zen-vertical-tabs-expand-tabs-description = Wybierz sposób rozwijania kart na panelu bocznym
 zen-theme-marketplace-header = Modyfikacje Zen
@@ -142,10 +162,9 @@ zen-theme-marketplace-dropdown-default-label =
 zen-theme-marketplace-input-default-placeholder = 
     .placeholder = Wpisz coś...
 pane-zen-marketplace-title = Modyfikacje Zen
-zen-themes-auto-update = 
-    .label = Automatycznie aktualizuj zainstalowane modyfikacje podczas startu przeglądarki
+zen-preferences-open-zen-settings = Ustawienia { -brand-short-name }
 zen-settings-workspaces-force-container-tabs-to-workspace = 
-    .label = Przełącz na obszar roboczy, w którym kontener jest ustawiony jako domyślny podczas otwierania kart kontenera
+    .label = Przełącz na przestrzeń, w której kontener jest ustawiony jako domyślny, podczas otwierania kart kontenera
 zen-theme-marketplace-link = Odwiedź sklep
 zen-dark-theme-styles-header = Style ciemnego motywu
 zen-dark-theme-styles-description = Dostosuj ciemny motyw do swoich upodobań
@@ -160,12 +179,12 @@ category-zen-CKS =
     .tooltiptext = { pane-zen-CKS-title }
 category-zen-marketplace = 
     .tooltiptext = Modyfikacje Zen
-zenCKSOption-group-zen-compact-mode = Tryb kompaktowy
 zenCKSOption-group-zen-workspace = Obszary robocze
-zenCKSOption-group-zen-other = Inne funkcje Zen
+zenCKSOption-group-zen-tabs = Karty
 zenCKSOption-group-zen-split-view = Podziel widok
+zenCKSOption-group-zen-layout = Układ
 zen-text-action-copy-url-shortcut = Skopiuj bieżący adres URL
-zen-text-action-copy-url-markdown-shortcut = Skopiuj bieżący adres URL w formacie Markdown
+zen-text-action-copy-url-markdown-shortcut = Skopiuj bieżący adres URL jako Markdown
 zen-toggle-pin-tab-shortcut = Przełącz przypięcie karty
 zen-compact-mode-shortcut-show-sidebar = Przełącz pływający panel boczny
 zen-compact-mode-shortcut-toggle = Przełącz tryb kompaktowy
@@ -180,14 +199,14 @@ zen-workspace-shortcut-switch-7 = Przełącz na obszar roboczy 7
 zen-workspace-shortcut-switch-8 = Przełącz na obszar roboczy 8
 zen-workspace-shortcut-switch-9 = Przełącz na obszar roboczy 9
 zen-workspace-shortcut-switch-10 = Przełącz na obszar roboczy 10
-zen-workspace-shortcut-create = Stwórz nową przestrzeń roboczą
+zen-workspace-shortcut-create = Utwórz nową przestrzeń
 zen-sidebar-shortcut-toggle = Przełącz szerokość panelu bocznego
 zen-library-shortcut-toggle = Przełącz bibliotekę
 zen-pinned-tab-shortcut-reset = Przywróć przypiętą kartę do przypiętego adresu URL
-zen-split-view-shortcut-grid = Przełącz widok podziału na siatkę
-zen-split-view-shortcut-vertical = Przełącz podział ekranu w pionie
-zen-split-view-shortcut-horizontal = Przełącz podział ekranu w poziomie
-zen-split-view-shortcut-unsplit = Zamknij podział widoku
+zen-split-view-shortcut-grid = Przełącz siatkę widoku podzielonego
+zen-split-view-shortcut-vertical = Przełącz pionowy widok podzielony
+zen-split-view-shortcut-horizontal = Przełącz poziomy widok podzielony
+zen-split-view-shortcut-unsplit = Zamknij widok podzielony
 zen-new-empty-split-view-shortcut = Nowy pusty widok podzielony
 zen-close-all-unpinned-tabs-shortcut = Zamknij wszystkie nieprzypięte karty
 zen-duplicate-tab-shortcut = Duplikuj kartę

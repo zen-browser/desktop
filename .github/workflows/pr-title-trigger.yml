@@ -1,0 +1,15 @@
+name: PR title trigger
+
+
+on:
+  pull_request:
+    types: [opened, reopened, edited]
+
+permissions: {}
+
+jobs:
+  trigger:
+    name: Ask for the title to be checked
+    runs-on: ubuntu-latest
+    steps:
+      - run: "true"

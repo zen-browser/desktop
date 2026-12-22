@@ -280,6 +280,79 @@
   list-style-image: url("developer.svg") !important;
 }
 
+.zen-browser-toolbar-url {
+  list-style-image: url("link.svg");
+}
+
+.zen-browser-toolbar-developer-mark {
+  list-style-image: url("info.svg");
+}
+
+.zen-browser-toolbar-back {
+  list-style-image: url("back.svg");
+}
+
+.zen-browser-toolbar-forward {
+  list-style-image: url("forward.svg");
+}
+
+.zen-browser-toolbar-reload {
+  list-style-image: url("reload.svg");
+}
+
+.zen-browser-toolbar-copy,
+.zen-browser-toolbar-copy-domain {
+  list-style-image: url("link.svg");
+}
+
+.zen-browser-toolbar-portrait {
+  list-style-image: url("canvas.svg");
+}
+
+.zen-browser-toolbar-screenshot {
+  list-style-image: url("camera.svg");
+}
+
+.zen-browser-toolbar-console {
+  list-style-image: url("console.svg");
+}
+
+.zen-browser-toolbar-network {
+  list-style-image: url("network.svg");
+}
+
+.zen-browser-toolbar-inspector {
+  list-style-image: url("inspector.svg");
+}
+
+.zen-browser-toolbar-site-info {
+  list-style-image: url("permissions.svg");
+}
+
+.zen-browser-toolbar-layout {
+  list-style-image: url("split-layout.svg");
+}
+
+.zen-browser-toolbar-unsplit {
+  list-style-image: url("close.svg");
+}
+
+.zen-split-view-actions-expand {
+  list-style-image: url("fullscreen.svg");
+}
+
+.zen-split-view-actions-remove {
+  list-style-image: url("close.svg");
+}
+
+.zen-split-view-actions-add {
+  list-style-image: url("plus.svg");
+}
+
+.zen-split-view-actions-rearrange {
+  list-style-image: url("move-cursor.svg");
+}
+
 #new-window-button,
 #appMenu-new-window-button2,
 #appMenu-new-zen-unsynced-window-button,
@@ -290,8 +363,7 @@
 #restore-button,
 #fullscreen-button,
 .zen-glance-sidebar-open,
-#appMenu-fullscreen-button2,
-.zen-tab-unsplit-button {
+#appMenu-fullscreen-button2 {
   list-style-image: url("fullscreen.svg") !important;
 }
 
@@ -418,8 +490,7 @@
   }
 }
 
-.zen-workspace-actions-reorder-icon,
-.zen-tab-rearrange-button {
+.zen-workspace-actions-reorder-icon {
   list-style-image: url("drag-indicator.svg") !important;
 }
 
@@ -484,23 +555,19 @@
 
 /* tab icons */
 .tab-icon-image[src="chrome://branding/content/icon32.png"],
-.tab-icon-image[src="chrome://browser/skin/privatebrowsing/favicon.svg"]
-{
+.tab-icon-image[src="chrome://browser/skin/privatebrowsing/favicon.svg"] {
   content: url("new-tab-image.svg") !important;
 }
 
-.tab-icon-image[src="chrome://global/skin/icons/settings.svg"]
-{
+.tab-icon-image[src="chrome://global/skin/icons/settings.svg"] {
   content: url("settings.svg") !important;
 }
 
-.tab-icon-image[src="chrome://mozapps/skin/extensions/extension.svg"]
-{
+.tab-icon-image[src="chrome://mozapps/skin/extensions/extension.svg"] {
   content: url("extension.svg") !important;
 }
 
-.tab-icon-image[src="chrome://browser/skin/customize.svg"]
-{
+.tab-icon-image[src="chrome://browser/skin/customize.svg"] {
   content: url("customize.svg") !important;
 }
 
@@ -513,6 +580,7 @@
 #identity-permission-box,
 :root:not([zen-has-empty-tab="true"]) #urlbar:not([breakout-extend]) #identity-icon-box:not([open]),
 :root[zen-has-empty-tab="true"] #zen-site-data-icon-button,
+:root[zen-browser-toolbar-navigation] #zen-site-data-icon-button,
 #urlbar[breakout-extend] #zen-site-data-icon-button {
   display: none !important;
 }
@@ -722,6 +790,9 @@
 }
 .zen-permission-cookie-icon {
   list-style-image: url("cookies-fill.svg");
+}
+.zen-permission-developer-icon {
+  list-style-image: url("developer.svg");
 }
 
 /* tab sound icons */
@@ -1153,6 +1224,14 @@
 
 #zen-boost-css-inspector {
   list-style-image: url("hammer.svg");
+}
+
+#zen-boost-js-refresh {
+  list-style-image: url("reload.svg");
+}
+
+#zen-boost-js-notice-close {
+  list-style-image: url("close.svg");
 }
 
 #zen-boost-save {

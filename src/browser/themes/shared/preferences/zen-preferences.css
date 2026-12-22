@@ -53,6 +53,11 @@ groupbox menulist {
   color: light-dark(black, white);
 }
 
+groupbox menulist::part(label) {
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- relative to the label's line height */
+  min-height: 1lh;
+}
+
 groupbox h2 {
   opacity: var(--zen-opacity-70);
   font-size: var(--zen-font-size-15);

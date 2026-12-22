@@ -8,10 +8,14 @@ prefs = [
   "zen.tabs.rename-tabs=true",
   "zen.view.sidebar-expanded=true",
   "browser.tabs.closeTabByDblclick=false",
+  "zen.browser-toolbar.enabled=true",
 ]
 support-files = [
   "slow_load.sjs",
+  "color-tinting/**",
 ]
+
+["browser_browser_toolbar.js"]
 
 ["browser_tab_loading_indicator.js"]
 

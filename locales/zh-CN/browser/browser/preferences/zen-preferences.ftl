@@ -24,12 +24,28 @@ zen-glance-enabled =
     .label = 启用浮窗预览
 zen-glance-trigger-ctrl-click = 
     .label = Ctrl + 单击
+    .aria-label =
+        { PLATFORM() ->
+            [macos] Control + 单击
+           *[other] Ctrl + 单击
+        }
 zen-glance-trigger-alt-click = 
     .label = Alt + 单击
+    .aria-label =
+        { PLATFORM() ->
+            [macos] Option + 单击
+           *[other] Alt + 单击
+        }
 zen-glance-trigger-shift-click = 
     .label = Shift + 单击
+    .aria-label = Shift + 单击
 zen-glance-trigger-meta-click = 
     .label = Meta (Command) + 单击
+    .aria-label =
+        { PLATFORM() ->
+            [macos] Command + 单击
+           *[other] Meta (Command) + 单击
+        }
 zen-look-and-feel-compact-view-header = 以简洁视图显示
 zen-look-and-feel-compact-view-description = 仅显示您使用的工具栏！
 zen-look-and-feel-compact-view-enabled = 
@@ -52,10 +68,10 @@ zen-tabs-close-on-back-with-no-history =
     .label = 在标签页没有历史页面时转到上一页，将关闭该标签页并回到原标签页（或回到最近使用的标签页）
 zen-settings-workspaces-sync = 
     .label = 跨设备同步侧边栏
-    .description = 通过您的 Mozilla 帐户保持您的工作空间、固定标签页和文件夹在您所有的设备上同步。
+    .description = 通过您的 Mozilla 帐户保持您的工作区、固定标签页和文件夹在您所有的设备上同步。
 zen-settings-normal-tabs-sync = 
-    .label = Include unpinned tabs
-    .description = Also sync the regular tabs of each space, not just your pinned tabs and folders.
+    .label = 包含未固定的标签页
+    .description = 同时同步每个工作区中的普通标签页，而不仅仅是固定标签页和文件夹。
 zen-settings-workspaces-sync-unpinned-tabs = 
     .label = 仅同步工作区中的已固定标签页
 zen-tabs-cycle-by-attribute = 
@@ -73,27 +89,27 @@ zen-pinned-tab-manager-description = 管理固定标签页的附加行为
 zen-pinned-tab-manager-restore-pinned-tabs-to-pinned-url = 
     .label = 启动时恢复固定标签页至固定的初始网址
 zen-pinned-tab-manager-container-specific-essentials-enabled = 
-    .label = 启用容器专属常驻标签页
+    .label = 启用身份专属常驻标签页
 zen-pinned-tab-manager-close-shortcut-behavior-label = 关闭标签页快捷键的行为
 zen-pinned-tab-manager-reset-unload-switch-close-shortcut-option = 
-    .label = 重置 URL，卸载并切换到下一个标签页
+    .label = 重置网址，卸载并切换到下一个标签页
 zen-pinned-tab-manager-unload-switch-close-shortcut-option = 
     .label = 卸载并切换到下一个标签页
 zen-pinned-tab-manager-reset-switch-close-shortcut-option = 
-    .label = 重置 URL 并切换到下一个标签页
+    .label = 重置网址并切换到下一个标签页
 zen-pinned-tab-manager-switch-close-shortcut-option = 
     .label = 切换到下一个标签页
 zen-pinned-tab-manager-reset-close-shortcut-option = 
-    .label = 重置 URL
+    .label = 重置网址
 zen-pinned-tab-manager-close-close-shortcut-option = 
     .label = 关闭标签页
 pane-zen-workspaces-header = 工作区
-zen-settings-workspaces-header = 工作区的常规设置
+zen-settings-workspaces-header = 工作区常规设置
 zen-settings-workspaces-description = 使用工作区，您可以同时进行多个浏览会话！
 zen-settings-workspaces-enabled = 
     .label = 启用工作区
 zen-settings-workspaces-hide-default-container-indicator = 
-    .label = 隐藏在标签页栏中的默认容器指示器
+    .label = 隐藏在标签页栏中的默认身份指示器
 pane-zen-theme-title = 主题设置
 zen-vertical-tabs-title = 侧边栏和标签页布局
 zen-vertical-tabs-header = 垂直标签页
@@ -142,10 +158,9 @@ zen-theme-marketplace-dropdown-default-label =
 zen-theme-marketplace-input-default-placeholder = 
     .placeholder = 输入点什么…
 pane-zen-marketplace-title = Zen 模组
-zen-themes-auto-update = 
-    .label = 启动时自动更新已安装的模组
+zen-preferences-open-zen-settings = { -brand-short-name } 设置
 zen-settings-workspaces-force-container-tabs-to-workspace = 
-    .label = 在打开容器标签页时，切换到设置为默认容器的工作空间
+    .label = 在打开身份标签页时，切换到设置为默认身份的工作区
 zen-theme-marketplace-link = 访问仓库
 zen-dark-theme-styles-header = 深色主题样式
 zen-dark-theme-styles-description = 自定义您喜欢的深色主题
@@ -160,10 +175,10 @@ category-zen-CKS =
     .tooltiptext = { pane-zen-CKS-title }
 category-zen-marketplace = 
     .tooltiptext = Zen 模组
-zenCKSOption-group-zen-compact-mode = 简洁模式
 zenCKSOption-group-zen-workspace = 工作区
-zenCKSOption-group-zen-other = Zen 的其它功能
+zenCKSOption-group-zen-tabs = 标签页
 zenCKSOption-group-zen-split-view = 分屏视图
+zenCKSOption-group-zen-layout = 布局
 zen-text-action-copy-url-shortcut = 复制当前网址
 zen-text-action-copy-url-markdown-shortcut = 复制 Markdown 格式的网址
 zen-toggle-pin-tab-shortcut = 切换固定标签页
@@ -182,8 +197,8 @@ zen-workspace-shortcut-switch-9 = 切换到工作区 9
 zen-workspace-shortcut-switch-10 = 切换到工作区 10
 zen-workspace-shortcut-create = 新建工作区
 zen-sidebar-shortcut-toggle = 折叠/展开侧边栏
-zen-library-shortcut-toggle = Toggle Library
-zen-pinned-tab-shortcut-reset = 重置固定标签页至其固定的 URL
+zen-library-shortcut-toggle = 切换资料库
+zen-pinned-tab-shortcut-reset = 重置固定标签页至其固定的网址
 zen-split-view-shortcut-grid = 切换网格分屏视图
 zen-split-view-shortcut-vertical = 切换垂直分屏视图
 zen-split-view-shortcut-horizontal = 切换水平分屏视图

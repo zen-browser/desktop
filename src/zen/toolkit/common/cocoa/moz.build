@@ -4,9 +4,12 @@
 
 FINAL_LIBRARY = "xul"
 SOURCES += [
+    "ZenDesktopBackground.mm",
     "ZenHapticFeedback.mm",
+    "ZenPointerPosition.mm",
     "ZenPreviousApplication.mm",
     "ZenShareInternal.mm",
+    "ZenWindowAnimation.mm",
 ]
 
 SOURCE_HEADERS += [

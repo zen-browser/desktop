@@ -9,7 +9,7 @@
   value: true
 
 - name: zen.splitView.min-resize-width
-  value: 7
+  value: 10
 
 - name: zen.splitView.rearrange-hover-size
   value: 24

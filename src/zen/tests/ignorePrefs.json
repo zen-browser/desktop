@@ -8,7 +8,6 @@
 [
   "zen.mods.updated-value-observer",
   "zen.view.compact.enable-at-startup",
-  "zen.urlbar.suggestions-learner",
   "browser.newtabpage.activity-stream.trendingSearch.defaultSearchEngine",
 
   // From the imported safebrowsing tests

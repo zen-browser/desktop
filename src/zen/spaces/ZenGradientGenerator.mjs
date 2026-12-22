@@ -10,7 +10,8 @@ const kMinTranslucentLayerAlpha = 0.85;
 const kMinWindowAlpha = 0.35;
 const kMaxWindowAlpha = 1;
 const kTextOpacity = 0.9;
-const kTextTint = 0.12;
+const kTextTint = 0.14;
+const kMaxUnderlayMix = 0.18;
 const kGradientStops = 12;
 const kGradientChroma = 0;
 const kGradientHueEase = 0;
@@ -24,6 +25,7 @@ const kOverlayAngle = 180;
 const kOverlayReferenceAspect = 16 / 10;
 const kDarkUnderlay = Object.freeze([19, 19, 19]);
 const kLightUnderlay = Object.freeze([255, 255, 255]);
+const kShadedDarkLuminance = 0.1;
 const kCustomGradientAngle = -30;
 const kTextures = ["none", "grain", "sand", "denim", "tweed"];
 const kDefaultTexture = "grain";
@@ -96,6 +98,115 @@ function oklabToRgb(color) {
   const lg = -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s;
   const lb = -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s;
   return [linearToSrgb(lr), linearToSrgb(lg), linearToSrgb(lb)];
+}
+
+function clampUnit(value) {
+  return Math.min(1, Math.max(0, value));
+}
+
+function srgbToDisplayP3([red, green, blue]) {
+  const r = toLinear(red);
+  const g = toLinear(green);
+  const b = toLinear(blue);
+  return [
+    toGamma(0.8224621 * r + 0.177538 * g),
+    toGamma(0.0331941 * r + 0.9668058 * g),
+    toGamma(0.0170827 * r + 0.0723974 * g + 0.9105199 * b),
+  ];
+}
+
+function displayP3ToSrgb([red, green, blue]) {
+  const r = toLinear(red);
+  const g = toLinear(green);
+  const b = toLinear(blue);
+  return [
+    toGamma(1.2249401 * r - 0.2249404 * g),
+    toGamma(-0.0420569 * r + 1.0420571 * g),
+    toGamma(-0.0196376 * r - 0.0786361 * g + 1.0982735 * b),
+  ];
+}
+
+function displayP3Luminance([r, g, b]) {
+  return (
+    0.2289746 * toLinear(r) + 0.6917385 * toLinear(g) + 0.0792869 * toLinear(b)
+  );
+}
+
+function unitHue(r, g, b) {
+  const max = Math.max(r, g, b);
+  const delta = max - Math.min(r, g, b);
+  if (delta <= 0.00001) {
+    return 0;
+  }
+  let hue;
+  if (max === r) {
+    hue = ((g - b) / delta) % 6;
+  } else if (max === g) {
+    hue = (b - r) / delta + 2;
+  } else {
+    hue = (r - g) / delta + 4;
+  }
+  hue /= 6;
+  return hue < 0 ? hue + 1 : hue;
+}
+
+function pureHue(hue) {
+  const sector = Math.floor(hue * 6);
+  const f = hue * 6 - sector;
+  return [
+    [1, f, 0],
+    [1 - f, 1, 0],
+    [0, 1, f],
+    [0, 1 - f, 1],
+    [f, 0, 1],
+    [1, 0, 1 - f],
+  ][((sector % 6) + 6) % 6];
+}
+
+function unitRgbToHsl([r, g, b]) {
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const delta = max - min;
+  const lightness = (max + min) / 2;
+  if (delta <= 0.00001) {
+    return [0, 0, lightness];
+  }
+  const saturation =
+    lightness > 0.5 ? delta / (2 - max - min) : delta / (max + min);
+  return [unitHue(r, g, b), saturation, lightness];
+}
+
+function unitHslToRgb(hue, saturation, lightness) {
+  const chroma = (1 - Math.abs(2 * lightness - 1)) * saturation;
+  if (chroma <= 0) {
+    return [lightness, lightness, lightness];
+  }
+  const floor = lightness - chroma / 2;
+  return pureHue(hue).map(channel => floor + channel * chroma);
+}
+
+function shadedDarkTone(rgb) {
+  const p3 = srgbToDisplayP3(rgb.map(channel => channel / 255));
+  const [hue, saturation, initialLightness] = unitRgbToHsl(p3);
+  let lightness = initialLightness;
+  const luminanceAt = value =>
+    displayP3Luminance(unitHslToRgb(hue, saturation, value));
+  if (luminanceAt(lightness) > kShadedDarkLuminance) {
+    let low = 0;
+    let high = lightness;
+    for (let i = 0; i < 40; i++) {
+      const middle = (low + high) / 2;
+      if (luminanceAt(middle) < kShadedDarkLuminance) {
+        low = middle;
+      } else {
+        high = middle;
+      }
+    }
+    lightness = (low + high) / 2;
+  }
+  return displayP3ToSrgb(unitHslToRgb(hue, saturation, lightness)).map(
+    channel => Math.round(clampUnit(channel) * 255)
+  );
 }
 
 function parseSinePath(pathStr) {
@@ -1555,6 +1666,27 @@ export class nsZenThemePicker extends nsZenMultiWindowFeature {
     );
   }
 
+  // Share of the underlay mixed into the colour itself. The colour layer
+  // closes up as the intensity rises, so at the top of the slider the underlay
+  // barely shows through and the gradient reads as a slab of the accent, which
+  // is where text on it runs out of contrast. Mixing the underlay into the
+  // colour keeps some of it in the result at every setting.
+  get underlayMix() {
+    return kMaxUnderlayMix * this.layerIntensity ** 2;
+  }
+
+  // The underlay is white in a light theme and near black in a dark one, so
+  // this lightens or deepens the colour, whichever direction moves it away
+  // from the text that sits on it.
+  #withUnderlay(rgb) {
+    const mix = this.underlayMix;
+    if (!mix) {
+      return rgb;
+    }
+    const underlay = this.underlay;
+    return rgb.map((channel, i) => channel * (1 - mix) + underlay[i] * mix);
+  }
+
   #compositeExact(rgb, alpha) {
     const underlay = this.underlay;
     return rgb.map((channel, i) => channel * alpha + underlay[i] * (1 - alpha));
@@ -1633,7 +1765,10 @@ export class nsZenThemePicker extends nsZenMultiWindowFeature {
   }
 
   #paint(rgb, forToolbar = false) {
-    return this.#compositeExact(rgb, this.#paintAlpha(forToolbar));
+    return this.#compositeExact(
+      this.#withUnderlay(rgb),
+      this.#paintAlpha(forToolbar)
+    );
   }
 
   #paintAlpha(forToolbar = false) {
@@ -1644,7 +1779,7 @@ export class nsZenThemePicker extends nsZenMultiWindowFeature {
 
   #colorStop(rgb, forToolbar = false, alphaScale = 1) {
     const [r, g, b] = this.compositeOverUnderlay(
-      rgb,
+      this.#withUnderlay(rgb),
       this.#paintAlpha(forToolbar)
     );
     if (this.#isTranslucent(forToolbar)) {
@@ -1975,7 +2110,10 @@ export class nsZenThemePicker extends nsZenMultiWindowFeature {
   toolbarTextStyles(accentColor, isDarkMode) {
     const titles = this.titleColors(accentColor);
     const [r, g, b] = isDarkMode ? titles.dark : titles.light;
-    return { "--toolbox-textcolor": `rgba(${r}, ${g}, ${b}, ${kTextOpacity})` };
+    return {
+      "--toolbox-textcolor": `rgba(${r}, ${g}, ${b}, ${kTextOpacity})`,
+      "--zen-theme-shaded-dark": `rgb(${shadedDarkTone(accentColor).join(", ")})`,
+    };
   }
 
   getMostDominantColor(allColors) {
@@ -2011,7 +2149,7 @@ export class nsZenThemePicker extends nsZenMultiWindowFeature {
       }
 
       if (theme === null) {
-        browser.gZenThemePicker.invalidateGradientCache(uuid);
+        browser.gZenThemePicker.invalidateGradientCacheIfChanged(workspace);
       }
 
       // Only rebuild for the workspace the window shows, or the one its
@@ -2284,7 +2422,8 @@ export class nsZenThemePicker extends nsZenMultiWindowFeature {
       }
 
       if (!skipUpdate) {
-        browser.gZenThemePicker.dots = [];
+        // Keep the array owned by the window whose picker is being updated.
+        browser.gZenThemePicker.dots.length = 0;
         browser.gZenThemePicker.recalculateDots(workspaceTheme.gradientColors);
       }
     });
@@ -2543,8 +2682,17 @@ export class nsZenThemePicker extends nsZenMultiWindowFeature {
   }
 
   invalidateGradientCache(uuid) {
-    delete this.#gradientsCache[uuid];
+    this.#gradientsCache.delete(uuid);
     gZenWorkspaces.workspaceElement(uuid)?.onGradientCacheChanged();
+  }
+
+  invalidateGradientCacheIfChanged(workspace) {
+    const uuid = workspace.uuid;
+    const cached = this.#gradientsCache[uuid];
+    if (cached?.signature === this.#gradientSignature(workspace.theme ?? {})) {
+      return;
+    }
+    this.invalidateGradientCache(uuid);
   }
 
   #gradientSignature(theme) {
@@ -2559,7 +2707,7 @@ export class nsZenThemePicker extends nsZenMultiWindowFeature {
   getGradientForWorkspace(workspace, { getGradient = true } = {}) {
     const uuid = workspace.uuid;
     const signature = this.#gradientSignature(workspace.theme ?? {});
-    let cachedData = this.#gradientsCache[uuid];
+    const cachedData = this.#gradientsCache.get(uuid);
     if (
       cachedData &&
       cachedData.signature === signature &&
@@ -2597,7 +2745,7 @@ export class nsZenThemePicker extends nsZenMultiWindowFeature {
       ...this.toolbarTextStyles(dominantColor, isDarkMode),
       "--zen-primary-color": primaryColor,
     };
-    this.#gradientsCache[uuid] = {
+    const result = {
       signature,
       gradient,
       toolbarGradient,
@@ -2611,6 +2759,7 @@ export class nsZenThemePicker extends nsZenMultiWindowFeature {
     this.currentOpacity = previousOpacity;
     this.#currentLightness = previousLightness;
     this.useAlgo = previousAlgo;
-    return this.#gradientsCache[uuid];
+    this.#gradientsCache.set(uuid, result);
+    return result;
   }
 }

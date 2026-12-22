@@ -9,7 +9,10 @@ FINAL_TARGET_FILES.actors += [
 
 EXTRA_JS_MODULES += [
     "sys/ZenActorsManager.sys.mjs",
+    "sys/ZenContainerFetch.sys.mjs",
     "sys/ZenCustomizableUI.sys.mjs",
+    "sys/ZenPeriodicTask.sys.mjs",
+    "sys/ZenProviderManager.sys.mjs",
     "sys/ZenUIMigration.sys.mjs",
 ]
 

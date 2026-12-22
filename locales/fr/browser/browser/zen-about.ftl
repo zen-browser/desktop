@@ -21,7 +21,7 @@ zen-about-version-button =
 zen-about-copied = Copié
 # Variables:
 #   $firefoxVersion (String): engine version this build is based on, e.g. 159.0
-zen-about-firefox-version = Basé sur { -zen-engine-name } { $firefoxVersion}
+zen-about-firefox-version = Basé sur { -zen-engine-name } { $firefoxVersion }
 
 ## Update status
 
@@ -35,7 +35,7 @@ zen-about-update-available = { -brand-short-name } { $version } est disponible
 zen-about-update-download = Télécharger et installer
 # Variables:
 #   $transfer (String): download progress, e.g. 12.3 of 90.1 MB
-zen-about-update-downloading = Téléchargement de la mise à jour — { $transfer}
+zen-about-update-downloading = Téléchargement de la mise à jour — { $transfer }
 zen-about-update-applying = Application de la mise à jour…
 zen-about-update-ready = La mise à jour est prête à être installée
 zen-about-update-restart = Redémarrer pour mettre à jour

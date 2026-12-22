@@ -37,6 +37,9 @@
 - name: zen.urlbar.single-toolbar-show-copy-url
   value: true
 
+- name: zen.urlbar.copy-url-as-rich-link
+  value: false
+
 - name: zen.urlbar.single-toolbar-show-zoom-button
   value: false
 
@@ -53,3 +56,6 @@
 
 - name: browser.urlbar.shortcuts.workspaces
   value: true
+
+- name: zen.urlbar.site-search.space-key
+  value: false

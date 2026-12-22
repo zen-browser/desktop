@@ -3,7 +3,7 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 zen-live-folder-options = 
-    .label = Ustawienia dynamicznego folderu
+    .label = Opcje folderu dynamicznego
 zen-live-folder-last-fetched = 
     .label = Ostatnie pobranie: { $time }
 zen-live-folder-refresh = 
@@ -15,7 +15,7 @@ zen-live-folder-github-option-assigned-self =
 zen-live-folder-github-option-review-requested = 
     .label = Moje prośby o przegląd
 zen-live-folder-github-option-include-drafts = 
-    .label = Uwzględniaj Draft Pull Requesty
+    .label = Uwzględniaj robocze pull requesty
 zen-live-folder-type-rss = 
     .label = Kanał RSS
 zen-live-folder-option-fetch-interval = 
@@ -67,8 +67,8 @@ zen-live-folder-failed-fetch =
     .label = Nie udało się zaktualizować
     .tooltiptext = Nie udało się zaktualizować. Spróbuj ponownie.
 zen-live-folder-github-no-auth = 
-    .label = Nie zalogowano do GitHub'a
-    .tooltiptext = Zaloguj się ponownie do GitHub'a.
+    .label = Nie zalogowano do GitHuba
+    .tooltiptext = Zaloguj się ponownie do GitHuba.
 zen-live-folder-github-no-filter = 
     .label = Filtr nie jest ustawiony
     .tooltiptext = Brak ustawionych filtrów, nic nie zostanie pobrane.
@@ -79,7 +79,7 @@ zen-live-folder-github-option-repo-filter =
 zen-live-folder-github-option-repo = 
     .label = { $repo }
 zen-live-folder-github-pull-requests = 
-    .label = Pull Requesty
+    .label = Pull requesty
 zen-live-folder-github-issues = 
     .label = Zgłoszenia
 zen-live-folder-github-option-repo-list-note = 

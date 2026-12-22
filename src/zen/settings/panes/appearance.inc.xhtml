@@ -35,6 +35,13 @@
                 <html:span class="zen-settings-row-text" data-l10n-id="zen-settings-window-newtab-button-top"/>
                 <html:moz-toggle class="zen-settings-toggle" data-pref="zen.view.show-newtab-button-top"/>
               </html:div>
+              <html:div class="zen-settings-row zen-settings-toggle-row" data-depends-on="zen.browser-toolbar.enabled">
+                <html:span class="zen-settings-row-text">
+                  <html:span data-l10n-id="zen-settings-window-toolbar-tint"/>
+                  <html:span class="zen-settings-row-description" data-l10n-id="zen-settings-window-toolbar-tint-description"/>
+                </html:span>
+                <html:moz-toggle class="zen-settings-toggle" data-pref="zen.browser-toolbar.tint-from-page"/>
+              </html:div>
             </html:div>
           </html:div>
 #ifdef XP_WIN

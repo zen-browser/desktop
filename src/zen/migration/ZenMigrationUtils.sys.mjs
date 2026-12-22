@@ -707,6 +707,7 @@ class ZenMigrationUtilsClass {
       lazyTabTitle: item.title || undefined,
       skipRoute: true,
     });
+    tab.setAttribute("zenDefaultUserContextId", "true");
     tab._zenPinnedInitialState = {
       entry: { url: item.url, title: item.title || "" },
     };
@@ -719,7 +720,9 @@ class ZenMigrationUtilsClass {
   #pinTabInto(win, tab, workspaceId, parentFolder) {
     tab.setAttribute("zen-workspace-id", workspaceId);
     win.gBrowser.pinTab(tab);
-    win.gZenWorkspaces.moveTabToWorkspace(tab, workspaceId);
+    win.gZenWorkspaces.moveTabsToWorkspace([tab], workspaceId, {
+      append: true,
+    });
     if (parentFolder) {
       parentFolder.addTabs([tab]);
     }

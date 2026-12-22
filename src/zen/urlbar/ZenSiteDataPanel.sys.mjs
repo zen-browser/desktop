@@ -14,12 +14,21 @@ const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   FeatureCallout: "resource:///modules/asrouter/FeatureCallout.sys.mjs",
   gZenBoostsManager: "resource:///modules/zen/boosts/ZenBoostsManager.sys.mjs",
+  isDeveloperModeAllowed:
+    "resource:///modules/zen/browsertoolbar/ZenBrowserToolbar.sys.mjs",
+  isDeveloperModeUnlocked:
+    "resource:///modules/zen/browsertoolbar/ZenBrowserToolbar.sys.mjs",
+  isLocalDevelopmentURI:
+    "resource:///modules/zen/browsertoolbar/ZenBrowserToolbar.sys.mjs",
+  setDeveloperModeAllowed:
+    "resource:///modules/zen/browsertoolbar/ZenBrowserToolbar.sys.mjs",
 });
 
 export class nsZenSiteDataPanel {
   #iconMap = {
     install: "extension",
     "site-protection": "shield",
+    "developer-mode": "developer",
   };
 
   constructor(window) {
@@ -598,6 +607,22 @@ export class nsZenSiteDataPanel {
       });
     }
 
+    if (
+      Services.prefs.getBoolPref("zen.browser-toolbar.enabled", false) &&
+      (gBrowser.currentURI.schemeIs("http") ||
+        gBrowser.currentURI.schemeIs("https")) &&
+      (lazy.isLocalDevelopmentURI(gBrowser.currentURI) ||
+        lazy.isDeveloperModeUnlocked())
+    ) {
+      permissions.push({
+        id: "developer-mode",
+        state: lazy.isDeveloperModeAllowed(gBrowser.currentURI)
+          ? SitePermissions.ALLOW
+          : SitePermissions.BLOCK,
+        scope: SitePermissions.SCOPE_PERSISTENT,
+      });
+    }
+
     for (let permission of permissions) {
       let [id] = permission.id.split(SitePermissions.PERM_KEY_DELIMITER);
 
@@ -623,13 +648,13 @@ export class nsZenSiteDataPanel {
     switch (permission.state) {
       // There should only be these types being displayed in the panel.
       case SitePermissions.ALLOW:
-        if (permission.id === "site-protection") {
+        if (["site-protection", "developer-mode"].includes(permission.id)) {
           return "zen-site-data-protections-enabled";
         }
         return "zen-site-data-setting-allow";
       case SitePermissions.BLOCK:
       case SitePermissions.AUTOPLAY_BLOCKED_ALL:
-        if (permission.id === "site-protection") {
+        if (["site-protection", "developer-mode"].includes(permission.id)) {
           return "zen-site-data-protections-disabled";
         }
         return "zen-site-data-setting-block";
@@ -797,6 +822,11 @@ export class nsZenSiteDataPanel {
       } else {
         gProtectionsHandler.enableForCurrentPage();
       }
+    } else if (permission.id === "developer-mode") {
+      lazy.setDeveloperModeAllowed(
+        gBrowser.currentURI,
+        newState === SitePermissions.ALLOW
+      );
     } else {
       SitePermissions.setForPrincipal(
         gBrowser.contentPrincipal,
@@ -867,13 +897,7 @@ export class nsZenSiteDataPanel {
         break;
       }
       case "zen-site-data-icon-button": {
-        this.window.gUnifiedExtensions.togglePanel(
-          event,
-          null,
-          this.unifiedPanel,
-          this.unifiedPanelView,
-          this.anchor
-        );
+        this.togglePanel(event);
         break;
       }
       default: {
@@ -890,6 +914,26 @@ export class nsZenSiteDataPanel {
         break;
       }
     }
+  }
+
+  /**
+   * Opens or closes the site data panel anchored to any element.
+   *
+   * @param {Event} event
+   * @param {Element} anchor
+   */
+  togglePanel(event, anchor = this.anchor) {
+    if (this.unifiedPanel.state !== "closed") {
+      this.unifiedPanel.hidePopup();
+      return;
+    }
+    this.window.gUnifiedExtensions.togglePanel(
+      event,
+      null,
+      this.unifiedPanel,
+      this.unifiedPanelView,
+      anchor
+    );
   }
 
   handleEvent(event) {

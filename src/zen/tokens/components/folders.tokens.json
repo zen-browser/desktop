@@ -1,12 +1,20 @@
 {
   "icon-color": {
-    "--zen-folder-stroke": { "external": true }
+    "--zen-folder-stroke": {
+      "external": true
+    }
   },
   "size": {
-    "--zen-folder-tabs-popup-width": { "value": "250px" },
-    "--zen-folder-tabs-list-max-height": { "value": "263px" }
+    "--zen-folder-tabs-popup-width": {
+      "value": "250px"
+    },
+    "--zen-folder-tabs-list-max-height": {
+      "value": "263px"
+    }
   },
   "border-radius": {
-    "--zen-folder-tabs-list-item-edge-radius": { "external": true }
+    "--zen-folder-tabs-list-item-edge-radius": {
+      "external": true
+    }
   }
 }

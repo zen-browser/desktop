@@ -1,7 +1,16 @@
 diff --git a/browser/components/urlbar/content/UrlbarView.mjs b/browser/components/urlbar/content/UrlbarView.mjs
-index e1dd88342ed104792adf44c8a6ab03cf881178e1..eece106ebf5fad2804fd557e9b103862ca7da42d 100644
+index 82852e1..b7c8059 100644
 --- a/browser/components/urlbar/content/UrlbarView.mjs
 +++ b/browser/components/urlbar/content/UrlbarView.mjs
+@@ -180,7 +180,7 @@ export class UrlbarView {
+ 
+   get allowEmptySelection() {
+     let { heuristicResult } = this.#queryContext || {};
+-    return !heuristicResult || !this.#shouldShowHeuristic(heuristicResult);
++    return !!heuristicResult && !this.#shouldShowHeuristic(heuristicResult);
+   }
+ 
+   get selectedRowIndex() {
 @@ -846,7 +846,7 @@ export class UrlbarView {
        !this.input.value ||
        this.input.getAttribute("pageproxystate") == "valid"
@@ -22,16 +31,73 @@ index e1dd88342ed104792adf44c8a6ab03cf881178e1..eece106ebf5fad2804fd557e9b103862
  
      // Search mode is active. Without results the view has nothing to show but
      // the one-offs, so open it only when they will show.
-@@ -3429,6 +3425,8 @@ export class UrlbarView {
+@@ -1101,6 +1097,7 @@ export class UrlbarView {
+         // still associated with the first result.
+         this.input.setResultForCurrentValue(firstResult);
+       }
++      this.#ensureSelection();
+     }
+ 
+     // Announce tab-to-search results to screen readers as the user types.
+@@ -3356,6 +3353,23 @@ export class UrlbarView {
+     return row && !row.hasAttribute("hidden");
+   }
+ 
++  #ensureSelection() {
++    if (this.#selectedElement || this.oneOffSearchButtons?.selectedButton) {
++      return;
++    }
++    let firstResult = this.#queryContext?.results[0];
++    if (firstResult?.heuristic && !this.#shouldShowHeuristic(firstResult)) {
++      return;
++    }
++    let firstElement = this.getFirstSelectableElement();
++    if (firstElement) {
++      this.#selectElement(firstElement, {
++        updateInput: false,
++        setAccessibleFocus: this.controller.userSelectionBehavior == "arrow",
++      });
++    }
++  }
++
+   #removeStaleRows() {
+     let row = this.#rows.lastElementChild;
+     while (row) {
+@@ -3368,6 +3382,7 @@ export class UrlbarView {
+       row = next;
+     }
+     this.#updateIndices();
++    this.#ensureSelection();
+ 
+     // Reset actionmode if we left the actions search mode.
+     // We do this after updating the result rows to ensure the attribute stays
+@@ -3428,6 +3443,16 @@ export class UrlbarView {
        if (row?.hasAttribute("row-selectable")) {
          row?.toggleAttribute("selected", true);
        }
-+      // only scroll if its not already fully visible
-+      element.scrollIntoView({ behavior: "smooth", block: "nearest" });
++      const elementBounds = getBoundsWithoutFlushing(element);
++      const rowsBounds = getBoundsWithoutFlushing(this.#rows);
++      if (
++        rowsBounds.height > 0 &&
++        elementBounds.height > 0 &&
++        (elementBounds.top < rowsBounds.top ||
++          elementBounds.bottom > rowsBounds.bottom)
++      ) {
++        element.scrollIntoView({ behavior: "smooth", block: "nearest" });
++      }
        if (element != row) {
          row?.toggleAttribute("descendant-selected", true);
        }
-@@ -4104,7 +4102,7 @@ export class UrlbarView {
+@@ -3447,7 +3472,7 @@ export class UrlbarView {
+     this.#setAccessibleFocus(setAccessibleFocus && element);
+     this.#rawSelectedElement = element;
+ 
+-    if (updateInput) {
++    if (updateInput && this.#queryContext?.searchString) {
+       let urlOverride = null;
+       if (element?.classList?.contains("urlbarView-button")) {
+         // Clear the input when a button is selected.
+@@ -4103,7 +4128,7 @@ export class UrlbarView {
    }
  
    #enableOrDisableRowWrap() {
@@ -40,7 +106,7 @@ index e1dd88342ed104792adf44c8a6ab03cf881178e1..eece106ebf5fad2804fd557e9b103862
      this.#rows.toggleAttribute("wrap", wrap);
      this.oneOffSearchButtons?.container.toggleAttribute("wrap", wrap);
    }
-@@ -4722,6 +4720,13 @@ export class UrlbarView {
+@@ -4746,6 +4771,13 @@ export class UrlbarView {
    }
  
    on_blur() {

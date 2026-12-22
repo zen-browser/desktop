@@ -43,3 +43,26 @@ add_task(async function test_RenderingAnotherSpaceKeepsTheAlgorithm() {
 
   picker.invalidateGradientCache(other.uuid);
 });
+
+add_task(async function test_RemovingSpaceReleasesItsGradient() {
+  await gZenWorkspaces.promiseInitialized;
+  const space = await gZenWorkspaces.createAndSaveWorkspace(
+    "Temporary theme",
+    undefined,
+    true
+  );
+  const picker = gZenThemePicker;
+  const rendered = picker.getGradientForWorkspace(space);
+  Assert.equal(
+    picker.getGradientForWorkspace(space),
+    rendered,
+    "The workspace reuses its cached gradient"
+  );
+  await gZenWorkspaces.removeWorkspace(space.uuid);
+  Assert.notEqual(
+    picker.getGradientForWorkspace(space),
+    rendered,
+    "Removing a workspace drops its cached gradient"
+  );
+  picker.invalidateGradientCache(space.uuid);
+});

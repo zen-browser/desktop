@@ -1643,6 +1643,9 @@ class nsZenWorkspaces {
         }
         promise = promise.then(() => {
           this.workspaceElement(previousWorkspace.uuid)?.remove();
+          window.gZenThemePicker?.invalidateGradientCache(
+            previousWorkspace.uuid
+          );
           delete this.lastSelectedWorkspaceTabs[previousWorkspace.uuid];
         });
         promises.push(promise);

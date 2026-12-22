@@ -979,6 +979,7 @@ zen-library {
 .tabbrowser-tab > .tab-stack > .tab-content > :is(.tab-close-button, .tab-reset-button) {
   --zen-tab-button-line-rotation: 45deg;
   --zen-tab-button-line-length: 15px;
+  --zen-tab-button-line-height: var(--zen-size-1-5);
   position: relative;
 
   &::before,
@@ -988,7 +989,7 @@ zen-library {
     top: 50%;
     left: 50%;
     width: var(--zen-tab-button-line-length);
-    height: var(--zen-size-1-5);
+    height: var(--zen-tab-button-line-height);
     border-radius: var(--zen-border-radius-1);
     background: currentColor;
     translate: -50% -50%;
@@ -1010,10 +1011,13 @@ zen-library {
 .tabbrowser-tab > .tab-stack > .tab-content > .tab-reset-button {
   --zen-tab-button-line-rotation: 0deg;
   --zen-tab-button-line-length: 12px;
+  /* Keep the horizontal stroke the same thickness at fractional sidebar offsets. */
+  --zen-tab-button-line-height: var(--zen-size-2);
 
   @media (-moz-pref("zen.pinned-tab-manager.close-shortcut-behavior", "close")) {
     --zen-tab-button-line-rotation: 45deg;
     --zen-tab-button-line-length: 15px;
+    --zen-tab-button-line-height: var(--zen-size-1-5);
   }
 }
 

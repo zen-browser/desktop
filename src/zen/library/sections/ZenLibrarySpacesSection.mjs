@@ -44,6 +44,14 @@ const STRIP_EVENTS = [
   "TabGroupMoved",
 ];
 const SHOWN_ATTRIBUTES = ["label", "image", "pending", "muted", "soundplaying"];
+// Also shown by a copy, but never reported by TabAttrModified.
+const UNREPORTED_ATTRIBUTES = [
+  "labeldirection",
+  "folder-active",
+  "zen-pinned-changed",
+  "zen-show-sublabel",
+];
+const ORIGINAL_ICON_PROPERTY = "--zen-original-tab-icon";
 
 /**
  * @param {EventTarget} target - A tab, folder or group an event happened to
@@ -753,13 +761,17 @@ export class ZenLibrarySpacesSection extends MozLitElement {
     if (!copy) {
       return;
     }
-    for (const attribute of [...SHOWN_ATTRIBUTES, "labeldirection"]) {
+    for (const attribute of [...SHOWN_ATTRIBUTES, ...UNREPORTED_ATTRIBUTES]) {
       if (tab.hasAttribute(attribute)) {
         copy.setAttribute(attribute, tab.getAttribute(attribute));
       } else {
         copy.removeAttribute(attribute);
       }
     }
+    copy.style.setProperty(
+      ORIGINAL_ICON_PROPERTY,
+      tab.style.getPropertyValue(ORIGINAL_ICON_PROPERTY)
+    );
   }
 
   #onStripDragStart = event => {

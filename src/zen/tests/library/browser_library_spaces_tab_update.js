@@ -52,6 +52,19 @@ add_task(async function test_a_title_change_keeps_the_row_in_place() {
     "and it shows the new title"
   );
 
+  tab.setAttribute("zen-pinned-changed", "true");
+  gBrowser._setTabLabel(tab, "Another page");
+  Assert.ok(
+    copy.hasAttribute("zen-pinned-changed"),
+    "a pinned tab that left its page offers the way back"
+  );
+  tab.removeAttribute("zen-pinned-changed");
+  gBrowser._setTabLabel(tab, "The pinned page");
+  Assert.ok(
+    !copy.hasAttribute("zen-pinned-changed"),
+    "and stops offering it once back"
+  );
+
   Library.toggle();
   await TestUtils.waitForCondition(
     () => !Library.isLibraryOpen && Library.libraryProgress === 0,

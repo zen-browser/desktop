@@ -748,6 +748,7 @@ zen-library {
 }
 
 #navigator-toolbox:not([zen-sidebar-expanded="true"]) {
+  --zen-tab-button-line-vertical-offset: 0.25px;
   max-width: var(--zen-toolbox-max-width) !important;
   min-width: var(--zen-toolbox-max-width);
   padding-bottom: var(--zen-toolbox-padding);
@@ -980,13 +981,14 @@ zen-library {
   --zen-tab-button-line-rotation: 45deg;
   --zen-tab-button-line-length: 15px;
   --zen-tab-button-line-height: var(--zen-size-1-5);
+  --zen-tab-button-line-vertical-offset: 0px;
   position: relative;
 
   &::before,
   &::after {
     content: "";
     position: absolute;
-    top: 50%;
+    top: calc(50% + var(--zen-tab-button-line-vertical-offset));
     left: 50%;
     width: var(--zen-tab-button-line-length);
     height: var(--zen-tab-button-line-height);
@@ -1011,8 +1013,7 @@ zen-library {
 .tabbrowser-tab > .tab-stack > .tab-content > .tab-reset-button {
   --zen-tab-button-line-rotation: 0deg;
   --zen-tab-button-line-length: 12px;
-  /* Keep the horizontal stroke the same thickness at fractional sidebar offsets. */
-  --zen-tab-button-line-height: var(--zen-size-2);
+  --zen-tab-button-line-height: var(--zen-size-1-5);
 
   @media (-moz-pref("zen.pinned-tab-manager.close-shortcut-behavior", "close")) {
     --zen-tab-button-line-rotation: 45deg;

@@ -615,22 +615,51 @@ export class ZenBrowserToolbar extends ZenUIComponent {
       ? lazy.BrowserUIUtils.trimURL(exposable.displaySpec)
       : "";
     toolbar.querySelector(".zen-browser-toolbar-input").value = spec;
-    toolbar
-      .querySelector(".zen-browser-toolbar-address")
-      .setAttribute(
-        "value",
-        exposable &&
-          /^https?$/.test(exposable.scheme) &&
-          !Services.prefs.getBoolPref("zen.browser-toolbar.full-url", false)
-          ? exposable.displayHost.replace(/^www\./, "")
-          : spec.replace(/\/$/, "")
-      );
+    const [subdomain, domain, path] = this.#addressParts(exposable, spec);
+    const address = toolbar.querySelector(".zen-browser-toolbar-address");
+    address.setAttribute("value", subdomain + domain + path);
+    address
+      .querySelector(".zen-browser-toolbar-address-subdomain")
+      .setAttribute("value", subdomain && `\u200e${subdomain}\u200e`);
+    address
+      .querySelector(".zen-browser-toolbar-address-domain")
+      .setAttribute("value", domain);
+    address
+      .querySelector(".zen-browser-toolbar-address-path")
+      .setAttribute("value", path);
     toolbar
       .querySelector(".zen-browser-toolbar-back")
       .toggleAttribute("disabled", !browser.canGoBack);
     toolbar
       .querySelector(".zen-browser-toolbar-forward")
       .toggleAttribute("disabled", !browser.canGoForward);
+  }
+
+  #addressParts(exposable, spec) {
+    const trimmed = spec.replace(/\/$/, "");
+    if (!exposable || !/^https?$/.test(exposable.scheme)) {
+      return ["", "", trimmed];
+    }
+    const host = exposable.displayHost;
+    const labels = host.split(".");
+    let domainLabels = labels.length;
+    try {
+      domainLabels = Services.eTLD.getBaseDomain(exposable).split(".").length;
+    } catch {}
+    const domain = labels.slice(-domainLabels).join(".");
+    const subdomain = host.slice(0, host.length - domain.length);
+    const hostStart = trimmed.indexOf(host);
+    if (
+      hostStart == -1 ||
+      !Services.prefs.getBoolPref("zen.browser-toolbar.full-url", false)
+    ) {
+      return [subdomain.replace(/^www\./, ""), domain, ""];
+    }
+    return [
+      trimmed.slice(0, hostStart) + subdomain,
+      domain,
+      trimmed.slice(hostStart + host.length),
+    ];
   }
 
   #browserOf(element) {

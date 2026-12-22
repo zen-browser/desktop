@@ -828,3 +828,65 @@ add_task(async function test_split_pane_context_menu() {
   BrowserTestUtils.removeTab(tab);
   BrowserTestUtils.removeTab(other);
 });
+
+add_task(async function test_split_pane_keeps_the_registrable_domain() {
+  const other = await BrowserTestUtils.openNewForegroundTab(
+    gBrowser,
+    "http://sub1.test1.example.org/"
+  );
+  const tab = await BrowserTestUtils.openNewForegroundTab(
+    gBrowser,
+    "https://example.com/"
+  );
+  gZenViewSplitter.splitTabs([tab, other], "vsep");
+  await TestUtils.waitForCondition(
+    () => gBrowser.tabpanels.hasAttribute("zen-split-view"),
+    "The tabs are split"
+  );
+  const address = toolbarFor(other.linkedBrowser).querySelector(
+    ".zen-browser-toolbar-address"
+  );
+  const subdomain = address.querySelector(
+    ".zen-browser-toolbar-address-subdomain"
+  );
+  const domain = address.querySelector(".zen-browser-toolbar-address-domain");
+  is(
+    addressOf(other.linkedBrowser),
+    "sub1.test1.example.org",
+    "The pane shows its host"
+  );
+  is(domain.getAttribute("value"), "example.org", "The domain stands alone");
+
+  const fullWidth = domain.getBoundingClientRect().width;
+  Assert.greater(fullWidth, 0, "The domain is laid out");
+  address.style.maxWidth = `${Math.ceil(fullWidth) + 12}px`;
+  await new Promise(resolve =>
+    requestAnimationFrame(() => requestAnimationFrame(resolve))
+  );
+  const box = address.getBoundingClientRect();
+  const domainBox = domain.getBoundingClientRect();
+  Assert.greaterOrEqual(
+    Math.round(domainBox.width),
+    Math.round(fullWidth),
+    "A narrow pane still shows the whole registrable domain"
+  );
+  Assert.lessOrEqual(
+    Math.floor(domainBox.right),
+    Math.ceil(box.right),
+    "The registrable domain is not cut off at the end"
+  );
+  Assert.less(
+    subdomain.clientWidth,
+    subdomain.scrollWidth,
+    "The subdomain is the part that gets cropped"
+  );
+  address.style.maxWidth = "";
+
+  gZenViewSplitter.toggleShortcut("unsplit");
+  await TestUtils.waitForCondition(
+    () => !gBrowser.tabpanels.hasAttribute("zen-split-view"),
+    "The view is unsplit"
+  );
+  BrowserTestUtils.removeTab(tab);
+  BrowserTestUtils.removeTab(other);
+});

@@ -30,11 +30,11 @@ support-files = [
 
 ["browser_boosts_inline_svg.js"]
 
-["browser_boosts_javascript.js"]
-
 ["browser_boosts_input_text.js"]
 
 ["browser_boosts_invert.js"]
+
+["browser_boosts_javascript.js"]
 
 ["browser_boosts_outline.js"]
 

@@ -321,6 +321,10 @@ export class nsZenUrlbarController {
    * typed into it.
    */
   revert() {
+    // Mid tab switch, selectedTab is still the old tab: keep its typed text.
+    if (!gBrowser.selectedTab?.selected) {
+      return;
+    }
     const isLoadingAnotherTab =
       this.#openedOnTab?.deref() !== gBrowser.selectedTab &&
       !!gBrowser.selectedBrowser.userTypedValue;

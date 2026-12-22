@@ -423,9 +423,41 @@ export class nsZenSessionManager {
    *        The initial session state read from the session file, possibly modified by onFileRead.
    */
   onCrashCheckpoints(initialState) {
-    if (!lazy.gWindowSyncEnabled) {
+    if (lazy.gWindowSyncEnabled) {
+      this.#restoreSyncedWindows(initialState);
+    }
+
+    if (!Services.prefs.getBoolPref("zen.folders.collapse-on-startup")) {
       return;
     }
+    const resumeTab = Services.prefs.getBoolPref(
+      "zen.workspaces.continue-where-left-off"
+    );
+    for (const win of initialState?.windows ?? []) {
+      if (!win.folders?.length) {
+        continue;
+      }
+      // SessionStore uses a one-based tab index. A split view can be an
+      // intermediate group on the path from the selected tab to its folder.
+      const selected = resumeTab ? win.tabs?.[win.selected - 1] : null;
+      const expanded = new Set();
+      if (selected?.groupId && !selected.zenIsEmpty) {
+        const folders = new Map(win.folders.map(f => [f.id, f]));
+        let folder = folders.get(selected.groupId);
+        while (folder && !expanded.has(folder.id)) {
+          expanded.add(folder.id);
+          folder = folders.get(folder.parentId);
+        }
+      }
+      for (const entry of win.folders) {
+        if (!entry.splitViewGroup) {
+          entry.collapsed = !expanded.has(entry.id);
+        }
+      }
+    }
+  }
+
+  #restoreSyncedWindows(initialState) {
     // When we don't have browser.startup.page set to resume session,
     // we only want to restore the pinned tabs into the new windows.
     if (

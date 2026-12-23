@@ -141,3 +141,52 @@ add_task(async function test_containers() {
   await BrowserTestUtils.closeWindow(win);
   await SpecialPowers.popPrefEnv();
 });
+
+add_task(async function test_container_without_icon_or_color() {
+  const { ContextualIdentityService } = ChromeUtils.importESModule(
+    "moz-src:///toolkit/components/contextualidentity/ContextualIdentityService.sys.mjs"
+  );
+  await SpecialPowers.pushPrefEnv({
+    set: [["privacy.userContext.enabled", true]],
+  });
+  const created = ContextualIdentityService.create(
+    "Zen Settings No Icon",
+    "fingerprint",
+    "blue"
+  );
+  // Containers stored with an icon or color the service doesn't know, such as
+  // the old "toolbar" color, come back without one.
+  const getPublicIdentities = ContextualIdentityService.getPublicIdentities;
+  ContextualIdentityService.getPublicIdentities = function () {
+    return getPublicIdentities
+      .call(this)
+      .map(identity =>
+        identity.userContextId == created.userContextId
+          ? { ...identity, icon: undefined, color: undefined }
+          : identity
+      );
+  };
+  registerCleanupFunction(() => {
+    delete ContextualIdentityService.getPublicIdentities;
+    ContextualIdentityService.remove(created.userContextId);
+  });
+
+  const win = await openSettingsWindow(() => ZenSettings.open("containers"));
+  const doc = win.document;
+  const row = doc.querySelector(
+    `#zen-settings-containers-list [data-id="${created.userContextId}"]`
+  );
+  ok(row, "A container without an icon or color is listed");
+  const icon = row.querySelector(".zen-settings-container-icon");
+  is(icon.getAttribute("src"), "", "It has no icon");
+  is(icon.style.fill, "", "Its icon has no color");
+  ok(
+    doc
+      .querySelector('[data-action="open-privacy-settings"]')
+      .hasAttribute("data-opens-preferences"),
+    "The rest of the window is still set up"
+  );
+
+  await BrowserTestUtils.closeWindow(win);
+  await SpecialPowers.popPrefEnv();
+});

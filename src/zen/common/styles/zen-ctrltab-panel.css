@@ -137,3 +137,62 @@
     sans-serif;
   text-align: start;
 }
+
+@media (-moz-platform: macos) {
+  #ctrlTab-panel {
+    --ctrlTab-preview-padding: 12px;
+    --panel-text-color: light-dark(rgb(0 0 0 / 0.85), rgb(255 255 255 / 0.9));
+    -moz-window-shadow: none;
+    font-weight: normal;
+  }
+
+  #ctrlTab-previews {
+    gap: 2px;
+    padding: 14px;
+    background: light-dark(rgb(252 252 252), rgb(32 29 31));
+    border-color: light-dark(rgb(0 0 0 / 0.07), rgb(255 255 255 / 0.14));
+    border-radius: 24px;
+    box-shadow:
+      0 1px 2px rgb(0 0 0 / 0.08),
+      0 6px 20px light-dark(rgb(0 0 0 / 0.16), rgb(0 0 0 / 0.22));
+  }
+
+  .ctrlTab-preview-inner {
+    gap: 10px 9px;
+    padding-bottom: 10px;
+    transition: background-color 100ms ease;
+  }
+
+  .ctrlTab-canvas {
+    background: light-dark(rgb(0 0 0 / 0.04), rgb(255 255 255 / 0.05));
+    box-shadow: 0 0 0 1px light-dark(rgb(0 0 0 / 0.07), rgb(255 255 255 / 0.16));
+  }
+  #ctrlTab-panel .ctrlTab-preview:focus .ctrlTab-canvas {
+    box-shadow: 0 0 0 1px light-dark(rgb(0 0 0 / 0.07), transparent);
+  }
+
+  #ctrlTab-panel .ctrlTab-preview:focus > .ctrlTab-preview-inner {
+    background: light-dark(rgb(0 0 0 / 0.07), rgb(96 93 95));
+    color: inherit;
+  }
+
+  .ctrlTab-favicon-container {
+    margin-left: 5px;
+  }
+
+  .ctrlTab-label {
+    font:
+      600 13px/20px -apple-system,
+      system-ui,
+      sans-serif;
+    color: light-dark(rgb(0 0 0 / 0.55), rgb(255 255 255 / 0.72));
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: clip;
+    mask-image: linear-gradient(to right, black calc(100% - 34px), transparent);
+  }
+  .ctrlTab-preview:focus .ctrlTab-label {
+    color: light-dark(rgb(0 0 0 / 0.85), white);
+  }
+}

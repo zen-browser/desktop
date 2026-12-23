@@ -17,6 +17,8 @@ support-files = [
 
 ["browser_browser_toolbar.js"]
 
+["browser_sidebar_splitter.js"]
+
 ["browser_tab_loading_indicator.js"]
 
 ["browser_tab_renamer.js"]

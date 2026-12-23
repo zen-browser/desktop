@@ -700,6 +700,8 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
       this._removeNodeSplitters(parent, false);
       return parent.parent;
     }
+    // remove root node splitter
+    this._removeNodeSplitters(parent, false);
     const viewData = Object.values(this._data).find(
       s => s.layoutTree === parent
     );

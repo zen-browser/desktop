@@ -22,6 +22,15 @@ const kGlobalShortcutsPref = "zen.keyboard.global-shortcuts.enabled";
 const kLittleWindowRoute = "little-window";
 const kMostRecentSpaceRoute = "most-recent-space";
 const kModifierSymbols = "⌃⌥⇧⌘";
+// Words people type to search for the key symbols that macOS shows.
+const kKeySymbolNames = {
+  "⌃": ["control", "ctrl"],
+  "⌥": ["option", "opt", "alt"],
+  "⇧": ["shift"],
+  "⌘": ["command", "cmd"],
+  "←": ["left", "arrow"],
+  "→": ["right", "arrow"],
+};
 
 const kFaceReachPx = 5;
 const kFaceHalfReachDistancePx = 90;
@@ -362,18 +371,18 @@ export class ZenSettingsShortcuts {
   }
 
   #filterShortcuts() {
-    const query = document
+    const words = document
       .getElementById("zen-settings-shortcuts-search")
-      .value.trim()
-      .toLowerCase();
+      .value.toLowerCase()
+      .split(/\s+/)
+      .filter(Boolean);
     let anyMatch = false;
     for (const section of this.#shortcutsList.children) {
       let sectionMatches = false;
       for (const row of section.querySelectorAll(".zen-settings-shortcut")) {
-        const matches =
-          !query ||
-          row.dataset.label.toLowerCase().includes(query) ||
-          row.dataset.shortcut.toLowerCase().includes(query);
+        const matches = words.every(word =>
+          ZenSettingsShortcuts.matchesWord(row, word)
+        );
         row.hidden = !matches;
         sectionMatches ||= matches;
       }
@@ -398,6 +407,24 @@ export class ZenSettingsShortcuts {
     }
     this.#selectedShortcut = selected ? id : null;
     this.#updateShortcutDetails();
+  }
+
+  /**
+   * Whether a search word matches a shortcut row: anywhere in its name or
+   * keys, or at the start of a name for a key symbol, e.g. "cmd" for "⌘".
+   *
+   * @param {HTMLElement} row
+   * @param {string} word - A lowercase word of the search.
+   * @returns {boolean}
+   */
+  static matchesWord(row, word) {
+    const { label, shortcut = "" } = row.dataset;
+    if (`${label} ${shortcut}`.toLowerCase().includes(word)) {
+      return true;
+    }
+    return [...shortcut].some(char =>
+      kKeySymbolNames[char]?.some(name => name.startsWith(word))
+    );
   }
 
   /**

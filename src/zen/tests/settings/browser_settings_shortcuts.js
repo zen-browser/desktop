@@ -76,6 +76,24 @@ add_task(async function test_shortcuts_pane() {
     allRows().length,
     "Searching hides the other shortcuts"
   );
+  const shown = query => {
+    search.value = query;
+    search.dispatchEvent(new win.Event("input", { bubbles: true }));
+    return !row().hidden;
+  };
+  const labelWords = row().dataset.label.toLowerCase().split(" ");
+  ok(
+    shown(labelWords.toReversed().join(" ")),
+    "Every word can match, in any order"
+  );
+  row().dataset.shortcut = "⌥⌘K";
+  ok(shown("option command"), "macOS modifier symbols match their names");
+  ok(shown("cmd OPT k"), "and their short names, in any case");
+  ok(!shown("shift command"), "A modifier the shortcut lacks doesn't match");
+  ok(!shown("mand"), "Symbol names only match from their start");
+  row().dataset.shortcut = "⌥⌘→";
+  ok(shown("right arrow"), "Arrow symbols match their names");
+  row().dataset.shortcut = original;
   search.value = "no shortcut is called this";
   search.dispatchEvent(new win.Event("input", { bubbles: true }));
   ok(

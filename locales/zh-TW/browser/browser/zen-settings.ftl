@@ -4,7 +4,7 @@
 
 zen-settings-window-title = 
     .title = 設定
-zen-settings-window-restart-note = 此設定將於重開{ -brand-short-name }後生效
+zen-settings-window-restart-note = 更動此設定將於重開{ -brand-short-name }後生效
 
 ## Sidebar
 
@@ -27,7 +27,7 @@ zen-settings-window-link-privacy = 隱私權與安全性
 zen-settings-window-link-passwords = 密碼與自動填寫
 zen-settings-window-link-permissions = 權限
 zen-settings-window-link-accessibility = 輔助功能
-zen-settings-window-link-mods = Mod
+zen-settings-window-link-mods = 模組
 zen-settings-window-link-more = 更多設定
 zen-settings-window-link-donate = 捐款
 zen-settings-window-link-about = 關於 { -brand-short-name }
@@ -141,7 +141,7 @@ zen-settings-window-little-external-links = 用Little { -brand-short-name }開�
 zen-settings-window-glance-header = Glance
 zen-settings-window-glance-description = Glance功能可讓您在當前頁面先行預覽鏈結，最適合用來快速確認頁面內容
 zen-settings-window-glance-trigger = 按住 { $shortcut } 的同時點擊鏈結以使用Glance功能
-zen-settings-window-glance-external-links = 以Glance開啟連向其它網站的鏈結
+zen-settings-window-glance-external-links = 以Glance開啟連向非當前瀏覽網站的鏈結
 zen-settings-window-glance-external-links-note = 此功能只在Essential分頁及釘選分頁上生效
 zen-settings-window-space-routing = 選擇將鏈結開啟在 { -brand-short-name } 的哪個位置
 zen-settings-window-space-routing-button = 網址導向設定
@@ -151,12 +151,12 @@ zen-settings-window-space-routing-button = 網址導向設定
 zen-settings-window-search-engine = 預設搜尋引擎
 zen-settings-window-search-suggestions = 顯示搜尋建議
 zen-settings-window-search-suggestions-private = 在隱私瀏覽視窗中顯示搜尋建議
-zen-settings-window-site-search-key = Key that starts searching a site
-zen-settings-window-site-search-key-description = Press it after typing a site or its keyword in the address bar.
+zen-settings-window-site-search-key = 啟動特定網站搜尋的按鍵
+zen-settings-window-site-search-key-description = 請在網址欄輸入網站全名或名稱關鍵字後點擊此鍵
 zen-settings-window-site-search-key-tab = 
-    .label = Tab
+    .label = Tab鍵
 zen-settings-window-site-search-key-tab-or-space = 
-    .label = Tab or Space
+    .label = Tab鍵或空白鍵
 zen-settings-window-search-engines-header = 搜尋引擎
 zen-settings-window-search-engines-description = 在網址欄中輸入搜尋引擎的關鍵字可直接使用該引擎來搜尋。也可以關掉搜尋引擎而不使用
 zen-settings-window-search-keyword = 
@@ -177,7 +177,7 @@ zen-settings-window-website-languages = 偏好的網站語言
 zen-settings-window-website-languages-button = 選擇…
 zen-settings-window-translations-header = 翻譯
 zen-settings-window-translations-enabled = 翻譯網頁
-zen-settings-window-translations-offer = 提供將網頁翻譯為其它語言
+zen-settings-window-translations-offer = 瀏覽其它語言的網頁時，主動提示翻譯功能
 zen-settings-window-translations-languages = 總是翻譯或永不翻譯的語言
 zen-settings-window-translations-button = 翻譯設定
 zen-settings-window-spelling-header = 拼字檢查

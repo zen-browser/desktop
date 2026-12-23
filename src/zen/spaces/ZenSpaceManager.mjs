@@ -3849,12 +3849,29 @@ class nsZenWorkspaces {
         essentialsSection.appendChild(target);
       }
     } else if (tab.pinned) {
-      // Pinned tabs should always be inserted at the end of the pinned tabs container
+      // Keep the spot the tab was given if it is a visible pinned spot,
+      // otherwise move it to the end of the pinned tabs, above the separator.
       const pinnedContainer = this.pinnedTabsContainer;
-      if (pinnedContainer) {
-        pinnedContainer.insertBefore(tab, pinnedContainer.lastChild);
+      if (
+        pinnedContainer &&
+        !this.#isAtVisiblePinnedSpot(tab, pinnedContainer)
+      ) {
+        pinnedContainer.insertBefore(tab, pinnedContainer.separatorElement);
       }
     }
+  }
+
+  #isAtVisiblePinnedSpot(tab, pinnedContainer) {
+    const separator = pinnedContainer.separatorElement;
+    return (
+      !this.activeWorkspaceElement?.hasCollapsedPinnedTabs &&
+      tab.parentElement === pinnedContainer &&
+      (!separator ||
+        !!(
+          tab.compareDocumentPosition(separator) &
+          Node.DOCUMENT_POSITION_FOLLOWING
+        ))
+    );
   }
 
   updateOverflowingTabs() {

@@ -14,28 +14,28 @@ tab-context-zen-reset-pinned-tab =
 tab-context-zen-move-to-essentials = 
     .label = Essentials
     .accesskey = E
-tab-context-zen-add-essential-badge = { $num } / { $max } Plätzen belegt
+tab-context-zen-add-essential-badge = { $num } / { $max }
 tab-context-zen-remove-essential = 
     .label = Aus Essentials entfernen
     .accesskey = R
 tab-context-zen-edit-pinned-page = 
     .label =
         { $isEssential ->
-            [true] Essentials URL bearbeiten
+            [true] Essential-URL bearbeiten
            *[false] Angeheftete URL bearbeiten
         }
-    .accesskey = P
+    .accesskey = I
 tab-context-zen-replace-pinned-url-with-current = 
-    .label = Mit aktueller URL ersetzen
-    .accesskey = C
+    .label = Durch aktuelle URL ersetzen
+    .accesskey = D
 tab-context-zen-edit-pinned-url = 
     .label = Bearbeiten…
     .accesskey = E
 tab-context-zen-pinned-url-description = 
     .label =
         { $isEssential ->
-            [true] Resetting the Essential returns it to this page.
-           *[false] Resetting the tab returns it to this page.
+            [true] Beim Zurücksetzen kehrt das Essential zu dieser Seite zurück.
+           *[false] Beim Zurücksetzen kehrt der Tab zu dieser Seite zurück.
         }
 tab-context-zen-edit-title = 
     .label = Titel ändern…
@@ -65,7 +65,7 @@ zen-general-cancel-label =
     .label = Abbrechen
 zen-general-confirm = 
     .label = Bestätigen
-zen-pinned-tab-replaced = Die URL des angehefteten Tabs wurde aktualisiert!
+zen-pinned-tab-replaced = Die angeheftete URL wurde durch die aktuelle URL ersetzt!
 zen-pinned-tab-url-edited = Angeheftete URL wurde aktualisiert!
 zen-pinned-tab-url-invalid = Das sieht nicht nach einer gültigen URL aus.
 zen-pinned-tab-edit-url-title = Angeheftete URL bearbeiten
@@ -74,20 +74,20 @@ zen-tabs-renamed = Tab umbenannt!
 zen-background-tab-opened-toast = Neuer Tab im Hintergrund geöffnet!
 zen-zoom-changed-toast = { NUMBER($percentage, style: "percent") }
 zen-workspace-renamed-toast = Arbeitsbereich umbenannt!
-zen-split-view-limit-toast = Diese Split View kann keine weiteren Panels aufnehmen!
-zen-shortcut-blocked-toast = Drück <span>{ $shortcut }</span> noch einmal, um { $action }
-zen-shortcut-blocked-toast-default-action = es in { -brand-short-name } zu nutzen
+zen-split-view-limit-toast = Diese geteilte Ansicht kann keine weiteren Panels aufnehmen!
+zen-shortcut-blocked-toast = Noch einmal <span>{ $shortcut }</span> drücken: { $action }
+zen-shortcut-blocked-toast-default-action = In { -brand-short-name } nutzen
 zen-sidebar-drag-collapsed-toast = Seitenleiste ausgeblendet! Mit <span>{ $shortcut }</span> holst du sie zurück.
 zen-toggle-compact-mode-button = 
-    .label = Kompakter Modus
-    .tooltiptext = Kompakten Modus umschalten
+    .label = Kompaktmodus
+    .tooltiptext = Kompaktmodus umschalten
 
 # note: Do not translate the "<br/>" tags in the following string
 
 zen-learn-more-text = Mehr erfahren
 zen-close-label = Schließen
 zen-singletoolbar-urlbar-placeholder-with-name = 
-    .placeholder = Suchen...
+    .placeholder = Suchen…
 zen-icons-picker-emoji = 
     .label = Emojis
 zen-icons-picker-svg = 
@@ -95,17 +95,18 @@ zen-icons-picker-svg =
 zen-emojis-picker-search = 
     .placeholder = Emojis durchsuchen
 urlbar-search-mode-zen_actions = Aktionen
+urlbar-search-mode-workspaces = Arbeitsbereiche
 # Shown at the end of the address bar, next to the name of the key that starts
 # a search on the website.
 # Variables:
 #   $name (String) - The name of the website, e.g. "YouTube".
-zen-site-search-hint = Search { $name }
-zen-site-search-hint-key = Press Tab
-zen-site-search-hint-key-or-space = Press Tab or Space
+zen-site-search-hint = { $name } durchsuchen
+zen-site-search-hint-key = Tab drücken
+zen-site-search-hint-key-or-space = Tab oder Leertaste drücken
 # Variables:
 #   $name (String) - The name of the website, e.g. "YouTube".
 #   $query (String) - What the user typed.
-zen-site-search-result = Search { $name } for “{ $query }”
+zen-site-search-result = { $name } nach „{ $query }“ durchsuchen
 zen-site-data-settings = Einstellungen
 zen-generic-manage = Verwalten
 zen-generic-more = Mehr
@@ -136,7 +137,7 @@ zen-site-data-header-boost =
 zen-site-data-header-reader-mode = 
     .tooltiptext = Lesemodus aktivieren
 zen-site-data-header-screenshot = 
-    .tooltiptext = Bildschirmfoto erstellen
+    .tooltiptext = Bildschirmfoto aufnehmen
 zen-site-data-header-bookmark = 
     .tooltiptext = Diese Seite als Lesezeichen speichern
 zen-browser-toolbar = 
@@ -147,32 +148,32 @@ zen-browser-toolbar-input =
     .aria-label = Adresse
     .placeholder = Adresse eingeben
 zen-browser-toolbar-portrait = 
-    .tooltiptext = Capture in Portrait Mode
+    .tooltiptext = Im Porträtmodus aufnehmen
 zen-browser-toolbar-screenshot = 
     .tooltiptext = Bildschirmfoto aufnehmen
 zen-browser-toolbar-capture = 
-    .aria-label = Portrait capture
+    .aria-label = Porträtaufnahme
 zen-browser-toolbar-capture-plain = 
-    .tooltiptext = Plain background
+    .tooltiptext = Einfarbiger Hintergrund
 zen-browser-toolbar-capture-hue = 
-    .aria-label = Background color
+    .aria-label = Hintergrundfarbe
 zen-browser-toolbar-capture-desktop = 
-    .tooltiptext = Desktop background
+    .tooltiptext = Desktophintergrund
 zen-browser-toolbar-capture-copy = 
-    .label = Capture in Portrait Mode
-zen-browser-toolbar-capture-copied-toast = Screenshot copied to the clipboard!
+    .label = Im Porträtmodus aufnehmen
+zen-browser-toolbar-capture-copied-toast = Bildschirmfoto in die Zwischenablage kopiert!
 zen-browser-toolbar-menu-copy-url = 
-    .label = Copy URL
-    .accesskey = C
+    .label = URL kopieren
+    .accesskey = K
 zen-browser-toolbar-menu-manage-extensions = 
-    .label = Manage Extensions…
-    .accesskey = M
+    .label = Erweiterungen verwalten…
+    .accesskey = E
 zen-browser-toolbar-menu-show-full-url = 
-    .label = Show Full URL
-    .accesskey = S
+    .label = Vollständige URL anzeigen
+    .accesskey = V
 zen-browser-toolbar-menu-hide-full-url = 
-    .label = Hide Full URL
-    .accesskey = U
+    .label = Vollständige URL ausblenden
+    .accesskey = A
 zen-browser-toolbar-console = 
     .tooltiptext = Web-Konsole öffnen
 zen-browser-toolbar-network = 
@@ -190,16 +191,16 @@ zen-browser-toolbar-unsplit =
 zen-urlbar-copy-url-button = 
     .tooltiptext = URL kopieren
 zen-site-data-setting-site-protection = Tracking-Schutz
-zen-site-data-setting-developer-mode = Developer Mode
+zen-site-data-setting-developer-mode = Entwicklermodus
 
 # Section: Feature callouts
 
 zen-site-data-panel-feature-callout-title = Hier findest du Add-ons, Berechtigungen und mehr
 zen-site-data-panel-feature-callout-subtitle = Klicke auf das Symbol, um Website-Einstellungen anzupassen, Sicherheitsinfos anzuzeigen, auf Erweiterungen zuzugreifen und häufige Aktionen auszuführen.
-zen-developer-mode-callout-title = Developer Mode is on for this site
-zen-developer-mode-callout-subtitle = Local sites get this toolbar. You can turn it off for any site from its site info panel.
-zen-developer-mode-callout-disable = Turn Off for This Site
-zen-developer-mode-callout-keep = Keep It On
+zen-developer-mode-callout-title = Der Entwicklermodus ist für diese Website eingeschaltet
+zen-developer-mode-callout-subtitle = Lokale Websites erhalten diese Symbolleiste. Du kannst sie für jede Website in den Website-Informationen ausschalten.
+zen-developer-mode-callout-disable = Für diese Website ausschalten
+zen-developer-mode-callout-keep = Eingeschaltet lassen
 zen-open-link-in-glance = 
     .label = Link in Schnellansicht öffnen
     .accesskey = G
@@ -207,7 +208,7 @@ zen-sidebar-notification-updated-heading = Update abgeschlossen!
 
 # See ZenSidebarNotification.mjs to see how these would be used
 
-zen-sidebar-notification-updated-label = Was in { -brand-short-name } neu ist
+zen-sidebar-notification-updated-label = Neu in { -brand-short-name }
 zen-sidebar-notification-updated-tooltip = 
     .title = Versionshinweise anzeigen
 zen-sidebar-notification-donate-label = Unterstütze { -brand-short-name }
@@ -227,10 +228,10 @@ zen-appmenu-new-little-window =
 zen-little-window-open-in-space = In <b data-l10n-name="space">{ $space }</b> öffnen
 zen-little-window-open-in-new-window = In { -brand-short-name } öffnen
 zen-little-window-choose-space = 
-    .tooltiptext = Wähle einen Space
+    .tooltiptext = Arbeitsbereich auswählen
 zen-little-window-title = Little Zen
 zen-little-window-intro-title = In <i data-l10n-name="name">Little Zen</i> geöffnet
-zen-little-window-intro-description = Klick auf „Öffnen in“, um diese Seite in ein vollständiges Fenster zu verschieben, oder drück { $shortcut } zum Schließen
+zen-little-window-intro-description = Klick auf „In … öffnen“, um diese Seite in ein vollständiges Fenster zu verschieben, oder drück { $shortcut } zum Schließen
 zen-little-window-shortcut-notice-title = 
     .value = Dieses Tastenkürzel öffnet Little { -brand-short-name } aus jeder App.
 zen-little-window-shortcut-notice-title-key = 

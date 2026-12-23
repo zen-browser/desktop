@@ -36,6 +36,8 @@ class ZenPinnedTabsObserver {
       E10SUtils: "resource://gre/modules/E10SUtils.sys.mjs",
       TabStateCache:
         "moz-src:///browser/components/sessionstore/TabStateCache.sys.mjs",
+      UrlbarProviderOpenTabs:
+        "moz-src:///browser/components/urlbar/UrlbarProviderOpenTabs.sys.mjs",
     });
     this.#listenPinnedTabEvents();
   }
@@ -525,7 +527,42 @@ class nsZenPinnedTabManager extends nsZenDOMOperatedFeature {
     delete state.storage;
 
     SessionStore.setTabState(tab, state);
+    this.#updateUnloadedTabUrl(tab);
     this.resetPinChangedUrl(tab);
+  }
+
+  // An unloaded tab doesn't navigate when reset, so its URL and its entry in
+  // the open tabs list (used by URL bar search and switch-to-tab) stay stale.
+  #updateUnloadedTabUrl(tab) {
+    if (tab.linkedPanel) {
+      return;
+    }
+    const browser = tab.linkedBrowser;
+    delete browser._cachedCurrentURI;
+    const url = browser.currentURI;
+    const registeredUrl = browser.registeredOpenURI;
+    if (registeredUrl?.spec == url.spec) {
+      return;
+    }
+    const isPrivate = PrivateBrowsingUtils.isWindowPrivate(window);
+    if (registeredUrl) {
+      lazy.UrlbarProviderOpenTabs.unregisterOpenTab(
+        registeredUrl.spec,
+        tab.userContextId,
+        tab.group?.id,
+        isPrivate
+      );
+      delete browser.registeredOpenURI;
+    }
+    if (!window.isBlankPageURL(url.spec)) {
+      lazy.UrlbarProviderOpenTabs.registerOpenTab(
+        url.spec,
+        tab.userContextId,
+        tab.group?.id,
+        isPrivate
+      );
+      browser.registeredOpenURI = url;
+    }
   }
 
   async getFaviconAsBase64(pageUrl) {

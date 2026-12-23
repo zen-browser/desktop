@@ -76,24 +76,10 @@ add_task(async function test_shortcuts_pane() {
     allRows().length,
     "Searching hides the other shortcuts"
   );
-  const shown = query => {
-    search.value = query;
-    search.dispatchEvent(new win.Event("input", { bubbles: true }));
-    return !row().hidden;
-  };
-  const labelWords = row().dataset.label.toLowerCase().split(" ");
-  ok(
-    shown(labelWords.toReversed().join(" ")),
-    "Every word can match, in any order"
-  );
-  row().dataset.shortcut = "⌥⌘K";
-  ok(shown("option command"), "macOS modifier symbols match their names");
-  ok(shown("cmd OPT k"), "and their short names, in any case");
-  ok(!shown("shift command"), "A modifier the shortcut lacks doesn't match");
-  ok(!shown("mand"), "Symbol names only match from their start");
-  row().dataset.shortcut = "⌥⌘→";
-  ok(shown("right arrow"), "Arrow symbols match their names");
-  row().dataset.shortcut = original;
+  const spelled = AppConstants.platform == "macosx" ? "command s" : "ctrl s";
+  search.value = spelled;
+  search.dispatchEvent(new win.Event("input", { bubbles: true }));
+  ok(!row().hidden, "Searching the keys spelled out finds the shortcut");
   search.value = "no shortcut is called this";
   search.dispatchEvent(new win.Event("input", { bubbles: true }));
   ok(
@@ -194,6 +180,22 @@ add_task(async function test_shortcuts_pane() {
   Assert.deepEqual(shortcutKeys("Ctrl++"), ["Ctrl", "+"], "The plus key");
   Assert.deepEqual(shortcutKeys("⌘"), ["⌘"], "A lone symbol is the key");
   Assert.deepEqual(shortcutKeys(""), [], "No shortcut, no keys");
+
+  const { searchableText } =
+    win.gZenSettingsWindow.sections.shortcuts.constructor;
+  const searchable = searchableText("Find", "⌥⌘K");
+  ok(searchable.includes("option command k"), "macOS symbols spelled out");
+  ok(searchable.includes("opt cmd k"), "and with their short names");
+  ok(searchable.includes("⌥⌘k"), "The keys as shown still match");
+  ok(
+    searchableText("Next", "⌥⌘→").includes("option command right arrow"),
+    "Arrow symbols spelled out"
+  );
+  ok(
+    searchableText("New", "Ctrl+Shift+N").includes("ctrl shift n"),
+    "Named modifiers spelled out without the plus signs"
+  );
+  is(searchableText("Find", ""), "find", "No shortcut adds no keys");
 
   await BrowserTestUtils.closeWindow(win);
 });

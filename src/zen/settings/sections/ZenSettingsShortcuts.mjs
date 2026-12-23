@@ -22,14 +22,14 @@ const kGlobalShortcutsPref = "zen.keyboard.global-shortcuts.enabled";
 const kLittleWindowRoute = "little-window";
 const kMostRecentSpaceRoute = "most-recent-space";
 const kModifierSymbols = "⌃⌥⇧⌘";
-// Words people type to search for the key symbols that macOS shows.
+// Names of the key symbols macOS shows, so a search can spell them out.
 const kKeySymbolNames = {
   "⌃": ["control", "ctrl"],
-  "⌥": ["option", "opt", "alt"],
+  "⌥": ["option", "opt"],
   "⇧": ["shift"],
   "⌘": ["command", "cmd"],
-  "←": ["left", "arrow"],
-  "→": ["right", "arrow"],
+  "←": ["left arrow"],
+  "→": ["right arrow"],
 };
 
 const kFaceReachPx = 5;
@@ -345,6 +345,10 @@ export class ZenSettingsShortcuts {
       return;
     }
     row.dataset.shortcut = key.shortcut;
+    row.dataset.searchable = ZenSettingsShortcuts.searchableText(
+      row.dataset.label,
+      key.shortcut
+    );
     row.toggleAttribute("data-internal", !!key.internal);
     row.toggleAttribute("data-customized", !!key.isCustomized);
     const keycap = row.querySelector(".zen-settings-keycap");
@@ -371,18 +375,15 @@ export class ZenSettingsShortcuts {
   }
 
   #filterShortcuts() {
-    const words = document
+    const query = document
       .getElementById("zen-settings-shortcuts-search")
-      .value.toLowerCase()
-      .split(/\s+/)
-      .filter(Boolean);
+      .value.trim()
+      .toLowerCase();
     let anyMatch = false;
     for (const section of this.#shortcutsList.children) {
       let sectionMatches = false;
       for (const row of section.querySelectorAll(".zen-settings-shortcut")) {
-        const matches = words.every(word =>
-          ZenSettingsShortcuts.matchesWord(row, word)
-        );
+        const matches = !query || row.dataset.searchable.includes(query);
         row.hidden = !matches;
         sectionMatches ||= matches;
       }
@@ -410,21 +411,29 @@ export class ZenSettingsShortcuts {
   }
 
   /**
-   * Whether a search word matches a shortcut row: anywhere in its name or
-   * keys, or at the start of a name for a key symbol, e.g. "cmd" for "⌘".
+   * The text a search matches for a shortcut row: its name, its keys as shown,
+   * and the keys spelled out, e.g. "⇧⌘N" also as "shift command n".
    *
-   * @param {HTMLElement} row
-   * @param {string} word - A lowercase word of the search.
-   * @returns {boolean}
+   * @param {string} label
+   * @param {string} shortcut
+   * @returns {string}
    */
-  static matchesWord(row, word) {
-    const { label, shortcut = "" } = row.dataset;
-    if (`${label} ${shortcut}`.toLowerCase().includes(word)) {
-      return true;
-    }
-    return [...shortcut].some(char =>
-      kKeySymbolNames[char]?.some(name => name.startsWith(word))
-    );
+  static searchableText(label, shortcut) {
+    const keys = ZenSettingsShortcuts.shortcutKeys(shortcut);
+    const spell = pickName =>
+      keys
+        .map(key =>
+          kKeySymbolNames[key] ? pickName(kKeySymbolNames[key]) : key
+        )
+        .join(" ");
+    const spellings = new Set([
+      spell(names => names[0]),
+      spell(names => names.at(-1)),
+    ]);
+    return [label, shortcut, ...spellings]
+      .filter(Boolean)
+      .join(" ")
+      .toLowerCase();
   }
 
   /**

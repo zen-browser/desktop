@@ -23,41 +23,57 @@ zen-glance-trigger-label = Auslösemethode
 zen-glance-enabled = 
     .label = Schnellansicht aktivieren
 zen-glance-trigger-ctrl-click = 
-    .label = Strg + Klick
+    .label =
+        { PLATFORM() ->
+            [macos] ⌃ + Klick
+           *[other] Strg + Klick
+        }
     .aria-label =
         { PLATFORM() ->
             [macos] Control + Klick
            *[other] Strg + Klick
         }
 zen-glance-trigger-alt-click = 
-    .label = Alt + Klick
+    .label =
+        { PLATFORM() ->
+            [macos] ⌥ + Klick
+           *[other] Alt + Klick
+        }
     .aria-label =
         { PLATFORM() ->
             [macos] Option + Klick
            *[other] Alt + Klick
         }
 zen-glance-trigger-shift-click = 
-    .label = Umschalt + Klick
-    .aria-label = Shift + Klick
+    .label =
+        { PLATFORM() ->
+            [macos] ⇧ + Klick
+           *[other] Umschalt + Klick
+        }
+    .aria-label = Umschalt + Klick
 zen-glance-trigger-meta-click = 
-    .label = Meta (Befehlstaste) + Klick
-    .aria-label =
+    .label =
         { PLATFORM() ->
             [macos] ⌘ + Klick
-           *[other] Meta-Taste (Windows/Super) + Klick
+           *[other] Meta (Befehlstaste) + Klick
+        }
+    .aria-label =
+        { PLATFORM() ->
+            [macos] Command + Klick
+           *[other] Meta (Befehlstaste) + Klick
         }
 zen-look-and-feel-compact-view-header = In der Kompaktansicht anzeigen
 zen-look-and-feel-compact-view-description = Zeige nur die Symbolleisten an, die du verwendest!
 zen-look-and-feel-compact-view-enabled = 
     .label = { -brand-short-name }-Kompaktmodus aktivieren
 zen-look-and-feel-compact-view-top-toolbar = 
-    .label = Die obere Symbolleiste auch im Kompaktmodus ausblenden
+    .label = Im Kompaktmodus auch die obere Symbolleiste ausblenden
 zen-look-and-feel-compact-toolbar-flash-popup = 
     .label = Symbolleiste im Kompaktmodus beim Wechseln oder Öffnen neuer Tabs kurz einblenden
 zen-look-and-feel-window-drag-header = Fenster ziehen
-zen-look-and-feel-window-drag-description = Verschiebe das Fenster, indem du leeren Platz an der Spitze der Webseite ziehst, genau wie die Titelleiste.
+zen-look-and-feel-window-drag-description = Verschiebe das Fenster, indem du leeren Platz am oberen Rand von Websites ziehst, genau wie bei der Titelleiste.
 zen-window-drag-enabled = 
-    .label = Erlaube das Ziehen des Fensters einer Webseite
+    .label = Ziehen des Fensters über Webseiten erlauben
 pane-zen-tabs-title = Tab-Verwaltung
 category-zen-workspaces = 
     .tooltiptext = { pane-zen-tabs-title }
@@ -65,7 +81,7 @@ pane-settings-workspaces-title = Arbeitsbereiche
 zen-tabs-select-recently-used-on-close = 
     .label = Beim Schließen eines Tabs zum zuletzt verwendeten Tab wechseln statt zum nächsten
 zen-tabs-close-on-back-with-no-history = 
-    .label = Tab schließen und zum Besitzer-Tab (oder dem zuletzt verwendeten Tab) wechseln, wenn kein Verlauf vorhanden ist
+    .label = Tab schließen und zum Ursprungs-Tab (oder dem zuletzt verwendeten Tab) wechseln, wenn es beim Zurückgehen keinen Verlauf gibt
 zen-settings-workspaces-sync = 
     .label = Seitenleiste zwischen Geräten synchronisieren
     .description = Halte deine Arbeitsbereiche, angehefteten Tabs und Ordner über dein Mozilla-Konto auf allen Geräten synchron.
@@ -77,8 +93,8 @@ zen-settings-workspaces-sync-unpinned-tabs =
 zen-tabs-cycle-by-attribute = 
     .label = Strg+Tab wechselt nur zwischen Essential- oder Arbeitsbereich-Tabs
 zen-tabs-cycle-ignore-pending-tabs = 
-    .label = Ausstehende Tabs beim Wechseln mit Strg+Tab ignorieren
-zen-tabs-cycle-by-attribute-warning = Strg+Tab wechselt in der zuletzt verwendeten Reihenfolge, da diese Option aktiviert ist
+    .label = Nicht geladene Tabs beim Wechseln mit Strg+Tab ignorieren
+zen-tabs-cycle-by-attribute-warning = Strg+Tab wechselt in der Reihenfolge der letzten Nutzung, da diese Option aktiviert ist
 zen-look-and-feel-compact-toolbar-themed = 
     .label = Design-Hintergrund für kompakte Symbolleiste verwenden
 zen-workspace-continue-where-left-off = 
@@ -107,7 +123,7 @@ pane-zen-workspaces-header = Arbeitsbereiche
 zen-settings-workspaces-header = Allgemeine Einstellungen für Arbeitsbereiche
 zen-settings-workspaces-description = Mit Arbeitsbereichen kannst du mehrere Browser-Sitzungen gleichzeitig haben!
 zen-settings-workspaces-enabled = 
-    .label = Arbeitsbereiche aktivieren (experimentell)
+    .label = Arbeitsbereiche aktivieren
 zen-settings-workspaces-hide-default-container-indicator = 
     .label = Standard-Container-Indikator in der Tab-Leiste ausblenden
 pane-zen-theme-title = Design-Einstellungen
@@ -119,10 +135,10 @@ zen-vertical-tabs-show-expand-button =
 zen-vertical-tabs-newtab-on-tab-list = 
     .label = „Neuer Tab“-Button in der Tab-Liste anzeigen
 zen-vertical-tabs-newtab-top-button-up = 
-    .label = Schaltfläche „Neuer Tab“ nach oben verschieben
+    .label = „Neuer Tab“-Button nach oben verschieben
 zen-vertical-tabs-expand-tabs-by-default = Tabs standardmäßig ausklappen
 zen-vertical-tabs-dont-expand-tabs-by-default = Tabs standardmäßig nicht ausklappen
-zen-vertical-tabs-expand-tabs-on-hover = Tabs beim Drüberfahren erweitern (funktioniert nicht im Kompaktmodus)
+zen-vertical-tabs-expand-tabs-on-hover = Tabs beim Drüberfahren ausklappen (funktioniert nicht im Kompaktmodus)
 zen-vertical-tabs-expand-tabs-header = Wie Tabs ausgeklappt werden
 zen-vertical-tabs-expand-tabs-description = Wähle aus, wie Tabs in der Seitenleiste ausgeklappt werden
 zen-theme-marketplace-header = Zen-Mods
@@ -132,7 +148,7 @@ zen-theme-disable-all-disabled =
     .title = Alle Mods aktivieren
 zen-theme-marketplace-description = Finde und installiere Mods aus dem Store.
 zen-theme-marketplace-remove-button = 
-    .label = Design entfernen
+    .label = Mod entfernen
 zen-theme-marketplace-check-for-updates-button = 
     .label = Nach Updates suchen
 zen-theme-marketplace-import-button = 
@@ -146,9 +162,9 @@ zen-theme-marketplace-export-failure = Beim Exportieren der Mods ist ein Fehler 
 zen-theme-marketplace-updates-success = Mods erfolgreich aktualisiert
 zen-theme-marketplace-updates-failure = Es konnten keine Updates gefunden werden!
 zen-theme-marketplace-toggle-enabled-button = 
-    .title = Design deaktivieren
+    .title = Mod deaktivieren
 zen-theme-marketplace-toggle-disabled-button = 
-    .title = Design aktivieren
+    .title = Mod aktivieren
 zen-theme-marketplace-remove-confirmation = Möchtest du diesen Mod wirklich entfernen?
 zen-theme-marketplace-close-modal = Schließen
 zen-theme-marketplace-theme-header-title = 
@@ -156,11 +172,11 @@ zen-theme-marketplace-theme-header-title =
 zen-theme-marketplace-dropdown-default-label = 
     .label = Keine
 zen-theme-marketplace-input-default-placeholder = 
-    .placeholder = Etwas eingeben...
+    .placeholder = Etwas eingeben…
 pane-zen-marketplace-title = Zen-Mods
-zen-preferences-open-zen-settings = { -brand-short-name } Settings
+zen-preferences-open-zen-settings = { -brand-short-name }-Einstellungen
 zen-settings-workspaces-force-container-tabs-to-workspace = 
-    .label = Zum Arbeitsbereich wechseln, in dem Container als Standard gesetzt ist, wenn Container-Tabs geöffnet werden
+    .label = Zum Arbeitsbereich wechseln, in dem der Container als Standard festgelegt ist, wenn Container-Tabs geöffnet werden
 zen-theme-marketplace-link = Store besuchen
 zen-dark-theme-styles-header = Dunkles Design
 zen-dark-theme-styles-description = Passe das dunkle Design nach deinen Wünschen an
@@ -175,12 +191,13 @@ category-zen-CKS =
     .tooltiptext = { pane-zen-CKS-title }
 category-zen-marketplace = 
     .tooltiptext = Zen-Mods
-zenCKSOption-group-zen-workspace = Zen-Arbeitsbereiche
+zenCKSOption-group-zen-workspace = Arbeitsbereiche
 zenCKSOption-group-zen-tabs = Tabs
 zenCKSOption-group-zen-split-view = Geteilte Ansicht
 zenCKSOption-group-zen-layout = Layout
 zen-text-action-copy-url-shortcut = Aktuelle URL kopieren
 zen-text-action-copy-url-markdown-shortcut = Aktuelle URL als Markdown kopieren
+zen-rename-tab-shortcut = Tab umbenennen
 zen-toggle-pin-tab-shortcut = Tab anheften/lösen
 zen-compact-mode-shortcut-show-sidebar = Schwebende Seitenleiste umschalten
 zen-compact-mode-shortcut-toggle = Kompaktmodus umschalten

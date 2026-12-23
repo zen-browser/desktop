@@ -453,6 +453,15 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
     this._animateDropEdge(dropSide, currentView, draggedTab, oldTab);
   }
 
+  // Same quart-out curve as the sidebar split slot (zen-split-fake-tab in zen-split-view.css),
+  // so opening a 2nd, 3rd or 4th pane moves the same way.
+  get #splitSlotMotion() {
+    const reduce = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+    return { duration: reduce ? 0 : 0.32, ease: [0.25, 1, 0.5, 1] };
+  }
+
   _animateDropEdge(dropSide, currentView, draggedTab, oldTab) {
     // Add a min width to all the browser elements to prevent them from resizing
     // eslint-disable-next-line no-shadow
@@ -536,14 +545,16 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
     }
 
     this._finishAllAnimatingPromise = Promise.all([
-      gZenUIManager.motion.animate(gBrowser.tabbox, animateTabBox, {
-        duration: 0.1,
-        easing: "ease-out",
-      }),
-      gZenUIManager.motion.animate(this.fakeBrowser, animateFakeBrowser, {
-        duration: 0.1,
-        easing: "ease-out",
-      }),
+      gZenUIManager.motion.animate(
+        gBrowser.tabbox,
+        animateTabBox,
+        this.#splitSlotMotion
+      ),
+      gZenUIManager.motion.animate(
+        this.fakeBrowser,
+        animateFakeBrowser,
+        this.#splitSlotMotion
+      ),
     ]);
     if (this._finishAllAnimatingPromise) {
       this._finishAllAnimatingPromise.then(() => {
@@ -646,14 +657,16 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
     }
 
     this._finishAllAnimatingPromise = Promise.all([
-      gZenUIManager.motion.animate(gBrowser.tabbox, animateTabBox, {
-        duration: 0.1,
-        easing: "ease-out",
-      }),
-      gZenUIManager.motion.animate(this.fakeBrowser, animateFakeBrowser, {
-        duration: 0.1,
-        easing: "ease-out",
-      }),
+      gZenUIManager.motion.animate(
+        gBrowser.tabbox,
+        animateTabBox,
+        this.#splitSlotMotion
+      ),
+      gZenUIManager.motion.animate(
+        this.fakeBrowser,
+        animateFakeBrowser,
+        this.#splitSlotMotion
+      ),
     ]);
     if (this._finishAllAnimatingPromise) {
       this._finishAllAnimatingPromise.then(() => {

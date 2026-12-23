@@ -14,6 +14,8 @@ support-files = [
 
 ["browser_split_browser_duplication.js"]
 
+["browser_split_drag_over_feedback.js"]
+
 ["browser_split_groups.js"]
 
 ["browser_split_inset_checks.js"]

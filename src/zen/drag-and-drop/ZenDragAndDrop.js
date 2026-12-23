@@ -948,7 +948,7 @@
         dropElement?.group?.hasAttribute("split-view-group") ||
         movingTabsSet.size > 1
       ) {
-        this._clearDragOverSplit();
+        this._clearDragOverSplit({ animate: true });
         return;
       }
 
@@ -959,7 +959,7 @@
         draggedTab.hasAttribute("zen-live-folder-item-id") ||
         dropElement.hasAttribute("zen-live-folder-item-id")
       ) {
-        this._clearDragOverSplit();
+        this._clearDragOverSplit({ animate: true });
         return;
       }
 
@@ -977,7 +977,7 @@
         overlapRatioY < edgeZoneThreshold ||
         overlapRatioY > 1 - edgeZoneThreshold
       ) {
-        this._clearDragOverSplit();
+        this._clearDragOverSplit({ animate: true });
         return;
       }
 
@@ -989,15 +989,15 @@
         this.#dragOverSplit.data?.dropElement !== dropElement ||
         this.#dragOverSplit.data?.dropSide !== dropSide
       ) {
-        this._clearDragOverSplit();
+        this._clearDragOverSplit({ animate: true });
       }
 
       if (
-        this.#dragOverSplit.timer &&
+        (this.#dragOverSplit.timer || this.#dragOverSplit.canDrop) &&
         this.#dragOverSplit.data?.dropElement === dropElement &&
         this.#dragOverSplit.data?.dropSide === dropSide
       ) {
-        // Timer already running for the same target and side, do nothing
+        // Timer already running or split drop ready for the same target and side
         return;
       }
 
@@ -1005,39 +1005,54 @@
         dropElement,
         dropSide,
       };
+      dropElement.setAttribute("zen-split-dragover", dropSide);
+      // Open the split slot right away so the tab visibly moves aside while the delay runs.
+      const fakeTab = document.createXULElement("zen-split-fake-tab");
+      const tabStack = dropElement.querySelector(":scope > .tab-stack");
+      if (dropSide === "left") {
+        tabStack.before(fakeTab);
+      } else {
+        tabStack.after(fakeTab);
+      }
+      this.#dragOverSplit.fakeTab = fakeTab;
       this.#dragOverSplit.timer = setTimeout(() => {
-        this.#createFakeTabSplit(dropElement, dropSide);
+        this.#markFakeTabSplitReady(dropElement);
       }, this._dndSplitDelay);
     }
 
-    #createFakeTabSplit(dropElement, dropSide) {
+    #markFakeTabSplitReady(dropElement) {
+      this.#dragOverSplit.timer = null;
+      dropElement.removeAttribute("zen-split-dragover");
+
       // Remove drop indicator
       this.clearDragOverVisuals({ clearSplitDropIndicator: false });
 
-      // Remove any existing fake tab
-      if (this.#dragOverSplit.fakeTab) {
-        this.#dragOverSplit.fakeTab.remove();
-      }
-
-      const element = document.createXULElement("zen-split-fake-tab");
-      const firstChild = dropElement.firstChild;
-      if (dropSide === "left") {
-        firstChild.before(element);
-      } else {
-        firstChild.after(element);
-      }
-
-      this.#dragOverSplit.fakeTab = element;
       this.#dragOverSplit.canDrop = true;
       // A drop into the split takes the drag image away at once.
       this.ZenDragAndDropService.armDropLanding(false);
     }
 
-    _clearDragOverSplit() {
+    _clearDragOverSplit({ animate = false } = {}) {
       if (this.#dragOverSplit.timer) {
         clearTimeout(this.#dragOverSplit.timer);
       }
-      this.#dragOverSplit.fakeTab?.remove();
+      this.#dragOverSplit.data?.dropElement?.removeAttribute(
+        "zen-split-dragover"
+      );
+      const fakeTab = this.#dragOverSplit.fakeTab;
+      if (fakeTab && animate) {
+        // Collapse the slot so the tab slides back instead of jumping.
+        fakeTab.setAttribute("closing", "true");
+        if (fakeTab.getAnimations().length) {
+          fakeTab.addEventListener("animationend", () => fakeTab.remove(), {
+            once: true,
+          });
+        } else {
+          fakeTab.remove();
+        }
+      } else {
+        fakeTab?.remove();
+      }
       if (this.#dragOverSplit.canDrop && this._dropLandingArmed) {
         this.ZenDragAndDropService.armDropLanding(true);
       }

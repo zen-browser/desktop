@@ -1,8 +1,8 @@
 diff --git a/browser/components/extensions/parent/ext-tabs.js b/browser/components/extensions/parent/ext-tabs.js
-index f342748d4b680a5de3a8b7c90df79f7c380b9e1c..65091cf370e00a580ae2cb1fad9cde76f10c8bd9 100644
+index 3e9302d1df3739b5abd3ef2d8e0ed984f163aa68..b76ea024038ec82b3959a7d78fee5dac2a0783e7 100644
 --- a/browser/components/extensions/parent/ext-tabs.js
 +++ b/browser/components/extensions/parent/ext-tabs.js
-@@ -438,6 +438,7 @@ this.tabs = class extends ExtensionAPIPersistent {
+@@ -437,6 +437,7 @@ this.tabs = class extends ExtensionAPIPersistent {
          }
  
          let tab = tabManager.getWrapper(updatedTab);
@@ -10,7 +10,31 @@ index f342748d4b680a5de3a8b7c90df79f7c380b9e1c..65091cf370e00a580ae2cb1fad9cde76
  
          let changeInfo = {};
          for (let prop of needed) {
-@@ -806,6 +807,7 @@ this.tabs = class extends ExtensionAPIPersistent {
+@@ -693,6 +694,23 @@ this.tabs = class extends ExtensionAPIPersistent {
+               createProperties.windowId !== null
+                 ? windowTracker.getWindow(createProperties.windowId, context)
+                 : windowTracker.getTopNormalWindow(context);
++            // Little Zen keeps the tabs asked for while it is the top window, so
++            // a page an extension reopens there doesn't move to another window.
++            // Background tabs still go to a regular window, as a little window
++            // shows no tabs and is not saved when it closes.
++            const [topWindow] = BrowserWindowTracker.orderedWindows;
++            if (
++              createProperties.windowId === null &&
++              createProperties.active !== false &&
++              topWindow &&
++              !topWindow.closed &&
++              topWindow.document.documentElement.hasAttribute(
++                "zen-little-window"
++              ) &&
++              context.canAccessWindow(topWindow)
++            ) {
++              window = topWindow;
++            }
+             if (!window || !context.canAccessWindow(window)) {
+               throw new Error(
+                 "Not allowed to create tabs on the target window"
+@@ -805,6 +823,7 @@ this.tabs = class extends ExtensionAPIPersistent {
                });
              }
  

@@ -217,10 +217,14 @@ export class nsZenBoostEditor {
         break;
       case "selector-picker-state-update":
         this.onUpdatePickerButtonVisual();
-        this.onUpdatePickerObserver(data);
+        if (subject === this.linkedBrowser) {
+          this.onUpdatePickerObserver(data);
+        }
         break;
       case "selector-picker-picked":
-        this.onPickerPickedCallback(data);
+        if (subject === this.linkedBrowser) {
+          this.onPickerPickedCallback(data);
+        }
         break;
       case "zap-list-update":
         this.onUpdateZapValue();

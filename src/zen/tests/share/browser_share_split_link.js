@@ -90,6 +90,60 @@ add_task(async function test_unpinned_split_link_stays_normal() {
   await cleanupSpaces(initialWorkspace);
 });
 
+add_task(async function test_split_link_panes_load_as_untrusted_links() {
+  const doc = splitDoc(false);
+  doc.shared.tabs.push({
+    type: "tab",
+    url: `${SHARE_BASE}/split/${SHARE_ID}`,
+    label: "Nested",
+  });
+  const restore = stubSharePreview(doc);
+  const shareTab = gBrowser.addTrustedTab(`${SHARE_BASE}/split/${SHARE_ID}`, {
+    inBackground: false,
+    userContextId: 2,
+  });
+  gBrowser.selectedTab = shareTab;
+
+  await waitForSplitGroups(1);
+  await TestUtils.waitForCondition(
+    () => !gBrowser.tabs.includes(shareTab),
+    "the share tab closes once the split opens"
+  );
+  const group = document.querySelector("tab-group[split-view-group]");
+  await TestUtils.waitForCondition(
+    () =>
+      group.tabs.every(
+        tab => tab.linkedBrowser.currentURI.spec != "about:blank"
+      ),
+    "the panes load"
+  );
+  Assert.deepEqual(
+    group.tabs.map(tab => tab.linkedBrowser.currentURI.spec).sort(),
+    ["https://example.com/one", "https://example.com/two"],
+    "a pane that is itself a share link is left out"
+  );
+  Assert.ok(
+    group.tabs.every(tab => tab.userContextId === 2),
+    "the panes open in the container of the tab that had the link"
+  );
+
+  const [pane] = group.tabs;
+  BrowserTestUtils.startLoadingURIString(
+    pane.linkedBrowser,
+    `${SHARE_BASE}/split/${SHARE_ID}`
+  );
+  await BrowserTestUtils.browserLoaded(pane.linkedBrowser);
+  Assert.ok(pane.isConnected, "an imported pane does not import again");
+  Assert.equal(
+    document.querySelectorAll("tab-group[split-view-group]").length,
+    1,
+    "so no second split opens"
+  );
+
+  restore();
+  await cleanupSpaces(initialWorkspace);
+});
+
 add_task(async function test_failed_split_link_restores_tab() {
   const restore = stubMethod(ZenShareClient, "fetchSharePreview", async () => {
     throw new ZenShareError("not-found", "share not found");

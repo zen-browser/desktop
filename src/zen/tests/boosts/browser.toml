@@ -39,6 +39,8 @@ support-files = [
 
 ["browser_boosts_pseudo_before.js"]
 
+["browser_boosts_sender_domain.js"]
+
 ["browser_boosts_shadow.js"]
 
 ["browser_boosts_svg_background_image.js"]

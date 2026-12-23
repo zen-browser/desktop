@@ -110,7 +110,6 @@ export const ZenCustomizableUI = new (class {
       const width = `${Math.max(minWidth, rawWidth)}px`;
       toolbox.removeAttribute("style");
       toolbox.style.width = width;
-      toolbox.style.setProperty("--zen-sidebar-width", width);
       toolbox.setAttribute("width", width);
     }
 
@@ -134,18 +133,12 @@ export const ZenCustomizableUI = new (class {
   }
 
   #initSidebarResizer(window, splitter, toolbox, defaultWidth) {
-    const setWidth = (width, { dragging = false } = {}) => {
-      const isCompact = window.gZenCompactModeManager.preference;
-      if (isCompact) {
+    const setWidth = width => {
+      if (window.gZenCompactModeManager.preference) {
         width -= window.ZenThemeModifier.elementSeparation * 2;
       }
       const value = `${Math.round(width)}px`;
       toolbox.style.width = value;
-      // Every tab inherits this property, so setting it restyles all of them.
-      // Outside of compact mode nothing visible uses it until the drag ends.
-      if (!dragging || isCompact) {
-        toolbox.style.setProperty("--zen-sidebar-width", value);
-      }
       toolbox.setAttribute("width", value);
       this.#dispatchResizeEvent(window);
     };
@@ -206,9 +199,7 @@ export const ZenCustomizableUI = new (class {
         this.#collapseSidebarIntoCompactMode(window);
         return;
       }
-      setWidth(Math.min(drag.max, Math.max(drag.min, width)), {
-        dragging: true,
-      });
+      setWidth(Math.min(drag.max, Math.max(drag.min, width)));
     };
 
     splitter.addEventListener("pointerdown", event => {
@@ -255,7 +246,6 @@ export const ZenCustomizableUI = new (class {
         return;
       }
       toolbox.style.width = defaultWidth;
-      toolbox.style.setProperty("--zen-sidebar-width", defaultWidth);
       toolbox.setAttribute("width", defaultWidth);
       this.#dispatchResizeEvent(window);
     });

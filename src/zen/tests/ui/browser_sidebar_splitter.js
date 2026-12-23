@@ -3,15 +3,18 @@
 
 "use strict";
 
-const inheritedWidth = () =>
-  gNavToolbox.style.getPropertyValue("--zen-sidebar-width");
+const inheritedProperties = () =>
+  [...gNavToolbox.style]
+    .filter(name => name.startsWith("--"))
+    .map(name => `${name}: ${gNavToolbox.style.getPropertyValue(name)}`)
+    .join("; ");
 
-add_task(async function test_inherited_width_settles_when_the_drag_ends() {
+add_task(async function test_dragging_only_changes_the_toolbox_width() {
   const splitter = document.getElementById("zen-sidebar-splitter");
   const initialWidth = gNavToolbox.style.width;
+  const initialProperties = inheritedProperties();
   registerCleanupFunction(() => {
     gNavToolbox.style.width = initialWidth;
-    gNavToolbox.style.setProperty("--zen-sidebar-width", initialWidth);
     gNavToolbox.setAttribute("width", initialWidth);
   });
 
@@ -29,9 +32,9 @@ add_task(async function test_inherited_width_settles_when_the_drag_ends() {
     "The sidebar follows the pointer"
   );
   is(
-    inheritedWidth(),
-    initialWidth,
-    "Dragging doesn't change what every tab inherits"
+    inheritedProperties(),
+    initialProperties,
+    "Dragging doesn't change anything every tab inherits"
   );
 
   mouse("mouseup", 40);
@@ -39,6 +42,22 @@ add_task(async function test_inherited_width_settles_when_the_drag_ends() {
     () => !splitter.hasAttribute("zen-resizing"),
     "The drag ends"
   );
-  is(inheritedWidth(), gNavToolbox.style.width, "The width settles");
-  is(gNavToolbox.getAttribute("width"), inheritedWidth(), "The width is saved");
+  is(
+    gNavToolbox.getAttribute("width"),
+    gNavToolbox.style.width,
+    "The width is saved"
+  );
+});
+
+add_task(async function test_hidden_essentials_match_the_visible_ones() {
+  const visible = gZenWorkspaces.getCurrentEssentialsContainer();
+  const hidden = gZenWorkspaces.getEssentialsSection(1);
+  registerCleanupFunction(() => hidden.remove());
+
+  is(getComputedStyle(hidden).visibility, "hidden", "The section is hidden");
+  is(
+    hidden.getBoundingClientRect().width,
+    visible.getBoundingClientRect().width,
+    "Hidden essentials wrap the same way as the visible ones"
+  );
 });

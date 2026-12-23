@@ -447,7 +447,9 @@ export class ZenSettingsShortcuts {
     if (!shortcut) {
       return [];
     }
-    if (shortcut.includes("+") && shortcut.length > 1) {
+    // macOS writes modifiers as symbols with no "+", e.g. "⌘+" for Zoom In.
+    const usesSymbols = kModifierSymbols.includes(shortcut[0]);
+    if (!usesSymbols && shortcut.includes("+") && shortcut.length > 1) {
       // The key itself may be "+", which leaves an empty last part.
       const parts = shortcut.split("+");
       if (parts.at(-1) == "") {

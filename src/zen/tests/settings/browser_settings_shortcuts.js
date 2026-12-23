@@ -178,6 +178,7 @@ add_task(async function test_shortcuts_pane() {
     "Named modifiers"
   );
   Assert.deepEqual(shortcutKeys("Ctrl++"), ["Ctrl", "+"], "The plus key");
+  Assert.deepEqual(shortcutKeys("⌘+"), ["⌘", "+"], "The plus key on macOS");
   Assert.deepEqual(shortcutKeys("⌘"), ["⌘"], "A lone symbol is the key");
   Assert.deepEqual(shortcutKeys(""), [], "No shortcut, no keys");
 
@@ -194,6 +195,10 @@ add_task(async function test_shortcuts_pane() {
   ok(
     searchableText("New", "Ctrl+Shift+N").includes("ctrl shift n"),
     "Named modifiers spelled out without the plus signs"
+  );
+  ok(
+    searchableText("Zoom In", "⌘+").includes("command +"),
+    "The plus key keeps its modifier on macOS"
   );
   is(searchableText("Find", ""), "find", "No shortcut adds no keys");
 

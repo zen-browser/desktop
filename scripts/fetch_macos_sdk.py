@@ -3,7 +3,6 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 import hashlib
-import json
 import os
 import shutil
 import socket
@@ -11,59 +10,18 @@ import subprocess
 import sys
 import tempfile
 import time
-from urllib.error import HTTPError
 from urllib.parse import urlsplit, urlunsplit
-from urllib.request import urlopen
 
-SURFER_CONFIG_PATH = os.path.join(os.path.dirname(__file__), "..", "surfer.json")
-SDK_TOOLCHAINS_URL = (
-  "https://raw.githubusercontent.com/mozilla-firefox/firefox/{tag}"
-  "/taskcluster/kinds/toolchain/macos-sdk.yml"
+SDK_PACKAGE_URL = (
+  "https://swcdn.apple.com/content/downloads/08/36/142-28105-A_F0FG4R1Z8A"
+  "/izhlhjech0hbdntjjczgxtbxekul3hbw4l/CLTools_macOSNMOS_SDK.pkg"
 )
-BUILD_SDK_ALIAS = "macosx64-sdk-toolchain"
+SDK_PACKAGE_SHA512 = (
+  "7f35eb3f73b74a8ec729568a4df39e68d7d917da2be21c96c518308c7da9cf3c"
+  "c10dc20160b00558462423a5040fcac66988b0457c05aaa101df700d45390998"
+)
+SDK_PACKAGE_PREFIX = "Library/Developer/CommandLineTools/SDKs/MacOSX27.3.sdk"
 DOWNLOAD_ROUND_DELAYS = [0, 5, 15, 30, 60, 120]
-
-
-def firefox_tags():
-  with open(SURFER_CONFIG_PATH, "r", encoding="utf-8") as f:
-    version = json.load(f)["version"]
-  if version.get("candidate"):
-    candidate = version["candidate"].replace(".", "_")
-    yield f"FIREFOX_{candidate}_BUILD{version.get('candidateBuild', 1)}"
-  yield f"FIREFOX_{version['version'].replace('.', '_')}_RELEASE"
-
-
-def sdk_toolchains():
-  for tag in firefox_tags():
-    try:
-      with urlopen(SDK_TOOLCHAINS_URL.format(tag=tag)) as response:
-        return tag, response.read().decode("utf-8")
-    except HTTPError as e:
-      print(f"No SDK toolchains at {tag}: {e}", file=sys.stderr)
-  sys.exit("Could not find the macOS SDK toolchains for this Firefox version")
-
-
-def build_sdk_arguments(toolchains):
-  name = None
-  arguments = {}
-  aliased = None
-  in_arguments = False
-  for line in toolchains.splitlines():
-    if line and not line[0].isspace() and line.endswith(":"):
-      name = line[:-1]
-      in_arguments = False
-    elif line.strip() == "arguments:":
-      in_arguments = True
-      arguments[name] = []
-    elif in_arguments and line.strip().startswith("- "):
-      arguments[name].append(line.strip()[2:])
-    else:
-      in_arguments = False
-      if line.strip() == f"- {BUILD_SDK_ALIAS}":
-        aliased = name
-  if aliased is None or len(arguments.get(aliased, [])) != 3:
-    sys.exit(f"No toolchain is aliased {BUILD_SDK_ALIAS}")
-  return aliased, arguments[aliased]
 
 
 def file_sha512(path):
@@ -109,9 +67,8 @@ def main():
   if sys.platform != "darwin":
     sys.exit("The SDK package is unpacked with pkgutil, which needs macOS")
   out_dir = os.path.abspath(os.path.expanduser(sys.argv[1]))
-  tag, toolchains = sdk_toolchains()
-  name, (url, sha512, extract_prefix) = build_sdk_arguments(toolchains)
-  print(f"Fetching {name} ({tag}) from {url}", flush=True)
+  url, sha512, extract_prefix = SDK_PACKAGE_URL, SDK_PACKAGE_SHA512, SDK_PACKAGE_PREFIX
+  print(f"Fetching {os.path.basename(extract_prefix)} from {url}", flush=True)
   with tempfile.TemporaryDirectory() as work_dir:
     package_path = os.path.join(work_dir, "sdk.pkg")
     download_package(url, sha512, package_path)

@@ -110,7 +110,6 @@ export const ZenCustomizableUI = new (class {
       const width = `${Math.max(minWidth, rawWidth)}px`;
       toolbox.removeAttribute("style");
       toolbox.style.width = width;
-      toolbox.style.setProperty("--zen-sidebar-width", width);
       toolbox.setAttribute("width", width);
     }
 
@@ -140,7 +139,6 @@ export const ZenCustomizableUI = new (class {
       }
       const value = `${Math.round(width)}px`;
       toolbox.style.width = value;
-      toolbox.style.setProperty("--zen-sidebar-width", value);
       toolbox.setAttribute("width", value);
       this.#dispatchResizeEvent(window);
     };
@@ -248,7 +246,6 @@ export const ZenCustomizableUI = new (class {
         return;
       }
       toolbox.style.width = defaultWidth;
-      toolbox.style.setProperty("--zen-sidebar-width", defaultWidth);
       toolbox.setAttribute("width", defaultWidth);
       this.#dispatchResizeEvent(window);
     });

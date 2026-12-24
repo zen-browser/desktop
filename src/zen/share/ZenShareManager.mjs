@@ -387,6 +387,9 @@ class nsZenShareManager extends nsZenDOMOperatedFeature {
       return;
     }
     if (share.type === "split-view") {
+      if (gBrowser.getTabForBrowser(browser)?._zenShareImported) {
+        return;
+      }
       // Split views are light enough to open right away, no preview step.
       this.#openSharedSplitView(browser, share);
     } else if (share.type === "boost") {
@@ -462,7 +465,9 @@ class nsZenShareManager extends nsZenDOMOperatedFeature {
       return;
     }
     const target = await this.#importWindow();
-    target.gZenShareManager.openSplitView(item);
+    target.gZenShareManager.openSplitView(item, {
+      userContextId: shareTab.userContextId,
+    });
     if (target !== window) {
       target.focus();
       window._zenReturnsToPreviousApplication = false;
@@ -479,12 +484,15 @@ class nsZenShareManager extends nsZenDOMOperatedFeature {
       : window;
   }
 
-  openSplitView(item) {
+  openSplitView(item, { userContextId } = {}) {
     const workspaceId = gZenWorkspaces.activeWorkspace;
     const pinned = item.tabs.every(child => child.isPinned);
     const tabs = item.tabs.map(child => {
       // Eager browsers so every pane renders as soon as the split shows.
-      const tab = this.#importTab(child, workspaceId, { lazyBrowser: false });
+      const tab = this.#importTab(child, workspaceId, {
+        lazyBrowser: false,
+        userContextId,
+      });
       if (!tab) {
         return null;
       }
@@ -858,12 +866,19 @@ class nsZenShareManager extends nsZenDOMOperatedFeature {
     });
   }
 
-  #importTab(item, workspaceId, { lazyBrowser = true } = {}) {
-    if (!SHAREABLE_URL_RE.test(item.url || "")) {
+  #importTab(item, workspaceId, { lazyBrowser = true, userContextId } = {}) {
+    if (
+      !SHAREABLE_URL_RE.test(item.url || "") ||
+      lazy.ZenShareClient.parseShareUrl(item.url)
+    ) {
       console.error("ZenShare: refusing to import url", item.url);
       return null;
     }
-    const tab = gBrowser.addTrustedTab(item.url, {
+    const tab = gBrowser.addTab(item.url, {
+      triggeringPrincipal: Services.scriptSecurityManager.createNullPrincipal(
+        {}
+      ),
+      userContextId,
       createLazyBrowser: lazyBrowser,
       inBackground: true,
       skipAnimation: true,
@@ -872,6 +887,7 @@ class nsZenShareManager extends nsZenDOMOperatedFeature {
       lazyTabTitle: item.label || undefined,
       skipRoute: true,
     });
+    tab._zenShareImported = true;
     if (workspaceId) {
       tab.setAttribute("zen-workspace-id", workspaceId);
     }

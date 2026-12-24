@@ -43,9 +43,9 @@ async function testSidebarWidth() {
     }
     // eslint-disable-next-line mozilla/no-arbitrary-setTimeout
     setTimeout(() => {
-      const newSize = gNavToolbox.style
-        .getPropertyValue("--zen-sidebar-width")
-        .replace("px", "");
+      const newSize = document
+        .getElementById("titlebar")
+        .getBoundingClientRect().width;
       Assert.equal(
         newSize,
         ogSize,

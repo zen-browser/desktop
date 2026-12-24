@@ -187,6 +187,10 @@ add_task(async function test_fetch_flow() {
     fetchStub.lastCall.args[0].includes("/mail/u/1/feed/atom"),
     "A /u/1/ tab reads the second account's inbox"
   );
+  Assert.ok(
+    fetchStub.lastCall.args[0].endsWith("/feed/atom/%5Esq_ig_i_personal"),
+    "Only the Primary category, so promotions and social mail stay out"
+  );
 
   fetchStub.resetHistory();
   integration.useAccount(0);

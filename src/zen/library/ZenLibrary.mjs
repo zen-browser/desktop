@@ -309,8 +309,7 @@ export class ZenLibrary extends MozLitElement {
   get #isCompactMode() {
     return (
       window.gZenCompactModeManager.preference &&
-      (Services.prefs.getBoolPref("zen.view.compact.hide-tabbar") ||
-        Services.prefs.getBoolPref("zen.view.use-single-toolbar"))
+      window.gZenCompactModeManager.canHideSidebar
     );
   }
 

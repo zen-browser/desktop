@@ -27,4 +27,6 @@ support-files = [
 
 ["browser_toasts.js"]
 
+["browser_toggle_sidebar_layout.js"]
+
 ["browser_zen_commands.js"]

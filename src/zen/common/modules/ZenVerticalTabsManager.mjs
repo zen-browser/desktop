@@ -47,7 +47,6 @@ window.gZenVerticalTabsManager = {
   toggleExpand() {
     const newVal = !Services.prefs.getBoolPref("zen.view.sidebar-expanded");
     Services.prefs.setBoolPref("zen.view.sidebar-expanded", newVal);
-    Services.prefs.setBoolPref("zen.view.use-single-toolbar", false);
   },
 
   get navigatorToolbox() {
@@ -593,6 +592,10 @@ window.gZenVerticalTabsManager = {
         topButtons.prepend(windowButtons);
       }
 
+      // This can correct which toolbars compact mode hides, so it has to run
+      // before the window buttons are placed.
+      gZenCompactModeManager.updateCompactModeContext(isSingleToolbar);
+
       const canHideTabBarPref = Services.prefs.getBoolPref(
         "zen.view.compact.hide-tabbar"
       );
@@ -670,7 +673,6 @@ window.gZenVerticalTabsManager = {
         );
       }
 
-      gZenCompactModeManager.updateCompactModeContext(isSingleToolbar);
       window.dispatchEvent(new Event("resize"));
       gZenUIManager.updateTabsToolbar();
       this.rebuildURLBarMenus();

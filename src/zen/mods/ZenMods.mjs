@@ -49,8 +49,6 @@ class nsZenMods extends nsZenPreloadedFeature {
       await gZenModsManager.init();
 
       this.#apply();
-
-      gZenModsManager.scheduleAutoUpdate();
     } catch (error) {
       console.error("[ZenMods]: Error loading Zen Mods:", error);
     }

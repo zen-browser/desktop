@@ -2,13 +2,6 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-- name: zen.mods.auto-update-days
-  value: 20 # In days
-
-- name: zen.mods.auto-update
-  value: "@cond"
-  condition: "defined(MOZILLA_OFFICIAL)"
-
 # Mod scripts run with every power the browser has; store mods have none.
 - name: zen.mods.scripts.enabled
   value: false

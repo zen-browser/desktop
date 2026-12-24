@@ -66,12 +66,7 @@ async function handleNextConfirm(buttonNumClick) {
 }
 
 add_setup(async function () {
-  // The startup update check waits for an idle moment; let it run and finish
-  // before the tests point the store at the fake ones.
-  await new Promise(resolve =>
-    ChromeUtils.idleDispatch(resolve, { timeout: 2000 })
-  );
-  await gZenModsManager.checkForUpdates();
+  await gZenModsManager.init();
 
   registerCleanupFunction(async () => {
     for (const modId of Object.keys(await gZenModsManager.getMods())) {

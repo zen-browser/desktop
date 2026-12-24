@@ -37,10 +37,6 @@ const DISABLE_ALL_PREF = "zen.themes.disable-all";
 const SCRIPTS_PREF = "zen.mods.scripts.enabled";
 const STORE_URL_PREF = "zen.mods.store-url";
 const STORE_ASSETS_URL_PREF = "zen.mods.store-assets-url";
-const AUTO_UPDATE_PREF = "zen.mods.auto-update";
-const AUTO_UPDATE_DAYS_PREF = "zen.mods.auto-update-days";
-const LAST_UPDATE_PREF = "zen.mods.last-update";
-const MILESTONE_PREF = "zen.mods.milestone";
 
 const STORE_MOD_ID_RE = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
 const WHITESPACE_RE = /\s/g;
@@ -74,8 +70,6 @@ const LOCAL_ID_PREFIX = "local-";
 const GITHUB_ID_PREFIX = "github-";
 const MAX_LOCAL_FILES = 1000;
 const LOCAL_POLL_MS = 1000;
-
-const SECONDS_PER_DAY = 60 * 60 * 24;
 
 const OS_NAMES = { WINNT: "windows", Darwin: "macos", Linux: "linux" };
 
@@ -151,8 +145,6 @@ class nsZenModsManager {
 
   /** @type {Promise<object[]|null>|null} */
   #updateCheck = null;
-
-  #autoUpdateScheduled = false;
 
   /**
    * Why a mod doesn't apply as it should, until it's fixed. Kept in memory:
@@ -320,8 +312,7 @@ class nsZenModsManager {
     // applying again.
     await this.#enqueue(() => this.#rebuild({ reload: false }));
 
-    // Mods restored without their files, from a backup say, download them
-    // again now rather than at the next scheduled update.
+    // A backup can restore the registry without the mod files.
     const hasMissingFiles = Object.values(this.#mods).some(
       mod =>
         mod.source !== "local" &&
@@ -1050,39 +1041,6 @@ class nsZenModsManager {
   }
 
   /**
-   * Checks for updates once per session, when the user allows it and enough
-   * days passed. Every window calls this; only the first call counts.
-   */
-  scheduleAutoUpdate() {
-    if (this.#autoUpdateScheduled) {
-      return;
-    }
-
-    this.#autoUpdateScheduled = true;
-
-    if (
-      Services.prefs.getStringPref(MILESTONE_PREF, "") !==
-      Services.appinfo.version
-    ) {
-      Services.prefs.setStringPref(MILESTONE_PREF, Services.appinfo.version);
-      Services.prefs.clearUserPref(LAST_UPDATE_PREF);
-    }
-
-    const lastUpdate = Services.prefs.getIntPref(LAST_UPDATE_PREF, -1);
-    const daysSinceUpdate =
-      (Math.floor(Date.now() / 1000) - lastUpdate) / SECONDS_PER_DAY;
-    const isDue =
-      Services.prefs.getBoolPref(AUTO_UPDATE_PREF, true) &&
-      daysSinceUpdate >= Services.prefs.getIntPref(AUTO_UPDATE_DAYS_PREF);
-
-    if (!isDue && lastUpdate >= 0) {
-      return;
-    }
-
-    ChromeUtils.idleDispatch(() => this.checkForUpdates(), { timeout: 1000 });
-  }
-
-  /**
    * @returns {Promise<object[]|null>} The updated mods, or null if the
    * store could not be reached
    */
@@ -1133,8 +1091,6 @@ class nsZenModsManager {
     if (!storeReached) {
       return null;
     }
-
-    Services.prefs.setIntPref(LAST_UPDATE_PREF, Math.floor(Date.now() / 1000));
 
     return staged.map(({ mod }) => mod);
   }

@@ -265,12 +265,12 @@ add_task(async function test_mods_cant_hide_the_fullscreen_warning() {
 });
 
 add_task(async function test_removing_a_mod_keeps_the_browsers_preferences() {
-  const browserPref = "zen.mods.auto-update-days";
+  const browserPref = "zen.folders.max-subfolders";
   const folder = await makeStyledMod(
     {
       "chrome.css": ':root { --zen-test-prefs-mod: "on" !important; }',
       "preferences.json": JSON.stringify([
-        { type: "number", property: browserPref, label: "Days" },
+        { type: "number", property: browserPref, label: "Max subfolders" },
         { type: "string", property: "zen.test.mods.own", label: "Own" },
       ]),
     },

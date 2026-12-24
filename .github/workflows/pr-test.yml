@@ -3,9 +3,8 @@ permissions:
   contents: read
 
 on:
-  pull_request:
-    branches:
-      - dev
+  pull_request_review:
+    types: [submitted]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
@@ -13,7 +12,10 @@ concurrency:
 
 jobs:
   pr-test:
-    if: github.head_ref != 'l10n_dev'
+    if: >-
+      github.event.review.state == 'approved' &&
+      github.event.pull_request.base.ref == 'dev' &&
+      github.event.pull_request.head.ref != 'l10n_dev'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository

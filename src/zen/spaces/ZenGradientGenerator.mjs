@@ -2707,6 +2707,7 @@ export class nsZenThemePicker extends nsZenMultiWindowFeature {
     return JSON.stringify([
       theme,
       this.isDarkMode,
+      this.canBeTransparent,
       colors.length ? null : this.getNativeAccentColor(),
     ]);
   }

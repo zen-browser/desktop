@@ -20,7 +20,7 @@ concurrency:
 
 jobs:
   check:
-    name: Link the issue named in the title, or close the PR
+    name: Link and assign the issue named in the title, or close the PR
     runs-on: ubuntu-latest
 
     permissions:
@@ -152,7 +152,20 @@ jobs:
               kind=discussion
             fi
 
-            if [ "$kind" = issue ] && [ -z "$linked" ]; then
+            if [ "$kind" = issue ]; then
+              assignees=$(gh api "repos/$REPO/issues/$issue" --jq '.assignees | length')
+              if [ "$assignees" = 0 ]; then
+                assigned=$(gh api -X POST "repos/$REPO/issues/$issue/assignees" \
+                  -f "assignees[]=$AUTHOR" --jq '.assignees | length' || echo 0)
+                if [ "$assigned" = 0 ]; then
+                  echo "::warning::Could not assign #$issue to $AUTHOR."
+                else
+                  echo "Assigned #$issue to $AUTHOR."
+                fi
+              fi
+            fi
+
+            if [ "$kind" = issue ] && ! printf ' %s ' "$linked" | grep -q " $issue "; then
               printf '%s\n\nCloses #%s\n' "$BODY" "$issue" \
                 | gh pr edit "$PR" --repo "$REPO" --body-file -
               echo "Linked #$PR to issue #$issue."

@@ -2,19 +2,8 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-:root {
-  --zen-ctrl-tab-panel-padding: 16px;
-  --zen-ctrl-tab-panel-card-inner-padding: 12px;
-  --zen-ctrl-tab-panel-card-width: 250px;
-  --zen-ctrl-tab-panel-card-height: 220px;
-  --zen-ctrl-tab-panel-card-border-radius: 14px;
-  --zen-ctrl-tab-panel-thumbnail-border-radius: 8px;
-  --zen-ctrl-tab-panel-thumbnail-height: 156px;
-  --zen-ctrl-tab-panel-info-height: 52px;
-}
-
 #zen-ctrl-tab-panel {
-  --panel-padding: var(--zen-ctrl-tab-panel-padding);
+  --panel-padding: var(--zen-space-16);
   width: fit-content;
   height: fit-content;
 }
@@ -44,30 +33,26 @@
   box-sizing: border-box;
   width: var(--zen-ctrl-tab-panel-card-width);
   height: var(--zen-ctrl-tab-panel-card-height);
-  padding: var(--zen-ctrl-tab-panel-card-inner-padding) var(--zen-ctrl-tab-panel-card-inner-padding) 0;
-  border-radius: var(--zen-ctrl-tab-panel-card-border-radius);
+  padding: var(--zen-space-12) var(--zen-space-12) 0;
+  border-radius: var(--zen-border-radius-14);
 }
 
 .zen-ctrl-tab-panel-card:hover {
-  background: color-mix(in srgb, currentColor 5%, transparent);
+  background: var(--zen-ctrl-tab-panel-card-hover-background);
 }
 
 .zen-ctrl-tab-panel-card.zen-ctrl-tab-panel-selected {
-  background: var(--panel-background-color-dimmed);
+  background: var(--zen-toolbar-element-bg-hover);
 }
 
 .zen-ctrl-tab-panel-thumbnail {
+  outline: 1px solid var(--panel-separator-color);
   overflow: hidden;
   position: relative;
   box-sizing: border-box;
   width: 100%;
   height: var(--zen-ctrl-tab-panel-thumbnail-height);
-  border-radius: var(--zen-ctrl-tab-panel-thumbnail-border-radius);
-}
-
-.zen-ctrl-tab-panel-no-thumbnail .zen-ctrl-tab-panel-thumbnail {
-  outline: 1px solid var(--panel-separator-color);
-  outline-offset: -1px;
+  border-radius: var(--zen-border-radius-8);
 }
 
 .zen-ctrl-tab-panel-thumbnail img {
@@ -80,25 +65,25 @@
 }
 
 .zen-ctrl-tab-panel-info {
-  padding: 0 5px;
+  padding: 0 var(--zen-space-5);
   display: flex;
   align-items: center;
-  gap: 12px;
-  height: var(--zen-ctrl-tab-panel-info-height);
-  color: var(--zen-branding-bg-reverse);
-  -moz-text-fill-color: var(--zen-branding-bg-reverse);
+  gap: var(--zen-space-12);
+  height: var(--zen-size-52);
+  color: var(--zen-browser-toolbar-text-color);
+  -moz-text-fill-color: var(--zen-browser-toolbar-text-color);
 }
 
 .zen-ctrl-tab-panel-favicon {
-  width: 20px;
-  height: 20px;
+  width: var(--zen-size-20);
+  height: var(--zen-size-20);
   -moz-context-properties: fill;
   fill: currentColor;
 }
 
 .zen-ctrl-tab-panel-title {
-  font-size: 16px;
-  font-weight: 600;
+  font-size: var(--zen-font-size-16);
+  font-weight: var(--zen-font-weight-semibold);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -106,12 +91,12 @@
 
 @media (-moz-platform: windows) {
   .zen-ctrl-tab-panel-title {
-    padding-bottom: 2px;
+    padding-bottom: var(--zen-space-2);
   }
 }
 
 @media (-moz-platform: linux) {
   .zen-ctrl-tab-panel-title {
-    padding-top: 1px;
+    padding-top: var(--zen-space-1);
   }
 }

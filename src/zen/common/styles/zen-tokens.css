@@ -10,6 +10,7 @@
 :host(:is(.anonymous-content-host, notification-message)),
 :root {
   /** base: space **/
+  --zen-space-1: 1px;
   --zen-space-2: 2px;
   --zen-space-3: 3px;
   --zen-space-4: 4px;
@@ -56,6 +57,7 @@
   --zen-size-14: 14px;
   --zen-size-15: 15px;
   --zen-size-18: 18px;
+  --zen-size-20: 20px;
   --zen-size-22: 22px;
   --zen-size-25: 25px;
   --zen-size-26: 26px;
@@ -112,6 +114,7 @@
 
   /** base: font-weight **/
   --zen-font-weight-medium: 500;
+  --zen-font-weight-semibold: 600;
 
   /** base: opacity **/
   --zen-opacity-10: 0.1;
@@ -258,6 +261,14 @@
 
   /** components/compact-mode: border-color **/
   --zen-compact-mode-toolbar-outline-color: rgba(255, 255, 255, 0.15);
+
+  /** components/ctrl-tab-panel: size **/
+  --zen-ctrl-tab-panel-card-width: 250px;
+  --zen-ctrl-tab-panel-card-height: 220px;
+  --zen-ctrl-tab-panel-thumbnail-height: 156px;
+
+  /** components/ctrl-tab-panel: background-color **/
+  --zen-ctrl-tab-panel-card-hover-background: color-mix(in srgb, currentColor 5%, transparent);
 
   /** components/folders: size **/
   --zen-folder-tabs-popup-width: 250px;

@@ -1,0 +1,18 @@
+{
+  "size": {
+    "--zen-ctrl-tab-panel-card-width": {
+      "value": "250px"
+    },
+    "--zen-ctrl-tab-panel-card-height": {
+      "value": "220px"
+    },
+    "--zen-ctrl-tab-panel-thumbnail-height": {
+      "value": "156px"
+    }
+  },
+  "background-color": {
+    "--zen-ctrl-tab-panel-card-hover-background": {
+      "value": "color-mix(in srgb, currentColor 5%, transparent)"
+    }
+  }
+}

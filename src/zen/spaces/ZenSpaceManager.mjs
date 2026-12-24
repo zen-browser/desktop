@@ -3509,7 +3509,8 @@ class nsZenWorkspaces {
   }
 
   getTabsToExclude(aTab) {
-    const tabWorkspaceId = aTab.getAttribute("zen-workspace-id") || this.activeWorkspace;
+    const tabWorkspaceId =
+      aTab.getAttribute("zen-workspace-id") || this.activeWorkspace;
     const containerId = aTab.getAttribute("usercontextid") ?? "0";
     return gBrowser.tabs.filter(
       tab =>

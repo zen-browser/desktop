@@ -10,6 +10,7 @@ ChromeUtils.defineESModuleGetters(lazy, {
   CustomKeys: "moz-src:///browser/components/customkeys/CustomKeys.sys.mjs",
   CustomKeysParent:
     "moz-src:///browser/components/customkeys/CustomKeysParent.sys.mjs",
+  ExtensionShortcuts: "resource://gre/modules/ExtensionShortcuts.sys.mjs",
   ShortcutUtils: "resource://gre/modules/ShortcutUtils.sys.mjs",
 });
 
@@ -286,6 +287,32 @@ async function defaultBindingOf(keyEl) {
     }
   }
   return bindingFromAttributes(keyEl.getAttribute("modifiers"), key, keycode);
+}
+
+/**
+ * The shortcuts of all enabled add-ons. At startup, add-ons put them in the
+ * window too late to look for them there.
+ *
+ * @param {Document} doc A browser window's document.
+ */
+async function addonBindings(doc) {
+  const bindings = [];
+  for (const { id, readyPromise } of WebExtensionPolicy.getActiveExtensions()) {
+    await readyPromise;
+    const extension = WebExtensionPolicy.getByID(id)?.extension;
+    if (!extension?.manifest?.commands) {
+      continue;
+    }
+    const shortcuts = new lazy.ExtensionShortcuts({ extension });
+    shortcuts.loadCommands();
+    for (const { name, shortcut } of await shortcuts.allCommands()) {
+      if (shortcut) {
+        const keyEl = shortcuts.buildKeyFromShortcut(doc, name, shortcut);
+        bindings.push(bindingOf(keyEl));
+      }
+    }
+  }
+  return bindings;
 }
 
 function isLegacyWindowsDefault(id, binding) {
@@ -649,16 +676,22 @@ class nsZenKeyboardShortcuts {
 
   /**
    * Adjust what CustomKeys already holds to the defaults that replaced
-   * LEGACY_WINDOWS_DEFAULTS. Runs once per profile, so that the old keys can
-   * be picked again afterwards.
+   * LEGACY_WINDOWS_DEFAULTS, and keep the old default where the user or an
+   * add-on already uses the new one. Runs once per profile, so that the old
+   * keys can be picked again afterwards.
    *
    * @param {Window} window
    */
-  #migrateWindowsDefaults(window) {
+  async #migrateWindowsDefaults(window) {
     if (
       AppConstants.platform != "win" ||
       Services.prefs.getBoolPref(WINDOWS_DEFAULTS_MIGRATED_PREF, false)
     ) {
+      return;
+    }
+    const addonKeys = await addonBindings(window.document);
+    // The window can close before all add-ons have started.
+    if (window.closed) {
       return;
     }
     const customized = [...window.document.querySelectorAll("key[id]")].filter(
@@ -677,16 +710,17 @@ class nsZenKeyboardShortcuts {
       const newDefault = isCustomized
         ? lazy.CustomKeys.getDefaultKey(id)
         : binding;
-      const isTaken = customized.some(
-        other => other != keyEl && sameBinding(bindingOf(other), newDefault)
-      );
+      const isTaken =
+        customized.some(
+          other => other != keyEl && sameBinding(bindingOf(other), newDefault)
+        ) || addonKeys.some(other => sameBinding(other, newDefault));
       if (isCustomized && !isTaken) {
         // Only the website conflict choice was changed. The default at the
         // time was stored along with it.
         lazy.CustomKeys.changeKey(id, newDefault);
       } else if (!isCustomized && isTaken) {
-        // The user has the new default on another shortcut, which would stop
-        // working.
+        // The user has the new default on another shortcut or in an add-on,
+        // which would stop working.
         lazy.CustomKeys.changeKey(id, oldDefault);
       }
     }

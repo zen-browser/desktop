@@ -165,6 +165,12 @@ add_task(async function test_customkeys_follow_changed_windows_defaults() {
     const keyEl = document.getElementById(id);
     return `${keyEl.getAttribute("modifiers")},${keyEl.getAttribute("key")}`;
   };
+  const extension = ExtensionTestUtils.loadExtension({
+    manifest: {
+      commands: { test: { suggested_key: { default: "Alt+Shift+H" } } },
+    },
+  });
+  await extension.startup();
   Services.prefs.clearUserPref(
     "zen.keyboard.shortcuts.migrated-windows-defaults"
   );
@@ -196,6 +202,11 @@ add_task(async function test_customkeys_follow_changed_windows_defaults() {
     "A key keeps the old default if the user has the new one elsewhere"
   );
   is(
+    shortcut("zen-split-view-horizontal"),
+    "accel,alt,H",
+    "A key keeps the old default if an add-on uses the new one"
+  );
+  is(
     CustomKeys.getDefaultKey("zen-split-view-vertical"),
     null,
     "Other keys are left at their default"
@@ -213,6 +224,7 @@ add_task(async function test_customkeys_follow_changed_windows_defaults() {
   );
 
   CustomKeys.resetAll();
+  await extension.unload();
 });
 
 add_task(async function test_existing_customization_wins() {

@@ -76,3 +76,28 @@ add_task(async function test_3_Splits_Grid_Inset() {
     3
   );
 });
+
+add_task(async function test_Rearranging_Two_Panes_Leaves_One_Splitter() {
+  await basicSplitNTabs(() => {
+    const splitters = () => [
+      ...gZenViewSplitter.overlay.querySelectorAll(".zen-split-view-splitter"),
+    ];
+    Assert.deepEqual(
+      splitters().map(splitter => splitter.getAttribute("orient")),
+      ["vertical"],
+      "Side by side panes have one vertical splitter"
+    );
+
+    const group = gZenViewSplitter._data[gZenViewSplitter.currentView];
+    const [first, second] = group.layoutTree.children;
+    gZenViewSplitter.removeNode(first);
+    gZenViewSplitter.splitIntoNode(second, first, "top", 0.5);
+    gZenViewSplitter.applyGridLayout(group.layoutTree);
+
+    Assert.deepEqual(
+      splitters().map(splitter => splitter.getAttribute("orient")),
+      ["horizontal"],
+      "Stacking them leaves only the horizontal splitter"
+    );
+  });
+});

@@ -42,6 +42,9 @@ const kBlankWindowColors = {
   ],
 };
 
+// Private windows always use the same dark color.
+const kPrivateWindowColors = [[11, 10, 11]];
+
 function toLinear(c) {
   const a = Math.abs(c);
   return (
@@ -311,10 +314,7 @@ export class nsZenThemePicker extends nsZenMultiWindowFeature {
       !gZenWorkspaces.shouldHaveWorkspaces ||
       gZenWorkspaces.privateWindowOrDisabled
     ) {
-      if (
-        gZenWorkspaces.shouldHaveWorkspaces &&
-        !gZenWorkspaces.isPrivateWindow
-      ) {
+      if (gZenWorkspaces.shouldHaveWorkspaces) {
         this.#initBlankWindowTheme();
       }
       return;
@@ -414,8 +414,15 @@ export class nsZenThemePicker extends nsZenMultiWindowFeature {
     apply();
   }
 
+  get #blankWindowPalette() {
+    if (this.isPrivateWindow) {
+      return kPrivateWindowColors;
+    }
+    return kBlankWindowColors[this.isDarkMode ? "dark" : "light"];
+  }
+
   #applyBlankWindowTheme() {
-    const palette = kBlankWindowColors[this.isDarkMode ? "dark" : "light"];
+    const palette = this.#blankWindowPalette;
     const colors = palette.map((c, index) => ({
       c,
       isCustom: false,
@@ -2688,7 +2695,7 @@ export class nsZenThemePicker extends nsZenMultiWindowFeature {
 
   invalidateGradientCacheIfChanged(workspace) {
     const uuid = workspace.uuid;
-    const cached = this.#gradientsCache[uuid];
+    const cached = this.#gradientsCache.get(uuid);
     if (cached?.signature === this.#gradientSignature(workspace.theme ?? {})) {
       return;
     }

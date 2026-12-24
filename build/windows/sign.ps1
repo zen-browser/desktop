@@ -12,22 +12,12 @@ echo "Preparing environment"
 git pull origin dev --recurse
 mkdir windsign-temp -ErrorAction SilentlyContinue
 
-# Download in parallel
-
-#show output too
-#Start-Job -Name "DownloadGitObjectsRepo" -ScriptBlock {
-#    param($PWD)
-#    echo "Downloading git objects repo to $PWD\windsign-temp\windows-binaries"
-#    git clone https://github.com/zen-browser/windows-binaries.git $PWD\windsign-temp\windows-binaries
-#    echo "Downloaded git objects repo to"
-#} -Verbose -ArgumentList $PWD -Debug
-
 $token = gh auth token
 
 $env:SURFER_MOZCONFIG_ONLY="1"
 $env:SURFER_SIGNING_MODE=""
 
-get-content "$PSScriptRoot/../.env" | foreach {
+get-content "$PSScriptRoot/../../.env" | foreach {
     $name, $value = $_.split('=')
     set-content env:\$name $value
 }

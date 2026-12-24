@@ -125,3 +125,59 @@ add_task(async function test_empty_query_selects_first_and_keeps_text() {
     await SpecialPowers.popPrefEnv();
   }
 });
+
+add_task(async function test_enter_on_page_url_reloads_page() {
+  const sites = [
+    { url: "https://first.example/", title: "First" },
+    { url: "https://second.example/", title: "Second" },
+  ];
+  const sandbox = sinon.createSandbox();
+  sandbox.stub(TopSites, "getSites").resolves(sites);
+  sandbox.stub(AboutNewTab, "getTopSites").returns(sites);
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      ["browser.urlbar.suggest.topsites", true],
+      ["browser.newtabpage.activity-stream.feeds.system.topsites", true],
+    ],
+  });
+  try {
+    for (const url of ["https://example.com/", "about:robots"]) {
+      await BrowserTestUtils.withNewTab(url, async browser => {
+        await UrlbarTestUtils.promisePopupOpen(window, () =>
+          document.getElementById("Browser:OpenLocation").doCommand()
+        );
+        await UrlbarTestUtils.promiseSearchComplete(window);
+        Assert.equal(
+          UrlbarTestUtils.getSelectedRowIndex(window),
+          0,
+          "The first result is selected"
+        );
+        const first = await UrlbarTestUtils.getDetailsOfResultAt(window, 0);
+        Assert.equal(first.url, url, "And it is the current page");
+        Assert.equal(
+          UrlbarTestUtils.getResultCount(window),
+          sites.length + 1,
+          "Ahead of the top sites"
+        );
+
+        EventUtils.synthesizeKey("KEY_ArrowDown");
+        EventUtils.synthesizeKey("KEY_ArrowUp");
+        Assert.equal(
+          UrlbarTestUtils.getSelectedRowIndex(window),
+          0,
+          "Arrowing back up returns to the current page"
+        );
+
+        const reloaded = BrowserTestUtils.browserLoaded(browser, false, url);
+        EventUtils.synthesizeKey("KEY_Enter");
+        await reloaded;
+        Assert.equal(browser.currentURI.spec, url, "Enter reloads the page");
+      });
+    }
+  } finally {
+    await UrlbarTestUtils.promisePopupClose(window);
+    await PlacesUtils.history.clear();
+    sandbox.restore();
+    await SpecialPowers.popPrefEnv();
+  }
+});

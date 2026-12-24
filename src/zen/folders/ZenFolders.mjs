@@ -1637,7 +1637,7 @@ class nsZenFolders extends nsZenDOMOperatedFeature {
   }
 
   #shouldTabBeActive(tab, contextGroup) {
-    if (tab.multiselected || tab.selected) {
+    if (tab.multiselected || tab.selected || tab.glanceTab?.selected) {
       return true;
     }
     // See https://github.com/zen-browser/desktop/issues/12509.

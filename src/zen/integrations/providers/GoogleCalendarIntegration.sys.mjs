@@ -154,9 +154,7 @@ export class nsZenGoogleCalendarIntegration extends nsZenGoogleIntegration {
       .flat()
       .filter(item => !seen.has(item.id) && seen.add(item.id))
       .filter(item => (item.allDay ? item.end > now : item.start < end))
-      .sort(
-        (a, b) => Number(b.allDay) - Number(a.allDay) || a.start - b.start
-      );
+      .sort((a, b) => Number(b.allDay) - Number(a.allDay) || a.start - b.start);
   }
 
   /**
@@ -207,13 +205,13 @@ export class nsZenGoogleCalendarIntegration extends nsZenGoogleIntegration {
       `https://clients6.google.com/calendar/v3/users/me/calendarList?${params}`,
       "calendars"
     );
-    const shown = items.filter(calendar => calendar.selected && !calendar.hidden);
+    const shown = items.filter(
+      calendar => calendar.selected && !calendar.hidden
+    );
     if (!shown.length) {
       return [{ id: (await this.account()).email, primary: true }];
     }
-    return shown.sort(
-      (a, b) => Number(!!b.primary) - Number(!!a.primary)
-    );
+    return shown.sort((a, b) => Number(!!b.primary) - Number(!!a.primary));
   }
 
   /**

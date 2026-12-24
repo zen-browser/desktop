@@ -157,6 +157,64 @@ add_task(async function test_old_ctrl_alt_defaults_are_not_customizations() {
   CustomKeys.resetAll();
 });
 
+add_task(async function test_customkeys_follow_changed_windows_defaults() {
+  if (!isWin) {
+    return;
+  }
+  const shortcut = id => {
+    const keyEl = document.getElementById(id);
+    return `${keyEl.getAttribute("modifiers")},${keyEl.getAttribute("key")}`;
+  };
+  Services.prefs.clearUserPref(
+    "zen.keyboard.shortcuts.migrated-windows-defaults"
+  );
+  CustomKeys.changeKey("zen-split-view-unsplit", {
+    modifiers: "accel,alt",
+    key: "U",
+    "zen-website-conflict": "website",
+  });
+  CustomKeys.changeKey("zen-library-toggle", {
+    modifiers: "alt,shift",
+    key: "G",
+  });
+
+  await ZenKeyboardShortcuts.migrateLegacyShortcuts(window);
+
+  is(
+    shortcut("zen-split-view-unsplit"),
+    "alt,shift,U",
+    "A key with only a conflict choice gets the new default"
+  );
+  is(
+    ZenKeyboardShortcuts.getConflict("zen-split-view-unsplit"),
+    "website",
+    "The conflict choice is kept"
+  );
+  is(
+    shortcut("zen-split-view-grid"),
+    "accel,alt,G",
+    "A key keeps the old default if the user has the new one elsewhere"
+  );
+  is(
+    CustomKeys.getDefaultKey("zen-split-view-vertical"),
+    null,
+    "Other keys are left at their default"
+  );
+
+  CustomKeys.changeKey("zen-split-view-unsplit", {
+    modifiers: "accel,alt",
+    key: "U",
+  });
+  await ZenKeyboardShortcuts.migrateLegacyShortcuts(window);
+  is(
+    shortcut("zen-split-view-unsplit"),
+    "accel,alt,U",
+    "The old keys can be picked again later"
+  );
+
+  CustomKeys.resetAll();
+});
+
 add_task(async function test_existing_customization_wins() {
   CustomKeys.changeKey("zen-library-toggle", {
     modifiers: UNUSED_MODIFIERS,

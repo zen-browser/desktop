@@ -47,6 +47,8 @@ const LEGACY_WINDOWS_DEFAULTS = {
   "zen-split-view-unsplit": { modifiers: "accel,alt", key: "U" },
   "zen-copy-url-markdown": { modifiers: "accel,alt,shift", key: "C" },
 };
+const WINDOWS_DEFAULTS_MIGRATED_PREF =
+  "zen.keyboard.shortcuts.migrated-windows-defaults";
 
 const BLOCKED_SHORTCUT_REPEAT_MS = 3000;
 
@@ -237,6 +239,14 @@ function bindingFromLegacy({ key, keycode, modifiers }) {
 
 function bindingFromAttributes(modifiers, key, keycode) {
   return bindingFrom(modifiers ? modifiers.split(",") : [], key, keycode);
+}
+
+function bindingOf(keyEl) {
+  return bindingFromAttributes(
+    keyEl.getAttribute("modifiers"),
+    keyEl.getAttribute("key"),
+    keyEl.getAttribute("keycode")
+  );
 }
 
 function sameBinding(a, b) {
@@ -573,6 +583,7 @@ class nsZenKeyboardShortcuts {
    */
   migrateLegacyShortcuts(window) {
     this.#legacyMigration ??= this.#migrateLegacyShortcuts(window)
+      .then(() => this.#migrateWindowsDefaults(window))
       .catch(e => console.error("Zen CKS: Legacy shortcut migration failed", e))
       .finally(() => {
         this.#legacyMigration = null;
@@ -634,6 +645,52 @@ class nsZenKeyboardShortcuts {
       lazy.CustomKeys.changeKey(id, binding);
     }
     this.#resetDefaultsOnceAdded(window, pending, path);
+  }
+
+  /**
+   * Adjust what CustomKeys already holds to the defaults that replaced
+   * LEGACY_WINDOWS_DEFAULTS. Runs once per profile, so that the old keys can
+   * be picked again afterwards.
+   *
+   * @param {Window} window
+   */
+  #migrateWindowsDefaults(window) {
+    if (
+      AppConstants.platform != "win" ||
+      Services.prefs.getBoolPref(WINDOWS_DEFAULTS_MIGRATED_PREF, false)
+    ) {
+      return;
+    }
+    const customized = [...window.document.querySelectorAll("key[id]")].filter(
+      ({ id }) => lazy.CustomKeys.getDefaultKey(id)
+    );
+    for (const [id, oldDefault] of Object.entries(LEGACY_WINDOWS_DEFAULTS)) {
+      const keyEl = window.document.getElementById(id);
+      if (!keyEl) {
+        continue;
+      }
+      const isCustomized = customized.includes(keyEl);
+      const binding = bindingOf(keyEl);
+      if (isCustomized && !sameBinding(binding, oldDefault)) {
+        continue;
+      }
+      const newDefault = isCustomized
+        ? lazy.CustomKeys.getDefaultKey(id)
+        : binding;
+      const isTaken = customized.some(
+        other => other != keyEl && sameBinding(bindingOf(other), newDefault)
+      );
+      if (isCustomized && !isTaken) {
+        // Only the website conflict choice was changed. The default at the
+        // time was stored along with it.
+        lazy.CustomKeys.changeKey(id, newDefault);
+      } else if (!isCustomized && isTaken) {
+        // The user has the new default on another shortcut, which would stop
+        // working.
+        lazy.CustomKeys.changeKey(id, oldDefault);
+      }
+    }
+    Services.prefs.setBoolPref(WINDOWS_DEFAULTS_MIGRATED_PREF, true);
   }
 
   #resetDefaultsOnceAdded(window, pending, path) {

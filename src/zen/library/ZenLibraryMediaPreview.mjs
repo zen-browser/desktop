@@ -6,6 +6,7 @@ let lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
   FileUtils: "resource://gre/modules/FileUtils.sys.mjs",
+  launchFile: "moz-src:///zen/library/ZenLibraryUtils.sys.mjs",
   ZenLibraryMediaMenu: "moz-src:///zen/library/ZenLibraryUtils.sys.mjs",
 });
 
@@ -50,7 +51,7 @@ export class ZenLibraryMediaPreview {
   #onKeyDown = event => this.#handleKey(event);
   #onHide;
 
-  constructor(win, { onHide = null } = {}) {
+  constructor(win, { onHide }) {
     this.#window = win;
     this.#document = win.document;
     this.#onHide = onHide;
@@ -480,14 +481,9 @@ export class ZenLibraryMediaPreview {
     event.dataTransfer.setData("text/uri-list", item.url);
   }
 
-  #launch(item = this.#item) {
-    if (!item) {
-      return;
-    }
-    try {
-      new lazy.FileUtils.File(item.path).launch();
-    } catch (error) {
-      this.#window.openTrustedLinkIn(item.url, "tab");
+  #launch() {
+    if (this.#item) {
+      lazy.launchFile(this.#window, this.#item.path);
     }
   }
 
@@ -513,14 +509,12 @@ export class ZenLibraryMediaPreview {
 
   #ensureMenu() {
     this.#menu ??= new lazy.ZenLibraryMediaMenu(this.#window, {
-      onHide: this.#onHide
-        ? item => {
-            if (this.isOpen && this.#item?.path === item.path) {
-              this.close();
-            }
-            this.#onHide(item);
-          }
-        : null,
+      onHide: item => {
+        if (this.isOpen && this.#item?.path === item.path) {
+          this.close();
+        }
+        this.#onHide(item);
+      },
     });
     return this.#menu;
   }

@@ -9,16 +9,19 @@
 
 #include "mozilla/AlreadyAddRefed.h"
 #include "mozilla/UniquePtr.h"
-#include "nsError.h"
-#include "nsISupportsImpl.h"
+#include "nsIZenLibraryFiles.h"
 #include "nsString.h"
 #include "nsTArray.h"
 
 namespace zen {
 
-struct RecentFile {
+/**
+ * @brief A file the walk kept, before it is handed over to the caller.
+ */
+struct FoundFile {
   nsString mPath;
-  int64_t mAdded = 0;
+  nsString mRoot;
+  int64_t mLastModified = 0;
   int64_t mSize = 0;
   bool mCloudPlaceholder = false;
 };
@@ -37,19 +40,19 @@ nsresult ShareFile(const nsAString& aPath, const nsAString& aService);
 
 void FindRecentFiles(const nsAString& aHome,
                      const nsTArray<nsString>& aExtensions, uint32_t aMaxItems,
-                     nsTArray<RecentFile>& aFound);
+                     nsTArray<FoundFile>& aFound);
 
-class RecentsWatch final {
+class RecentsWatch final : public nsIZenRecentsWatcher {
  public:
-  NS_INLINE_DECL_THREADSAFE_REFCOUNTING(RecentsWatch)
+  NS_DECL_THREADSAFE_ISUPPORTS
+  NS_DECL_NSIZENRECENTSWATCHER
 
-  using Listener = std::function<void(nsTArray<RecentFile>&& aAdded,
+  using Listener = std::function<void(nsTArray<FoundFile>&& aAdded,
                                       nsTArray<nsString>&& aRemoved)>;
 
   static already_AddRefed<RecentsWatch> Start(const nsAString& aHome,
-                                              nsTArray<nsString>&& aExtensions,
+                                              const nsTArray<nsString>& aExtensions,
                                               Listener&& aListener);
-  void Stop();
 
   struct State;
 

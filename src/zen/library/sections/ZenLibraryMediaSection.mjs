@@ -9,26 +9,19 @@ import { ZenLibraryMediaPreview } from "moz-src:///zen/library/ZenLibraryMediaPr
 let lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
-  FileUtils: "resource://gre/modules/FileUtils.sys.mjs",
   canDrawThumbnail: "moz-src:///zen/library/ZenLibraryUtils.sys.mjs",
   extensionOf: "moz-src:///zen/library/ZenLibraryUtils.sys.mjs",
   hiddenMediaPaths: "moz-src:///zen/library/ZenLibraryUtils.sys.mjs",
   hideMediaPath: "moz-src:///zen/library/ZenLibraryUtils.sys.mjs",
   isDocument: "moz-src:///zen/library/ZenLibraryUtils.sys.mjs",
+  libraryFiles: "moz-src:///zen/library/ZenLibraryUtils.sys.mjs",
   MEDIA_EXTENSIONS: "moz-src:///zen/library/ZenLibraryUtils.sys.mjs",
   mediaKindOf: "moz-src:///zen/library/ZenLibraryUtils.sys.mjs",
+  startFileDrag: "moz-src:///zen/library/ZenLibraryUtils.sys.mjs",
+  wantsRecents: "moz-src:///zen/library/ZenLibraryUtils.sys.mjs",
   ZenRecentFiles: "moz-src:///zen/library/ZenLibraryUtils.sys.mjs",
-  PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
 });
 
-XPCOMUtils.defineLazyServiceGetter(
-  lazy,
-  "zenLibraryFiles",
-  "@mozilla.org/zen/library-files;1",
-  Ci.nsIZenLibraryFiles
-);
-
-const FILE_MIME = "application/x-moz-file";
 const HTML_NS = "http://www.w3.org/1999/xhtml";
 const FOLDERS_PREF = "zen.library.media.folders";
 const ENABLED_PREF = "zen.library.media.enabled";
@@ -174,10 +167,6 @@ export class ZenLibraryMediaSection extends ZenLibrarySearchSection {
     return this.#hiddenPaths;
   }
 
-  #hide(item) {
-    lazy.hideMediaPath(item.path);
-  }
-
   connectedCallback() {
     super.connectedCallback();
     Services.prefs.addObserver(ENABLED_PREF, this.#enabledObserver);
@@ -196,14 +185,6 @@ export class ZenLibraryMediaSection extends ZenLibrarySearchSection {
   /** @returns {boolean} Whether looking through the folders was agreed to */
   get #enabled() {
     return Services.prefs.getBoolPref(ENABLED_PREF, false);
-  }
-
-  get #wantsRecents() {
-    return (
-      Services.prefs.getBoolPref(RECENTS_PREF, false) &&
-      !lazy.PrivateBrowsingUtils.isWindowPrivate(window) &&
-      lazy.zenLibraryFiles.recentsAvailable
-    );
   }
 
   #enable() {
@@ -303,7 +284,7 @@ export class ZenLibraryMediaSection extends ZenLibrarySearchSection {
     this.loading = !this.items.length;
     const folders = this.#folders();
     let pruned = null;
-    if (this.#wantsRecents) {
+    if (lazy.wantsRecents(window)) {
       this.#startRecents();
       pruned = lazy.ZenRecentFiles.prune();
     } else {
@@ -405,14 +386,16 @@ export class ZenLibraryMediaSection extends ZenLibrarySearchSection {
   #scanFolders(roots) {
     return new Promise(resolve => {
       try {
-        lazy.zenLibraryFiles.scanMedia(
-          roots,
-          lazy.MEDIA_EXTENSIONS,
-          MAX_DEPTH,
-          MAX_FOLDERS,
-          MAX_ITEMS,
-          resolve
-        );
+        lazy
+          .libraryFiles()
+          .scanMedia(
+            roots,
+            lazy.MEDIA_EXTENSIONS,
+            MAX_DEPTH,
+            MAX_FOLDERS,
+            MAX_ITEMS,
+            resolve
+          );
       } catch (error) {
         console.error("ZenLibraryMediaSection: the scan went nowhere", error);
         resolve([]);
@@ -422,32 +405,20 @@ export class ZenLibraryMediaSection extends ZenLibrarySearchSection {
 
   // Interaction
 
-  #onDragStart(event, item) {
-    const file = new lazy.FileUtils.File(item.path);
-    if (!file.exists()) {
-      event.preventDefault();
-      return;
-    }
-    const { dataTransfer } = event;
-    dataTransfer.mozSetDataAt(FILE_MIME, file, 0);
-    dataTransfer.effectAllowed = "copyMove";
-    dataTransfer.setData("text/uri-list", item.url);
-    dataTransfer.addElement(event.currentTarget);
+  get #viewer() {
+    this.#preview ??= new ZenLibraryMediaPreview(window, {
+      onHide: item => lazy.hideMediaPath(item.path),
+    });
+    return this.#preview;
   }
 
   #onItemContextMenu(event, item) {
-    this.#preview ??= new ZenLibraryMediaPreview(window, {
-      onHide: hidden => this.#hide(hidden),
-    });
-    this.#preview.openContextMenu(event, item);
+    this.#viewer.openContextMenu(event, item);
   }
 
   #onItemClick(event, item) {
-    this.#preview ??= new ZenLibraryMediaPreview(window, {
-      onHide: hidden => this.#hide(hidden),
-    });
     const shown = this.#shown;
-    this.#preview.open({
+    this.#viewer.open({
       items: shown,
       index: shown.indexOf(item),
       from: event.currentTarget.querySelector(".zen-library-media-frame"),
@@ -468,7 +439,9 @@ export class ZenLibraryMediaSection extends ZenLibrarySearchSection {
     card.className = "zen-library-media-item";
     card.draggable = true;
     card.title = item.name;
-    card.addEventListener("dragstart", event => this.#onDragStart(event, item));
+    card.addEventListener("dragstart", event =>
+      lazy.startFileDrag(event, item.path)
+    );
     card.addEventListener("click", event => this.#onItemClick(event, item));
     card.addEventListener("contextmenu", event =>
       this.#onItemContextMenu(event, item)

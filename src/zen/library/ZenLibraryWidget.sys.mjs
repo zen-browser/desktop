@@ -24,13 +24,11 @@ ChromeUtils.defineESModuleGetters(lazy, {
   FileUtils: "resource://gre/modules/FileUtils.sys.mjs",
   hiddenMediaPaths: "moz-src:///zen/library/ZenLibraryUtils.sys.mjs",
   hideMediaPath: "moz-src:///zen/library/ZenLibraryUtils.sys.mjs",
+  launchFile: "moz-src:///zen/library/ZenLibraryUtils.sys.mjs",
+  startFileDrag: "moz-src:///zen/library/ZenLibraryUtils.sys.mjs",
+  wantsRecents: "moz-src:///zen/library/ZenLibraryUtils.sys.mjs",
   ZenLibraryMediaMenu: "moz-src:///zen/library/ZenLibraryUtils.sys.mjs",
   ZenRecentFiles: "moz-src:///zen/library/ZenLibraryUtils.sys.mjs",
-});
-
-Object.defineProperty(lazy, "zenLibraryFiles", {
-  get: () =>
-    Cc["@mozilla.org/zen/library-files;1"].getService(Ci.nsIZenLibraryFiles),
 });
 
 const RECENT_PREFS = [
@@ -129,18 +127,12 @@ class ZenLibraryDownloadStack {
     this.#syncRecents();
   }
 
-  get #wantsRecents() {
-    return (
-      Services.prefs.getBoolPref("zen.library.media.enabled", false) &&
-      Services.prefs.getBoolPref("zen.library.media.recents", false) &&
-      !this.#isPrivate &&
-      lazy.zenLibraryFiles.recentsAvailable
-    );
-  }
-
   #syncRecents() {
     this.#hiddenPaths = null;
-    if (this.#wantsRecents) {
+    if (
+      Services.prefs.getBoolPref("zen.library.media.enabled", false) &&
+      lazy.wantsRecents(this.#window)
+    ) {
       this.#unsubscribeRecents ??= lazy.ZenRecentFiles.subscribe(() =>
         this.#update()
       );
@@ -361,7 +353,7 @@ class ZenLibraryDownloadStack {
       entry.setAttribute("draggable", "true");
       entry.addEventListener("dragstart", event => {
         if (entry.file) {
-          this.#onFileDragStart(event, entry.file);
+          lazy.startFileDrag(event, entry.file.path);
         } else {
           this.#onDragStart(event, entry.download);
         }
@@ -371,7 +363,7 @@ class ZenLibraryDownloadStack {
           return;
         }
         if (entry.file) {
-          this.#openFile(entry.file);
+          lazy.launchFile(this.#window, entry.file.path);
         } else {
           this.#openDownload(entry.download);
         }
@@ -486,27 +478,6 @@ class ZenLibraryDownloadStack {
     if (download.source?.url) {
       this.#window.openTrustedLinkIn(download.source.url, "tab");
     }
-  }
-
-  #openFile(file) {
-    try {
-      new lazy.FileUtils.File(file.path).launch();
-    } catch (error) {
-      this.#window.openTrustedLinkIn(PathUtils.toFileURI(file.path), "tab");
-    }
-  }
-
-  #onFileDragStart(event, file) {
-    const localFile = new lazy.FileUtils.File(file.path);
-    if (!localFile.exists()) {
-      event.preventDefault();
-      return;
-    }
-    const { dataTransfer } = event;
-    dataTransfer.mozSetDataAt(FILE_MIME, localFile, 0);
-    dataTransfer.effectAllowed = "copyMove";
-    dataTransfer.setData("text/uri-list", PathUtils.toFileURI(file.path));
-    dataTransfer.addElement(event.currentTarget);
   }
 
   #showFileMenu(event, file) {

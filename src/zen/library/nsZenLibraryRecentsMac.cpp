@@ -8,7 +8,6 @@
 #include <dispatch/dispatch.h>
 #include <sys/stat.h>
 
-#include <algorithm>
 #include <utility>
 
 #include "mozilla/Maybe.h"
@@ -44,7 +43,7 @@ int64_t MillisecondsFromCFDate(CFTypeRef aValue) {
 class RecentsFilter {
  public:
   RecentsFilter(const nsAString& aHome, const nsTArray<nsString>& aExtensions)
-      : mHome(aHome), mExtensions(aExtensions) {
+      : mHome(aHome), mExtensions(aExtensions.Clone()) {
     if (!StringEndsWith(mHome, u"/"_ns)) {
       mHome.Append(u'/');
     }
@@ -122,7 +121,7 @@ class RecentsFilter {
   }
 
   nsString mHome;
-  const nsTArray<nsString>& mExtensions;
+  const nsTArray<nsString> mExtensions;
   nsTHashMap<nsStringHashKey, bool> mRepositories;
 };
 
@@ -185,7 +184,7 @@ nsString PathOfItem(MDItemRef aItem) {
   return path;
 }
 
-mozilla::Maybe<RecentFile> ReadRecentFile(nsString&& aPath, CFTypeRef aAdded,
+mozilla::Maybe<FoundFile> ReadRecentFile(nsString&& aPath, CFTypeRef aAdded,
                                           RecentsFilter& aFilter) {
   if (aPath.IsEmpty() || !aFilter.Accepts(aPath)) {
     return mozilla::Nothing();
@@ -195,11 +194,11 @@ mozilla::Maybe<RecentFile> ReadRecentFile(nsString&& aPath, CFTypeRef aAdded,
       !S_ISREG(info.st_mode)) {
     return mozilla::Nothing();
   }
-  RecentFile found;
+  FoundFile found;
   found.mPath = std::move(aPath);
-  found.mAdded = MillisecondsFromCFDate(aAdded);
-  if (!found.mAdded) {
-    found.mAdded = static_cast<int64_t>(info.st_birthtimespec.tv_sec) * 1000;
+  found.mLastModified = MillisecondsFromCFDate(aAdded);
+  if (!found.mLastModified) {
+    found.mLastModified = static_cast<int64_t>(info.st_birthtimespec.tv_sec) * 1000;
   }
   found.mSize = info.st_size;
 #if defined(SF_DATALESS)
@@ -209,7 +208,7 @@ mozilla::Maybe<RecentFile> ReadRecentFile(nsString&& aPath, CFTypeRef aAdded,
 }
 
 void QueryWindow(int32_t aDays, int32_t aSkippedDays, RecentsFilter& aFilter,
-                 uint32_t aMaxItems, nsTArray<RecentFile>& aFound) {
+                 uint32_t aMaxItems, nsTArray<FoundFile>& aFound) {
   nsAutoCString text(KindPredicate(aFilter.Extensions()));
   if (aDays > 0) {
     text.Append(
@@ -236,7 +235,7 @@ void QueryWindow(int32_t aDays, int32_t aSkippedDays, RecentsFilter& aFilter,
       if (!item) {
         continue;
       }
-      mozilla::Maybe<RecentFile> found = ReadRecentFile(
+      mozilla::Maybe<FoundFile> found = ReadRecentFile(
           PathOfItem(item),
           MDQueryGetAttributeValueOfResultAtIndex(query, kMDItemDateAdded, i),
           aFilter);
@@ -252,7 +251,7 @@ void QueryWindow(int32_t aDays, int32_t aSkippedDays, RecentsFilter& aFilter,
 
 void FindRecentFiles(const nsAString& aHome,
                      const nsTArray<nsString>& aExtensions, uint32_t aMaxItems,
-                     nsTArray<RecentFile>& aFound) {
+                     nsTArray<FoundFile>& aFound) {
   RecentsFilter filter(aHome, aExtensions);
   int32_t skippedDays = 0;
   for (int32_t days : kWindowDays) {
@@ -262,24 +261,18 @@ void FindRecentFiles(const nsAString& aHome,
     }
     skippedDays = days;
   }
-  std::stable_sort(aFound.begin(), aFound.end(),
-                   [](const RecentFile& aLeft, const RecentFile& aRight) {
-                     return aLeft.mAdded > aRight.mAdded;
-                   });
 }
 
 struct RecentsWatch::State {
-  State(const nsAString& aHome, nsTArray<nsString>&& aExtensions,
+  State(const nsAString& aHome, const nsTArray<nsString>& aExtensions,
         Listener&& aListener)
-      : mExtensions(std::move(aExtensions)),
-        mFilter(aHome, mExtensions),
-        mListener(std::move(aListener)) {}
+      : mFilter(aHome, aExtensions), mListener(std::move(aListener)) {}
 
-  void Consider(MDItemRef aItem, nsTArray<RecentFile>& aAdded,
+  void Consider(MDItemRef aItem, nsTArray<FoundFile>& aAdded,
                 nsTArray<nsString>& aRemoved) {
     nsString path = PathOfItem(aItem);
     CFTypeRef addedDate = MDItemCopyAttribute(aItem, kMDItemDateAdded);
-    mozilla::Maybe<RecentFile> found =
+    mozilla::Maybe<FoundFile> found =
         ReadRecentFile(nsString(path), addedDate, mFilter);
     if (addedDate) {
       CFRelease(addedDate);
@@ -306,7 +299,7 @@ struct RecentsWatch::State {
   }
 
   void ConsiderAll(CFArrayRef aItems, bool aRemoving,
-                   nsTArray<RecentFile>& aAdded, nsTArray<nsString>& aRemoved) {
+                   nsTArray<FoundFile>& aAdded, nsTArray<nsString>& aRemoved) {
     if (!aItems) {
       return;
     }
@@ -339,7 +332,6 @@ struct RecentsWatch::State {
     mListener = nullptr;
   }
 
-  nsTArray<nsString> mExtensions;
   RecentsFilter mFilter;
   Listener mListener;
   MDQueryRef mQuery = nullptr;
@@ -356,7 +348,7 @@ void OnQueryNotification(CFNotificationCenterRef, void* aObserver,
   if (!state->mListener || aObject != state->mQuery) {
     return;
   }
-  nsTArray<RecentFile> added;
+  nsTArray<FoundFile> added;
   nsTArray<nsString> removed;
   if (CFEqual(aName, kMDQueryDidFinishNotification)) {
     for (CFIndex i = 0, count = MDQueryGetResultCount(state->mQuery); i < count;
@@ -389,17 +381,19 @@ void CloseOnQueue(void* aState) {
 
 }  // namespace
 
+NS_IMPL_ISUPPORTS(RecentsWatch, nsIZenRecentsWatcher)
+
 RecentsWatch::RecentsWatch(mozilla::UniquePtr<State> aState)
     : mState(std::move(aState)) {}
 
 RecentsWatch::~RecentsWatch() { Stop(); }
 
 already_AddRefed<RecentsWatch> RecentsWatch::Start(
-    const nsAString& aHome, nsTArray<nsString>&& aExtensions,
+    const nsAString& aHome, const nsTArray<nsString>& aExtensions,
     Listener&& aListener) {
   mozilla::UniquePtr<State> state(
-      new State(aHome, std::move(aExtensions), std::move(aListener)));
-  nsAutoCString text(KindPredicate(state->mExtensions));
+      new State(aHome, aExtensions, std::move(aListener)));
+  nsAutoCString text(KindPredicate(aExtensions));
   text.AppendLiteral(" && kMDItemDateAdded >= $time.now(-60)");
   state->mQuery = CreateQuery(text, nullptr);
   if (!state->mQuery) {
@@ -423,13 +417,15 @@ already_AddRefed<RecentsWatch> RecentsWatch::Start(
   return watch.forget();
 }
 
-void RecentsWatch::Stop() {
-  if (!mState || !mState->mQueue) {
-    return;
+NS_IMETHODIMP
+RecentsWatch::Stop() {
+  if (!mState->mQueue) {
+    return NS_OK;
   }
   dispatch_sync_f(mState->mQueue, mState.get(), CloseOnQueue);
   dispatch_release(mState->mQueue);
   mState->mQueue = nullptr;
+  return NS_OK;
 }
 
 }  // namespace zen

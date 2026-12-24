@@ -301,7 +301,7 @@ add_task(async function test_recents_skipped_in_private_windows() {
 
   PrivateLibrary.toggle();
   await TestUtils.waitForCondition(
-    () => !PrivateLibrary.isLibraryOpen && PrivateLibrary.libraryProgress === 0,
+    () => !win.document.querySelector("zen-library").hasAttribute("open"),
     "the private library settles closed"
   );
   await BrowserTestUtils.closeWindow(win);

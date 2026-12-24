@@ -3,7 +3,10 @@
 
 "use strict";
 
-const Library = customElements.get("zen-library");
+const { ZenLibrary: Library } = window.ChromeUtils.importESModule(
+  "moz-src:///zen/library/ZenLibrary.mjs",
+  { global: "current" }
+);
 
 async function closeLibrary() {
   if (!Library.isLibraryOpen) {

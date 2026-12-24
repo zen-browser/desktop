@@ -22,10 +22,9 @@ var gZenMarketplaceManager = {
 
     // Installed mods are managed in the Library; without it there is no
     // place to send the user to.
-    manageButton.hidden = !Services.prefs.getBoolPref(
-      "zen.library.enabled",
-      true
-    );
+    manageButton.hidden =
+      !Services.prefs.getBoolPref("zen.library.enabled", true) ||
+      window.browsingContext.topChromeWindow.gZenVerticalTabsManager?.hidesTabsToolbar;
     manageButton.addEventListener("command", () => this._openModsInLibrary());
 
     window.addEventListener(
@@ -66,15 +65,16 @@ var gZenMarketplaceManager = {
   },
 
   _openModsInLibrary() {
-    const library =
-      window.browsingContext.topChromeWindow.document.querySelector(
-        "zen-library"
-      );
-    const Library = library?.constructor;
+    const { topChromeWindow } = window.browsingContext;
+    const { ZenLibrary } = topChromeWindow.ChromeUtils.importESModule(
+      "moz-src:///zen/library/ZenLibrary.mjs",
+      { global: "current" }
+    );
+    const library = ZenLibrary.getInstance();
 
     // Toggling the tab that is already open would close the library.
-    if (Library && !(Library.isLibraryOpen && library.activeTab === "mods")) {
-      Library.toggle("mods");
+    if (library && !(ZenLibrary.isLibraryOpen && library.activeTab === "mods")) {
+      ZenLibrary.toggle("mods");
     }
   },
 };

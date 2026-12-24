@@ -44,9 +44,9 @@ add_task(async function test_settings_only_keep_the_basics() {
     "And back on"
   );
 
+  doc.getElementById("zenModsManageInLibrary").click();
   const Library = customElements.get("zen-library");
 
-  doc.getElementById("zenModsManageInLibrary").click();
   await TestUtils.waitForCondition(
     () =>
       Library.isLibraryOpen &&

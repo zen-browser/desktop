@@ -50,6 +50,25 @@ add_task(function test_zen_keys_have_defaults() {
     }
   }
 
+  const developerModeKey = document.getElementById("zen-toggle-developer-mode");
+  if (isMac) {
+    is(
+      developerModeKey.getAttribute("key"),
+      "D",
+      "Developer mode is bound to D"
+    );
+    is(
+      developerModeKey.getAttribute("modifiers"),
+      "control",
+      "with Control on macOS"
+    );
+  } else {
+    ok(
+      isUnassigned(developerModeKey),
+      "Developer mode is unbound where Ctrl+D bookmarks the page"
+    );
+  }
+
   const switchKey = document.getElementById("zen-workspace-switch-1");
   is(switchKey.getAttribute("key"), "1", "Space switch is bound to its digit");
   is(

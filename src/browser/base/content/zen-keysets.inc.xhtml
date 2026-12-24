@@ -41,6 +41,11 @@
   <key id="zen-pinned-tab-reset-shortcut" command="cmd_zenPinnedTabReset"/>
   <key id="zen-duplicate-tab" command="Browser:DuplicateTab"/>
   <key id="zen-rename-tab" command="cmd_zenRenameTab"/>
+  <key id="zen-toggle-developer-mode"
+#ifdef XP_MACOSX
+       key="D" modifiers="control"
+#endif
+       command="cmd_zenToggleDeveloperMode"/>
   <key id="zen-new-unsynced-window" key="N" modifiers="accel,shift" command="cmd_zenNewNavigatorUnsynced"/>
   <key id="zen-new-little-window"
 #ifdef XP_MACOSX

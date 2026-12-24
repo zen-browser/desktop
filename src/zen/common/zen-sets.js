@@ -149,6 +149,8 @@
       gZenTabRenamer.start({
         target: gZenGlanceManager.getTabOrGlanceParent(gBrowser.selectedTab),
       }),
+    cmd_zenToggleDeveloperMode: () =>
+      window.gZenBrowserToolbar?.toggleDeveloperMode(),
 
     // Folders
     cmd_zenOpenFolderCreation: () =>

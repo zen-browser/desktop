@@ -436,15 +436,21 @@ zen-workspace {
     max-height: 100%;
     overflow: hidden;
     position: relative;
+    /* Every tab inherits this and scrollbar-color, so setting them only while
+     * overflowing would restyle the whole space each time that changes. */
+    --zen-scrollbar-overflow-background: light-dark(rgba(0, 0, 0, 0.08), rgba(255, 255, 255, 0.08));
 
     &::part(scrollbutton-up),
     &::part(scrollbutton-down) {
       display: none;
     }
 
+    &::part(scrollbox) {
+      scrollbar-color: color-mix(in srgb, currentColor 35%, transparent 65%) transparent; /* Custom scrollbar */
+    }
+
     &[overflowing]::part(scrollbox) {
       scrollbar-width: auto;
-      scrollbar-color: color-mix(in srgb, currentColor 35%, transparent 65%) transparent; /* Custom scrollbar */
       overflow-y: auto;
       padding-block-end: calc(var(--tab-min-height) * 3 + var(--tab-margin-block) * 4);
       overscroll-behavior: auto;
@@ -454,41 +460,31 @@ zen-workspace {
       scrollbar-width: none;
     }
 
-    &[overflowing] {
-      --zen-scrollbar-overflow-background: light-dark(rgba(0, 0, 0, 0.08), rgba(255, 255, 255, 0.08));
-      &::before {
-        content: '';
-        position: absolute;
-        top: 0;
-        left: 0;
-        width: 100%;
-        height: 1px;
-        opacity: 0;
-        pointer-events: none;
-        transition: opacity 0.1s;
-        background-color: var(--zen-scrollbar-overflow-background);
-      }
+    /* Always generated: adding or removing them rebuilds the frames of every tab. */
+    &::before,
+    &::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      width: 100%;
+      height: 1px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.1s;
+      background-color: var(--zen-scrollbar-overflow-background);
+    }
 
-      &::after {
-        content: '';
-        position: absolute;
-        bottom: 0;
-        left: 0;
-        width: 100%;
-        height: 1px;
-        opacity: 0;
-        pointer-events: none;
-        transition: opacity 0.1s;
-        background-color: var(--zen-scrollbar-overflow-background);
-      }
+    &::before {
+      top: 0;
+    }
 
-      &:not([scrolledtostart])::before {
-        opacity: 1;
-      }
+    &::after {
+      bottom: 0;
+    }
 
-      &:not([scrolledtoend])::after {
-        opacity: 1;
-      }
+    &[overflowing]:not([scrolledtostart])::before,
+    &[overflowing]:not([scrolledtoend])::after {
+      opacity: 1;
     }
   }
 

@@ -234,8 +234,16 @@ class nsZenLittleWindow extends nsZenDOMOperatedFeature {
     card.querySelector(".zen-little-window-download-name").value = fileName;
     const source = card.querySelector(".zen-little-window-download-source");
     try {
+      const sourceURI = Services.io.newURI(download.source.url);
+      let host = sourceURI.displayHost;
+      try {
+        host = host
+          .split(".")
+          .slice(-Services.eTLD.getBaseDomain(sourceURI).split(".").length)
+          .join(".");
+      } catch {}
       document.l10n.setAttributes(source, "zen-little-window-download-source", {
-        host: Services.io.newURI(download.source.url).displayHost,
+        host,
       });
     } catch {
       source.hidden = true;

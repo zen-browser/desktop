@@ -302,7 +302,11 @@ add_task(async function test_every_shown_calendar_is_read() {
     "Unticked and hidden calendars are not fetched"
   );
   const colorOf = title => items.find(item => item.title === title).color;
-  Assert.equal(colorOf("Study"), "#16a765", "Other calendars keep their colour");
+  Assert.equal(
+    colorOf("Study"),
+    "#16a765",
+    "Other calendars keep their colour"
+  );
   Assert.equal(colorOf("Standup"), "", "The account's own calendar does not");
   Assert.equal(colorOf("Shared"), "", "A shared event is kept as the own one");
   ZenIntegrationsManager.invalidate(contextKey);

@@ -14,7 +14,11 @@
     <hbox class="zen-browser-toolbar-address-box" align="center">
       <toolbarbutton class="toolbarbutton-1 zen-browser-toolbar-copy-domain" command="cmd_zenCopyCurrentURL" data-l10n-id="zen-urlbar-copy-url-button" />
       <toolbarbutton class="zen-browser-toolbar-url" command="Browser:OpenLocation" data-l10n-id="zen-browser-toolbar-url">
-        <label class="zen-browser-toolbar-address" crop="end" flex="1" />
+        <hbox class="zen-browser-toolbar-address" flex="1">
+          <label class="zen-browser-toolbar-address-subdomain" />
+          <label class="zen-browser-toolbar-address-domain" />
+          <label class="zen-browser-toolbar-address-path" crop="end" />
+        </hbox>
       </toolbarbutton>
     </hbox>
     <hbox class="zen-browser-toolbar-developer" align="center">

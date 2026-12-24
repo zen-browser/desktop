@@ -227,6 +227,30 @@ add_task(async function test_developer_field_opens_urlbar_inline() {
   });
 });
 
+add_task(async function test_developer_field_keeps_a_partial_selection() {
+  await BrowserTestUtils.withNewTab(localURL, async browser => {
+    const input = toolbarFor(browser).querySelector(
+      ".zen-browser-toolbar-input"
+    );
+    input.setSelectionRange(input.value.indexOf("?"), input.value.length);
+    // A drag ends with a click while part of the address is selected.
+    EventUtils.sendMouseEvent({ type: "click" }, input);
+    await TestUtils.waitForCondition(
+      () => gURLBar.hasAttribute("breakout-extend") && gURLBar.focused,
+      "Selecting part of the developer field opens the URL bar"
+    );
+    await new Promise(resolve =>
+      requestAnimationFrame(() => requestAnimationFrame(resolve))
+    );
+    is(
+      gURLBar.value.substring(gURLBar.selectionStart, gURLBar.selectionEnd),
+      "?test=1",
+      "The URL bar keeps the part that was selected"
+    );
+    await closeAddress();
+  });
+});
+
 add_task(async function test_split_pane_follows_page_header() {
   const headerURL = `data:text/html,<body style="margin:0;background:white"><header style="position:sticky;top:0;height:60px;background:rgb(${HEADER_COLOR})"></header><main style="height:3000px"></main>`;
   const headerTab = await BrowserTestUtils.openNewForegroundTab(
@@ -795,6 +819,68 @@ add_task(async function test_split_pane_context_menu() {
     activate(menu.querySelector(".zen-browser-toolbar-menu-copy"))
   );
   ok(true, "Copy URL copies the pane's address");
+
+  gZenViewSplitter.toggleShortcut("unsplit");
+  await TestUtils.waitForCondition(
+    () => !gBrowser.tabpanels.hasAttribute("zen-split-view"),
+    "The view is unsplit"
+  );
+  BrowserTestUtils.removeTab(tab);
+  BrowserTestUtils.removeTab(other);
+});
+
+add_task(async function test_split_pane_keeps_the_registrable_domain() {
+  const other = await BrowserTestUtils.openNewForegroundTab(
+    gBrowser,
+    "http://sub1.test1.example.org/"
+  );
+  const tab = await BrowserTestUtils.openNewForegroundTab(
+    gBrowser,
+    "https://example.com/"
+  );
+  gZenViewSplitter.splitTabs([tab, other], "vsep");
+  await TestUtils.waitForCondition(
+    () => gBrowser.tabpanels.hasAttribute("zen-split-view"),
+    "The tabs are split"
+  );
+  const address = toolbarFor(other.linkedBrowser).querySelector(
+    ".zen-browser-toolbar-address"
+  );
+  const subdomain = address.querySelector(
+    ".zen-browser-toolbar-address-subdomain"
+  );
+  const domain = address.querySelector(".zen-browser-toolbar-address-domain");
+  is(
+    addressOf(other.linkedBrowser),
+    "sub1.test1.example.org",
+    "The pane shows its host"
+  );
+  is(domain.getAttribute("value"), "example.org", "The domain stands alone");
+
+  const fullWidth = domain.getBoundingClientRect().width;
+  Assert.greater(fullWidth, 0, "The domain is laid out");
+  address.style.maxWidth = `${Math.ceil(fullWidth) + 12}px`;
+  await new Promise(resolve =>
+    requestAnimationFrame(() => requestAnimationFrame(resolve))
+  );
+  const box = address.getBoundingClientRect();
+  const domainBox = domain.getBoundingClientRect();
+  Assert.greaterOrEqual(
+    Math.round(domainBox.width),
+    Math.round(fullWidth),
+    "A narrow pane still shows the whole registrable domain"
+  );
+  Assert.lessOrEqual(
+    Math.floor(domainBox.right),
+    Math.ceil(box.right),
+    "The registrable domain is not cut off at the end"
+  );
+  Assert.less(
+    subdomain.clientWidth,
+    subdomain.scrollWidth,
+    "The subdomain is the part that gets cropped"
+  );
+  address.style.maxWidth = "";
 
   gZenViewSplitter.toggleShortcut("unsplit");
   await TestUtils.waitForCondition(

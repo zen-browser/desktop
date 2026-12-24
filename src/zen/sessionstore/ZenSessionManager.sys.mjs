@@ -643,6 +643,63 @@ export class nsZenSessionManager {
     return this.#sidebarWithoutCloning;
   }
 
+  async purgeSessionHistory() {
+    this.#deferredBackupTask?.disarm();
+
+    const sidebar = this.#sidebarWithoutCloning;
+    this.#keepCurrentHistoryEntries(sidebar);
+    if (sidebar.spaces?.length) {
+      if (this.#file?.dataReady) {
+        this.#file.data = sidebar;
+      }
+      await IOUtils.writeJSON(this.#storeFilePath, sidebar, {
+        compress: true,
+        tmpPath: this.#storeFilePath + ".tmp",
+      });
+    } else {
+      await this.#purgeSessionFileHistory(this.#storeFilePath);
+    }
+
+    for (const path of await this.#getBackupRecoveryOrder()) {
+      await this.#purgeSessionFileHistory(path);
+    }
+  }
+
+  async #purgeSessionFileHistory(path) {
+    try {
+      const sidebar = await IOUtils.readJSON(path, { decompress: true });
+      if (this.#keepCurrentHistoryEntries(sidebar)) {
+        await IOUtils.writeJSON(path, sidebar, {
+          compress: true,
+          tmpPath: path + ".tmp",
+        });
+      }
+    } catch (error) {
+      if (error.name !== "NotFoundError") {
+        console.error(
+          "ZenSessionManager: Failed to clear session history",
+          error
+        );
+      }
+    }
+  }
+
+  #keepCurrentHistoryEntries(sidebar) {
+    let changed = false;
+    for (const [i, tab] of (sidebar?.tabs || []).entries()) {
+      const entries = tab?.entries;
+      if (entries?.length > 1) {
+        const index = Math.max(
+          0,
+          Math.min(lazy.SessionStore.historyIndex(tab), entries.length - 1)
+        );
+        sidebar.tabs[i] = { ...tab, entries: [entries[index]], index: 1 };
+        changed = true;
+      }
+    }
+    return changed;
+  }
+
   /**
    * Called when the last known backup should be deleted and a new one
    * created. This uses the #deferredBackupTask to debounce clusters of

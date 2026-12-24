@@ -1,0 +1,31 @@
+diff --git a/browser/modules/Sanitizer.sys.mjs b/browser/modules/Sanitizer.sys.mjs
+index a523f13853db91fbd6cd0d2218913974a7d3bac8..b78e3461b01a28638c13700ee23636c8ca500a53 100644
+--- a/browser/modules/Sanitizer.sys.mjs
++++ b/browser/modules/Sanitizer.sys.mjs
+@@ -22,6 +22,7 @@
+     "moz-src:///browser/components/sessionstore/SessionStore.sys.mjs",
+   TabStateFlusher:
+     "moz-src:///browser/components/sessionstore/TabStateFlusher.sys.mjs",
++  ZenSessionStore: "resource:///modules/zen/ZenSessionManager.sys.mjs",
+ });
+
+ var logConsole;
+@@ -1258,7 +1259,17 @@
+     let itemsToClear = getItemsToClearFromPrefBranch(
+       Sanitizer.PREF_SHUTDOWN_BRANCH
+     );
+-    await Sanitizer.sanitize(itemsToClear, { progress });
++    try {
++      await Sanitizer.sanitize(itemsToClear, { progress });
++    } finally {
++      if (
++        itemsToClear.includes("browsingHistoryAndDownloads") &&
++        !Services.prefs.getBoolPref("browser.sessionstore.resume_session_once")
++      ) {
++        progress.step = "clearing Zen session history";
++        await lazy.ZenSessionStore.purgeSessionHistory();
++      }
++    }
+
+     // We didn't crash during shutdown sanitization, so annotate it to avoid
+     // sanitizing again on startup.

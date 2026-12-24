@@ -117,3 +117,61 @@ add_task(async function test_blankTabWithNoSyncIdIsNotCollected() {
     "A blank tab that window sync never tracked should not reach the session"
   );
 });
+
+add_task(async function test_purgeSavedNavigationHistory() {
+  const activeEntry = { url: PAGE, title: "Current page" };
+  const windowState = windowWith(
+    {
+      entries: [
+        { url: "https://example.com/back" },
+        activeEntry,
+        { url: "https://example.com/forward" },
+      ],
+      index: 2,
+      pinned: true,
+      zenWorkspace: gSpaces[0].uuid,
+    },
+    PAGE
+  );
+  windowState.folders = [{ id: "test-folder" }];
+  ZenSessionStore.saveState({ windows: [windowState] }, true);
+
+  const backupDir = PathUtils.join(PathUtils.profileDir, "zen-sessions-backup");
+  const backupPath = PathUtils.join(
+    backupDir,
+    "zen-sessions-test-purge.jsonlz4"
+  );
+  await IOUtils.makeDirectory(backupDir, { ignoreExisting: true });
+  registerCleanupFunction(() =>
+    IOUtils.remove(backupPath, { ignoreAbsent: true })
+  );
+  await IOUtils.writeJSON(backupPath, ZenSessionStore.getSidebarData(), {
+    compress: true,
+  });
+
+  await ZenSessionStore.purgeSessionHistory();
+
+  const sessionPath = PathUtils.join(
+    PathUtils.profileDir,
+    "zen-sessions.jsonlz4"
+  );
+  const expectedTab = {
+    ...windowState.tabs[0],
+    entries: [activeEntry],
+    index: 1,
+  };
+  for (const path of [sessionPath, backupPath]) {
+    const state = await IOUtils.readJSON(path, { decompress: true });
+    Assert.deepEqual(
+      state.tabs,
+      [expectedTab],
+      "Only the active entry remains, with the tab metadata intact"
+    );
+    Assert.deepEqual(state.spaces, gSpaces, "Spaces are preserved");
+    Assert.deepEqual(
+      state.folders,
+      windowState.folders,
+      "Folders are preserved"
+    );
+  }
+});

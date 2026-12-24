@@ -61,6 +61,10 @@ add_task(function test_zen_keys_have_defaults() {
     isUnassigned(document.getElementById("zen-toggle-sidebar")),
     "Toggle sidebar is unbound by default"
   );
+  ok(
+    isUnassigned(document.getElementById("zen-toggle-toolbar-layout")),
+    "Toggle toolbar layout is unbound by default"
+  );
 });
 
 add_task(function test_firefox_keys_adjusted() {

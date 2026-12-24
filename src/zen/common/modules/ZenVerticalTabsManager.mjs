@@ -50,6 +50,15 @@ window.gZenVerticalTabsManager = {
     Services.prefs.setBoolPref("zen.view.use-single-toolbar", false);
   },
 
+  /** Switches between the single and multiple toolbars layouts. */
+  toggleToolbarLayout() {
+    const isSingleToolbar =
+      Services.prefs.getBoolPref("zen.view.sidebar-expanded") &&
+      Services.prefs.getBoolPref("zen.view.use-single-toolbar");
+    Services.prefs.setBoolPref("zen.view.sidebar-expanded", true);
+    Services.prefs.setBoolPref("zen.view.use-single-toolbar", !isSingleToolbar);
+  },
+
   get navigatorToolbox() {
     return gNavToolbox;
   },

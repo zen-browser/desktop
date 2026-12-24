@@ -63,6 +63,34 @@ add_task(function test_zen_keys_have_defaults() {
   );
 });
 
+add_task(function test_zen_keys_avoid_altgr() {
+  for (const id of [
+    "zen-compact-mode-show-sidebar",
+    "zen-split-view-grid",
+    "zen-split-view-vertical",
+    "zen-split-view-horizontal",
+    "zen-split-view-unsplit",
+  ]) {
+    is(
+      document.getElementById(id).getAttribute("modifiers"),
+      isWin ? "alt,shift" : "accel,alt",
+      `${id} has the modifiers for this platform`
+    );
+  }
+  if (!isWin) {
+    return;
+  }
+  // Ctrl+Alt is AltGr on Windows, so such a shortcut types a character
+  // instead of running on the layouts that assign one to the key.
+  for (const keyEl of document.querySelectorAll("#zenKeyset > key[key]")) {
+    const modifiers = (keyEl.getAttribute("modifiers") ?? "").split(",");
+    ok(
+      !(modifiers.includes("accel") && modifiers.includes("alt")),
+      `${keyEl.id} does not combine Ctrl and Alt`
+    );
+  }
+});
+
 add_task(function test_firefox_keys_adjusted() {
   ok(
     document

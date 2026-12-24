@@ -37,6 +37,16 @@ const LEGACY_VERSION_PREF = "zen.keyboard.shortcuts.version";
 // to the window later, so they cannot be compared to their defaults until
 // then.
 const LEGACY_DEVTOOLS_GROUP = "devTools";
+// Defaults that legacy files on Windows may still hold. They clashed with
+// AltGr and have changed since, so they are not customizations.
+const LEGACY_WINDOWS_DEFAULTS = {
+  "zen-compact-mode-show-sidebar": { modifiers: "accel,alt", key: "S" },
+  "zen-split-view-grid": { modifiers: "accel,alt", key: "G" },
+  "zen-split-view-vertical": { modifiers: "accel,alt", key: "V" },
+  "zen-split-view-horizontal": { modifiers: "accel,alt", key: "H" },
+  "zen-split-view-unsplit": { modifiers: "accel,alt", key: "U" },
+  "zen-copy-url-markdown": { modifiers: "accel,alt,shift", key: "C" },
+};
 
 const BLOCKED_SHORTCUT_REPEAT_MS = 3000;
 
@@ -266,6 +276,15 @@ async function defaultBindingOf(keyEl) {
     }
   }
   return bindingFromAttributes(keyEl.getAttribute("modifiers"), key, keycode);
+}
+
+function isLegacyWindowsDefault(id, binding) {
+  const legacyDefault = LEGACY_WINDOWS_DEFAULTS[id];
+  return (
+    AppConstants.platform == "win" &&
+    !!legacyDefault &&
+    sameBinding(binding, legacyDefault)
+  );
 }
 
 class nsZenKeyboardShortcuts {
@@ -597,7 +616,10 @@ class nsZenKeyboardShortcuts {
       if (lazy.CustomKeys.getDefaultKey(id)) {
         continue;
       }
-      if (sameBinding(binding, await defaultBindingOf(keyEl))) {
+      if (
+        isLegacyWindowsDefault(id, binding) ||
+        sameBinding(binding, await defaultBindingOf(keyEl))
+      ) {
         continue;
       }
       lazy.CustomKeys.changeKey(id, binding);

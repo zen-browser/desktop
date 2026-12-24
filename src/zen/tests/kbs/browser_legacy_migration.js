@@ -88,7 +88,7 @@ add_task(async function test_customizations_move_to_customkeys() {
 
   Assert.deepEqual(
     CustomKeys.getDefaultKey("zen-split-view-grid"),
-    { modifiers: "accel,alt", key: "G" },
+    { modifiers: isWin ? "alt,shift" : "accel,alt", key: "G" },
     "Cleared Zen key is marked as customized"
   );
   ok(
@@ -125,6 +125,36 @@ add_task(async function test_customizations_move_to_customkeys() {
 
   CustomKeys.resetAll();
   is(history.getAttribute("key"), "H", "Reset restores the Firefox default");
+});
+
+add_task(async function test_old_ctrl_alt_defaults_are_not_customizations() {
+  await writeLegacy([
+    legacyEntry("zen-split-view-grid", {
+      key: "g",
+      modifiers: { accel: true, alt: true },
+    }),
+    legacyEntry("zen-copy-url-markdown", {
+      key: "c",
+      modifiers: { accel: true, alt: true, shift: true },
+    }),
+    legacyEntry("zen-split-view-vertical", {
+      key: "j",
+      modifiers: { accel: true, alt: true },
+    }),
+  ]);
+
+  await ZenKeyboardShortcuts.migrateLegacyShortcuts(window);
+
+  for (const id of ["zen-split-view-grid", "zen-copy-url-markdown"]) {
+    is(CustomKeys.getDefaultKey(id), null, `${id} is left at its default`);
+  }
+  is(
+    document.getElementById("zen-split-view-vertical").getAttribute("key"),
+    "J",
+    "A Ctrl+Alt shortcut the user picked is kept"
+  );
+
+  CustomKeys.resetAll();
 });
 
 add_task(async function test_existing_customization_wins() {

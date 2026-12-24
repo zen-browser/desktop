@@ -20,9 +20,6 @@
 - name: zen.tabs.close-window-with-empty
   value: true
 
-- name: zen.tabs.select-recently-used-on-close
-  value: true
-
 - name: zen.tabs.folder-dragover-threshold-percent
   value: 20 # Percentage of folder height to trigger dragover
 

@@ -103,6 +103,10 @@ Wait-Job -Name "UnzipArtifactx86_64"
 
 mkdir engine\obj-x86_64-pc-windows-msvc\ -ErrorAction SilentlyContinue
 
+foreach ($name in @("x86_64", "arm64")) {
+    rmdir windsign-temp\windows-x64-obj-$name\dist\zen -Recurse -ErrorAction SilentlyContinue
+}
+
 # Collect all .exe and .dll files into a list
 $files = Get-ChildItem windsign-temp\windows-x64-obj-x86_64\ -Recurse -Include *.exe
 $files += Get-ChildItem windsign-temp\windows-x64-obj-x86_64\ -Recurse -Include *.dll
@@ -183,6 +187,14 @@ function SignAndPackage($name) {
 
     echo "Packaging $name"
     npm run package -- --verbose
+
+    if ($env:ZEN_VMP_SIGNED) {
+        echo "Verifying VMP signatures of the packaged $name binaries"
+        $staged = "engine\obj-$objName-pc-windows-msvc\dist\zen"
+        InvokeEvs castlabs_evs.vmp verify "$staged\plugin-container.exe"
+        InvokeEvs castlabs_evs.vmp verify --intermediate "$staged\zen.exe"
+        InvokeEvs castlabs_evs.vmp verify --intermediate "$staged\xul.dll"
+    }
 
     # We assemble the signed bundle as a plain folder here (with no top-level
     # directory inside it) and compress it into windows-x64-signed-$name.tar.gz

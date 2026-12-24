@@ -4,6 +4,11 @@
 "use strict";
 
 ChromeUtils.defineESModuleGetters(this, {
+  ProvidersManager:
+    "moz-src:///browser/components/urlbar/UrlbarProvidersManager.sys.mjs",
+  UrlbarResult: "chrome://browser/content/urlbar/UrlbarResult.mjs",
+  UrlbarShared: "chrome://browser/content/urlbar/UrlbarShared.mjs",
+  sinon: "resource://testing-common/Sinon.sys.mjs",
   UrlbarTestUtils: "resource://testing-common/UrlbarTestUtils.sys.mjs",
 });
 
@@ -95,5 +100,49 @@ add_task(async function test_click_on_page_closes() {
       EventUtils.synthesizeMouseAtCenter(browser, {})
     );
     ok(!gURLBar.focused, "Clicking the page still closes the empty URL bar");
+  });
+});
+
+add_task(async function test_late_results_are_ignored() {
+  await BrowserTestUtils.withNewTab("https://example.com/", async () => {
+    await focusUrlbar(openNewTabUrlbar);
+    await typeText("a");
+
+    const lateResults = Promise.withResolvers();
+    const provider = new UrlbarTestUtils.TestProvider({
+      priority: Infinity,
+      delayResultsPromise: lateResults.promise,
+      results: [
+        new UrlbarResult({
+          type: UrlbarShared.RESULT_TYPE.URL,
+          source: UrlbarShared.RESULT_SOURCE.HISTORY,
+          payload: { url: "https://example.com/late", title: "Late" },
+        }),
+      ],
+    });
+    const startQuery = sinon.spy(provider, "startQuery");
+    const providersManager = ProvidersManager.getInstanceForSap("urlbar");
+    providersManager.registerProvider(provider);
+
+    EventUtils.sendString("b");
+    await TestUtils.waitForCondition(
+      () => startQuery.called,
+      "The query is waiting for results"
+    );
+    gURLBar.select();
+    EventUtils.synthesizeKey("KEY_Backspace");
+    lateResults.resolve();
+    await UrlbarTestUtils.promiseSearchComplete(window);
+
+    Assert.equal(
+      gURLBar.view.visibleRowCount,
+      0,
+      "Results that arrive after deleting the text are not shown"
+    );
+
+    providersManager.unregisterProvider(provider);
+    await UrlbarTestUtils.promisePopupClose(window, () =>
+      EventUtils.synthesizeKey("KEY_Escape")
+    );
   });
 });

@@ -132,7 +132,10 @@ window.gZenCompactModeManager = {
 
     // The sidebar can behave like in compact mode during DOM fullscreen, even if it's disabled
     window.addEventListener("MozDOMFullscreen:Entered", () => {
-      if (!lazy.COMPACT_MODE_SHOW_SIDEBAR_IN_FULLSCREEN) {
+      if (
+        !lazy.COMPACT_MODE_SHOW_SIDEBAR_IN_FULLSCREEN ||
+        !this.shouldBeCompact
+      ) {
         return;
       }
       document.documentElement.setAttribute("zen-fullscreen-sidebar", "true");

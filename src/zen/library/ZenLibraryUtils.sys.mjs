@@ -2,6 +2,8 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
+import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
+
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
@@ -178,6 +180,35 @@ export function fileGroupOf(fileName) {
 export function canDrawThumbnail(fileName) {
   const type = contentTypeOf(fileName);
   return type.startsWith("image/") && !NOT_DRAWN.has(type);
+}
+
+/**
+ * @param {object} download - A download in the library or its widget
+ * @returns {string} The icon to show when there is no image preview
+ */
+export function downloadIconUrl(download) {
+  const { path, exists } = download.target;
+  if (!path) {
+    return "moz-icon://.unknown?size=32";
+  }
+
+  // moz-icon://name looks up the file type. Windows needs a file URI to
+  // retrieve the executable's own icon. Keep UNC paths out of the lookup.
+  if (
+    AppConstants.platform === "win" &&
+    download.succeeded &&
+    exists &&
+    !download.deleted &&
+    /^[a-z]:\\[^:]+\.exe$/i.test(path)
+  ) {
+    // The widget embeds the URI in a single-quoted CSS url(). Keep the
+    // download version on the inner file URI: moz-icon drops unknown options.
+    const uri = PathUtils.toFileURI(path).replaceAll("'", "%27");
+    return `moz-icon:${uri}#download-${download.endTime}?size=32`;
+  }
+
+  const state = download.succeeded ? "&state=normal" : "";
+  return `moz-icon://${path}?size=32${state}`;
 }
 
 /**

@@ -15,6 +15,7 @@ let lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   FILE_GROUPS: "moz-src:///zen/library/ZenLibraryUtils.sys.mjs",
   canDrawThumbnail: "moz-src:///zen/library/ZenLibraryUtils.sys.mjs",
+  downloadIconUrl: "moz-src:///zen/library/ZenLibraryUtils.sys.mjs",
   fileGroupOf: "moz-src:///zen/library/ZenLibraryUtils.sys.mjs",
   blockedText: "moz-src:///zen/library/ZenLibraryUtils.sys.mjs",
   canRetry: "moz-src:///zen/library/ZenLibraryUtils.sys.mjs",
@@ -285,15 +286,6 @@ export class ZenLibraryDownloadsSection extends ZenLibrarySearchSection {
       }
     }
     return visible;
-  }
-
-  #iconUrl(download) {
-    if (!download.target.path) {
-      return "moz-icon://.unknown?size=32";
-    }
-    return `moz-icon://${download.target.path}?size=32${
-      download.succeeded ? "&state=normal" : ""
-    }`;
   }
 
   /**
@@ -764,14 +756,14 @@ export class ZenLibraryDownloadsSection extends ZenLibrarySearchSection {
             src=${
               pending
                 ? "chrome://browser/skin/zen-icons/forward.svg"
-                : (this.#previewUrl(download) ?? this.#iconUrl(download))
+                : (this.#previewUrl(download) ?? lazy.downloadIconUrl(download))
             }
             @error=${event => {
               if (!event.target.hasAttribute("preview")) {
                 return;
               }
               event.target.removeAttribute("preview");
-              event.target.src = this.#iconUrl(download);
+              event.target.src = lazy.downloadIconUrl(download);
             }}
             alt=""
           />

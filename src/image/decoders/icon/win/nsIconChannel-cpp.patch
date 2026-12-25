@@ -1,0 +1,81 @@
+diff --git a/image/decoders/icon/win/nsIconChannel.cpp b/image/decoders/icon/win/nsIconChannel.cpp
+index c8408870fb72e27bca3fe5eefecadb282b8c00e4..5450f520088ec4282bd74c6863c7677dd8a62349 100644
+--- a/image/decoders/icon/win/nsIconChannel.cpp
++++ b/image/decoders/icon/win/nsIconChannel.cpp
+@@ -72,6 +72,7 @@ struct IconPathInfo {
+   nsCOMPtr<nsIFile> localFile;
+   nsAutoString filePath;
+   UINT infoFlags = 0;
++  bool isExecutableDownload = false;
+ };
+ 
+ using HIconPromise = MozPromise<HICON, nsresult, true>;
+@@ -83,7 +84,8 @@ static UINT GetSizeInfoFlag(uint32_t aDesiredImageSize) {
+ static nsresult ExtractIconInfoFromUrl(nsIURI* aUrl, nsIFile** aLocalFile,
+                                        uint32_t* aDesiredImageSize,
+                                        nsCString& aContentType,
+-                                       nsCString& aFileExtension) {
++                                       nsCString& aFileExtension,
++                                       bool& aIsExecutableDownload) {
+   nsresult rv = NS_OK;
+   nsCOMPtr<nsIMozIconURI> iconURI(do_QueryInterface(aUrl, &rv));
+   NS_ENSURE_SUCCESS(rv, rv);
+@@ -103,6 +105,12 @@ static nsresult ExtractIconInfoFromUrl(nsIURI* aUrl, nsIFile** aLocalFile,
+   rv = fileURL->GetFile(getter_AddRefs(file));
+   if (NS_FAILED(rv) || !file) return NS_OK;
+ 
++  if (aFileExtension.LowerCaseEqualsLiteral(".exe")) {
++    nsAutoCString ref;
++    url->GetRef(ref);
++    aIsExecutableDownload = StringBeginsWith(ref, "download-"_ns);
++  }
++
+   return file->Clone(aLocalFile);
+ }
+ 
+@@ -112,8 +120,10 @@ static nsresult ExtractIconPathInfoFromUrl(nsIURI* aUrl,
+   nsCString fileExt;
+   nsCOMPtr<nsIFile> localFile;  // file we want an icon for
+   uint32_t desiredImageSize;
++  bool isExecutableDownload = false;
+   nsresult rv = ExtractIconInfoFromUrl(aUrl, getter_AddRefs(localFile),
+-                                       &desiredImageSize, contentType, fileExt);
++                                       &desiredImageSize, contentType, fileExt,
++                                       isExecutableDownload);
+   NS_ENSURE_SUCCESS(rv, rv);
+ 
+   // if the file exists, we are going to use it's real attributes...
+@@ -179,6 +189,7 @@ static nsresult ExtractIconPathInfoFromUrl(nsIURI* aUrl,
+   aIconPathInfo->localFile = std::move(localFile);
+   aIconPathInfo->filePath = std::move(filePath);
+   aIconPathInfo->infoFlags = infoFlags;
++  aIconPathInfo->isExecutableDownload = fileExists && isExecutableDownload;
+ 
+   return NS_OK;
+ }
+@@ -252,9 +263,23 @@ static nsresult GetIconHandleFromPathInfo(const IconPathInfo& aPathInfo,
+   // If we ever need to get them, code to do so would be inserted here.
+ 
+   // Not a special folder, or something else failed above.
++  LPCWSTR path = aPathInfo.filePath.get();
++  UINT flags = aPathInfo.infoFlags;
++  if (aPathInfo.isExecutableDownload) {
++    // The shell caches icons by path even after another download replaces
++    // the file. Read its first icon directly, or use the generic EXE icon.
++    HICON icon = nullptr;
++    if (::ExtractIconExW(path, 0, &icon, nullptr, 1) == 1 && icon) {
++      *aIcon = icon;
++      return NS_OK;
++    }
++    path = L".exe";
++    flags |= SHGFI_USEFILEATTRIBUTES;
++  }
++
+   SHFILEINFOW sfi = {};
+-  if (::SHGetFileInfoW(aPathInfo.filePath.get(), FILE_ATTRIBUTE_ARCHIVE, &sfi,
+-                       sizeof(sfi), aPathInfo.infoFlags) != 0) {
++  if (::SHGetFileInfoW(path, FILE_ATTRIBUTE_ARCHIVE, &sfi, sizeof(sfi),
++                       flags) != 0) {
+     *aIcon = sfi.hIcon;
+     return NS_OK;
+   }

@@ -60,6 +60,8 @@ class nsZenUIManager {
     document.addEventListener("popuphidden", this);
     document.addEventListener("mousedown", this, true);
     window.addEventListener("TabClose", this);
+    window.addEventListener("MacFullscreenMenubarRevealUpdate", this);
+    window.addEventListener("fullscreen", this);
     for (const id of [
       "cmd_fullZoomEnlarge",
       "cmd_fullZoomReduce",
@@ -88,8 +90,84 @@ class nsZenUIManager {
       .setAttribute("fullscreentoolbar", "true");
   }
 
+  /**
+   * Slides the top toolbar, with the bookmarks toolbar in it, below the title
+   * bar macOS slides down in native fullscreen, so that title bar doesn't
+   * cover it, and clips the page by as much under it.
+   *
+   * @param {number} aShift How far that title bar covers the window, in pixels.
+   */
+  #onMacFullscreenMenubarReveal(aShift) {
+    const wrapper = document.getElementById("zen-appcontent-wrapper");
+    const navbar = document.getElementById("zen-appcontent-navbar-wrapper");
+    if (!wrapper || !navbar) {
+      return;
+    }
+    const shifted = aShift > 0;
+    // In compact mode the toolbar only shows while hovered, and the title bar
+    // sliding in under the pointer reads as the pointer leaving the window:
+    // keep the toolbar open for as long as the title bar is down instead.
+    if (navbar.hasAttribute("zen-fullscreen-titlebar-open") != shifted) {
+      gZenCompactModeManager._setElementExpandAttribute(
+        navbar,
+        shifted,
+        "zen-fullscreen-titlebar-open"
+      );
+      // Opening animates the toolbar's height, so measure again once done.
+      if (shifted) {
+        navbar.addEventListener("transitionend", this);
+      } else {
+        navbar.removeEventListener("transitionend", this);
+      }
+    }
+    wrapper.style.setProperty(
+      "--zen-fullscreen-menubar-shift",
+      shifted ? `${aShift.toFixed(2)}px` : ""
+    );
+    this.#clipPageUnderToolbar();
+  }
+
+  /**
+   * Hides the page wherever the moved toolbar covers it, so the window
+   * background shows behind the toolbar in every layout.
+   */
+  #clipPageUnderToolbar() {
+    const wrapper = document.getElementById("zen-appcontent-wrapper");
+    const navbar = document.getElementById("zen-appcontent-navbar-wrapper");
+    const page = gBrowser.selectedBrowser?.closest(".browserSidebarContainer");
+    const clip =
+      navbar.hasAttribute("zen-fullscreen-titlebar-open") && page
+        ? navbar.getBoundingClientRect().bottom -
+          page.getBoundingClientRect().top
+        : 0;
+    wrapper.style.setProperty(
+      "--zen-fullscreen-page-clip",
+      clip > 0 ? `${clip.toFixed(2)}px` : ""
+    );
+    if (wrapper.hasAttribute("zen-fullscreen-shifted") != clip > 0) {
+      wrapper.toggleAttribute("zen-fullscreen-shifted", clip > 0);
+    }
+  }
+
   handleEvent(event) {
     switch (event.type) {
+      case "MacFullscreenMenubarRevealUpdate":
+        this.#onMacFullscreenMenubarReveal(event.detail);
+        break;
+      case "fullscreen":
+        // Leaving fullscreen doesn't always report the title bar going away.
+        if (!window.fullScreen) {
+          this.#onMacFullscreenMenubarReveal(0);
+        }
+        break;
+      case "transitionend":
+        if (
+          event.target.id == "zen-appcontent-navbar-wrapper" &&
+          event.propertyName == "height"
+        ) {
+          this.#clipPageUnderToolbar();
+        }
+        break;
       case "popupshowing":
         this.#onPopupShowing(event);
         break;

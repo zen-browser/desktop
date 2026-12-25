@@ -1,13 +1,18 @@
 diff --git a/toolkit/components/pictureinpicture/content/player.js b/toolkit/components/pictureinpicture/content/player.js
-index dfa666aa0a3ab457a6766bf518506e61089893c5..a1671164fb4340afd976fc0407bc409c7327cbdd 100644
+index dfa666aa0a3ab457a6766bf518506e61089893c5..7485d8ba0108456e4cb19ed4eceea55676c5c588 100644
 --- a/toolkit/components/pictureinpicture/content/player.js
 +++ b/toolkit/components/pictureinpicture/content/player.js
-@@ -975,6 +975,11 @@ let Player = {
+@@ -975,6 +975,16 @@ let Player = {
          });
          break;
        }
 +
 +      case "minimize": {
++        // Clicking the player activates Zen, so closing it would bring the
++        // main window forward. Give focus back to the application that was
++        // active before the click, as minimizing the player keeps playback
++        // going in the background.
++        Services.zen.returnToPreviousApplication();
 +        this.closePipWindow({ reason: "CloseButton" });
 +        break;
 +      }

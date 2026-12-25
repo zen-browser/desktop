@@ -62,6 +62,14 @@ zen-workspace-creation-profile = Proffil
 zen-workspace-creation-header = Creu Gofod
 zen-workspace-creation-label = Mae gofodau'n cael eu defnyddio i drefnu eich tabiau a'ch sesiynau.
 zen-workspace-default-profile = Rhagosodedig
+zen-move-tab-profile = 
+    .label = Proffil { $name }
+zen-move-tab-default-profile = 
+    .label = Proffil Arferol
+zen-move-tab-pinned = 
+    .label = Piniwyd
+zen-move-tab-unpinned = 
+    .label = Wedi'i ddad-binio
 zen-workspaces-delete-workspace-title = Dileu Gofod Gwaith?
 zen-workspaces-delete-workspace-body = Ydych chi'n siŵr eich bod chi eisiau dileu { $name }? Does dim modd dadwneud y weithred hon.
 zen-workspaces-remote-delete-title = Dileu Gofod wedi'i Gydweddu?
@@ -76,3 +84,25 @@ zen-panel-ui-workspaces-change-forward =
     .label = Gofod Nesaf
 zen-panel-ui-workspaces-change-back = 
     .label = Gofod Blaenorol
+
+## Locking a space hides its tabs until the user verifies their identity with
+## their computer's sign-in (Touch ID or password on macOS, Windows Hello or
+## PIN on Windows).
+
+zen-space-lock-menu = 
+    .label = Lock Space
+# Disabled menu item that explains what locking does. It sits at the top of the "Lock Space" submenu.
+zen-space-lock-description = 
+    .label = Yn cuddio'r gofod hwn nes i chi gadarnhau mai chi sydd yna
+zen-space-lock-toggle = 
+    .label = Cloi'r Gofod Hwn
+zen-space-lock-now = 
+    .label = Cloi Nawr
+# Title of the Windows authentication prompt when unlocking spaces.
+zen-space-lock-os-auth-caption = { -brand-full-name }
+# This message is shown in the Windows authentication prompt when unlocking spaces.
+zen-space-lock-os-auth-message-win = I ddatgloi eich mannau cloedig, nodwch eich manylion mewngofnodi Windows i gadarnhau mai chi ydyw.
+# This message is shown in the macOS authentication prompt when unlocking spaces.
+# On macOS, only provide the reason that account verification is needed. Do not put a complete sentence here
+# (the system adds “Zen is trying to…” before it).
+zen-space-lock-os-auth-message-macosx = datgloi eich mannau cloedig

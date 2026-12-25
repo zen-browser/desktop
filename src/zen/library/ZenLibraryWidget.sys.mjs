@@ -5,6 +5,7 @@
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   canDrawThumbnail: "moz-src:///zen/library/ZenLibraryUtils.sys.mjs",
+  downloadIconUrl: "moz-src:///zen/library/ZenLibraryUtils.sys.mjs",
   blockedText: "moz-src:///zen/library/ZenLibraryUtils.sys.mjs",
   canRetry: "moz-src:///zen/library/ZenLibraryUtils.sys.mjs",
   confirmUnblock: "moz-src:///zen/library/ZenLibraryUtils.sys.mjs",
@@ -458,7 +459,7 @@ class ZenLibraryDownloadStack {
       const preview = this.#previewUrl(download);
       badge.style.setProperty(
         "--download-image",
-        `${preview ? `url('${preview}'), ` : ""}url('${this.#iconUrl(download)}')`
+        `${preview ? `url('${preview}'), ` : ""}url('${lazy.downloadIconUrl(download)}')`
       );
     } else {
       badge.style.removeProperty("--download-image");
@@ -599,15 +600,6 @@ class ZenLibraryDownloadStack {
 
   #joinStatus(...parts) {
     return lazy.joinDownloadStatus(...parts);
-  }
-
-  #iconUrl(download) {
-    if (!download.target.path) {
-      return "moz-icon://.unknown?size=32";
-    }
-    return `moz-icon://${download.target.path}?size=32${
-      download.succeeded ? "&state=normal" : ""
-    }`;
   }
 
   #statusText(download) {

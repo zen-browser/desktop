@@ -47,7 +47,8 @@
     visibility: visible;
   }
 
-  @media -moz-pref('zen.view.compact.hide-tabbar') or -moz-pref('zen.view.use-single-toolbar') {
+  /* The single toolbar is only in use while the sidebar is expanded */
+  @media -moz-pref('zen.view.compact.hide-tabbar') or (-moz-pref('zen.view.use-single-toolbar') and -moz-pref('zen.view.sidebar-expanded')) {
 %include sidebar.inc.css
   }
 

@@ -6,7 +6,14 @@
 
 <keyset id="zenKeyset">
   <key id="zen-compact-mode-toggle" key="S" modifiers="accel" command="cmd_toggleCompactModeIgnoreHover"/>
-  <key id="zen-compact-mode-show-sidebar" key="S" modifiers="accel,alt" command="cmd_zenCompactModeShowSidebar"/>
+
+# Windows treats Ctrl+Alt as AltGr, which types characters on many layouts.
+#ifdef XP_WIN
+#define ZEN_CTRL_ALT_LETTER_MODIFIERS alt,shift
+#else
+#define ZEN_CTRL_ALT_LETTER_MODIFIERS accel,alt
+#endif
+#expand  <key id="zen-compact-mode-show-sidebar" key="S" modifiers="__ZEN_CTRL_ALT_LETTER_MODIFIERS__" command="cmd_zenCompactModeShowSidebar"/>
 
 #ifdef XP_MACOSX
 #define ZEN_WORKSPACE_SWITCH_MODIFIER control
@@ -28,10 +35,10 @@
   <key id="zen-workspace-create" command="cmd_zenOpenWorkspaceCreation"/>
   <key id="zen-close-all-unpinned-tabs" key="K" modifiers="accel,shift" command="cmd_zenCloseUnpinnedTabs"/>
 
-  <key id="zen-split-view-grid" key="G" modifiers="accel,alt" command="cmd_zenSplitViewGrid"/>
-  <key id="zen-split-view-vertical" key="V" modifiers="accel,alt" command="cmd_zenSplitViewVertical"/>
-  <key id="zen-split-view-horizontal" key="H" modifiers="accel,alt" command="cmd_zenSplitViewHorizontal"/>
-  <key id="zen-split-view-unsplit" key="U" modifiers="accel,alt" command="cmd_zenSplitViewUnsplit"/>
+#expand  <key id="zen-split-view-grid" key="G" modifiers="__ZEN_CTRL_ALT_LETTER_MODIFIERS__" command="cmd_zenSplitViewGrid"/>
+#expand  <key id="zen-split-view-vertical" key="V" modifiers="__ZEN_CTRL_ALT_LETTER_MODIFIERS__" command="cmd_zenSplitViewVertical"/>
+#expand  <key id="zen-split-view-horizontal" key="H" modifiers="__ZEN_CTRL_ALT_LETTER_MODIFIERS__" command="cmd_zenSplitViewHorizontal"/>
+#expand  <key id="zen-split-view-unsplit" key="U" modifiers="__ZEN_CTRL_ALT_LETTER_MODIFIERS__" command="cmd_zenSplitViewUnsplit"/>
   <key id="zen-new-empty-split-view" key="*" modifiers="accel,shift" command="cmd_zenNewEmptySplit"/>
 
   <key id="zen-toggle-sidebar" command="cmd_zenToggleSidebar"/>
@@ -50,5 +57,11 @@
 #endif
        command="cmd_zenNewLittleWindow" global="true"/>
   <key id="zen-copy-url" key="C" modifiers="accel,shift" command="cmd_zenCopyCurrentURL"/>
-  <key id="zen-copy-url-markdown" key="C" modifiers="accel,alt,shift" command="cmd_zenCopyCurrentURLMarkdown"/>
+  <key id="zen-copy-url-markdown" key="C"
+#ifdef XP_WIN
+       modifiers="alt,shift"
+#else
+       modifiers="accel,alt,shift"
+#endif
+       command="cmd_zenCopyCurrentURLMarkdown"/>
 </keyset>

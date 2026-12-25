@@ -88,7 +88,7 @@ add_task(async function test_customizations_move_to_customkeys() {
 
   Assert.deepEqual(
     CustomKeys.getDefaultKey("zen-split-view-grid"),
-    { modifiers: "accel,alt", key: "G" },
+    { modifiers: isWin ? "alt,shift" : "accel,alt", key: "G" },
     "Cleared Zen key is marked as customized"
   );
   ok(
@@ -125,6 +125,106 @@ add_task(async function test_customizations_move_to_customkeys() {
 
   CustomKeys.resetAll();
   is(history.getAttribute("key"), "H", "Reset restores the Firefox default");
+});
+
+add_task(async function test_old_ctrl_alt_defaults_are_not_customizations() {
+  await writeLegacy([
+    legacyEntry("zen-split-view-grid", {
+      key: "g",
+      modifiers: { accel: true, alt: true },
+    }),
+    legacyEntry("zen-copy-url-markdown", {
+      key: "c",
+      modifiers: { accel: true, alt: true, shift: true },
+    }),
+    legacyEntry("zen-split-view-vertical", {
+      key: "j",
+      modifiers: { accel: true, alt: true },
+    }),
+  ]);
+
+  await ZenKeyboardShortcuts.migrateLegacyShortcuts(window);
+
+  for (const id of ["zen-split-view-grid", "zen-copy-url-markdown"]) {
+    is(CustomKeys.getDefaultKey(id), null, `${id} is left at its default`);
+  }
+  is(
+    document.getElementById("zen-split-view-vertical").getAttribute("key"),
+    "J",
+    "A Ctrl+Alt shortcut the user picked is kept"
+  );
+
+  CustomKeys.resetAll();
+});
+
+add_task(async function test_customkeys_follow_changed_windows_defaults() {
+  if (!isWin) {
+    return;
+  }
+  const shortcut = id => {
+    const keyEl = document.getElementById(id);
+    return `${keyEl.getAttribute("modifiers")},${keyEl.getAttribute("key")}`;
+  };
+  const extension = ExtensionTestUtils.loadExtension({
+    manifest: {
+      commands: { test: { suggested_key: { default: "Alt+Shift+H" } } },
+    },
+  });
+  await extension.startup();
+  Services.prefs.clearUserPref(
+    "zen.keyboard.shortcuts.migrated-windows-defaults"
+  );
+  CustomKeys.changeKey("zen-split-view-unsplit", {
+    modifiers: "accel,alt",
+    key: "U",
+    "zen-website-conflict": "website",
+  });
+  CustomKeys.changeKey("zen-library-toggle", {
+    modifiers: "alt,shift",
+    key: "G",
+  });
+
+  await ZenKeyboardShortcuts.migrateLegacyShortcuts(window);
+
+  is(
+    shortcut("zen-split-view-unsplit"),
+    "alt,shift,U",
+    "A key with only a conflict choice gets the new default"
+  );
+  is(
+    ZenKeyboardShortcuts.getConflict("zen-split-view-unsplit"),
+    "website",
+    "The conflict choice is kept"
+  );
+  is(
+    shortcut("zen-split-view-grid"),
+    "accel,alt,G",
+    "A key keeps the old default if the user has the new one elsewhere"
+  );
+  is(
+    shortcut("zen-split-view-horizontal"),
+    "accel,alt,H",
+    "A key keeps the old default if an add-on uses the new one"
+  );
+  is(
+    CustomKeys.getDefaultKey("zen-split-view-vertical"),
+    null,
+    "Other keys are left at their default"
+  );
+
+  CustomKeys.changeKey("zen-split-view-unsplit", {
+    modifiers: "accel,alt",
+    key: "U",
+  });
+  await ZenKeyboardShortcuts.migrateLegacyShortcuts(window);
+  is(
+    shortcut("zen-split-view-unsplit"),
+    "accel,alt,U",
+    "The old keys can be picked again later"
+  );
+
+  CustomKeys.resetAll();
+  await extension.unload();
 });
 
 add_task(async function test_existing_customization_wins() {

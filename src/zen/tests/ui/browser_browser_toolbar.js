@@ -148,6 +148,49 @@ add_task(async function test_preferences_remove_toolbars() {
   });
 });
 
+add_task(async function test_developer_mode_command() {
+  const command = document.getElementById("cmd_zenToggleDeveloperMode");
+  registerCleanupFunction(() =>
+    Services.perms.removeByType("zen-developer-mode")
+  );
+
+  await BrowserTestUtils.withNewTab("https://example.com/", async browser => {
+    const tab = gBrowser.getTabForBrowser(browser);
+    ok(!toolbarFor(browser), "A regular site has no developer toolbar");
+
+    command.doCommand();
+    ok(toolbarFor(browser), "The command turns developer mode on");
+    ok(tab.hasAttribute("zen-developer-mode"), "The tab is marked");
+
+    await SpecialPowers.pushPrefEnv({
+      set: [["devtools.policy.disabled", true]],
+    });
+    command.doCommand();
+    await SpecialPowers.popPrefEnv();
+    ok(toolbarFor(browser), "The command does nothing while tools are blocked");
+
+    command.doCommand();
+    ok(!toolbarFor(browser), "The command turns developer mode off again");
+    ok(!tab.hasAttribute("zen-developer-mode"), "The tab mark is removed");
+  });
+
+  await BrowserTestUtils.withNewTab(localURL, async browser => {
+    command.doCommand();
+    ok(!toolbarFor(browser), "The command turns it off for a local page");
+    command.doCommand();
+    ok(toolbarFor(browser), "The command turns it back on");
+  });
+
+  Services.perms.removeByType("zen-developer-mode");
+  await BrowserTestUtils.withNewTab("about:robots", async () => {
+    command.doCommand();
+    ok(
+      !Services.perms.all.some(({ type }) => type == "zen-developer-mode"),
+      "The command ignores pages that are not websites"
+    );
+  });
+});
+
 add_task(async function test_toolbar_commands() {
   await BrowserTestUtils.withNewTab(localURL, async browser => {
     const toolbar = toolbarFor(browser);

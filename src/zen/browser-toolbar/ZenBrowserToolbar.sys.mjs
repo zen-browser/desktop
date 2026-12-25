@@ -157,6 +157,20 @@ export class ZenBrowserToolbar extends ZenUIComponent {
     this.#update(browser, entry);
   }
 
+  /** Turns developer mode on or off for the site of the selected tab. */
+  toggleDeveloperMode() {
+    const uri = this.window.gBrowser.currentURI;
+    if (
+      !Services.prefs.getBoolPref(ENABLED_PREF, false) ||
+      Services.prefs.getBoolPref(POLICY_DISABLED_PREF, false) ||
+      this.window.gZenVerticalTabsManager.hidesTabsToolbar ||
+      (!uri.schemeIs("http") && !uri.schemeIs("https"))
+    ) {
+      return;
+    }
+    setDeveloperModeAllowed(uri, !isDeveloperModeAllowed(uri));
+  }
+
   /** Re-evaluates every toolbar after the window's toolbar layout changed. */
   refresh() {
     for (const tab of this.window.gBrowser.tabs) {

@@ -131,6 +131,7 @@ const ZEN_KEY_CATEGORIES = [
       ["zen-copy-url", "zen-text-action-copy-url-shortcut"],
       ["zen-copy-url-markdown", "zen-text-action-copy-url-markdown-shortcut"],
       ["zen-rename-tab", "zen-rename-tab-shortcut"],
+      ["zen-toggle-developer-mode", "zen-toggle-developer-mode-shortcut"],
     ],
   },
   {

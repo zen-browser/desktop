@@ -20,4 +20,4 @@
 
         # Images
         content/browser/zen-images/boost-indicator.svg                          (../../zen/images/boost-indicator.svg)
-        content/browser/zen-images/boost-share-heart.png                        (../../zen/images/boost-share-heart.png)
+        content/browser/zen-images/boost-share-heart.webp                       (../../zen/images/boost-share-heart.webp)

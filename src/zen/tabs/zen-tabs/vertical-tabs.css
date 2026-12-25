@@ -993,16 +993,23 @@ zen-library {
     translate: -50% -50%;
     rotate: var(--zen-tab-button-line-rotation);
     will-change: transform;
-
-    @media not (prefers-reduced-motion: reduce) {
-      transition:
-        rotate 0.12s ease,
-        width 0.12s ease;
-    }
   }
 
   &::after {
     rotate: calc(-1 * var(--zen-tab-button-line-rotation));
+  }
+}
+
+/* The starting styles below apply to every tab that gets rendered, like in a new
+ * window, so only animate the buttons that can be seen. */
+@media not (prefers-reduced-motion: reduce) {
+  .tabbrowser-tab:hover > .tab-stack > .tab-content > :is(.tab-close-button, .tab-reset-button) {
+    &::before,
+    &::after {
+      transition:
+        rotate 0.12s ease,
+        width 0.12s ease;
+    }
   }
 }
 

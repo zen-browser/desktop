@@ -3,67 +3,67 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 zen-settings-window-title = 
-    .title = Settings
-zen-settings-window-restart-note = Takes effect after restarting { -brand-short-name }
+    .title = Gosodiadau
+zen-settings-window-restart-note = Yn dod i rym ar ôl ailgychwyn { -brand-short-name }
 
 ## Sidebar
 
-zen-settings-window-pane-general = General
-zen-settings-window-pane-appearance = Appearance
-zen-settings-window-pane-tabs = Tabs
-zen-settings-window-pane-integrations = Integrations
-zen-settings-window-pane-containers = Containers
-zen-settings-window-pane-links = Links
-zen-settings-window-pane-search = Search
-zen-settings-window-pane-language = Language
-zen-settings-window-pane-shortcuts = Shortcuts
-zen-settings-window-pane-advanced = Advanced
+zen-settings-window-pane-general = Cyffredinol
+zen-settings-window-pane-appearance = Gwedd
+zen-settings-window-pane-tabs = Tabiau
+zen-settings-window-pane-integrations = Integreiddio
+zen-settings-window-pane-containers = Cynwysyddion
+zen-settings-window-pane-links = Dolenni
+zen-settings-window-pane-search = Chwilio
+zen-settings-window-pane-language = Iaith
+zen-settings-window-pane-shortcuts = Llwybrau Byr
+zen-settings-window-pane-advanced = Uwch
 zen-settings-window-filter = 
-    .placeholder = Search
-zen-settings-window-filter-results = Search Results
-zen-settings-window-filter-no-results = No settings match your search.
+    .placeholder = Chwilio
+zen-settings-window-filter-results = Canlyniadau'r Chwilio
+zen-settings-window-filter-no-results = Nid oes unrhyw osodiadau yn cyfateb i'ch chwiliad.
 zen-settings-window-filter-more = Search in More Settings
-zen-settings-window-link-privacy = Privacy & Security
-zen-settings-window-link-passwords = Passwords & Autofill
-zen-settings-window-link-permissions = Permissions
-zen-settings-window-link-accessibility = Accessibility
-zen-settings-window-link-mods = Mods
-zen-settings-window-link-more = More Settings
-zen-settings-window-link-donate = Donate
-zen-settings-window-link-about = About { -brand-short-name }
+zen-settings-window-link-privacy = Preifatrwydd a Diogelwch
+zen-settings-window-link-passwords = Cyfrineiriau a Llenwi'n Awtomatig
+zen-settings-window-link-permissions = Caniatâd
+zen-settings-window-link-accessibility = Hygyrchedd
+zen-settings-window-link-mods = Modiau
+zen-settings-window-link-more = Mwy o Gosodiadau
+zen-settings-window-link-donate = Cyfrannu
+zen-settings-window-link-about = Ynglŷn â { -brand-short-name }
 
 ## General
 
-zen-settings-window-default-browser = { -brand-short-name } works best as your default browser
-zen-settings-window-default-browser-button = Set { -brand-short-name } as Default
-zen-settings-window-startup-header = Startup
-zen-settings-window-launch-on-login = Open { -brand-short-name } automatically when your computer starts up
-zen-settings-window-restore-session = Open previous windows and tabs
-zen-settings-window-continue-where-left-off = Continue where you left off
-zen-settings-window-check-default-browser = Always check if { -brand-short-name } is your default browser
-zen-settings-window-downloads-header = Downloads
-zen-settings-window-download-location = Download location
+zen-settings-window-default-browser = Mae { -brand-short-name } yn gweithio orau fel eich porwr diofyn
+zen-settings-window-default-browser-button = Gosod { -brand-short-name } fel yr Arferol
+zen-settings-window-startup-header = Cychwyn
+zen-settings-window-launch-on-login = Agor { -brand-short-name } yn awtomatig pan fydd eich cyfrifiadur yn cychwyn
+zen-settings-window-restore-session = Agor ffenestri a thabiau blaenorol
+zen-settings-window-continue-where-left-off = Parhau lle gwnaethoch chi adael
+zen-settings-window-check-default-browser = Gwiriwch bob amser a yw { -brand-short-name } yn eich porwr arferol
+zen-settings-window-downloads-header = Llwythi i lawr
+zen-settings-window-download-location = Lleoliad llwytho i lawr
 zen-settings-window-download-location-other = 
-    .label = Other…
+    .label = Arall…
 zen-settings-window-download-location-ask = 
-    .label = Ask every time
-zen-settings-window-download-location-picker = Choose Download Folder
-zen-settings-window-updates-header = Updates
+    .label = Gofyn bob tro
+zen-settings-window-download-location-picker = Dewiswch Ffolder Llwytho i Lawr
+zen-settings-window-updates-header = Diweddariadau
 zen-settings-window-update-version = Version { $version }
-zen-settings-window-update-check = Check for Updates…
-zen-settings-window-update-history = Update history
-zen-settings-window-update-history-button = Show…
+zen-settings-window-update-check = Gwirio am Ddiweddariadau…
+zen-settings-window-update-history = Hanes diweddaru
+zen-settings-window-update-history-button = Dangos…
 
 ## Appearance
 
-zen-settings-window-layout-header = Layout
-zen-settings-window-layout = Toolbar layout
-zen-settings-window-layout-single = Single toolbar
-zen-settings-window-layout-multiple = Multiple toolbars
-zen-settings-window-layout-collapsed = Collapsed sidebar
-zen-settings-window-tabs-right = Show tabs on the right
-zen-settings-window-newtab-button = Show the new tab button in the tab list
-zen-settings-window-newtab-button-top = Keep the new tab button above the tabs
+zen-settings-window-layout-header = Cynllun
+zen-settings-window-layout = Cynllun y bar offer
+zen-settings-window-layout-single = Bar offer sengl
+zen-settings-window-layout-multiple = Bariau offer lluosog
+zen-settings-window-layout-collapsed = Bar ochr wedi'i leihau
+zen-settings-window-tabs-right = Dangos tabiau ar y dde
+zen-settings-window-newtab-button = Dangos y botwm tab newydd yn y rhestr tabiau
+zen-settings-window-newtab-button-top = Cadw'r botwm tab newydd uwchben y tabiau
 zen-settings-window-toolbar-tint = Tint pane toolbars with the page color
 zen-settings-window-toolbar-tint-description = In split view, each pane’s toolbar takes the color of its page.
 zen-settings-window-backdrop-header = Window

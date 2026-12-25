@@ -6,6 +6,8 @@ import {
   canonicalJSON,
   LAYOUT_RECORD_ID,
   RECORD_KINDS,
+  syncableContainerColor,
+  syncableContainerIcon,
   syncableIconUrl,
   syncLog,
   ZenSpacesSyncModel,
@@ -264,18 +266,18 @@ class nsZenSpacesSyncApplier {
           mapped !== null
             ? lazy.ContextualIdentityService.getPublicIdentityFromId(mapped)
             : null;
+        // Records from older clients can carry "" or legacy-only icon/color
+        // names; normalize before storing so this device's container list
+        // stays valid for browser.contextualIdentities.query() (gh-17240).
+        const icon = syncableContainerIcon(data.icon);
+        const color = syncableContainerColor(data.color);
         if (existing) {
-          lazy.ContextualIdentityService.update(
-            mapped,
-            data.name,
-            data.icon,
-            data.color
-          );
+          lazy.ContextualIdentityService.update(mapped, data.name, icon, color);
         } else {
           const identity = lazy.ContextualIdentityService.create(
             data.name,
-            data.icon,
-            data.color
+            icon,
+            color
           );
           ZenSpacesSyncModel.registerContainerGuid(
             guid,

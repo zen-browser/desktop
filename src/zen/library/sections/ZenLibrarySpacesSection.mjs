@@ -105,6 +105,11 @@ export class ZenLibrarySpacesSection extends MozLitElement {
       return;
     }
     this.#scheduleStripsRefresh(spaceOf(event.target));
+    const from =
+      event.type === "TabMove" && event.detail?.previousTabState?.workspaceId;
+    if (from) {
+      this.#scheduleStripsRefresh(from);
+    }
   };
   #refreshTimer = null;
   /** @type {Set<string>|null} The spaces to rebuild, or null for every card */

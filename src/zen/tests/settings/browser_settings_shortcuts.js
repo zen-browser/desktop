@@ -76,6 +76,10 @@ add_task(async function test_shortcuts_pane() {
     allRows().length,
     "Searching hides the other shortcuts"
   );
+  const spelled = AppConstants.platform == "macosx" ? "command s" : "ctrl s";
+  search.value = spelled;
+  search.dispatchEvent(new win.Event("input", { bubbles: true }));
+  ok(!row().hidden, "Searching the keys spelled out finds the shortcut");
   search.value = "no shortcut is called this";
   search.dispatchEvent(new win.Event("input", { bubbles: true }));
   ok(
@@ -174,8 +178,29 @@ add_task(async function test_shortcuts_pane() {
     "Named modifiers"
   );
   Assert.deepEqual(shortcutKeys("Ctrl++"), ["Ctrl", "+"], "The plus key");
+  Assert.deepEqual(shortcutKeys("⌘+"), ["⌘", "+"], "The plus key on macOS");
   Assert.deepEqual(shortcutKeys("⌘"), ["⌘"], "A lone symbol is the key");
   Assert.deepEqual(shortcutKeys(""), [], "No shortcut, no keys");
+
+  const { searchableText } =
+    win.gZenSettingsWindow.sections.shortcuts.constructor;
+  const searchable = searchableText("Find", "⌥⌘K");
+  ok(searchable.includes("option command k"), "macOS symbols spelled out");
+  ok(searchable.includes("opt cmd k"), "and with their short names");
+  ok(searchable.includes("⌥⌘k"), "The keys as shown still match");
+  ok(
+    searchableText("Next", "⌥⌘→").includes("option command right arrow"),
+    "Arrow symbols spelled out"
+  );
+  ok(
+    searchableText("New", "Ctrl+Shift+N").includes("ctrl shift n"),
+    "Named modifiers spelled out without the plus signs"
+  );
+  ok(
+    searchableText("Zoom In", "⌘+").includes("command +"),
+    "The plus key keeps its modifier on macOS"
+  );
+  is(searchableText("Find", ""), "find", "No shortcut adds no keys");
 
   await BrowserTestUtils.closeWindow(win);
 });

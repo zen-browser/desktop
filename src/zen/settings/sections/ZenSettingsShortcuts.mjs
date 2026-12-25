@@ -22,6 +22,15 @@ const kGlobalShortcutsPref = "zen.keyboard.global-shortcuts.enabled";
 const kLittleWindowRoute = "little-window";
 const kMostRecentSpaceRoute = "most-recent-space";
 const kModifierSymbols = "⌃⌥⇧⌘";
+// Names of the key symbols macOS shows, so a search can spell them out.
+const kKeySymbolNames = {
+  "⌃": ["control", "ctrl"],
+  "⌥": ["option", "opt"],
+  "⇧": ["shift"],
+  "⌘": ["command", "cmd"],
+  "←": ["left arrow"],
+  "→": ["right arrow"],
+};
 
 const kFaceReachPx = 5;
 const kFaceHalfReachDistancePx = 90;
@@ -336,6 +345,10 @@ export class ZenSettingsShortcuts {
       return;
     }
     row.dataset.shortcut = key.shortcut;
+    row.dataset.searchable = ZenSettingsShortcuts.searchableText(
+      row.dataset.label,
+      key.shortcut
+    );
     row.toggleAttribute("data-internal", !!key.internal);
     row.toggleAttribute("data-customized", !!key.isCustomized);
     const keycap = row.querySelector(".zen-settings-keycap");
@@ -370,10 +383,7 @@ export class ZenSettingsShortcuts {
     for (const section of this.#shortcutsList.children) {
       let sectionMatches = false;
       for (const row of section.querySelectorAll(".zen-settings-shortcut")) {
-        const matches =
-          !query ||
-          row.dataset.label.toLowerCase().includes(query) ||
-          row.dataset.shortcut.toLowerCase().includes(query);
+        const matches = !query || row.dataset.searchable.includes(query);
         row.hidden = !matches;
         sectionMatches ||= matches;
       }
@@ -401,6 +411,32 @@ export class ZenSettingsShortcuts {
   }
 
   /**
+   * The text a search matches for a shortcut row: its name, its keys as shown,
+   * and the keys spelled out, e.g. "⇧⌘N" also as "shift command n".
+   *
+   * @param {string} label
+   * @param {string} shortcut
+   * @returns {string}
+   */
+  static searchableText(label, shortcut) {
+    const keys = ZenSettingsShortcuts.shortcutKeys(shortcut);
+    const spell = pickName =>
+      keys
+        .map(key =>
+          kKeySymbolNames[key] ? pickName(kKeySymbolNames[key]) : key
+        )
+        .join(" ");
+    const spellings = new Set([
+      spell(names => names[0]),
+      spell(names => names.at(-1)),
+    ]);
+    return [label, shortcut, ...spellings]
+      .filter(Boolean)
+      .join(" ")
+      .toLowerCase();
+  }
+
+  /**
    * Splits a shortcut as it is displayed into the keys to press, e.g. "⇧⌘N"
    * into "⇧", "⌘" and "N", or "Ctrl+Shift+N" into "Ctrl", "Shift" and "N".
    *
@@ -411,7 +447,9 @@ export class ZenSettingsShortcuts {
     if (!shortcut) {
       return [];
     }
-    if (shortcut.includes("+") && shortcut.length > 1) {
+    // macOS writes modifiers as symbols with no "+", e.g. "⌘+" for Zoom In.
+    const usesSymbols = kModifierSymbols.includes(shortcut[0]);
+    if (!usesSymbols && shortcut.includes("+") && shortcut.length > 1) {
       // The key itself may be "+", which leaves an empty last part.
       const parts = shortcut.split("+");
       if (parts.at(-1) == "") {

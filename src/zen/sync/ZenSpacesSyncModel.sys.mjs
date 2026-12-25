@@ -330,6 +330,34 @@ class nsZenSpacesSyncModel {
     this.#file.saveSoon();
   }
 
+  /**
+   * Finds an identical local container that never reached the server, so that
+   * it can take over an incoming guid. A synced container has to keep its own:
+   * dropping an uploaded guid sends a tombstone, which deletes the container
+   * and its cookies on every other device.
+   *
+   * @param {{name: string, icon: string, color: string}} data
+   * @param {Set<number>} claimed - ids already matched to an incoming record.
+   * @returns {?number}
+   */
+  findUnsyncedContainer({ name, icon, color }, claimed) {
+    const { uploaded, synthesizedContainers } = this.#data();
+    const match = lazy.ContextualIdentityService.getPublicIdentities().find(
+      identity => {
+        const guid = this.guidForContextId(identity.userContextId);
+        return (
+          identity.name === name &&
+          identity.icon === icon &&
+          identity.color === color &&
+          !claimed.has(identity.userContextId) &&
+          !(guid in uploaded) &&
+          !(guid in synthesizedContainers)
+        );
+      }
+    );
+    return match?.userContextId ?? null;
+  }
+
   forgetContainerGuid(guid) {
     const data = this.#data();
     let changed = false;
@@ -819,6 +847,10 @@ class nsZenSpacesSyncModel {
    */
   #sidebarReady() {
     return !!lazy.ZenSessionStore.getSidebarData()?.spaces?.length;
+  }
+
+  hasUploadedSnapshot() {
+    return !!Object.keys(this.#data().uploaded).length;
   }
 
   /**

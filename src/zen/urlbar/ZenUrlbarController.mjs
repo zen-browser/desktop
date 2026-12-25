@@ -684,7 +684,7 @@ export class nsZenUrlbarController {
    * @returns {string}
    */
   trimURL(aURL) {
-    if (gURLBar.hasAttribute("breakout-extend")) {
+    if (gURLBar.hasAttribute("breakout-extend") && gURLBar.focused) {
       return aURL;
     }
     if (

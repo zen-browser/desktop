@@ -854,6 +854,14 @@ class nsZenSpacesSyncModel {
   }
 
   /**
+   * @param {string} id
+   * @returns {boolean} Whether the record exists here or reached the server.
+   */
+  isKnownRecord(id) {
+    return this.itemExists(id) || id in this.#data().uploaded;
+  }
+
+  /**
    * Changes = diff between the current projections and the last state the
    * server acknowledged. Ids present locally with different content are
    * modified; ids only present in the uploaded snapshot are deletions.

@@ -143,3 +143,41 @@ add_task(async function test_LostSnapshotFetchesEverythingAgain() {
     await engine.setLastSync(originalLastSync);
   }
 });
+
+add_task(async function test_ReplacedGuidIsNotTombstoned() {
+  await Service.promiseInitialized;
+  const engine = Service.engineManager.get("spaces");
+  const name = "Kept container";
+  const originalUpload = SyncEngine.prototype._uploadOutgoing;
+  let uploading;
+  SyncEngine.prototype._uploadOutgoing = async function () {
+    uploading = this._modified.ids().sort();
+  };
+  try {
+    await ZenSpacesSyncApplier.applyBatch([
+      containerRecord("dup-kept", name),
+      containerRecord("dup-removed", `${name} 2`),
+    ]);
+    ContextualIdentityService.remove(idsNamed(`${name} 2`)[0]);
+    await collectProjections();
+
+    engine._modified.replace({
+      "dup-kept": 1,
+      "dup-removed": 1,
+      "dup-replaced": 1,
+    });
+    await engine._uploadOutgoing();
+
+    Assert.deepEqual(
+      uploading,
+      ["dup-kept", "dup-removed"],
+      "Only a guid the server got from us can be uploaded as deleted"
+    );
+  } finally {
+    SyncEngine.prototype._uploadOutgoing = originalUpload;
+    engine._modified.clear();
+    removeContainers(name);
+    ZenSpacesSyncModel.forgetContainerGuid("dup-removed");
+    ZenSpacesSyncModel.noteApplied("dup-removed", null);
+  }
+});

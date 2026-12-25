@@ -22,7 +22,20 @@ ChromeUtils.defineESModuleGetters(lazy, {
   DownloadsViewUI:
     "moz-src:///browser/components/downloads/DownloadsViewUI.sys.mjs",
   FileUtils: "resource://gre/modules/FileUtils.sys.mjs",
+  hiddenMediaPaths: "moz-src:///zen/library/ZenLibraryUtils.sys.mjs",
+  hideMediaPath: "moz-src:///zen/library/ZenLibraryUtils.sys.mjs",
+  launchFile: "moz-src:///zen/library/ZenLibraryUtils.sys.mjs",
+  startFileDrag: "moz-src:///zen/library/ZenLibraryUtils.sys.mjs",
+  wantsRecents: "moz-src:///zen/library/ZenLibraryUtils.sys.mjs",
+  ZenLibraryMediaMenu: "moz-src:///zen/library/ZenLibraryUtils.sys.mjs",
+  ZenRecentFiles: "moz-src:///zen/library/ZenLibraryUtils.sys.mjs",
 });
+
+const RECENT_PREFS = [
+  "zen.library.media.enabled",
+  "zen.library.media.recents",
+  "zen.library.media.hidden",
+];
 
 const ENTRIES = 4;
 const CLOSE_DELAY_MS = 200;
@@ -67,6 +80,19 @@ class ZenLibraryDownloadStack {
   #recentNewDownload = false;
   #closeTimer = null;
   #contextMenuOpen = false;
+  #unsubscribeRecents = null;
+  #hiddenPaths = null;
+  #fileMenu = null;
+  #prefObserver = {
+    observe: (subject, topic, pref) => {
+      if (pref === "zen.library.media.hidden") {
+        this.#hiddenPaths = null;
+        this.#update();
+      } else {
+        this.#syncRecents();
+      }
+    },
+  };
 
   /**
    * @param {Element} button - The library toolbar button
@@ -94,6 +120,52 @@ class ZenLibraryDownloadStack {
     // This session's downloads, the way the downloads panel takes them.
     this.#data = lazy.DownloadsCommon.getData(this.#window);
     this.#data.addView(this);
+
+    for (const pref of RECENT_PREFS) {
+      Services.prefs.addObserver(pref, this.#prefObserver);
+    }
+    this.#syncRecents();
+  }
+
+  #syncRecents() {
+    this.#hiddenPaths = null;
+    if (
+      Services.prefs.getBoolPref("zen.library.media.enabled", false) &&
+      lazy.wantsRecents(this.#window)
+    ) {
+      this.#unsubscribeRecents ??= lazy.ZenRecentFiles.subscribe(() =>
+        this.#update()
+      );
+    } else {
+      this.#stopRecents();
+    }
+    this.#update();
+  }
+
+  #stopRecents() {
+    this.#unsubscribeRecents?.();
+    this.#unsubscribeRecents = null;
+  }
+
+  get #recentFiles() {
+    return this.#unsubscribeRecents ? lazy.ZenRecentFiles.files : new Map();
+  }
+
+  get #rows() {
+    this.#hiddenPaths ??= lazy.hiddenMediaPaths();
+    const downloaded = new Set(
+      this.#downloads.map(download => download.target?.path).filter(Boolean)
+    );
+    const rows = this.#downloads.map(download => ({
+      download,
+      time: download.startTime ? new Date(download.startTime).getTime() : 0,
+    }));
+    for (const file of this.#recentFiles.values()) {
+      if (!downloaded.has(file.path) && !this.#hiddenPaths.has(file.path)) {
+        rows.push({ file, time: file.lastModified });
+      }
+    }
+    return rows.sort((a, b) => a.time - b.time).slice(-ENTRIES);
   }
 
   get #isPrivate() {
@@ -116,6 +188,12 @@ class ZenLibraryDownloadStack {
   destroy() {
     this.#window.removeEventListener("unload", this);
     this.#data.removeView(this);
+    for (const pref of RECENT_PREFS) {
+      Services.prefs.removeObserver(pref, this.#prefObserver);
+    }
+    this.#stopRecents();
+    this.#fileMenu?.destroy();
+    this.#fileMenu = null;
     this.#window.clearTimeout(this.#closeTimer);
     this.#list.remove();
   }
@@ -165,8 +243,11 @@ class ZenLibraryDownloadStack {
   }
 
   #open() {
+    if (this.#unsubscribeRecents) {
+      lazy.ZenRecentFiles.prune();
+    }
     if (
-      !this.#downloads.length ||
+      !this.#rows.length ||
       this.#footButtons.hasAttribute("zen-library-stack-open")
     ) {
       return;
@@ -270,20 +351,39 @@ class ZenLibraryDownloadStack {
     this.#entries = [...list.children];
     for (const entry of this.#entries) {
       entry.setAttribute("draggable", "true");
-      entry.addEventListener("dragstart", event =>
-        this.#onDragStart(event, entry.download)
-      );
+      entry.addEventListener("dragstart", event => {
+        if (entry.file) {
+          lazy.startFileDrag(event, entry.file.path);
+        } else {
+          this.#onDragStart(event, entry.download);
+        }
+      });
       entry.addEventListener("click", event => {
-        if (event.button === 0) {
+        if (event.button !== 0) {
+          return;
+        }
+        if (entry.file) {
+          lazy.launchFile(this.#window, entry.file.path);
+        } else {
           this.#openDownload(entry.download);
         }
       });
-      entry.addEventListener("contextmenu", event =>
-        this.#showContextMenu(event, entry.download)
-      );
+      entry.addEventListener("contextmenu", event => {
+        if (entry.file) {
+          this.#showFileMenu(event, entry.file);
+        } else {
+          this.#showContextMenu(event, entry.download);
+        }
+      });
       const action = entry.querySelector(".zen-library-download-action");
       action.addEventListener("click", event => event.stopPropagation());
-      action.addEventListener("command", () => this.#rowAction(entry.download));
+      action.addEventListener("command", () => {
+        if (entry.file) {
+          new lazy.FileUtils.File(entry.file.path).reveal();
+        } else {
+          this.#rowAction(entry.download);
+        }
+      });
     }
     return list;
   }
@@ -380,6 +480,53 @@ class ZenLibraryDownloadStack {
     }
   }
 
+  #showFileMenu(event, file) {
+    event.preventDefault();
+    event.stopPropagation();
+    this.#fileMenu ??= new lazy.ZenLibraryMediaMenu(this.#window, {
+      onHide: item => lazy.hideMediaPath(item.path),
+      onHidden: () => {
+        this.#contextMenuOpen = false;
+        this.#scheduleClose();
+      },
+    });
+    this.#contextMenuOpen = true;
+    this.#fileMenu.openAtPointer(event, file);
+  }
+
+  #updateFileEntry(entry, file) {
+    const badge = entry.querySelector(".zen-library-download-badge");
+    badge.toggleAttribute("downloading", false);
+    const preview =
+      !file.cloudPlaceholder && lazy.canDrawThumbnail(file.path)
+        ? PathUtils.toFileURI(file.path)
+        : null;
+    badge.style.setProperty(
+      "--download-image",
+      `${preview ? `url('${preview}'), ` : ""}url('moz-icon://${file.path}?size=32&state=normal')`
+    );
+    badge.querySelector(
+      ".zen-library-download-progress-arc"
+    ).style.strokeDasharray = "0 100";
+    const name = PathUtils.filename(file.path);
+    entry.querySelector(".zen-library-download-list-title").textContent = name;
+    entry.setAttribute("tooltiptext", name);
+    const subtitle = entry.querySelector(".zen-library-download-list-subtitle");
+    subtitle.removeAttribute("data-l10n-id");
+    const [size, unit] = lazy.DownloadUtils.convertByteUnits(file.size);
+    const [date] = lazy.DownloadUtils.getReadableDates(
+      new Date(file.lastModified)
+    );
+    subtitle.textContent = this.#joinStatus(`${size} ${unit}`, date);
+    entry.toggleAttribute("downloading", false);
+    entry.toggleAttribute("open-when-done", false);
+    entry.toggleAttribute("show-in-folder", true);
+    this.#window.document.l10n.setAttributes(
+      entry.querySelector(".zen-library-download-action"),
+      "library-downloads-show-tooltip"
+    );
+  }
+
   #onDragStart(event, download) {
     if (!this.#hasFile(download)) {
       event.preventDefault();
@@ -396,14 +543,23 @@ class ZenLibraryDownloadStack {
   }
 
   #updateList() {
-    const shown = this.#downloads.slice(-ENTRIES);
+    const shown = this.#rows;
     const unused = ENTRIES - shown.length;
     const badgeDownload = this.#badgeDownload;
     this.#entries.forEach((entry, i) => {
-      const download = shown[i - unused];
-      entry.hidden = !download;
+      const row = shown[i - unused];
+      const download = row?.download;
+      entry.hidden = !row;
       entry.download = download ?? null;
-      entry.toggleAttribute("badge-target", entry.download === badgeDownload);
+      entry.file = row?.file ?? null;
+      entry.toggleAttribute(
+        "badge-target",
+        !!download && download === badgeDownload
+      );
+      if (row?.file) {
+        this.#updateFileEntry(entry, row.file);
+        return;
+      }
       if (!download) {
         return;
       }

@@ -19,3 +19,12 @@
 
 - name: zen.library.media.folders
   value: "downloads,documents,pictures"
+
+- name: zen.library.media.recents
+  value: true
+
+- name: zen.library.media.hidden
+  value: ""
+
+- name: zen.library.media.recents.documents
+  value: true

@@ -76,6 +76,7 @@ library-media-opt-in-button = Show Media
 library-media-opt-in-note = Media never leaves your computer and is not viewable by anyone but you.
 library-media-filter-title = Filter Media…
 library-media-filter-folders = Where to look
+library-media-filter-recents = Recents
 library-media-open-in = Open in { $app }
 library-media-close =
     .title = Close
@@ -89,6 +90,20 @@ library-media-menu-open =
     .label = Open
 library-media-menu-copy =
     .label = Copy
+library-media-menu-copy-image =
+    .label = Copy Image
+library-media-menu-send-messages =
+    .label = Send via Messages
+library-media-menu-airdrop =
+    .label = AirDrop
+library-media-menu-hide =
+    .label = Hide from Zen
+library-media-menu-show =
+    .label =
+        { PLATFORM() ->
+            [macos] Show in Finder
+           *[other] Show in Folder
+        }
 library-history-opened-in-background = Opened tab in a new tab
 library-history-forget-button =
     .title = Remove from history

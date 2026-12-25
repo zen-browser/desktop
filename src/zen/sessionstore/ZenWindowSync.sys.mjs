@@ -839,6 +839,12 @@ class nsZenWindowSync {
    * @param {boolean} onClose - Indicates if the swap is done during a tab close operation.
    */
   #withRestoreTabProgressListener(aTab, callback, onClose = false) {
+    // An unloaded tab has no listeners to restore, and reading the web
+    // progress of its browser would load it again.
+    if (aTab.hasAttribute("pending")) {
+      callback();
+      return;
+    }
     const otherTabBrowser = aTab.documentGlobal?.gBrowser;
     const otherBrowser = aTab.linkedBrowser;
 
@@ -982,6 +988,7 @@ class nsZenWindowSync {
         // around this limitation somehow.
         if (
           !onClose &&
+          !aOtherTab.hasAttribute("pending") &&
           (aOtherTab.linkedBrowser?.currentURI.spec !== "about:blank" ||
             aOtherTab.hasAttribute("busy"))
         ) {

@@ -12,8 +12,9 @@
  * `zen.urlbar.split-newtab.history-scope` to "all" to mix in every page
  * from history instead. Right column: while the box is empty, tabs playing
  * something in the background (audio, or video in the mini player) from any
- * space, then Essentials and pinned tabs; search engine autocomplete (Google
- * by default) once you type.
+ * space, then Essentials in sidebar order, then the space's pinned tabs with
+ * the ones you're most likely to want first (ranked like the left column);
+ * search engine autocomplete (Google by default) once you type.
  *
  * Keys, only while the panel is shown:
  *   Down/Up     move through the selected column. Up from the text box with
@@ -340,7 +341,8 @@ export class nsZenSplitNewTab {
     this.#query = query;
     this.#select(null, -1);
 
-    this.#items.left = this.#suggestedItems(query, this.#spaceHistoryRows());
+    const historyRows = this.#spaceHistoryRows();
+    this.#items.left = this.#suggestedItems(query, historyRows);
     if (!this.#spaceScoped) {
       this.#loadHistory(query);
     }
@@ -349,12 +351,21 @@ export class nsZenSplitNewTab {
       this.#scheduleSuggestions(query);
     } else {
       this.#stopSuggestions();
-      this.#items.right = [...this.#playingTabs(), ...this.#pinnedTabs()].slice(
-        0,
-        this.maxRows
-      );
+      this.#items.right = this.#emptyQueryRightItems(historyRows);
     }
     this.#render();
+  }
+
+  /**
+   * The right column while the box is empty.
+   *
+   * @param {object[]} historyRows Rows from spaceVisits() or queryHistory().
+   */
+  #emptyQueryRightItems(historyRows) {
+    return [...this.#playingTabs(), ...this.#pinnedTabs(historyRows)].slice(
+      0,
+      this.maxRows
+    );
   }
 
   // Section: data
@@ -512,18 +523,28 @@ export class nsZenSplitNewTab {
       if (seq !== this.#historySeq || !this.#active || query !== this.#query) {
         return;
       }
+      // With text typed the right column holds search suggestions, which
+      // history doesn't change.
       const selected =
-        this.#column === LEFT ? this.#items.left[this.#index] : null;
+        this.#column === LEFT || (this.#column === RIGHT && !query)
+          ? this.#items[this.#column][this.#index]
+          : null;
       this.#items.left = this.#suggestedItems(query, historyRows);
+      if (!query) {
+        this.#items.right = this.#emptyQueryRightItems(historyRows);
+      }
       if (selected) {
-        // Keep the row you already moved to, wherever it ended up.
-        const index = this.#items.left.findIndex(
-          item => item.url === selected.url
-        );
+        // Keep the row you already moved to, wherever it ended up. Two pinned
+        // tabs can share a URL, so look for the same tab first.
+        const items = this.#items[this.#column];
+        let index = selected.tab
+          ? items.findIndex(item => item.tab === selected.tab)
+          : -1;
+        if (index < 0) {
+          index = items.findIndex(item => item.url === selected.url);
+        }
         this.#index =
-          index >= 0
-            ? index
-            : Math.min(this.#index, this.#items.left.length - 1);
+          index >= 0 ? index : Math.min(this.#index, items.length - 1);
         if (this.#index < 0) {
           this.#column = null;
         }
@@ -567,18 +588,37 @@ export class nsZenSplitNewTab {
   }
 
   /**
-   * Essentials first, then the space's pinned tabs, in sidebar order. Tabs
-   * already listed as playing are left out.
+   * Essentials first, in sidebar order, then the space's pinned tabs (also
+   * those in folders), the ones you're most likely to want first. Pinned tabs
+   * that score the same keep their sidebar order. Tabs already listed as
+   * playing are left out.
+   *
+   * @param {object[]} historyRows Rows from spaceVisits() or queryHistory().
    */
-  #pinnedTabs() {
+  #pinnedTabs(historyRows) {
     const tabs = this.#spaceTabs().filter(tab => !this.#playingState(tab));
     const essentials = tabs.filter(tab => tab.hasAttribute("zen-essential"));
-    const pinned = tabs.filter(
-      tab => tab.pinned && !tab.hasAttribute("zen-essential")
+    const frecencyByPage = new Map(
+      historyRows.map(row => [lazy.pageKey(row.url), row.frecency])
     );
-    return [...essentials, ...pinned]
-      .slice(0, this.maxRows)
-      .map(tab => this.#tabItem(tab));
+    const pinned = tabs
+      .filter(tab => tab.pinned && !tab.hasAttribute("zen-essential"))
+      .map(tab => {
+        const item = this.#tabItem(tab);
+        return {
+          ...item,
+          isOpen: true,
+          lastUsed: tab.lastAccessed || 0,
+          frecency: frecencyByPage.get(lazy.pageKey(item.url)) || 0,
+        };
+      });
+    const ranked = lazy.rankCandidates(pinned, {
+      habit: lazy.zenTabHabits.habitFrom(this.#tabURL(gBrowser.selectedTab)),
+    });
+    return [...essentials.map(tab => this.#tabItem(tab)), ...ranked].slice(
+      0,
+      this.maxRows
+    );
   }
 
   #scheduleSuggestions(query) {

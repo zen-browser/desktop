@@ -97,8 +97,11 @@ zen-live-folder-github-pull-requests =
 zen-live-folder-github-issues =
     .label = Issues
 
-zen-live-folder-github-option-repo-list-note =
+zen-live-folder-github-option-repo-list-pr-note =
     .label = This list is generated based on your currently active pull requests.
+
+zen-live-folder-github-option-repo-list-issue-note =
+    .label = This list is generated based on your currently active issues.
 
 zen-live-folders-promotion-title = Live Folder Created!
 zen-live-folders-promotion-description = Latest content from your RSS feeds or GitHub pull requests will appear here automatically.

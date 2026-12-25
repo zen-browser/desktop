@@ -212,14 +212,21 @@ add_task(async function test_Welcome_Steps() {
     options[1].querySelector("input").checked,
     "The selected option should be checked"
   );
+  const selectedSearchEngineName = options[1]
+    .querySelector(".zen-welcome-option-label")
+    .textContent.trim();
   Assert.equal(
     engineName.name,
-    options[1].querySelector(".zen-welcome-option-label").textContent.trim(),
+    selectedSearchEngineName,
     "The default search engine should match the selected option"
   );
 
   await goNextWelcomePage("zen-generic-next");
   ok(true, "Welcome Search Step Test Finished");
+
+  // Simulate SearchService reverting to the app default mid-onboarding (e.g.
+  // due to async region detection reloading search engines).
+  lazy.SearchService.resetToAppDefaultEngine();
 
   await TestUtils.waitForCondition(
     () => currentPageContent()?.getAttribute("page") === "essentials",
@@ -277,6 +284,13 @@ add_task(async function test_Welcome_Steps() {
   ok(true, "Welcome Finish Step Test Finished");
 
   await wait(3000); // Wait for the finish animation to complete
+
+  const finalDefaultEngine = await lazy.SearchService.getDefault();
+  Assert.equal(
+    finalDefaultEngine.name,
+    selectedSearchEngineName,
+    "The search engine chosen during onboarding should be preserved after finishing"
+  );
 
   for (const url of urlsToCheck) {
     ok(

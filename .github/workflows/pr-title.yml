@@ -1,12 +1,10 @@
 name: PR title
 
 on:
-  workflow_run:
-    workflows: ["PR title trigger"]
-    types: [completed]
+  pull_request_target:
+    types: [opened, reopened, edited]
   # Crowdin commits its translations with [ci skip], which stops GitHub from
-  # raising the pull_request event "PR title trigger" listens for, so those
-  # pull requests never reach the check that way and are swept up here.
+  # raising pull request events, so those pull requests are swept up here.
   schedule:
     - cron: "*/30 * * * *"
   workflow_dispatch:
@@ -15,12 +13,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: pr-title-${{ github.event.workflow_run.head_branch || 'sweep' }}
+  group: pr-title-${{ github.event.pull_request.number || 'sweep' }}
   cancel-in-progress: false
 
 jobs:
   check:
-    name: Link the issue named in the title, or close the PR
+    name: Link and assign the issue named in the title, or close the PR
     runs-on: ubuntu-latest
 
     permissions:
@@ -33,32 +31,22 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
           EVENT: ${{ github.event_name }}
-          HEAD_OWNER: ${{ github.event.workflow_run.head_repository.owner.login }}
-          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
           L10N_BRANCH: l10n_dev
           L10N_MILESTONE: Localization
+          L10N_INTERVAL_DAYS: 30
         run: |
           set -euo pipefail
 
-          # The sweep only looks at the translation branch. Every other pull
-          # request arrives through the trigger, and a pull request this check
-          # has not seen yet may be one whose run is still waiting for a
-          # maintainer to approve it, which must not be mistaken for a title
-          # that names no issue.
-          if [ "$EVENT" != workflow_run ]; then
-            HEAD_OWNER="${REPO%/*}"
-            HEAD_BRANCH="$L10N_BRANCH"
-          fi
-
-          prs=$(gh api -X GET "repos/$REPO/pulls" -f state=open \
-            -f head="$HEAD_OWNER:$HEAD_BRANCH" \
-            | jq -r --arg owner "$HEAD_OWNER" --arg branch "$HEAD_BRANCH" '
-              .[]
-              | select(.head.ref == $branch and .head.repo.owner.login == $owner)
-              | .number')
-          if [ -z "$prs" ]; then
-            echo "No open pull request from $HEAD_OWNER:$HEAD_BRANCH."
-            exit 0
+          if [ "$EVENT" = pull_request_target ]; then
+            prs="$PR_NUMBER"
+          else
+            prs=$(gh api -X GET "repos/$REPO/pulls" -f state=open \
+              -f head="${REPO%/*}:$L10N_BRANCH" --jq '.[].number')
+            if [ -z "$prs" ]; then
+              echo "No open pull request from $L10N_BRANCH."
+              exit 0
+            fi
           fi
 
           for PR in $prs; do
@@ -74,6 +62,7 @@ jobs:
           AUTHOR=$(jq -r '.user.login' <<< "$pr")
           AUTHOR_TYPE=$(jq -r '.user.type' <<< "$pr")
           HEAD_REF=$(jq -r '.head.ref' <<< "$pr")
+          HEAD_REPO=$(jq -r '.head.repo.full_name // ""' <<< "$pr")
           LABELS=$(jq -c '[.labels[].name]' <<< "$pr")
 
           if printf '%s' "$LABELS" | grep -q '"skip-title-check"'; then
@@ -91,6 +80,23 @@ jobs:
             }' --jq '[.data.repository.pullRequest.closingIssuesReferences.nodes[].number] | join(" ")')
 
           issue=$(printf '%s' "$TITLE" | sed -nE 's/^[[:space:]]*gh-([0-9]+)[[:space:]]*:.*/\1/p')
+
+          if [ "$HEAD_REF" = "$L10N_BRANCH" ] && [ "$HEAD_REPO" = "$REPO" ]; then
+            last_merged=$(gh pr list --repo "$REPO" --state merged --head "$L10N_BRANCH" \
+              --limit 1 --json mergedAt --jq '.[0].mergedAt // empty')
+            if [ -n "$last_merged" ]; then
+              age_days=$(( ($(date +%s) - $(date -d "$last_merged" +%s)) / 86400 ))
+              if [ "$age_days" -lt "$L10N_INTERVAL_DAYS" ]; then
+                gh pr close "$PR" --repo "$REPO"
+                for tracker in $linked; do
+                  gh issue close "$tracker" --repo "$REPO" --reason "not planned" \
+                    || echo "::warning::Could not close #$tracker."
+                done
+                echo "Closed #$PR: translations were last merged $age_days days ago, the next sync is due after $L10N_INTERVAL_DAYS."
+                exit 0
+              fi
+            fi
+          fi
 
           if [ -z "$issue" ] && [ "$HEAD_REF" = "$L10N_BRANCH" ]; then
             if [ -n "$linked" ]; then
@@ -133,7 +139,20 @@ jobs:
               kind=discussion
             fi
 
-            if [ "$kind" = issue ] && [ -z "$linked" ]; then
+            if [ "$kind" = issue ]; then
+              assignees=$(gh api "repos/$REPO/issues/$issue" --jq '.assignees | length')
+              if [ "$assignees" = 0 ]; then
+                assigned=$(gh api -X POST "repos/$REPO/issues/$issue/assignees" \
+                  -f "assignees[]=$AUTHOR" --jq '.assignees | length' || echo 0)
+                if [ "$assigned" = 0 ]; then
+                  echo "::warning::Could not assign #$issue to $AUTHOR."
+                else
+                  echo "Assigned #$issue to $AUTHOR."
+                fi
+              fi
+            fi
+
+            if [ "$kind" = issue ] && ! printf ' %s ' "$linked" | grep -q " $issue "; then
               printf '%s\n\nCloses #%s\n' "$BODY" "$issue" \
                 | gh pr edit "$PR" --repo "$REPO" --body-file -
               echo "Linked #$PR to issue #$issue."

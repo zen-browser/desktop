@@ -779,7 +779,6 @@ zen-library {
     justify-content: center;
     grid-template-columns: 1fr;
     padding: 0 !important;
-    max-width: var(--zen-sidebar-width);
     min-width: unset;
     width: 100% !important;
   }
@@ -1273,12 +1272,8 @@ zen-library {
   }
 
   &[hidden="true"] {
-    max-width: var(--zen-sidebar-width); /* To still allow essentials to grid the tabs */
-    min-width: var(--zen-sidebar-width);
-
     visibility: hidden;
     pointer-events: none;
-    position: fixed; /* Fix position to prevent scrolling */
   }
 }
 
@@ -1474,7 +1469,6 @@ zen-library {
     }
 
     :root:not([zen-sidebar-expanded="true"]) & {
-      max-width: var(--zen-sidebar-width);
       align-items: center;
     }
   }

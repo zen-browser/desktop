@@ -5,7 +5,6 @@
 unset MOZ_STDCXX_COMPAT
 
 ac_add_options --disable-dmd
-ac_add_options --enable-eme=widevine
 
 ZEN_MAC_SDK=$(ls -d "$HOME"/mac-sdk/MacOSX[0-9]*.sdk 2>/dev/null | head -n 1)
 

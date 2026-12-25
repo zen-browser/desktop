@@ -640,7 +640,7 @@ export class SelectorComponent {
         specifity < 1 && element.classList.length
           ? "." + [...element.classList].map(c => cssescape(c)).join(".")
           : "";
-      const tag = element.tagName ? element.tagName.toLowerCase() : "";
+      const tag = element.localName ? cssescape(element.localName) : "";
       return `${tag}${id}${cls}`;
     };
 

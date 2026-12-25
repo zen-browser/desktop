@@ -99,15 +99,6 @@ export class nsZenGoogleCalendarIntegration extends nsZenGoogleIntegration {
   }
 
   /**
-   * The calendar to list: the chosen account's own.
-   *
-   * @returns {Promise<string>}
-   */
-  async #source() {
-    return (await this.account()).email;
-  }
-
-  /**
    * The Authorization header Google's web client signs its calendar
    * requests with, from the session cookies of this container.
    *
@@ -143,49 +134,41 @@ export class nsZenGoogleCalendarIntegration extends nsZenGoogleIntegration {
   }
 
   async fetchItems() {
-    const source = await this.#source();
+    await this.account();
     const { start, end } = this.eventsWindow;
-    const items = await this.#fetchFromApi(source, start, end);
-    const now = Date.now();
-    return items.filter(item =>
-      item.allDay ? item.end > now : item.start < end
+    const calendars = await this.#calendars();
+    const lists = await Promise.all(
+      calendars.map(async calendar => {
+        const items = await this.#fetchEvents(calendar.id, start, end);
+        if (!calendar.primary && calendar.backgroundColor) {
+          for (const item of items) {
+            item.color = calendar.backgroundColor;
+          }
+        }
+        return items;
+      })
     );
+    const seen = new Set();
+    const now = Date.now();
+    return lists
+      .flat()
+      .filter(item => !seen.has(item.id) && seen.add(item.id))
+      .filter(item => (item.allDay ? item.end > now : item.start < end))
+      .sort((a, b) => Number(b.allDay) - Number(a.allDay) || a.start - b.start);
   }
 
   /**
-   * Today's events from the Calendar web API.
+   * A call to the Calendar web API, signed the way Google's web client does.
    *
-   * @param {string} source - The calendar to read, the account's own.
-   * @param {number} start - The window's start, in ms.
-   * @param {number} end - The window's end, in ms.
-   * @returns {Promise<object[]>}
+   * @param {string} url
+   * @param {string} what - Names the call in errors.
+   * @returns {Promise<object>} The parsed answer.
    */
-  async #fetchFromApi(source, start, end) {
+  async #api(url, what) {
     const auth = await this.authorization();
     if (!auth) {
       throw this.#signedOut();
     }
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const tomorrow = new Date(today);
-    tomorrow.setDate(tomorrow.getDate() + 1);
-    const dayStart = Math.min(start, today.getTime());
-    const dayEnd = new Date(Math.max(end, tomorrow.getTime()));
-    const params = new URLSearchParams({
-      calendarId: source,
-      singleEvents: "true",
-      maxResults: "400",
-      sanitizeHtml: "true",
-      key: this.constructor.webKey,
-      timeMin: new Date(dayStart).toISOString(),
-      timeMax: dayEnd.toISOString(),
-    });
-    for (const type of ["default", "focusTime", "outOfOffice"]) {
-      params.append("eventTypes", type);
-    }
-    const url =
-      `https://clients6.google.com/calendar/v3/calendars/` +
-      `${encodeURIComponent(source)}/events?${params}`;
     const { status, text, finalUrl } = await this.fetch(url, {
       headers: {
         Authorization: auth,
@@ -202,12 +185,68 @@ export class nsZenGoogleCalendarIntegration extends nsZenGoogleIntegration {
       throw new ZenIntegrationError("failed", "Calendar not found");
     }
     if (status !== 200) {
-      throw new ZenIntegrationError("failed", `HTTP ${status} for events`);
+      throw new ZenIntegrationError("failed", `HTTP ${status} for ${what}`);
     }
     try {
-      return lazy.parseEvents(JSON.parse(text));
+      return JSON.parse(text);
     } catch {
-      throw new ZenIntegrationError("failed", "Events were not JSON");
+      throw new ZenIntegrationError("failed", `The ${what} were not JSON`);
     }
+  }
+
+  /**
+   * The calendars ticked in the account's Calendar sidebar, its own first.
+   *
+   * @returns {Promise<object[]>}
+   */
+  async #calendars() {
+    const params = new URLSearchParams({ key: this.constructor.webKey });
+    const { items = [] } = await this.#api(
+      `https://clients6.google.com/calendar/v3/users/me/calendarList?${params}`,
+      "calendars"
+    );
+    const shown = items.filter(
+      calendar => calendar.selected && !calendar.hidden
+    );
+    if (!shown.length) {
+      return [{ id: (await this.account()).email, primary: true }];
+    }
+    return shown.sort((a, b) => Number(!!b.primary) - Number(!!a.primary));
+  }
+
+  /**
+   * Today's events of one calendar.
+   *
+   * @param {string} calendarId
+   * @param {number} start - The window's start, in ms.
+   * @param {number} end - The window's end, in ms.
+   * @returns {Promise<object[]>}
+   */
+  async #fetchEvents(calendarId, start, end) {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const tomorrow = new Date(today);
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    const dayStart = Math.min(start, today.getTime());
+    const dayEnd = new Date(Math.max(end, tomorrow.getTime()));
+    const params = new URLSearchParams({
+      calendarId,
+      singleEvents: "true",
+      maxResults: "400",
+      sanitizeHtml: "true",
+      key: this.constructor.webKey,
+      timeMin: new Date(dayStart).toISOString(),
+      timeMax: dayEnd.toISOString(),
+    });
+    for (const type of ["default", "focusTime", "outOfOffice"]) {
+      params.append("eventTypes", type);
+    }
+    return lazy.parseEvents(
+      await this.#api(
+        `https://clients6.google.com/calendar/v3/calendars/` +
+          `${encodeURIComponent(calendarId)}/events?${params}`,
+        "events"
+      )
+    );
   }
 }

@@ -1,5 +1,5 @@
 diff --git a/browser/components/tabbrowser/content/drag-and-drop.mjs b/browser/components/tabbrowser/content/drag-and-drop.mjs
-index d17e33fd7f720592ab8fd6b1c8aa7cbf0d50026e..41de26b119a1bde05d3a3a99bdfd30dd68ac6dd8 100644
+index d17e33fd7f720592ab8fd6b1c8aa7cbf0d50026e..f816e2e207743b49c5d6fa619ca4790fe02ada46 100644
 --- a/browser/components/tabbrowser/content/drag-and-drop.mjs
 +++ b/browser/components/tabbrowser/content/drag-and-drop.mjs
 @@ -47,6 +47,9 @@ const { isTab, isTabGroupLabel, isSplitViewWrapper } = Tabbrowser;
@@ -116,15 +116,7 @@ index d17e33fd7f720592ab8fd6b1c8aa7cbf0d50026e..41de26b119a1bde05d3a3a99bdfd30dd
          }
        }
      } else {
-@@ -646,6 +655,7 @@ export class TabDragAndDrop {
- 
-         let nextItem = this._tabbrowserTabs.dragAndDropElements[newIndex];
-         let tabGroup = isTab(nextItem) && nextItem.group;
-+          if (gZenViewSplitter.handleTabDrop(event, urls, replace, inBackground)) return;
-         gBrowser.loadTabs(urls, {
-           inBackground,
-           replace,
-@@ -680,6 +690,22 @@ export class TabDragAndDrop {
+@@ -680,6 +689,22 @@ export class TabDragAndDrop {
        this._expandGroupOnDrop(draggedTab);
      }
      this._resetTabsAfterDrop(draggedTab);
@@ -147,7 +139,7 @@ index d17e33fd7f720592ab8fd6b1c8aa7cbf0d50026e..41de26b119a1bde05d3a3a99bdfd30dd
  
      if (
        dt.mozUserCancelled ||
-@@ -1044,11 +1070,10 @@ export class TabDragAndDrop {
+@@ -1044,11 +1069,10 @@ export class TabDragAndDrop {
        return this.#getHorizontalScrollboxDragTarget(event, ignoreSides);
      }
      while (target) {
@@ -163,7 +155,7 @@ index d17e33fd7f720592ab8fd6b1c8aa7cbf0d50026e..41de26b119a1bde05d3a3a99bdfd30dd
          break;
        }
        target = target.parentNode;
-@@ -1078,6 +1103,9 @@ export class TabDragAndDrop {
+@@ -1078,6 +1102,9 @@ export class TabDragAndDrop {
          return null;
        }
      }
@@ -173,7 +165,7 @@ index d17e33fd7f720592ab8fd6b1c8aa7cbf0d50026e..41de26b119a1bde05d3a3a99bdfd30dd
      return target;
    }
  
-@@ -1144,17 +1172,24 @@ export class TabDragAndDrop {
+@@ -1144,17 +1171,24 @@ export class TabDragAndDrop {
      let periphery = draggedTab.ownerDocument.getElementById(
        "tabbrowser-arrowscrollbox-periphery"
      );
@@ -207,7 +199,7 @@ index d17e33fd7f720592ab8fd6b1c8aa7cbf0d50026e..41de26b119a1bde05d3a3a99bdfd30dd
    }
  
    /**
-@@ -1337,7 +1372,6 @@ export class TabDragAndDrop {
+@@ -1337,7 +1371,6 @@ export class TabDragAndDrop {
        // using updateDragImage. On Linux, we can use a panel.
        if (platform == "win" || platform == "macosx") {
          captureListener = function () {
@@ -215,7 +207,7 @@ index d17e33fd7f720592ab8fd6b1c8aa7cbf0d50026e..41de26b119a1bde05d3a3a99bdfd30dd
          };
        } else {
          // Create a panel to use it in setDragImage
-@@ -1373,7 +1407,6 @@ export class TabDragAndDrop {
+@@ -1373,7 +1406,6 @@ export class TabDragAndDrop {
        );
        dragImageOffset = dragImageOffset * scale;
      }
@@ -223,7 +215,7 @@ index d17e33fd7f720592ab8fd6b1c8aa7cbf0d50026e..41de26b119a1bde05d3a3a99bdfd30dd
  
      // _dragData.offsetX/Y give the coordinates that the mouse should be
      // positioned relative to the corner of the new window created upon
-@@ -1392,7 +1425,7 @@ export class TabDragAndDrop {
+@@ -1392,7 +1424,7 @@ export class TabDragAndDrop {
      let dropEffect = this.getDropEffectForTabDrag(event);
      let isMovingInTabStrip = !fromTabList && dropEffect == "move";
      let collapseTabGroupDuringDrag =
@@ -232,7 +224,7 @@ index d17e33fd7f720592ab8fd6b1c8aa7cbf0d50026e..41de26b119a1bde05d3a3a99bdfd30dd
  
      tab._dragData = {
        offsetX: this._tabbrowserTabs.verticalMode
-@@ -1402,7 +1435,7 @@ export class TabDragAndDrop {
+@@ -1402,7 +1434,7 @@ export class TabDragAndDrop {
          ? event.screenY - window.screenY - tabOffset
          : event.screenY - window.screenY,
        scrollPos:
@@ -241,7 +233,7 @@ index d17e33fd7f720592ab8fd6b1c8aa7cbf0d50026e..41de26b119a1bde05d3a3a99bdfd30dd
            ? this._tabbrowserTabs.pinnedTabsContainer.scrollPosition
            : this._tabbrowserTabs.arrowScrollbox.scrollPosition,
        screenX: event.screenX,
-@@ -1495,6 +1528,7 @@ export class TabDragAndDrop {
+@@ -1495,6 +1527,7 @@ export class TabDragAndDrop {
      if (tabStripItemElement.hasAttribute("dragtarget")) {
        return;
      }
@@ -249,7 +241,7 @@ index d17e33fd7f720592ab8fd6b1c8aa7cbf0d50026e..41de26b119a1bde05d3a3a99bdfd30dd
      let isPinned = tab.pinned;
      let dragAndDropElements = this._tabbrowserTabs.dragAndDropElements;
      let isGrid = this._tabbrowserTabs.isContainerVerticalPinnedGrid(tab);
-@@ -1865,23 +1899,6 @@ export class TabDragAndDrop {
+@@ -1865,23 +1898,6 @@ export class TabDragAndDrop {
  
      // Slide the relevant tabs to their new position.
      // non-moving tabs adjust for RTL
@@ -273,7 +265,7 @@ index d17e33fd7f720592ab8fd6b1c8aa7cbf0d50026e..41de26b119a1bde05d3a3a99bdfd30dd
      // moving tabs don't adjust for RTL
      for (let item of selectedElements) {
        if (
-@@ -1930,7 +1947,6 @@ export class TabDragAndDrop {
+@@ -1930,7 +1946,6 @@ export class TabDragAndDrop {
      for (let item of this._tabbrowserTabs.dragAndDropElements) {
        delete item._moveTogetherSelectedTabsData;
        item = elementToMove(item);
@@ -281,7 +273,7 @@ index d17e33fd7f720592ab8fd6b1c8aa7cbf0d50026e..41de26b119a1bde05d3a3a99bdfd30dd
        item.removeAttribute("multiselected-move-together");
      }
    }
-@@ -2863,7 +2879,6 @@ export class TabDragAndDrop {
+@@ -2863,7 +2878,6 @@ export class TabDragAndDrop {
        tab.style.top = "";
        tab.style.maxWidth = "";
        tab.style.pointerEvents = "";
@@ -289,7 +281,7 @@ index d17e33fd7f720592ab8fd6b1c8aa7cbf0d50026e..41de26b119a1bde05d3a3a99bdfd30dd
        tab.removeAttribute("small-stack");
        tab.removeAttribute("big-stack");
      }
-@@ -2872,11 +2887,9 @@ export class TabDragAndDrop {
+@@ -2872,11 +2886,9 @@ export class TabDragAndDrop {
      )) {
        label.style.width = "";
        label.style.maxWidth = "";

@@ -5,9 +5,3 @@
 zen-space-routing-settings = 
     .label = Gosodiadau Llwybro Gofod
 zen-space-routing-tab-routed-toast = Tab newydd wedi'i agor yn { $targetWorkspace }
-tab-context-zen-add-domain-to-sr = 
-    .label =
-        { $tabCount ->
-            [one] Ychwanegu Llwybr ar gyfer Parth
-           *[other] Ychwanegu Llwybr ar gyfer Parthau
-        }

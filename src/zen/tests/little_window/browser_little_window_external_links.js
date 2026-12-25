@@ -3,6 +3,9 @@
 
 "use strict";
 
+const { BrowserWindowTracker } = ChromeUtils.importESModule(
+  "resource:///modules/BrowserWindowTracker.sys.mjs"
+);
 const { gZenSpaceRoutingManager } = ChromeUtils.importESModule(
   "resource:///modules/zen/spacerouting/ZenSpaceRoutingManager.sys.mjs"
 );
@@ -126,3 +129,81 @@ add_task(async function test_external_link_from_the_command_line() {
   ok(true, "A link handed to the running application opens a little window");
   await BrowserTestUtils.closeWindow(win);
 });
+
+add_task(
+  async function test_external_link_without_regular_window_skips_opening_one() {
+    const entry = {
+      uri: Services.io.newURI(TEST_URL),
+      principal: Services.scriptSecurityManager.createNullPrincipal({}),
+    };
+    const origGetTopWindow = BrowserWindowTracker.getTopWindow;
+    const origGetPendingWindow = BrowserWindowTracker.getPendingWindow;
+    let openedRegularWindow = false;
+
+    const opened = TestUtils.topicObserved(
+      "browser-delayed-startup-finished",
+      subject => ZenLittleWindow.isLittleWindow(subject)
+    );
+    BrowserWindowTracker.getTopWindow = () => null;
+    BrowserWindowTracker.getPendingWindow = () => null;
+    try {
+      await gZenSpaceRoutingManager.openExternalUrisAfterStartup([entry], {
+        openRegularWindow: () => {
+          openedRegularWindow = true;
+        },
+      });
+    } finally {
+      BrowserWindowTracker.getTopWindow = origGetTopWindow;
+      BrowserWindowTracker.getPendingWindow = origGetPendingWindow;
+    }
+    const [win] = await opened;
+    ok(
+      !openedRegularWindow,
+      "No regular window is opened when every external link goes to Little Zen"
+    );
+    await BrowserTestUtils.browserLoaded(
+      win.gBrowser.selectedBrowser,
+      false,
+      TEST_URL
+    );
+    await BrowserTestUtils.closeWindow(win);
+  }
+);
+
+add_task(
+  async function test_external_link_without_regular_window_opens_one_for_space() {
+    gZenSpaceRoutingManager.setDefaultExternalRoute(MOST_RECENT_SPACE_ROUTE);
+    registerCleanupFunction(() =>
+      gZenSpaceRoutingManager.setDefaultExternalRoute(LITTLE_WINDOW_ROUTE)
+    );
+    const entry = {
+      uri: Services.io.newURI(TEST_URL),
+      principal: Services.scriptSecurityManager.createNullPrincipal({}),
+    };
+    const origGetTopWindow = BrowserWindowTracker.getTopWindow;
+    const origGetPendingWindow = BrowserWindowTracker.getPendingWindow;
+    let openedRegularWindow = false;
+
+    BrowserWindowTracker.getTopWindow = () => null;
+    BrowserWindowTracker.getPendingWindow = () => null;
+    try {
+      const tabOpened = BrowserTestUtils.waitForNewTab(gBrowser, TEST_URL);
+      await gZenSpaceRoutingManager.openExternalUrisAfterStartup([entry], {
+        openRegularWindow: () => {
+          openedRegularWindow = true;
+          BrowserWindowTracker.getTopWindow = origGetTopWindow;
+          BrowserWindowTracker.getPendingWindow = origGetPendingWindow;
+        },
+      });
+      ok(
+        openedRegularWindow,
+        "A regular window is opened when an external link routes to a space"
+      );
+      BrowserTestUtils.removeTab(await tabOpened);
+    } finally {
+      BrowserWindowTracker.getTopWindow = origGetTopWindow;
+      BrowserWindowTracker.getPendingWindow = origGetPendingWindow;
+    }
+    gZenSpaceRoutingManager.setDefaultExternalRoute(LITTLE_WINDOW_ROUTE);
+  }
+);

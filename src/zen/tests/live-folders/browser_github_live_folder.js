@@ -7,6 +7,8 @@ ChromeUtils.defineESModuleGetters(this, {
   sinon: "resource://testing-common/Sinon.sys.mjs",
   nsGithubLiveFolderProvider:
     "resource:///modules/zen/GithubLiveFolder.sys.mjs",
+  ZenLiveFoldersManager:
+    "resource:///modules/zen/ZenLiveFoldersManager.sys.mjs",
 });
 
 function getGithubProviderForTest(sandbox, customOptions = {}) {
@@ -409,4 +411,96 @@ add_task(async function test_pull_requests_json_api_falls_back_to_html() {
   );
 
   sandbox.restore();
+});
+
+add_task(function test_repository_menu_items_keep_menu_open() {
+  const sandbox = sinon.createSandbox();
+  const menu = document.getElementById("context_zenLiveFolderOptions");
+  const popup = menu.querySelector("menupopup");
+  const folderPopup = menu.closest("menupopup");
+  const originalFolderNonNative = folderPopup.getAttribute("nonnative");
+  const originalOptionsNonNative = popup.getAttribute("nonnative");
+  const separator = document.getElementById("live-folder-separator");
+  const originalChildren = [...popup.childNodes];
+  const originalMenuHidden = menu.hidden;
+  const originalSeparatorHidden = separator.hidden;
+
+  try {
+    const getFolder = sandbox.stub(ZenLiveFoldersManager, "getFolder");
+
+    for (const type of ["pull-requests", "issues"]) {
+      const instance = getGithubProviderForTest(sandbox, {
+        type,
+        repoExcludes: ["foo/bar"],
+      });
+      instance.state.repos = new Set(["zen-browser/desktop", "foo/bar"]);
+      getFolder.withArgs(instance.id).returns(instance);
+
+      window.gZenLiveFoldersUI.buildContextMenu({
+        id: instance.id,
+        isLiveFolder: true,
+      });
+
+      const repoItems = popup.querySelectorAll(
+        'menuitem[option-key="repoExclude"]'
+      );
+      Assert.equal(repoItems.length, 2, "Both repositories should be listed");
+
+      const repoPopup = repoItems[0].closest("menupopup");
+      for (const ancestor of [folderPopup, popup, repoPopup]) {
+        Assert.equal(
+          ancestor.getAttribute("nonnative"),
+          "true",
+          "Every popup in the repository menu chain should be non-native"
+        );
+      }
+      Assert.ok(
+        !popup
+          .querySelector('menu[option-key="setInterval"] > menupopup')
+          .hasAttribute("nonnative"),
+        "Unrelated submenus should keep their default rendering"
+      );
+
+      for (const item of repoItems) {
+        Assert.equal(item.getAttribute("type"), "checkbox");
+        Assert.equal(
+          item.getAttribute("closemenu"),
+          "none",
+          "Repository toggles should keep the menu open"
+        );
+        Assert.equal(
+          item.hasAttribute("checked"),
+          item.getAttribute("option-value") !== "foo/bar",
+          "Repository selection state should be preserved"
+        );
+      }
+
+      for (const key of ["authorMe", "setInterval", "refresh"]) {
+        const item = popup.querySelector(`menuitem[option-key="${key}"]`);
+        Assert.ok(item, `The ${key} option should exist`);
+        Assert.ok(
+          !item.hasAttribute("closemenu"),
+          `The ${key} option should keep its default close behavior`
+        );
+      }
+    }
+
+    window.gZenLiveFoldersUI.buildContextMenu({ isLiveFolder: false });
+    Assert.equal(
+      folderPopup.getAttribute("nonnative"),
+      originalFolderNonNative,
+      "Regular folders should retain their original popup behavior"
+    );
+    Assert.equal(
+      popup.getAttribute("nonnative"),
+      originalOptionsNonNative,
+      "Live Folder Options should restore its original popup behavior"
+    );
+  } finally {
+    window.gZenLiveFoldersUI.buildContextMenu({ isLiveFolder: false });
+    popup.replaceChildren(...originalChildren);
+    menu.hidden = originalMenuHidden;
+    separator.hidden = originalSeparatorHidden;
+    sandbox.restore();
+  }
 });

@@ -28,3 +28,5 @@ support-files = [
 ["browser_toasts.js"]
 
 ["browser_zen_commands.js"]
+
+["browser_window_buttons_top_edge.js"]

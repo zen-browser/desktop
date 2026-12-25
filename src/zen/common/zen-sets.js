@@ -158,6 +158,8 @@
 
     // Sidebar, theme and windows
     cmd_zenToggleSidebar: () => gZenVerticalTabsManager.toggleExpand(),
+    cmd_zenToggleToolbarLayout: () =>
+      gZenVerticalTabsManager.toggleToolbarLayout(),
     cmd_zenToggleTabsOnRight: () => gZenVerticalTabsManager.toggleTabsOnRight(),
     cmd_zenOpenZenThemePicker: event => gZenThemePicker.openThemePicker(event),
     cmd_zenNewNavigatorUnsynced: () =>

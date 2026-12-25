@@ -849,6 +849,7 @@ export class ZenLibrary extends MozLitElement {
 
   static SIDEBAR_COMMANDS = [
     "cmd_zenToggleSidebar",
+    "cmd_zenToggleToolbarLayout",
     "cmd_zenToggleTabsOnRight",
   ];
 

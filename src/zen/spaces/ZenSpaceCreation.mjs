@@ -30,6 +30,7 @@ class nsZenWorkspaceCreation extends MozXULElement {
       "cmd_zenOpenWorkspaceCreation",
       "cmd_zenOpenFolderCreation",
       "cmd_zenToggleSidebar",
+      "cmd_zenToggleToolbarLayout",
       "cmd_newNavigatorTab",
       "cmd_newNavigatorTabNoEvent",
     ];

@@ -152,6 +152,7 @@ const ZEN_KEY_CATEGORIES = [
         "zen-compact-mode-shortcut-show-sidebar",
       ],
       ["zen-toggle-sidebar", "zen-sidebar-shortcut-toggle"],
+      ["zen-toggle-toolbar-layout", "zen-toolbar-layout-shortcut-toggle"],
       ["zen-library-toggle", "zen-library-shortcut-toggle"],
     ],
   },

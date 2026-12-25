@@ -13,6 +13,8 @@ support-files = [
 
 ["browser_little_window_external_links.js"]
 
+["browser_little_window_extension_popup.js"]
+
 ["browser_little_window_new_tabs.js"]
 
 ["browser_little_window_open_in_space.js"]

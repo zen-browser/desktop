@@ -1,8 +1,22 @@
 diff --git a/browser/components/extensions/parent/ext-browser.js b/browser/components/extensions/parent/ext-browser.js
-index 6438045fc006da5bd11b257646fadf8139a57a00..614d2f77fa48b1cae840d9ba41ca9553a7fda617 100644
+index 6dec79782f28d055afed35514819ca02b0a51ce5..a658c914a27be036d7cdbaa1ef830e2ee897333b 100644
 --- a/browser/components/extensions/parent/ext-browser.js
 +++ b/browser/components/extensions/parent/ext-browser.js
-@@ -362,6 +362,7 @@ class TabTracker extends TabTrackerBase {
+@@ -312,8 +312,11 @@ class WindowTracker extends WindowTrackerBase {
+    *        browser window is currently open.
+    *        Will return the topmost "normal" (i.e., not popup) window.
+    */
+-  getTopNormalWindow(context) {
+-    let options = { allowPopups: false };
++  getTopNormalWindow(context, { allowLittleWindows = false } = {}) {
++    let options = {
++      allowPopups: false,
++      zenAllowLittleWindows: allowLittleWindows,
++    };
+     if (!context.privateBrowsingAllowed) {
+       options.private = false;
+     }
+@@ -363,6 +366,7 @@ class TabTracker extends TabTrackerBase {
    }
  
    getId(nativeTab) {
@@ -10,7 +24,7 @@ index 6438045fc006da5bd11b257646fadf8139a57a00..614d2f77fa48b1cae840d9ba41ca9553
      let id = this._tabs.get(nativeTab);
      if (id) {
        return id;
-@@ -395,6 +396,7 @@ class TabTracker extends TabTrackerBase {
+@@ -396,6 +400,7 @@ class TabTracker extends TabTrackerBase {
      if (nativeTab.documentGlobal.closed) {
        throw new Error("Cannot attach ID to a tab in a closed window.");
      }
@@ -18,7 +32,7 @@ index 6438045fc006da5bd11b257646fadf8139a57a00..614d2f77fa48b1cae840d9ba41ca9553
  
      this._tabs.set(nativeTab, id);
      this._tabIds.set(id, nativeTab);
-@@ -659,7 +661,8 @@ class TabTracker extends TabTrackerBase {
+@@ -660,7 +665,8 @@ class TabTracker extends TabTrackerBase {
     * @private
     */
    _handleWindowClose(window) {
@@ -28,7 +42,7 @@ index 6438045fc006da5bd11b257646fadf8139a57a00..614d2f77fa48b1cae840d9ba41ca9553
        if (!this.adoptedTabs.has(nativeTab)) {
          this.emitRemoved(nativeTab, true);
        }
-@@ -1296,6 +1299,10 @@ class TabManager extends TabManagerBase {
+@@ -1297,6 +1303,10 @@ class TabManager extends TabManagerBase {
    }
  
    canAccessTab(nativeTab) {

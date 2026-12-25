@@ -110,6 +110,24 @@ class nsZenPinnedTabManager extends nsZenDOMOperatedFeature {
     }
   }
 
+  onLinkIconAvailable(browser, image) {
+    const tab = gBrowser.getTabForBrowser(browser);
+    const state = tab?._zenPinnedInitialState;
+    if (!image || !tab?.pinned || !state || state.image) {
+      return;
+    }
+    // Pins such as unloaded Arc imports can start without an image. When
+    // sync is on, leave it to ZenWindowSync to fill it in for every window.
+    if (
+      !tab.zenStaticIcon &&
+      !tab.hasAttribute("pending") &&
+      !Services.prefs.getBoolPref("zen.window-sync.enabled", true) &&
+      this.#isPinnedUrl(tab, browser.currentURI.spec)
+    ) {
+      state.image = image;
+    }
+  }
+
   setEssentialTabIcon(tab, url = null) {
     if (tab.hasAttribute("split-view-group")) {
       const groupTabs = tab.tabs?.length

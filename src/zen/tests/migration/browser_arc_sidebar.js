@@ -275,6 +275,39 @@ add_task(async function test_apply_arc_sidebar() {
   await SpecialPowers.popPrefEnv();
 });
 
+add_task(async function test_arc_pin_keeps_its_first_icon_on_reset() {
+  await SpecialPowers.pushPrefEnv({
+    set: [["zen.window-sync.enabled", false]],
+  });
+  const original = snapshotActiveWorkspace();
+  try {
+    const url = "https://example.com/browser/zen/tests/migration/arc-pin.html";
+    const pin = { type: "tab", title: "Example", url };
+    await ZenMigrationUtils.applyArcSidebar(
+      { favorites: [], spaces: [{ title: "Imported", items: [pin] }] },
+      window
+    );
+    const tab = gBrowser.tabs.find(t => pinnedUrlOf(t) === url);
+    ok(tab.hasAttribute("pending"), "Import leaves the pin unloaded");
+
+    await BrowserTestUtils.switchTab(gBrowser, tab);
+    await TestUtils.waitForCondition(
+      () => gBrowser.getIcon(tab)?.startsWith("data:image/png"),
+      "The pinned page supplied its favicon"
+    );
+    const icon = gBrowser.getIcon(tab);
+    await gZenPinnedTabManager.onCloseTabShortcut(new Event("command"), tab, {
+      behavior: "reset-unload-switch",
+    });
+
+    ok(tab.hasAttribute("pending"), "The pin was unloaded");
+    Assert.equal(tab.getAttribute("image"), icon, "Reset kept the favicon");
+  } finally {
+    await cleanupImportedState(original);
+    await SpecialPowers.popPrefEnv();
+  }
+});
+
 add_task(async function test_apply_arc_sidebar_keeps_used_space() {
   const original = snapshotActiveWorkspace();
   const existing = await BrowserTestUtils.openNewForegroundTab(

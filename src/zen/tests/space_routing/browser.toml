@@ -5,6 +5,7 @@
 [DEFAULT]
 support-files = [
   "head.js",
+  "routing_echo.sjs",
 ]
 
 ["browser_space_routing_container.js"]
@@ -18,6 +19,8 @@ support-files = [
 ["browser_space_routing_lifecycle.js"]
 
 ["browser_space_routing_on_add_tab.js"]
+
+["browser_space_routing_post_navigation.js"]
 
 ["browser_space_routing_redirect_navigation.js"]
 

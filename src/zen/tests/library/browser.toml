@@ -6,6 +6,9 @@
 prefs = [
   "zen.library.enabled=true",
 ]
+support-files = [
+  "head.js",
+]
 
 ["browser_library_closed_tab_icon.js"]
 

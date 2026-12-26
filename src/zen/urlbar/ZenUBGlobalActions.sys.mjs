@@ -221,9 +221,7 @@ const globalActionsTemplate = [
     command: "History:RestoreLastClosedTabOrWindowOrSession",
     icon: "chrome://browser/skin/zen-icons/history.svg",
     isAvailable: window => {
-      return !!lazy.SessionStore.getClosedTabCount({
-        sourceWindow: window,
-      }).length;
+      return lazy.SessionStore.getClosedTabCount({ sourceWindow: window }) > 0;
     },
   },
   {

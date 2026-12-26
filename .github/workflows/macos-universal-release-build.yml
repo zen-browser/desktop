@@ -238,7 +238,7 @@ jobs:
           ./mach python -m mozbuild.action.make_dmg \
             --volume-name "${{ env.APP_NAME }}" \
             --background ./browser/branding/${{ inputs.release-branch }}/background.png \
-            --icon ./browser/branding/${{ inputs.release-branch }}/firefox.icns \
+            --icon ./browser/branding/${{ inputs.release-branch }}/disk.icns \
             --dsstore ./browser/branding/${{ inputs.release-branch }}/dsstore \
             ./obj-x86_64-apple-darwin/dist/ ../zen-macOS-universal-temp.dmg
 

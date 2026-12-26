@@ -168,16 +168,11 @@ export class ZenSpacesSyncEngine extends SyncEngine {
     await super._syncStartup();
   }
 
-  async _uploadOutgoing() {
-    // A container that took over an incoming guid no longer has the one it had
-    // when this sync started. Uploading that one would send a tombstone, and
-    // for `builtin-N` it deletes another device's built-in container.
-    for (const id of this._modified.ids()) {
-      if (!ZenSpacesSyncModel.isKnownRecord(id)) {
-        this._modified.delete(id);
-      }
-    }
-    await super._uploadOutgoing();
+  async _processIncoming() {
+    await super._processIncoming();
+    // Pick what to upload only now. A container can take over an incoming guid
+    // while downloading, and the one it had before must never reach the server.
+    this._modified.replace(ZenSpacesSyncModel.computeChangedIDs());
   }
 
   async _reconcile(item) {

@@ -144,37 +144,44 @@ add_task(async function test_LostSnapshotFetchesEverythingAgain() {
   }
 });
 
-add_task(async function test_ReplacedGuidIsNotTombstoned() {
+add_task(async function test_ReplacedGuidIsNeverUploaded() {
   await Service.promiseInitialized;
   const engine = Service.engineManager.get("spaces");
-  const name = "Kept container";
-  const originalUpload = SyncEngine.prototype._uploadOutgoing;
-  let uploading;
-  SyncEngine.prototype._uploadOutgoing = async function () {
-    uploading = this._modified.ids().sort();
+  const name = "Replaced guid";
+  const removedName = "Removed here";
+  const originalProcess = SyncEngine.prototype._processIncoming;
+  SyncEngine.prototype._processIncoming = async () => {
+    await ZenSpacesSyncApplier.applyBatch([
+      containerRecord("dup-incoming", name),
+    ]);
   };
   try {
     await ZenSpacesSyncApplier.applyBatch([
-      containerRecord("dup-kept", name),
-      containerRecord("dup-removed", `${name} 2`),
+      containerRecord("dup-removed", removedName),
     ]);
-    ContextualIdentityService.remove(idsNamed(`${name} 2`)[0]);
+    ContextualIdentityService.remove(idsNamed(removedName)[0]);
+    const id = createContainer(name);
     await collectProjections();
+    const oldGuid = ZenSpacesSyncModel.guidForContextId(id);
+    engine._modified.replace({ [oldGuid]: 1 });
 
-    engine._modified.replace({
-      "dup-kept": 1,
-      "dup-removed": 1,
-      "dup-replaced": 1,
-    });
-    await engine._uploadOutgoing();
+    await engine._processIncoming();
 
-    Assert.deepEqual(
-      uploading,
-      ["dup-kept", "dup-removed"],
-      "Only a guid the server got from us can be uploaded as deleted"
+    Assert.equal(
+      ZenSpacesSyncModel.guidForContextId(id),
+      "dup-incoming",
+      "The container took over the incoming guid"
+    );
+    Assert.ok(
+      !engine._modified.has(oldGuid),
+      "The guid it had before is not uploaded as deleted"
+    );
+    Assert.ok(
+      engine._modified.has("dup-removed"),
+      "A container deleted here is still uploaded as deleted"
     );
   } finally {
-    SyncEngine.prototype._uploadOutgoing = originalUpload;
+    SyncEngine.prototype._processIncoming = originalProcess;
     engine._modified.clear();
     removeContainers(name);
     ZenSpacesSyncModel.forgetContainerGuid("dup-removed");

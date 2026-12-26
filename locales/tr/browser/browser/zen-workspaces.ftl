@@ -62,6 +62,14 @@ zen-workspace-creation-profile = Profil
 zen-workspace-creation-header = Bir Alan Oluştur
 zen-workspace-creation-label = Alanlar, sekme ve oturumlarınızı düzenlemek için kullanılır.
 zen-workspace-default-profile = Varsayılan
+zen-move-tab-profile = 
+    .label = { $name } profili
+zen-move-tab-default-profile = 
+    .label = Varsayılan profil
+zen-move-tab-pinned = 
+    .label = Sabitlenmiş
+zen-move-tab-unpinned = 
+    .label = Sabitlenmemiş
 zen-workspaces-delete-workspace-title = Alan Silinsin mi?
 zen-workspaces-delete-workspace-body = { $name } ögesini silmek istediğinizden emin misiniz? Bu işlem geri alınamaz.
 zen-workspaces-remote-delete-title = Eşitlenmiş alan silinsin mi?
@@ -76,3 +84,25 @@ zen-panel-ui-workspaces-change-forward =
     .label = Sonraki alan
 zen-panel-ui-workspaces-change-back = 
     .label = Önceki alan
+
+## Locking a space hides its tabs until the user verifies their identity with
+## their computer's sign-in (Touch ID or password on macOS, Windows Hello or
+## PIN on Windows).
+
+zen-space-lock-menu = 
+    .label = Alanı kilitle
+# Disabled menu item that explains what locking does. It sits at the top of the "Lock Space" submenu.
+zen-space-lock-description = 
+    .label = Siz olduğunuzu doğrulayana kadar bu alanı gizler
+zen-space-lock-toggle = 
+    .label = Bu alanı kilitle
+zen-space-lock-now = 
+    .label = Şimdi kilitle
+# Title of the Windows authentication prompt when unlocking spaces.
+zen-space-lock-os-auth-caption = { -brand-full-name }
+# This message is shown in the Windows authentication prompt when unlocking spaces.
+zen-space-lock-os-auth-message-win = Kilitli alanlarınızın kilidini açmak için siz olduğunuzu doğrulamak adına Windows oturum açma bilgilerinizi girin.
+# This message is shown in the macOS authentication prompt when unlocking spaces.
+# On macOS, only provide the reason that account verification is needed. Do not put a complete sentence here
+# (the system adds “Zen is trying to…” before it).
+zen-space-lock-os-auth-message-macosx = Kilitli alanlarınızın kilidini açın

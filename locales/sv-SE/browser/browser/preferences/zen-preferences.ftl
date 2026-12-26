@@ -181,6 +181,7 @@ zenCKSOption-group-zen-split-view = Delad vy
 zenCKSOption-group-zen-layout = Layout
 zen-text-action-copy-url-shortcut = Kopiera nuvarande URL
 zen-text-action-copy-url-markdown-shortcut = Kopiera aktiv URL som Markdown
+zen-rename-tab-shortcut = Byt namn på flik
 zen-toggle-pin-tab-shortcut = Växla fäst flik
 zen-compact-mode-shortcut-show-sidebar = Växla flytande sidofält
 zen-compact-mode-shortcut-toggle = Växla kompakt läge

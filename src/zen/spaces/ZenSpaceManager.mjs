@@ -16,12 +16,6 @@ ChromeUtils.defineESModuleGetters(lazy, {
   ZenSpaceLock: "resource:///modules/zen/ZenSpaceLock.sys.mjs",
 });
 
-ChromeUtils.defineESModuleGetters(
-  lazy,
-  { ZenLibrary: "moz-src:///zen/library/ZenLibrary.mjs" },
-  { global: "current" }
-);
-
 ChromeUtils.defineLazyGetter(lazy, "graphemes", () => new Intl.Segmenter());
 
 ChromeUtils.defineLazyGetter(lazy, "browserBackgroundElement", () => {
@@ -1643,6 +1637,9 @@ class nsZenWorkspaces {
         }
         promise = promise.then(() => {
           this.workspaceElement(previousWorkspace.uuid)?.remove();
+          window.gZenThemePicker?.invalidateGradientCache(
+            previousWorkspace.uuid
+          );
           delete this.lastSelectedWorkspaceTabs[previousWorkspace.uuid];
         });
         promises.push(promise);
@@ -1916,11 +1913,10 @@ class nsZenWorkspaces {
     return this.moveTabsToWorkspace([tab], workspaceID);
   }
 
-  moveTabsToWorkspace(tabs, workspaceID) {
-    const newTabPlacement = Services.prefs.getBoolPref(
-      "zen.view.show-newtab-button-top",
-      false
-    );
+  moveTabsToWorkspace(tabs, workspaceID, { append = false } = {}) {
+    const newTabPlacement =
+      !append &&
+      Services.prefs.getBoolPref("zen.view.show-newtab-button-top", false);
     tabs = newTabPlacement ? tabs.reverse() : tabs;
     for (let tab of tabs) {
       const workspaceContainer = this.workspaceElement(workspaceID);
@@ -3155,7 +3151,7 @@ class nsZenWorkspaces {
   onPinnedTabsResize(entries, forAnimation = false) {
     if (
       document.documentElement.hasAttribute("inDOMFullscreen") ||
-      lazy.ZenLibrary.isLibrarySlightlyOpen ||
+      customElements.get("zen-library")?.isLibrarySlightlyOpen ||
       !this._hasInitializedTabsStrip ||
       (this._organizingWorkspaceStrip && !forAnimation) ||
       document.documentElement.hasAttribute("zen-creating-workspace") ||
@@ -3513,16 +3509,21 @@ class nsZenWorkspaces {
   }
 
   getTabsToExclude(aTab) {
-    const tabWorkspaceId = aTab.getAttribute("zen-workspace-id");
+    // Essentials don't belong to any space, so compare against the active one.
+    // Otherwise, every regular tab would be excluded. See gh-17317.
+    const tabWorkspaceId =
+      aTab.getAttribute("zen-workspace-id") || this.activeWorkspace;
     const containerId = aTab.getAttribute("usercontextid") ?? "0";
     return gBrowser.tabs.filter(
       tab =>
-        !this._shouldShowTab(
+        tab.hasAttribute("discarded-skip-on-close") ||
+        (!this._shouldShowTab(
           tab,
           tabWorkspaceId,
           containerId,
           this._workspaceCache
-        ) && !tab.hasAttribute("zen-empty-tab")
+        ) &&
+          !tab.hasAttribute("zen-empty-tab"))
     );
   }
 

@@ -54,7 +54,37 @@ class nsHasPolyfill {
       }
     };
 
-    const observer = new MutationObserver(updateState);
+    const canChangeState = record => {
+      if (record.type === "attributes") {
+        return true;
+      }
+      for (const node of record.removedNodes) {
+        if (
+          node.nodeType === Node.ELEMENT_NODE &&
+          element.hasAttribute(stateAttribute)
+        ) {
+          return true;
+        }
+      }
+      for (const node of record.addedNodes) {
+        if (
+          node.nodeType === Node.ELEMENT_NODE &&
+          descendantSelectors.some(
+            ({ selector }) =>
+              node.matches(selector) || node.querySelector(selector)
+          )
+        ) {
+          return true;
+        }
+      }
+      return false;
+    };
+
+    const observer = new MutationObserver(records => {
+      if (records.some(canChangeState)) {
+        updateState();
+      }
+    });
     const observerId = this.idStore++;
     this.observers.push({
       id: observerId,

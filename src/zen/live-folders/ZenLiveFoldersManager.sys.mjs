@@ -628,6 +628,10 @@ class nsZenLiveFoldersManager extends nsZenProviderManager {
       });
     }
 
+    if (!data.length && !this.storedState?.length) {
+      return;
+    }
+
     this.storedState = data;
     super.saveState(soon);
   }

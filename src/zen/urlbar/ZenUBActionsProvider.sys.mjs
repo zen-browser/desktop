@@ -358,6 +358,22 @@ export function actionViewTemplate() {
  * A provider that lets the user view all available global actions for a query.
  */
 export class ZenUrlbarProviderGlobalActions extends UrlbarProvider {
+  #cachedExtensions = null;
+
+  constructor() {
+    super();
+    const invalidate = () => {
+      this.#cachedExtensions = null;
+    };
+    lazy.AddonManager.addAddonListener({
+      onEnabled: invalidate,
+      onDisabled: invalidate,
+      onInstalled: invalidate,
+      onUninstalled: invalidate,
+      onOperationCancelled: invalidate,
+    });
+  }
+
   get name() {
     return "ZenUrlbarProviderGlobalActions";
   }
@@ -389,19 +405,21 @@ export class ZenUrlbarProviderGlobalActions extends UrlbarProvider {
   }
 
   async #getExtensionActions(window) {
-    const addons = await lazy.AddonManager.getAddonsByTypes(["extension"]);
     if (window.gBrowser.selectedTab.hasAttribute("zen-empty-tab")) {
       // Don't show extension actions on empty tabs, as extensions can't run there.
       return [];
     }
-    return addons
-      .filter(
-        addon =>
-          addon.isActive &&
-          !addon.isSystem &&
-          window.gUnifiedExtensions.browserActionFor(
-            window.WebExtensionPolicy.getByID(addon.id)
-          )
+    if (!this.#cachedExtensions) {
+      const addons = await lazy.AddonManager.getAddonsByTypes(["extension"]);
+      this.#cachedExtensions = addons.filter(
+        addon => addon.isActive && !addon.isSystem
+      );
+    }
+    return this.#cachedExtensions
+      .filter(addon =>
+        window.gUnifiedExtensions.browserActionFor(
+          window.WebExtensionPolicy.getByID(addon.id)
+        )
       )
       .map(addon => {
         return {

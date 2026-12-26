@@ -1022,9 +1022,38 @@ add_task(async function test_meeting_shows_under_the_essentials() {
 
   await refreshWith([meeting(-3, "ongoing")]);
   await TestUtils.waitForCondition(row, "A meeting that just began shows");
+  const openLinkIn = sandbox.spy(window, "openLinkIn");
+  let fetchSite = null;
+  const observer = subject => {
+    const channel = subject.QueryInterface(Ci.nsIHttpChannel);
+    if (channel.URI.spec === MEET_URL) {
+      channel.visitRequestHeaders({
+        visitHeader(name, value) {
+          if (name.toLowerCase() === "sec-fetch-site") {
+            fetchSite = value;
+          }
+        },
+      });
+    }
+  };
+  Services.obs.addObserver(observer, "http-on-examine-response");
   const opened = BrowserTestUtils.waitForNewTab(gBrowser, MEET_URL);
   row().querySelector(".zen-integrations-meeting-join").click();
   const meetTab = await opened;
+  await TestUtils.waitForCondition(() => fetchSite, "The meeting was fetched");
+  Services.obs.removeObserver(observer, "http-on-examine-response");
+  const { triggeringPrincipal } = openLinkIn.lastCall.args[2];
+  Assert.ok(
+    !triggeringPrincipal.isSystemPrincipal &&
+      triggeringPrincipal.origin === "https://calendar.google.com",
+    "Join opens the meeting as a link from the calendar, not as a trusted load"
+  );
+  Assert.equal(
+    fetchSite,
+    "cross-site",
+    "So the meeting's site sees a cross-site navigation, not a typed one"
+  );
+  openLinkIn.restore();
   await TestUtils.waitForCondition(
     () => !space.querySelector(".zen-integrations-meeting"),
     "Once its tab has the meeting open, the row leaves"

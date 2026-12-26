@@ -141,13 +141,34 @@ class nsZenLittleWindow extends nsZenDOMOperatedFeature {
         `${Math.ceil(widestSide)}px`
       );
     }).observe(inputBox);
+    const isOnAddress = event =>
+      event.button == 0 &&
+      (event.target == container || event.target == inputBox);
+    let press = null;
+    const moveWindowOnDrag = event => {
+      if (!press || !(event.buttons & 1)) {
+        window.removeEventListener("mousemove", moveWindowOnDrag);
+        return;
+      }
+      if (Math.hypot(event.screenX - press.x, event.screenY - press.y) >= 4) {
+        press = null;
+        window.removeEventListener("mousemove", moveWindowOnDrag);
+        Cc["@mozilla.org/zen/drag-and-drop;1"]
+          .getService(Ci.nsIZenDragAndDrop)
+          .beginNativeWindowMove(window);
+      }
+    };
+    container.addEventListener("mousedown", event => {
+      if (isOnAddress(event)) {
+        press = { x: event.screenX, y: event.screenY };
+        window.addEventListener("mousemove", moveWindowOnDrag);
+      }
+    });
     container.addEventListener("click", event => {
-      if (
-        event.button == 0 &&
-        (event.target == container || event.target == inputBox)
-      ) {
+      if (isOnAddress(event) && press) {
         document.getElementById("Browser:OpenLocation").doCommand();
       }
+      press = null;
     });
   }
 
@@ -213,8 +234,16 @@ class nsZenLittleWindow extends nsZenDOMOperatedFeature {
     card.querySelector(".zen-little-window-download-name").value = fileName;
     const source = card.querySelector(".zen-little-window-download-source");
     try {
+      const sourceURI = Services.io.newURI(download.source.url);
+      let host = sourceURI.displayHost;
+      try {
+        host = host
+          .split(".")
+          .slice(-Services.eTLD.getBaseDomain(sourceURI).split(".").length)
+          .join(".");
+      } catch {}
       document.l10n.setAttributes(source, "zen-little-window-download-source", {
-        host: Services.io.newURI(download.source.url).displayHost,
+        host,
       });
     } catch {
       source.hidden = true;

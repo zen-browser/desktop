@@ -4,6 +4,8 @@
 "use strict";
 
 ChromeUtils.defineESModuleGetters(this, {
+  PlacesTestUtils: "resource://testing-common/PlacesTestUtils.sys.mjs",
+  PlacesUtils: "resource://gre/modules/PlacesUtils.sys.mjs",
   SearchTestUtils: "resource://testing-common/SearchTestUtils.sys.mjs",
   UrlbarShared: "chrome://browser/content/urlbar/UrlbarShared.mjs",
   UrlbarTestUtils: "resource://testing-common/UrlbarTestUtils.sys.mjs",
@@ -41,6 +43,11 @@ add_task(async function test_hint_follows_the_value() {
     hint().firstElementChild.textContent,
     "Search YouTube",
     "The hint names the site"
+  );
+  is(
+    hint().lastElementChild.textContent,
+    "Press Tab",
+    "And the key that starts the search"
   );
 
   await typeInUrlbar("youtube.com");
@@ -110,6 +117,76 @@ add_task(async function test_tab_searches_the_site() {
     "",
     "The site's color is removed"
   );
+});
+
+add_task(async function test_space_searches_the_site_when_enabled() {
+  gURLBar.searchMode = null;
+  await typeInUrlbar("yt");
+  EventUtils.synthesizeKey(" ");
+  ok(!gURLBar.searchMode, "Space types a space by default");
+  is(gURLBar.value, "yt ", "The space was typed");
+
+  await SpecialPowers.pushPrefEnv({
+    set: [["zen.urlbar.site-search.space-key", true]],
+  });
+  await typeInUrlbar("yt");
+  await document.l10n.translateFragment(hint());
+  is(
+    hint().lastElementChild.textContent,
+    "Press Tab or Space",
+    "The hint offers Space too once it starts the search"
+  );
+  await typeInUrlbar("hello");
+  EventUtils.synthesizeKey(" ");
+  is(gURLBar.value, "hello ", "Space still types after other text");
+
+  await typeInUrlbar("yt");
+  EventUtils.synthesizeKey(" ");
+  is(gURLBar.searchMode?.zenSiteSearch, "youtube", "Space entered the mode");
+  is(gURLBar.value, "", "Without typing a space");
+
+  EventUtils.sendString("cute cats");
+  is(gURLBar.value, "cute cats", "Space types inside the mode");
+
+  gURLBar.searchMode = null;
+  await SpecialPowers.popPrefEnv();
+});
+
+add_task(async function test_hint_stays_while_typing_through_an_autofill() {
+  gURLBar.searchMode = null;
+  await PlacesTestUtils.addVisits({
+    url: "https://youtube.com/",
+    transition: PlacesUtils.history.TRANSITIONS.TYPED,
+  });
+  await Cc["@mozilla.org/places/frecency-recalculator;1"]
+    .getService(Ci.nsIObserver)
+    .wrappedJSObject.recalculateAnyOutdatedFrecencies();
+  registerCleanupFunction(() => PlacesUtils.history.clear());
+
+  gURLBar.inputField.removeEventListener("input", gURLBar);
+  gURLBar.inputField.addEventListener("input", gURLBar);
+
+  await typeInUrlbar("");
+  for (const char of "you") {
+    EventUtils.sendString(char);
+    await UrlbarTestUtils.promiseSearchComplete(window);
+  }
+  is(gURLBar.value, "youtube.com/", "The site is autofilled");
+  ok(!hint().hidden, "And the hint shows");
+
+  let changes = 0;
+  const observer = new MutationObserver(records => {
+    changes += records.length;
+  });
+  observer.observe(hint(), { attributes: true, attributeFilter: ["hidden"] });
+  for (const char of "tub") {
+    EventUtils.sendString(char);
+    await UrlbarTestUtils.promiseSearchComplete(window);
+  }
+  await TestUtils.waitForTick();
+  observer.disconnect();
+  ok(!hint().hidden, "The hint still shows");
+  is(changes, 0, "And never went away between keystrokes");
 });
 
 add_task(async function test_tab_searches_an_installed_engine() {

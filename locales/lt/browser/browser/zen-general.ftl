@@ -11,8 +11,8 @@ tab-context-zen-reset-pinned-tab =
            *[false] Atkurti prisegtą kortelę
         }
     .accesskey = R
-tab-context-zen-add-essential = 
-    .label = Įtraukti į būtiniausius
+tab-context-zen-move-to-essentials = 
+    .label = Būtiniausiai
     .accesskey = E
 tab-context-zen-add-essential-badge = { $num } / { $max }
 tab-context-zen-remove-essential = 
@@ -31,6 +31,12 @@ tab-context-zen-replace-pinned-url-with-current =
 tab-context-zen-edit-pinned-url = 
     .label = Redaguoti…
     .accesskey = E
+tab-context-zen-pinned-url-description = 
+    .label =
+        { $isEssential ->
+            [true] Resetting the Essential returns it to this page.
+           *[false] Resetting the tab returns it to this page.
+        }
 tab-context-zen-edit-title = 
     .label = Keisti žymę...
 tab-context-zen-edit-icon = 
@@ -95,10 +101,21 @@ zen-icons-picker-svg =
 zen-emojis-picker-search = 
     .placeholder = Ieškokite jaustukų
 urlbar-search-mode-zen_actions = Veiksmai
+# Shown at the end of the address bar, next to the name of the key that starts
+# a search on the website.
+# Variables:
+#   $name (String) - The name of the website, e.g. "YouTube".
+zen-site-search-hint = Ieškoti „{ $name }“
+zen-site-search-hint-key = Press Tab
+zen-site-search-hint-key-or-space = Press Tab or Space
+# Variables:
+#   $name (String) - The name of the website, e.g. "YouTube".
+#   $query (String) - What the user typed.
+zen-site-search-result = Ieškoti „{ $name }“ užklausai „{ $query }“
 zen-site-data-settings = Nustatymai
 zen-generic-manage = Tvarkyti
 zen-generic-more = Daugiau
-zen-generic-next = Sekantis
+zen-generic-next = Tolesnis
 zen-essentials-promo-label = Įtraukti į būtiniausius
 zen-essentials-promo-sublabel = Laikykite mėgstamas korteles vos nuo vienu paspaudimu
 # These labels will be used for the site data panel settings
@@ -192,7 +209,7 @@ zen-developer-mode-callout-keep = Keep It On
 zen-open-link-in-glance = 
     .label = Atverti nuorodą rodinyje „Glance“
     .accesskey = G
-zen-sidebar-notification-updated-heading = Naujinimas baigtas.
+zen-sidebar-notification-updated-heading = Atnaujinimas baigtas.
 
 # See ZenSidebarNotification.mjs to see how these would be used
 

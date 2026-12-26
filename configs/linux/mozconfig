@@ -11,7 +11,6 @@ export MOZ_STDCXX_COMPAT=1
 if test "$ZEN_RELEASE"; then
     if test "$SURFER_COMPAT" = "x86_64"; then
         ac_add_options --target=x86_64-pc-linux
-        ac_add_options --enable-eme=widevine
 
         # Enable Profile Guided Optimization
         if ! test "$ZEN_GA_DISABLE_PGO"; then

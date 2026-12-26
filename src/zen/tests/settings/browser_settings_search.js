@@ -69,3 +69,23 @@ add_task(async function test_search_engines() {
 
   await BrowserTestUtils.closeWindow(win);
 });
+
+add_task(async function test_site_search_key() {
+  const pref = "zen.urlbar.site-search.space-key";
+  const win = await openSettingsWindow(() => ZenSettings.open("search"));
+  const group = win.document.getElementById("zen-settings-site-search-key");
+  const [tab, tabOrSpace] = group.children;
+  ok(tab.selected, "Tab alone is the default");
+
+  EventUtils.synthesizeMouseAtCenter(tabOrSpace, {}, win);
+  ok(Services.prefs.getBoolPref(pref), "Picking Tab or Space sets the pref");
+  ok(tabOrSpace.selected, "And shows as picked");
+
+  Services.prefs.clearUserPref(pref);
+  await TestUtils.waitForCondition(
+    () => tab.selected,
+    "The radios follow the pref"
+  );
+
+  await BrowserTestUtils.closeWindow(win);
+});

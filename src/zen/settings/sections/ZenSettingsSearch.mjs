@@ -7,15 +7,20 @@ const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   AppProvidedConfigEngine:
     "moz-src:///toolkit/components/search/ConfigSearchEngine.sys.mjs",
+  CustomizableUI:
+    "moz-src:///browser/components/customizableui/CustomizableUI.sys.mjs",
   SearchService: "moz-src:///toolkit/components/search/SearchService.sys.mjs",
 });
 
 const kSearchEngineTopic = "browser-search-engine-modified";
+const kSuggestionsPref = "browser.search.suggest.enabled";
+const kUrlbarSuggestionsPref = "browser.urlbar.suggest.searches";
 const kAddEngineDialogURL = "chrome://browser/content/search/addEngine.xhtml";
 
 export class ZenSettingsSearch {
   constructor(settings) {
     this.settings = settings;
+    this.#initSuggestions();
     this.#initSearchEngines();
   }
 
@@ -26,6 +31,30 @@ export class ZenSettingsSearch {
       "search-restore-defaults": () =>
         lazy.SearchService.restoreDefaultEngines(),
     };
+  }
+
+  #initSuggestions() {
+    const toggle = document.getElementById("zen-settings-search-suggestions");
+    // Like about:preferences, only control both prefs when the address bar
+    // is the only search field.
+    const hasSearchBar = () =>
+      !!lazy.CustomizableUI.getPlacementOfWidget("search-container");
+    this.settings.watchPrefs([kSuggestionsPref, kUrlbarSuggestionsPref], () => {
+      const separate = hasSearchBar();
+      toggle.pressed =
+        Services.prefs.getBoolPref(kSuggestionsPref) &&
+        (separate || Services.prefs.getBoolPref(kUrlbarSuggestionsPref));
+      toggle.disabled =
+        Services.prefs.prefIsLocked(kSuggestionsPref) ||
+        (!separate && Services.prefs.prefIsLocked(kUrlbarSuggestionsPref));
+    });
+    toggle.addEventListener("toggle", () => {
+      const { pressed } = toggle;
+      if (!hasSearchBar()) {
+        Services.prefs.setBoolPref(kUrlbarSuggestionsPref, pressed);
+      }
+      Services.prefs.setBoolPref(kSuggestionsPref, pressed);
+    });
   }
 
   #initSearchEngines() {

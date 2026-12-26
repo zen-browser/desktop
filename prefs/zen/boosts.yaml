@@ -5,6 +5,12 @@
 - name: zen.boosts.enabled
   value: true
 
+- name: zen.boosts.intro.dismissed
+  value: false
+
+- name: zen.boosts.js-notice.dismissed
+  value: false
+
 - name: zen.boosts.dissolve-on-zap
   value: true
 

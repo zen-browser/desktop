@@ -243,9 +243,8 @@ export class ZenBrowserToolbar extends ZenUIComponent {
   }
 
   on_click(event) {
-    const input = event.target;
-    if (event.button === 0 && input.selectionStart === input.selectionEnd) {
-      this.#openUrlbarFor(input);
+    if (event.button === 0) {
+      this.#openUrlbarFor(event.target);
     }
   }
 
@@ -616,22 +615,51 @@ export class ZenBrowserToolbar extends ZenUIComponent {
       ? lazy.BrowserUIUtils.trimURL(exposable.displaySpec)
       : "";
     toolbar.querySelector(".zen-browser-toolbar-input").value = spec;
-    toolbar
-      .querySelector(".zen-browser-toolbar-address")
-      .setAttribute(
-        "value",
-        exposable &&
-          /^https?$/.test(exposable.scheme) &&
-          !Services.prefs.getBoolPref("zen.browser-toolbar.full-url", false)
-          ? exposable.displayHost.replace(/^www\./, "")
-          : spec.replace(/\/$/, "")
-      );
+    const [subdomain, domain, path] = this.#addressParts(exposable, spec);
+    const address = toolbar.querySelector(".zen-browser-toolbar-address");
+    address.setAttribute("value", subdomain + domain + path);
+    address
+      .querySelector(".zen-browser-toolbar-address-subdomain")
+      .setAttribute("value", subdomain && `\u200e${subdomain}\u200e`);
+    address
+      .querySelector(".zen-browser-toolbar-address-domain")
+      .setAttribute("value", domain);
+    address
+      .querySelector(".zen-browser-toolbar-address-path")
+      .setAttribute("value", path);
     toolbar
       .querySelector(".zen-browser-toolbar-back")
       .toggleAttribute("disabled", !browser.canGoBack);
     toolbar
       .querySelector(".zen-browser-toolbar-forward")
       .toggleAttribute("disabled", !browser.canGoForward);
+  }
+
+  #addressParts(exposable, spec) {
+    const trimmed = spec.replace(/\/$/, "");
+    if (!exposable || !/^https?$/.test(exposable.scheme)) {
+      return ["", "", trimmed];
+    }
+    const host = exposable.displayHost;
+    const labels = host.split(".");
+    let domainLabels = labels.length;
+    try {
+      domainLabels = Services.eTLD.getBaseDomain(exposable).split(".").length;
+    } catch {}
+    const domain = labels.slice(-domainLabels).join(".");
+    const subdomain = host.slice(0, host.length - domain.length);
+    const hostStart = trimmed.indexOf(host);
+    if (
+      hostStart == -1 ||
+      !Services.prefs.getBoolPref("zen.browser-toolbar.full-url", false)
+    ) {
+      return [subdomain.replace(/^www\./, ""), domain, ""];
+    }
+    return [
+      trimmed.slice(0, hostStart) + subdomain,
+      domain,
+      trimmed.slice(hostStart + host.length),
+    ];
   }
 
   #browserOf(element) {
@@ -645,6 +673,7 @@ export class ZenBrowserToolbar extends ZenUIComponent {
    */
   #openUrlbarFor(input) {
     const { gBrowser, gURLBar } = this.window;
+    const { value, selectionStart, selectionEnd } = input;
     const browser = this.#browserOf(input);
     gBrowser.selectedTab = gBrowser.getTabForBrowser(browser);
     const toolbar = input.closest(".zen-browser-toolbar");
@@ -654,6 +683,26 @@ export class ZenBrowserToolbar extends ZenUIComponent {
     gURLBar.style.setProperty("--zen-inline-urlbar-width", `${width}px`);
     gURLBar.setAttribute("zen-inline-urlbar", "true");
     this.document.getElementById("Browser:OpenLocation").doCommand();
+    if (selectionStart !== selectionEnd) {
+      this.#selectInUrlbar(value, selectionStart, selectionEnd);
+    }
+  }
+
+  /**
+   * Selects in the URL bar the part of the address that was selected in the
+   * developer toolbar, so it can be edited right away.
+   *
+   * @param {string} address - The address the developer toolbar showed.
+   * @param {number} start - Where the selection started in that address.
+   * @param {number} end - Where the selection ended in that address.
+   */
+  #selectInUrlbar(address, start, end) {
+    const { gURLBar } = this.window;
+    // The URL bar can show more of the address, such as its scheme.
+    const offset = gURLBar.value.indexOf(address);
+    if (offset !== -1) {
+      gURLBar.setSelectionRange(offset + start, offset + end);
+    }
   }
 
   #observePage(browser, observe) {

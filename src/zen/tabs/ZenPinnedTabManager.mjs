@@ -871,8 +871,7 @@ class nsZenPinnedTabManager extends nsZenDOMOperatedFeature {
     const pinnedUrlLabel = this.#pinnedUrlLabel(contextTab);
     zenPinnedUrl.hidden = !pinnedUrlLabel;
     zenPinnedUrl.label = pinnedUrlLabel;
-    zenAddEssential.hidden =
-      isEssential || contextTab.group?.hasAttribute("split-view-group");
+    zenAddEssential.hidden = Boolean(isEssential);
     document.l10n
       .formatValue("tab-context-zen-add-essential-badge", {
         num: gBrowser._numZenEssentialItems,

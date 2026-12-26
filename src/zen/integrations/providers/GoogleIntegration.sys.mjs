@@ -16,24 +16,32 @@ export function isSignInPage(finalUrl) {
  * `/u/N/` slot.
  */
 export class nsZenGoogleIntegration extends nsZenIntegration {
+  #matchedSlot = null;
+
   /** The path segment before `/u/N/`, for example "calendar". */
   static app = "";
 
   /**
-   * The account slot in `/<app>/u/N/`, so two accounts in one container
-   * stay apart and pages open on the right one.
+   * The account the tab is on, so two accounts in one container stay apart
+   * and pages open on the right one.
    *
    * @param {nsIURI} uri
-   * @returns {string}
+   * @returns {string} A slot number or an email address.
    */
   static scope(uri) {
-    const slot = new RegExp(`/${this.app}/u/(\\d+)(?:/|$)`).exec(uri.filePath);
-    return slot?.[1] || "0";
+    const inPath = new RegExp(`/${this.app}/u/([^/]+)`).exec(uri.filePath)?.[1];
+    const authuser = new URLSearchParams(uri.query).get("authuser");
+    return decodeURIComponent(inPath || authuser || "0").toLowerCase();
   }
 
-  /** The account slot in use: the chosen one, else the tab's own. */
+  /**
+   * The account slot in use: the one chosen in the panel, else the one the
+   * tab is on.
+   *
+   * @returns {number | string}
+   */
   get slot() {
-    return this.config.slot ?? this.scope;
+    return this.config.chosenSlot ?? this.#matchedSlot ?? this.scope;
   }
 
   /** The Google accounts signed in to this container, once looked up. */
@@ -47,7 +55,7 @@ export class nsZenGoogleIntegration extends nsZenIntegration {
    * @param {number} slot
    */
   useAccount(slot) {
-    this.config.slot = slot;
+    this.config.chosenSlot = slot;
     this.manager.saveConfig(this);
     this.manager.invalidate(this.contextKey);
     this.manager.refresh(this, { force: true });
@@ -94,22 +102,28 @@ export class nsZenGoogleIntegration extends nsZenIntegration {
     return accounts;
   }
 
+  #accountIn(accounts) {
+    const wanted = String(this.config.chosenSlot ?? this.scope);
+    return accounts.find(
+      ({ slot, email }) =>
+        String(slot) === wanted || email.toLowerCase() === wanted
+    );
+  }
+
   /**
-   * The account to show.
+   * The account to show. One missing from the accounts found earlier may
+   * have signed in since, so they are looked up again before settling on
+   * the first.
    *
    * @returns {Promise<{slot: number, email: string}>}
    */
   async account() {
-    const accounts = this.accounts.length
-      ? this.accounts
-      : await this.lookupAccounts();
-    const account =
-      accounts.find(entry => String(entry.slot) === String(this.slot)) ||
-      accounts[0];
-    if (this.config.slot !== account.slot) {
-      this.config.slot = account.slot;
-      this.manager.saveConfig(this);
+    let account = this.#accountIn(this.accounts);
+    if (!account) {
+      const accounts = await this.lookupAccounts();
+      account = this.#accountIn(accounts) || accounts[0];
     }
+    this.#matchedSlot = account.slot;
     return account;
   }
 

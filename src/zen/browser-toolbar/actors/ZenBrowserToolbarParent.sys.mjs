@@ -24,7 +24,10 @@ export class ZenBrowserToolbarParent extends JSWindowActorParent {
       if (toolbar.isSampled(top.embedderElement)) {
         this.sendAsyncMessage("ZenBrowserToolbar:Observe");
       }
-    } else if (name === "ZenBrowserToolbar:Color") {
+    } else if (
+      name === "ZenBrowserToolbar:Color" &&
+      toolbar.isSampled(top.embedderElement)
+    ) {
       toolbar.setColor(top.embedderElement, isColor(data) ? data : null);
     }
   }

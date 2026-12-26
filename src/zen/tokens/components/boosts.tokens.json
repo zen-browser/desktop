@@ -7,6 +7,12 @@
     "--zen-boosts-color-picker-background": { "external": true },
     "--zen-boosts-font-wrapper-background": { "external": true },
     "--zen-boosts-footer-background": { "external": true },
+    "--zen-boosts-intro-actions-background": { "external": true },
+    "--zen-boosts-intro-backdrop-background": { "external": true },
+    "--zen-boosts-intro-background": { "external": true },
+    "--zen-boosts-intro-icon-background": { "external": true },
+    "--zen-boosts-code-tab-active-background": { "external": true },
+    "--zen-boosts-js-notice-background": { "external": true },
     "--zen-boosts-magic-theme-active-background": { "external": true },
     "--zen-boosts-magic-theme-background": { "external": true },
     "--zen-boosts-mica-background": { "external": true },
@@ -47,13 +53,20 @@
   },
   "text-color": {
     "--zen-boosts-active-button-color": { "external": true },
+    "--zen-boosts-intro-accent-color": { "external": true },
     "--zen-boosts-secondary-color": { "external": true },
     "--zen-boosts-selector-button-color": { "external": true },
     "--zen-boosts-selector-preview-color": { "external": true },
     "--zen-boosts-font-button-color": {
       "value": "var(--color-black-alpha-60)"
     },
-    "--zen-boosts-mode-button-color": { "value": "#e2e2e2" },
+    "--zen-boosts-mode-button-color": { "value": "#ffffff" },
+    "--zen-boosts-mode-button-color-warm": {
+      "value": {
+        "light": "#2b1400",
+        "dark": "#ffffff"
+      }
+    },
     "--zen-boosts-zap-bar-color": { "value": "#d1d1d1" },
     "--zen-boosts-zap-bar-button-color": { "value": "#1c1c1c" },
     "--zen-boosts-share-info-button-color": {
@@ -67,6 +80,7 @@
   },
   "border-color": {
     "--zen-boosts-primary-border-color": { "external": true },
+    "--zen-boosts-intro-icon-border-color": { "external": true },
     "--zen-boosts-selector-outline-color": { "external": true },
     "--zen-boosts-font-separator-color": { "value": "#9a9a9a" },
     "--zen-boosts-color-picker-circle-outline-color": { "value": "#9a9a9a88" },
@@ -80,6 +94,7 @@
     "--zen-boosts-share-signature-outline-color": { "external": true }
   },
   "icon-color": {
+    "--zen-boosts-intro-icon-color": { "external": true },
     "--zen-boosts-share-ink": { "external": true },
     "--zen-boosts-share-success-heart-stroke": {
       "value": "rgba(130, 147, 100, 0.67)"
@@ -87,6 +102,7 @@
   },
   "box-shadow": {
     "--zen-boosts-magic-theme-shadow": { "value": "0 2px 4px #00000010" },
+    "--zen-boosts-code-tab-shadow": { "value": "0 1px 2px #00000030" },
     "--zen-boosts-font-wrapper-shadow": {
       "value": "0 0 6px rgba(0, 0, 0, .1)"
     },

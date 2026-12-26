@@ -80,7 +80,10 @@
         visibility 0.15s ease;
       bottom: var(--zen-compact-float);
       padding: 0 var(--zen-compact-float) !important;
-      width: unset !important;
+      box-sizing: content-box;
+      :root:not([zen-sidebar-expanded='true']) & {
+        width: unset !important;
+      }
       :root[zen-single-toolbar='true'] & {
         /* We add an extra offset since windows users have a border top
              * in the window in order to compensate how windows renders the
@@ -147,9 +150,6 @@
     position: relative;
     transition: visibility 0.15s; /* Same as the toolbox */
     visibility: hidden;
-    :root[zen-sidebar-expanded='true'] & {
-      width: var(--zen-sidebar-width);
-    }
 
     & .zen-toolbar-background {
       display: flex;

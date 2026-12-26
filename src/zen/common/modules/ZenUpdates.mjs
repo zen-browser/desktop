@@ -2,8 +2,6 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-import createSidebarNotification from "chrome://browser/content/zen-components/ZenSidebarNotification.mjs";
-
 const ZEN_UPDATE_PREF = "zen.updates.last-version";
 const ZEN_BUILD_ID_PREF = "zen.updates.last-build-id";
 const ZEN_UPDATE_SHOW = "zen.updates.show-update-notification";
@@ -23,6 +21,10 @@ export default function checkForZenUpdates() {
   const updateUrl = Services.prefs.getStringPref(
     "app.releaseNotesURL.prompt",
     ""
+  );
+  const { default: createSidebarNotification } = ChromeUtils.importESModule(
+    "chrome://browser/content/zen-components/ZenSidebarNotification.mjs",
+    { global: "current" }
   );
   createSidebarNotification({
     headingL10nId: "zen-sidebar-notification-updated-heading",

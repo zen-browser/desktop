@@ -11,11 +11,15 @@ support-files = [
 
 ["browser_commands_learner.js"]
 
+["browser_copy_url_plain_text.js"]
+
 ["browser_empty_query_selection.js"]
 
 ["browser_floating_urlbar.js"]
 
 ["browser_issue_7385.js"]
+
+["browser_newtab_preload_default.js"]
 
 ["browser_sidebar_provider.js"]
 

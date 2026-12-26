@@ -1,0 +1,15 @@
+diff --git a/browser/installer/Makefile.in b/browser/installer/Makefile.in
+index 27e285684c3bd1af0165e6683046ca56322f0adc..fa560eccaf0432865c9e27379661f584acc4627d 100644
+--- a/browser/installer/Makefile.in
++++ b/browser/installer/Makefile.in
+@@ -11,6 +11,10 @@ DEFINES += -DPKG_LOCALE_MANIFEST=$(topobjdir)/browser/installer/locale-manifest.
+ 
+ DEFINES += $(PACKAGE_MANIFEST_DEFINES)
+ 
++ifdef ZEN_VMP_SIGNED
++DEFINES += -DZEN_VMP_SIGNED=1
++endif
++
+ include $(topsrcdir)/toolkit/mozapps/installer/packager.mk
+ 
+ BINPATH = $(MOZ_PKG_BINPATH)

@@ -249,7 +249,11 @@ class nsZenLittleWindowService {
    */
   getSpaces() {
     const spaces = lazy.ZenSessionStore.getClonedSpaces();
-    const activeId = Services.prefs.getStringPref("zen.workspaces.active", "");
+    // The window openInSpace() moves the tabs to, rather than the window
+    // that last changed spaces.
+    const activeId =
+      lazy.ZenWindowSync.firstSyncedWindow?.gZenWorkspaces.activeWorkspace ||
+      Services.prefs.getStringPref("zen.workspaces.active", "");
     return {
       active: spaces.find(space => space.uuid == activeId) ?? spaces[0] ?? null,
       spaces,

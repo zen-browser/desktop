@@ -97,7 +97,6 @@ jobs:
           echo "update_branch: ${{ inputs.update_branch }}"
           echo "GITHUB_REPOSITORY: ${{ github.repository }}"
           echo "GITHUB_REPOSITORY_OWNER: ${{ github.repository_owner }}"
-          echo "GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}"
 
       - name: Check if correct branch
         if: ${{ inputs.create_release }}
@@ -148,7 +147,7 @@ jobs:
 
       - name: Setup Surfer
         run: |
-          npm i -g @zen-browser/surfer
+          npm i -g "@zen-browser/surfer@$(node -p "require('./package-lock.json').packages['node_modules/@zen-browser/surfer'].version")"
 
       - name: Bump version
         if: ${{ inputs.update_version && inputs.update_branch == 'release' }}
@@ -204,7 +203,7 @@ jobs:
 
       - name: Setup Surfer
         run: |
-          npm i -g @zen-browser/surfer
+          npm i -g "@zen-browser/surfer@$(node -p "require('./package-lock.json').packages['node_modules/@zen-browser/surfer'].version")"
 
       - name: Activate Surfer CLI
         run: |
@@ -705,6 +704,62 @@ jobs:
           RELEASE_BRANCH: ${{ inputs.update_branch }}
         run: |
           bash scripts/mar_verify.sh
+
+      - name: Upload to Cloudflare R2 and point update manifests at it
+        if: ${{ vars.R2_BUCKET != '' && inputs.update_branch == 'release' && inputs.create_release }}
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+          R2_ENDPOINT: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
+          R2_BUCKET: ${{ vars.R2_BUCKET }}
+          VERSION: ${{ needs.build-data.outputs.version }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+
+          prefix="release/$VERSION"
+          manifests=(
+            ./.github/workflows/object/windows-x64-signed-x86_64/update_manifest
+            ./.github/workflows/object/windows-x64-signed-arm64/update_manifest
+            ./linux_update_manifest_x86_64
+            ./linux_update_manifest_aarch64
+            ./macos_update_manifest
+          )
+
+          files=(
+            ./zen.source.tar.zst/*
+            ./zen.linux-x86_64.tar.xz/*
+            ./zen.linux-aarch64.tar.xz/*
+            ./zen-x86_64.AppImage/*
+            ./zen-x86_64.AppImage.zsync/*
+            ./zen-aarch64.AppImage/*
+            ./zen-aarch64.AppImage.zsync/*
+            ./linux.mar/*
+            ./linux-aarch64.mar/*
+            ./macos.mar/*
+            ./zen.macos-universal.dmg/*
+            ./.github/workflows/object/windows-x64-signed-x86_64/windows.mar
+            ./.github/workflows/object/windows-x64-signed-arm64/windows-arm64.mar
+            ./.github/workflows/object/windows-x64-signed-x86_64/zen.installer.exe
+            ./.github/workflows/object/windows-x64-signed-arm64/zen.installer-arm64.exe
+          )
+
+          for file in "${files[@]}"; do
+            aws s3 cp "$file" "s3://$R2_BUCKET/$prefix/$(basename "$file")" \
+              --endpoint-url "$R2_ENDPOINT" --no-progress
+          done
+
+          base="https://downloads.zen-browser.app/$prefix"
+          while IFS= read -r xml; do
+            sed -i -E "s#URL=\"https://github\.com/[^\"]*/([^/\"]+\.mar)\"#URL=\"$base/\1\"#" "$xml"
+            if ! grep -q "URL=\"$base/" "$xml"; then
+              echo "::error::$xml does not point at $base"
+              exit 1
+            fi
+          done < <(find "${manifests[@]}" -type f -name update.xml)
 
       - name: Copy update manifests
         env:

@@ -182,8 +182,8 @@ window.gZenVerticalTabsManager = {
             ...(marginBottom && { marginBottom }),
           },
           {
-            duration: 0.22,
-            ease: [0.32, 0.72, 0, 1],
+            duration: 0.12,
+            easing: "easeOut",
           }
         )
         .then(() => {})
@@ -718,6 +718,14 @@ window.gZenVerticalTabsManager = {
   toggleTabsOnRight() {
     const newVal = !Services.prefs.getBoolPref("zen.tabs.vertical.right-side");
     Services.prefs.setBoolPref("zen.tabs.vertical.right-side", newVal);
+  },
+
+  // Where extension buttons go: the URL bar, or its overflow list.
+  get extensionButtonsContainer() {
+    if (gURLBar._isOverflowingItems) {
+      return document.getElementById("zen-overflow-extensions-list");
+    }
+    return document.getElementById("page-action-buttons").parentElement;
   },
 
   appendCustomizableItem(target, child, placements = []) {

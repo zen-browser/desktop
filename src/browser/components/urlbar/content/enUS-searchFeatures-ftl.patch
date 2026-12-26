@@ -1,12 +1,11 @@
 diff --git a/browser/components/urlbar/content/enUS-searchFeatures.ftl b/browser/components/urlbar/content/enUS-searchFeatures.ftl
-index e405f0f8844eea7081e4302cc35ccd8d8124aa90..90baec46971c6bd3ec738a338834af0351872d14 100644
+index 15c124402d5ffd4c907091c8ee31199c9941d001..eb5c5c7ca2152f6d76f7427d7af2c1ca26ddf138 100644
 --- a/browser/components/urlbar/content/enUS-searchFeatures.ftl
 +++ b/browser/components/urlbar/content/enUS-searchFeatures.ftl
-@@ -2,6 +2,9 @@
+@@ -2,6 +2,8 @@
  # License, v. 2.0. If a copy of the MPL was not distributed with this
  # file, You can obtain one at http://mozilla.org/MPL/2.0/.
  
-+urlbar-search-mode-workspaces = Spaces
 +urlbar-search-mode-workspaces-en = Spaces
 +
  ### These strings are related to the Firefox Suggest feature. Firefox Suggest

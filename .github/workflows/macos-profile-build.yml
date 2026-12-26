@@ -78,7 +78,8 @@ jobs:
         run: |
           cd engine
           export SURFER_PLATFORM="darwin"
-          ./mach --no-interactive bootstrap --application-choice browser --exclude macos-sdk || true
+          ./mach --no-interactive bootstrap --application-choice browser --no-system-changes --exclude macos-sdk || true
+          test -x "$HOME/.mozbuild/clang/bin/llvm-profdata"
 
       - name: Extract instrumented app
         run: |

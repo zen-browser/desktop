@@ -566,6 +566,10 @@ class nsZenUIManager {
     ) {
       this.#constrainNativePopoverHeight(showEvent.target);
     }
+    // A tooltip's popuphidden doesn't always reach us (gh-16525).
+    if (showEvent.originalTarget.localName == "tooltip") {
+      return;
+    }
     const target = showEvent.target.hasAttribute?.("zen-track-anchor")
       ? showEvent.target.anchorNode
       : showEvent.explicitOriginalTarget;

@@ -700,6 +700,8 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
       this._removeNodeSplitters(parent, false);
       return parent.parent;
     }
+    // remove root node splitter
+    this._removeNodeSplitters(parent, false);
     const viewData = Object.values(this._data).find(
       s => s.layoutTree === parent
     );
@@ -2138,10 +2140,20 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
     if (!node?.parent) {
       return;
     }
-    this.splitTabs(
-      this._data[this.currentView].tabs,
-      node.parent.direction === "row" ? "hsep" : "vsep"
-    );
+    // Not through splitTabs, which only lays the panes out again when the
+    // grid type changes, and a nested pane's row or column can differ from
+    // the group's grid type.
+    const group = this._data[this.currentView];
+    const gridType = node.parent.direction === "row" ? "hsep" : "vsep";
+    this.#withoutSplitViewTransition(() => {
+      group.gridType = gridType;
+      group.layoutTree = this.calculateLayoutTree(group.tabs, gridType);
+      this.activateSplitView(group, true);
+    });
+    const tabGroup = group.tabs[0].group;
+    if (tabGroup?.hasAttribute("split-view-group")) {
+      this.#dispatchItemEvent("ZenSplitViewTabsSplit", tabGroup);
+    }
   }
 
   /**
@@ -2891,6 +2903,7 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
         forSplitView: true,
       });
       this.#ensureUnloadButton(splitGroup);
+      this.#updateUnloadState(splitGroup);
     }
 
     return splitGroup;
@@ -3071,7 +3084,11 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
     const emptyTab = gZenWorkspaces._emptyTab;
     const gridType = side === "top" || side === "bottom" ? "hsep" : "vsep";
     const topOrLeft = side === "top" || side === "left";
-    const existingNode = this.getSplitNodeFromTab(selectedTab);
+    // A tab keeps its split node after it leaves a split, so only use the
+    // node while the tab is still split.
+    const existingNode = selectedTab.splitView
+      ? this.getSplitNodeFromTab(selectedTab)
+      : null;
     let data = existingNode && this._data[this.currentView];
     if (data?.tabs.length >= this.MAX_TABS) {
       gZenUIManager.showToast("zen-split-view-limit-toast");

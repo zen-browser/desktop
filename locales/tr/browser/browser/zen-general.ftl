@@ -11,9 +11,9 @@ tab-context-zen-reset-pinned-tab =
            *[false] Sabitlenmiş sekmeyi sıfırla
         }
     .accesskey = R
-tab-context-zen-add-essential = 
-    .label = Temel sekmelere ekle
-    .accesskey = E
+tab-context-zen-move-to-essentials = 
+    .label = Temel sekmeler
+    .accesskey = T
 tab-context-zen-add-essential-badge = { $num } / { $max }
 tab-context-zen-remove-essential = 
     .label = Temel sekmelerden kaldır
@@ -31,6 +31,12 @@ tab-context-zen-replace-pinned-url-with-current =
 tab-context-zen-edit-pinned-url = 
     .label = Düzenle…
     .accesskey = D
+tab-context-zen-pinned-url-description = 
+    .label =
+        { $isEssential ->
+            [true] Temel sekmeyi sıfırlamak onu bu sayfaya döndürür.
+           *[false] Sekmeyi sıfırlamak onu bu sayfaya döndürür.
+        }
 tab-context-zen-edit-title = 
     .label = Etiketi değiştir…
 tab-context-zen-edit-icon = 
@@ -89,6 +95,17 @@ zen-icons-picker-svg =
 zen-emojis-picker-search = 
     .placeholder = Emojilerde ara
 urlbar-search-mode-zen_actions = Eylemler
+# Shown at the end of the address bar, next to the name of the key that starts
+# a search on the website.
+# Variables:
+#   $name (String) - The name of the website, e.g. "YouTube".
+zen-site-search-hint = { $name } içinde ara
+zen-site-search-hint-key = Tab tuşuna bas
+zen-site-search-hint-key-or-space = Tab veya boşluk tuşuna bas
+# Variables:
+#   $name (String) - The name of the website, e.g. "YouTube".
+#   $query (String) - What the user typed.
+zen-site-search-result = { $name } içinde “{ $query }” araması yap
 zen-site-data-settings = Ayarlar
 zen-generic-manage = Yönet
 zen-generic-more = Daha

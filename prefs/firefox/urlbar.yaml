@@ -60,3 +60,7 @@
 
 - name: browser.urlbar.trustPanel.featureGate
   value: false
+
+# Keeps the @history, @tabs and other keyword shortcuts with scotchBonnet off.
+- name: browser.urlbar.searchRestrictKeywords.featureGate
+  value: true

@@ -3,6 +3,7 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 [DEFAULT]
+prefs = ["zen.boosts.intro.dismissed=true"]
 support-files = [
   "head.js",
 ]
@@ -33,11 +34,15 @@ support-files = [
 
 ["browser_boosts_invert.js"]
 
+["browser_boosts_javascript.js"]
+
 ["browser_boosts_outline.js"]
 
 ["browser_boosts_placeholder.js"]
 
 ["browser_boosts_pseudo_before.js"]
+
+["browser_boosts_sender_domain.js"]
 
 ["browser_boosts_shadow.js"]
 

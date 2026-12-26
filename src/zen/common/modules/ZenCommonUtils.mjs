@@ -147,9 +147,15 @@ window.gZenCommonActions = {
 
   copyCurrentURLToClipboard() {
     const [selectedURLs, isMultiple] = this.getCurrentURLs();
-    lazy.BrowserUtils.copyLinks(
-      selectedURLs.map(({ uri, title }) => ({ url: uri.displaySpec, title }))
-    );
+    if (Services.prefs.getBoolPref("zen.urlbar.copy-url-as-rich-link", false)) {
+      lazy.BrowserUtils.copyLinks(
+        selectedURLs.map(({ uri, title }) => ({ url: uri.displaySpec, title }))
+      );
+    } else {
+      lazy.ClipboardHelper.copyString(
+        selectedURLs.map(({ uri }) => uri.displaySpec).join("\n")
+      );
+    }
 
     const [{ uri: currentUrl }] = selectedURLs;
     let button;

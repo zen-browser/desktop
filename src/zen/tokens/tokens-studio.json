@@ -772,6 +772,17 @@
         },
         "type": "boxShadow"
       },
+      "zen-boosts-code-tab-shadow": {
+        "value": {
+          "x": "0",
+          "y": "1px",
+          "blur": "2px",
+          "spread": "0",
+          "color": "#00000030",
+          "type": "dropShadow"
+        },
+        "type": "boxShadow"
+      },
       "zen-boosts-font-wrapper-shadow": {
         "value": {
           "x": "0",
@@ -980,6 +991,28 @@
         },
         "type": "boxShadow"
       },
+      "zen-essential-tab-selected-shadow": {
+        "value": {
+          "x": "0",
+          "y": "1px",
+          "blur": "4px",
+          "spread": "0",
+          "color": "#0000001a",
+          "type": "dropShadow"
+        },
+        "type": "boxShadow"
+      },
+      "zen-urlbar-floating-shadow": {
+        "value": {
+          "x": "0",
+          "y": "24px",
+          "blur": "88px",
+          "spread": "0",
+          "color": "#00000069",
+          "type": "dropShadow"
+        },
+        "type": "boxShadow"
+      },
       "zen-urlbar-shortcut-shadow": {
         "value": {
           "x": "0",
@@ -1131,7 +1164,7 @@
         "type": "color"
       },
       "zen-boosts-mode-button-color": {
-        "value": "#e2e2e2",
+        "value": "#ffffff",
         "type": "color"
       },
       "zen-boosts-zap-bar-color": {
@@ -1379,11 +1412,15 @@
         "type": "color"
       },
       "zen-toolbar-element-bg-hover": {
-        "value": "#00000014",
+        "value": "#00000017",
         "type": "color"
       }
     },
     "text-color": {
+      "zen-boosts-mode-button-color-warm": {
+        "value": "#2b1400",
+        "type": "color"
+      },
       "zen-boosts-share-info-button-color": {
         "value": "#595b86",
         "type": "color"
@@ -1433,7 +1470,7 @@
         "type": "color"
       },
       "zen-urlbar-view-url-color": {
-        "value": "#4a4a4a",
+        "value": "#00000066",
         "type": "color"
       },
       "zen-welcome-pages-text-color": {
@@ -1463,7 +1500,7 @@
         "type": "color"
       },
       "zen-urlbar-floating-outline-color": {
-        "value": "#00000033",
+        "value": "#00000014",
         "type": "color"
       },
       "zen-welcome-check-border-color": {
@@ -1659,11 +1696,15 @@
         "type": "color"
       },
       "zen-toolbar-element-bg-hover": {
-        "value": "#ffffff1a",
+        "value": "#ffffff25",
         "type": "color"
       }
     },
     "text-color": {
+      "zen-boosts-mode-button-color-warm": {
+        "value": "#ffffff",
+        "type": "color"
+      },
       "zen-boosts-share-info-button-color": {
         "value": "#b3b3c4",
         "type": "color"
@@ -1713,7 +1754,7 @@
         "type": "color"
       },
       "zen-urlbar-view-url-color": {
-        "value": "#aaaaaa",
+        "value": "#757575",
         "type": "color"
       },
       "zen-welcome-pages-text-color": {
@@ -1743,7 +1784,7 @@
         "type": "color"
       },
       "zen-urlbar-floating-outline-color": {
-        "value": "#4a4a4a",
+        "value": "#ffffff1f",
         "type": "color"
       },
       "zen-welcome-check-border-color": {

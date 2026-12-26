@@ -10,6 +10,7 @@ import { nsZenDOMOperatedFeature } from "chrome://browser/content/zen-components
 class nsZenTabRenamer extends nsZenDOMOperatedFeature {
   /** The element being renamed, or null. */
   #edited = null;
+  #savedTabTooltip = null;
 
   init() {
     document
@@ -63,6 +64,7 @@ class nsZenTabRenamer extends nsZenDOMOperatedFeature {
       return;
     }
     gZenFolders.cancelPopupTimer();
+    this.#suppressTabTooltip();
     event.stopPropagation?.();
     document.documentElement.setAttribute("zen-renaming-tab", "true");
     const label = isTab
@@ -115,6 +117,7 @@ class nsZenTabRenamer extends nsZenDOMOperatedFeature {
 
     document.documentElement.removeAttribute("zen-renaming-tab");
     input.remove();
+    this.#restoreTabTooltip();
     if (!isTab) {
       await edited.onRenameFinished(newName);
     } else {
@@ -148,6 +151,21 @@ class nsZenTabRenamer extends nsZenDOMOperatedFeature {
     this.#cancel();
   }
 
+  #suppressTabTooltip() {
+    // Detach the tab strip tooltip listener while renaming so a delayed
+    // tooltip timer cannot fire on the removed input's UA shadow root.
+    document.getElementById("tabbrowser-tab-tooltip")?.hidePopup();
+    this.#savedTabTooltip = gBrowser.tabContainer.getAttribute("tooltip");
+    gBrowser.tabContainer.removeAttribute("tooltip");
+  }
+
+  #restoreTabTooltip() {
+    if (this.#savedTabTooltip !== null) {
+      gBrowser.tabContainer.setAttribute("tooltip", this.#savedTabTooltip);
+      this.#savedTabTooltip = null;
+    }
+  }
+
   /** Tears the editor down without applying a new name. */
   #cancel() {
     if (!this.#edited) {
@@ -155,6 +173,7 @@ class nsZenTabRenamer extends nsZenDOMOperatedFeature {
     }
     document.documentElement.removeAttribute("zen-renaming-tab");
     this.#input?.remove();
+    this.#restoreTabTooltip();
     this.#edited.querySelector(".tab-editor-container")?.remove();
     const isTab = !!this.#edited.closest(".tabbrowser-tab");
     const label = isTab

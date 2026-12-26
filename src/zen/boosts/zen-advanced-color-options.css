@@ -6,6 +6,7 @@
 
 #zen-boost-advanced-color-options-panel {
   --panel-padding: 15px;
+  color-scheme: inherit;
 
   & p {
     color: var(--zen-boosts-primary-color);

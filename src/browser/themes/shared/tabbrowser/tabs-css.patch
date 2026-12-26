@@ -1,5 +1,5 @@
 diff --git a/browser/themes/shared/tabbrowser/tabs.css b/browser/themes/shared/tabbrowser/tabs.css
-index ba9b80e0570d3f1dee3f47607817e793f4f0d4a2..6738e84ca81833f9897891cb1ca81cde69b285b2 100644
+index aecaa1a6577d08d901a5e0c5e81165b3a7b5f338..16c8d2a4a684a7f1dbbe06f71e9d1649b438165c 100644
 --- a/browser/themes/shared/tabbrowser/tabs.css
 +++ b/browser/themes/shared/tabbrowser/tabs.css
 @@ -55,7 +55,7 @@
@@ -27,7 +27,7 @@ index ba9b80e0570d3f1dee3f47607817e793f4f0d4a2..6738e84ca81833f9897891cb1ca81cde
  
      &::before {
        position: absolute;
-@@ -578,10 +578,6 @@ tab-split-view-wrapper[dragtarget] {
+@@ -584,10 +584,6 @@ tab-split-view-wrapper[dragtarget] {
  
    @media -moz-pref("browser.tabs.fadeOutUnloadedTabs") {
      &[pending] {
@@ -38,7 +38,7 @@ index ba9b80e0570d3f1dee3f47607817e793f4f0d4a2..6738e84ca81833f9897891cb1ca81cde
        opacity: 0.5;
        /* Fade the favicon out */
        transition-property: filter, opacity;
-@@ -597,10 +593,6 @@ tab-split-view-wrapper[dragtarget] {
+@@ -603,10 +599,6 @@ tab-split-view-wrapper[dragtarget] {
  
    @media -moz-pref("browser.tabs.fadeOutExplicitlyUnloadedTabs") {
      &[pending][discarded] {
@@ -49,7 +49,7 @@ index ba9b80e0570d3f1dee3f47607817e793f4f0d4a2..6738e84ca81833f9897891cb1ca81cde
        opacity: 0.5;
        /* Fade the favicon out */
        transition-property: filter, opacity;
-@@ -676,7 +668,7 @@ tab-split-view-wrapper[dragtarget] {
+@@ -686,7 +678,7 @@ tab-split-view-wrapper[dragtarget] {
    }
  
    #tabbrowser-tabs[orient="vertical"] & {
@@ -58,7 +58,7 @@ index ba9b80e0570d3f1dee3f47607817e793f4f0d4a2..6738e84ca81833f9897891cb1ca81cde
    }
  
    &[crashed] {
-@@ -684,7 +676,7 @@ tab-split-view-wrapper[dragtarget] {
+@@ -694,7 +686,7 @@ tab-split-view-wrapper[dragtarget] {
    }
  
    #tabbrowser-tabs[orient="vertical"]:not([expanded]) &:not([crashed]),
@@ -67,7 +67,7 @@ index ba9b80e0570d3f1dee3f47607817e793f4f0d4a2..6738e84ca81833f9897891cb1ca81cde
      &[soundplaying] {
        list-style-image: url("chrome://browser/skin/tabbrowser/tab-audio-playing-small.svg");
      }
-@@ -763,7 +755,7 @@ tab-split-view-wrapper[dragtarget] {
+@@ -773,7 +765,7 @@ tab-split-view-wrapper[dragtarget] {
      }
    }
  
@@ -76,7 +76,7 @@ index ba9b80e0570d3f1dee3f47607817e793f4f0d4a2..6738e84ca81833f9897891cb1ca81cde
    &[crashed] {
      display: revert;
    }
-@@ -954,7 +946,7 @@ tab-split-view-wrapper[dragtarget] {
+@@ -964,7 +956,7 @@ tab-split-view-wrapper[dragtarget] {
        has not been added to root. There are certain scenarios when that attribute is temporarily
        removed from root such as when toggling the sidebar to expand with the toolbar button. */
      #tabbrowser-tabs[orient="horizontal"] &:not([pinned]):not([crashed]),
@@ -85,7 +85,7 @@ index ba9b80e0570d3f1dee3f47607817e793f4f0d4a2..6738e84ca81833f9897891cb1ca81cde
        &:is([soundplaying], [muted], [activemedia-blocked]) {
          display: flex;
        }
-@@ -1311,7 +1303,6 @@ tab-split-view-wrapper[dragtarget] {
+@@ -1321,7 +1313,6 @@ tab-split-view-wrapper[dragtarget] {
  .tabbrowser-tab:is([image], [pinned]) > .tab-stack > .tab-content[attention]:not([selected]),
  .tabbrowser-tab > .tab-stack > .tab-content[pinned][titlechanged]:not([selected]),
  #tabbrowser-tabs[orient="vertical"] .tabbrowser-tab > .tab-stack > .tab-content[titlechanged]:not([selected]) {
@@ -93,7 +93,25 @@ index ba9b80e0570d3f1dee3f47607817e793f4f0d4a2..6738e84ca81833f9897891cb1ca81cde
    background-position: center bottom 6.5px;
    background-size: 4px 4px;
    background-repeat: no-repeat;
-@@ -2080,7 +2071,7 @@ tab-group {
+@@ -2003,7 +1994,7 @@ tab-group > tab-split-view-wrapper {
+     inset-inline: calc(-1 * var(--tab-margin-overflow-clip));
+     inset-block-end: var(--tab-group-line-toolbar-border-distance);
+ 
+-    tab-group:not([collapsed]) > .tabbrowser-tab:last-of-type > .tab-stack > .tab-background > &,
++    tab-group:not([collapsed]) > .tabbrowser-tab:last-child > .tab-stack > .tab-background > &,
+     tab-group[collapsed]:not([hasmultipletabs]) & {
+       inset-inline-end: calc(var(--tab-border-radius) / 2);
+       border-start-end-radius: calc(var(--tab-group-line-thickness) / 2);
+@@ -2023,7 +2014,7 @@ tab-group > tab-split-view-wrapper {
+       inset-inline-start: 0;
+     }
+ 
+-    tab-group:not([collapsed]) > .tabbrowser-tab:last-of-type > .tab-stack > .tab-background > &,
++    tab-group:not([collapsed]) > .tabbrowser-tab:last-child > .tab-stack > .tab-background > &,
+     tab-group[collapsed]:not([hasmultipletabs]) & {
+       inset-block-end: 0;
+       border-end-start-radius: calc(var(--tab-group-line-thickness) / 2);
+@@ -2090,7 +2081,7 @@ tab-group {
  }
  
  #tabbrowser-tabs[orient="vertical"][expanded] {
@@ -102,7 +120,7 @@ index ba9b80e0570d3f1dee3f47607817e793f4f0d4a2..6738e84ca81833f9897891cb1ca81cde
    &[movingtab][movingtab-addToGroup]:not([movingtab-group], [movingtab-ungroup]) .tabbrowser-tab:is(:active, [multiselected]) {
      margin-inline-start: var(--space-medium);
    }
-@@ -2787,7 +2778,7 @@ tab-group {
+@@ -2792,7 +2783,7 @@ tab-group {
    }
  }
  
@@ -111,7 +129,7 @@ index ba9b80e0570d3f1dee3f47607817e793f4f0d4a2..6738e84ca81833f9897891cb1ca81cde
  #vertical-tabs-newtab-button {
    appearance: none;
    min-height: var(--tab-min-height);
-@@ -2807,7 +2798,7 @@ tab-group {
+@@ -2812,7 +2803,7 @@ tab-group {
    }
  
    #tabbrowser-tabs[orient="vertical"]:not([expanded]) & > .toolbarbutton-text {
@@ -120,7 +138,7 @@ index ba9b80e0570d3f1dee3f47607817e793f4f0d4a2..6738e84ca81833f9897891cb1ca81cde
    }
  
    &:hover {
-@@ -2837,7 +2828,7 @@ tab-group {
+@@ -2842,7 +2833,7 @@ tab-group {
   * flex container. #tabs-newtab-button is a child of the arrowscrollbox where
   * we don't want a gap (between tabs), so we have to add some margin.
   */
@@ -129,7 +147,19 @@ index ba9b80e0570d3f1dee3f47607817e793f4f0d4a2..6738e84ca81833f9897891cb1ca81cde
    margin-block: var(--tab-margin-block);
  }
  
-@@ -3075,7 +3066,6 @@ tab-group {
+@@ -3062,11 +3053,6 @@ tab-group {
+       }
+     }
+ 
+-    /* prevent the shadow of the close button from being cutoff by the toolbar on the first tab */
+-    &:nth-child(1 of :not([hidden], [pinned])) {
+-      --tab-padding-block-start: max(var(--space-xsmall), var(--tab-close-button-overhang));
+-    }
+-
+     &:not(tab-split-view-wrapper > .tabbrowser-tab)[height-animating] {
+       min-height: 0;
+       overflow-clip-margin: 0;
+@@ -3108,7 +3094,6 @@ tab-group {
      }
  
      .tabbrowser-tab[pinned] {
@@ -137,7 +167,7 @@ index ba9b80e0570d3f1dee3f47607817e793f4f0d4a2..6738e84ca81833f9897891cb1ca81cde
      }
  
      .tab-background {
-@@ -3114,8 +3104,8 @@ tab-group {
+@@ -3147,8 +3132,8 @@ tab-group {
        display: block;
        position: absolute;
        inset: auto;
@@ -148,7 +178,7 @@ index ba9b80e0570d3f1dee3f47607817e793f4f0d4a2..6738e84ca81833f9897891cb1ca81cde
  
        /* In forced-colors, --close-button-extra-background will be opaque, and
         * foreground needs to match that. Same for the media queries below. */
-@@ -3248,9 +3238,6 @@ tab-group {
+@@ -3285,9 +3270,6 @@ tab-group {
    ~ #tabbrowser-tabs[orient="horizontal"]::before {
      display: flex;
      content: "";
@@ -158,7 +188,7 @@ index ba9b80e0570d3f1dee3f47607817e793f4f0d4a2..6738e84ca81833f9897891cb1ca81cde
    }
  }
  
-@@ -3283,7 +3270,6 @@ toolbar:not(#TabsToolbar) #firefox-view-button {
+@@ -3320,7 +3302,6 @@ toolbar:not(#TabsToolbar) #firefox-view-button {
    list-style-image: url(chrome://global/skin/icons/plus.svg);
  }
  

@@ -33,62 +33,97 @@ const LINK_ACTIONS = [
   },
 ];
 
-const MODIFIERS = ["ctrl", "alt", "shift", "meta"];
+const MODIFIER_BITS = new Map([
+  ["ctrl", 1 << 0],
+  ["alt", 1 << 1],
+  ["shift", 1 << 2],
+  ["meta", 1 << 3],
+]);
 const ACCEL = AppConstants.platform == "macosx" ? "meta" : "ctrl";
 
 // A small threshold to allow for minor mouse jitter during a normal click.
 // Anything beyond this is likely an intentional drag (like selecting text).
 const CLICK_DRAG_THRESHOLD_PX = 4;
 
-function modifiersMatch(event, pref) {
-  const wanted = new Set(
-    pref
-      .split("+")
-      .map(name => name.trim().toLowerCase())
-      .map(name => (name == "accel" ? ACCEL : name))
-  );
-  if (!wanted.size || [...wanted].some(name => !MODIFIERS.includes(name))) {
-    return false;
+function parseModifierMask(pref) {
+  let mask = 0;
+  for (const part of pref.split("+")) {
+    let name = part.trim().toLowerCase();
+    if (name == "accel") {
+      name = ACCEL;
+    }
+    const bit = MODIFIER_BITS.get(name);
+    if (!bit) {
+      return 0;
+    }
+    mask |= bit;
   }
-  return MODIFIERS.every(name => event[`${name}Key`] == wanted.has(name));
+  return mask;
+}
+
+for (const action of LINK_ACTIONS) {
+  XPCOMUtils.defineLazyPreferenceGetter(
+    action,
+    "modifierMask",
+    action.modifiersPref,
+    "",
+    null,
+    parseModifierMask
+  );
+}
+
+function eventModifierMask(event) {
+  return (
+    (event.ctrlKey ? 1 << 0 : 0) |
+    (event.altKey ? 1 << 1 : 0) |
+    (event.shiftKey ? 1 << 2 : 0) |
+    (event.metaKey ? 1 << 3 : 0)
+  );
 }
 
 export class ZenContentHandlerChild extends JSWindowActorChild {
   #mouseDownX = null;
   #mouseDownY = null;
 
-  async handleEvent(event) {
+  handleEvent(event) {
     const handler = this[`on_${event.type}`];
     if (typeof handler === "function") {
-      await handler.call(this, event);
+      handler.call(this, event);
     }
   }
 
   #actionForEvent(event) {
-    return LINK_ACTIONS.find(action =>
-      modifiersMatch(
-        event,
-        Services.prefs.getStringPref(action.modifiersPref, "")
-      )
-    );
+    const mask = eventModifierMask(event);
+    if (!mask) {
+      return null;
+    }
+    return LINK_ACTIONS.find(action => action.modifierMask === mask);
   }
 
   #sendClickDataToParent(node, originalTarget) {
     if (!node) {
       node = originalTarget;
     }
-    if (!node?.getBoundingClientRect) {
+    if (!node || node.nodeType !== node.ELEMENT_NODE) {
+      return;
+    }
+    const windowUtils = this.contentWindow?.windowUtils;
+    if (!windowUtils) {
       return;
     }
     // Get the largest element we can get. If the `A` element
     // is a parent of the original target, use the anchor element,
     // otherwise use the original target.
-    let rect = node.getBoundingClientRect();
-    // Reading the geometry of the same element twice is pointless, and
-    // getBoundingClientRect forces a layout flush, so only read it again
-    // when the two targets actually differ.
-    if (originalTarget !== node) {
-      const originalTargetRect = originalTarget.getBoundingClientRect();
+    let rect = windowUtils.getBoundsWithoutFlushing(node);
+    // Reading the geometry of the same element twice is pointless, so only
+    // read it again when the two targets actually differ.
+    if (
+      originalTarget &&
+      originalTarget !== node &&
+      originalTarget.nodeType === originalTarget.ELEMENT_NODE
+    ) {
+      const originalTargetRect =
+        windowUtils.getBoundsWithoutFlushing(originalTarget);
       if (
         originalTargetRect.width * originalTargetRect.height >
         rect.width * rect.height
@@ -174,12 +209,12 @@ export class ZenContentHandlerChild extends JSWindowActorChild {
     if (event.button !== 0 || event.defaultPrevented) {
       return;
     }
-    const { node, href, principal } = this.#getTargetFromEvent(event);
-    if (!node) {
+    const action = this.#actionForEvent(event);
+    if (!action) {
       return;
     }
-    const action = this.#actionForEvent(event);
-    if (!action || this.#checkSecurity(href, principal)) {
+    const { node, href, principal } = this.#getTargetFromEvent(event);
+    if (!node || this.#checkSecurity(href, principal)) {
       return;
     }
     event.preventDefault();

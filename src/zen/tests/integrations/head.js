@@ -104,6 +104,7 @@ function stubCalendarPages(
     email = "me@example.com",
     accounts = { 0: email },
     rows = [],
+    calendars = null,
     signedIn = true,
   } = {}
 ) {
@@ -116,7 +117,7 @@ function stubCalendarPages(
   sandbox
     .stub(integration, "authorization")
     .resolves(signedIn ? "SAPISIDHASH 1_test" : "");
-  return sandbox.stub(integration, "fetch").callsFake(async url => {
+  return sandbox.stub(integration, "fetch").callsFake(async (url, options) => {
     if (!signedIn) {
       return {
         status: 200,
@@ -130,14 +131,28 @@ function stubCalendarPages(
       const page = appPageHtml(accounts[slot] ?? accounts[0]);
       return { status: 200, finalUrl: url, text: page };
     }
+    if (url.includes("/calendar/v3/users/me/calendarList?")) {
+      const own = accounts[options.headers["X-Goog-AuthUser"]] ?? accounts[0];
+      return {
+        status: 200,
+        finalUrl: url,
+        text: JSON.stringify({
+          items: (
+            calendars ?? [{ id: own, primary: true, selected: true }]
+          ).map(({ rows: _rows, ...calendar }) => calendar),
+        }),
+      };
+    }
     Assert.ok(
       url.startsWith("https://clients6.google.com/calendar/v3/calendars/"),
       `The events are fetched: ${url}`
     );
+    const calendarId = new URL(url).searchParams.get("calendarId");
+    const listed = calendars?.find(calendar => calendar.id === calendarId);
     return {
       status: 200,
       finalUrl: url,
-      text: JSON.stringify({ items: rows }),
+      text: JSON.stringify({ items: listed?.rows ?? rows }),
     };
   });
 }
@@ -198,7 +213,9 @@ function stubGmailFeeds(
     if (!signedIn) {
       return { status: 401, finalUrl: url, text: "" };
     }
-    const slot = /\/mail\/u\/(\d+)\/feed\/atom$/.exec(url)?.[1];
+    const slot = /\/mail\/u\/(\d+)\/feed\/atom\/%5Esq_ig_i_personal$/.exec(
+      url
+    )?.[1];
     Assert.notEqual(slot, undefined, `An inbox feed is fetched: ${url}`);
     // Google answers an unused slot with the first account's feed.
     const email = accounts[slot] ?? accounts[0];

@@ -21,6 +21,8 @@ tags = [
 
 ["browser_issue_15820.js"]
 
+["browser_organize_tabs.js"]
+
 ["browser_scroll_to_selected_tab.js"]
 
 ["browser_tabs_close_recently.js"]

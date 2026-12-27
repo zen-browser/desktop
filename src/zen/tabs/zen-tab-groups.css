@@ -1,0 +1,83 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+#tabbrowser-tabs tab-group:not([split-view-group]) {
+  display: flex;
+  flex-direction: column;
+
+  & > .tab-group-label-container {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--zen-space-14);
+    margin: 0;
+    padding: var(--zen-space-4) var(--zen-space-6);
+    border-radius: var(--border-radius-medium);
+
+    &:hover {
+      background-color: var(--tab-background-color-hover);
+    }
+
+    &::before {
+      content: "";
+      flex: none;
+      box-sizing: border-box;
+      width: var(--zen-size-8);
+      height: var(--zen-size-8);
+      border-radius: var(--border-radius-circle);
+      /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- the color picked for this group */
+      color: var(--tab-group-color);
+      background-color: currentColor;
+    }
+
+    &::after {
+      display: none;
+    }
+
+    & > .tab-group-label {
+      flex: 1;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      text-align: start;
+      text-overflow: ellipsis;
+      font-weight: var(--zen-font-weight-medium);
+      color: inherit;
+      background-color: transparent;
+      outline-offset: var(--focus-outline-offset);
+    }
+  }
+
+  & > .tab-group-container {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+
+    & > .tabbrowser-tab {
+      --zen-folder-indent: var(--zen-space-8);
+    }
+  }
+
+  & > .tab-group-overflow-count-container {
+    display: none;
+  }
+
+  &[collapsed] {
+    & > .tab-group-label-container::before {
+      background-color: transparent;
+      border: calc(2 * var(--border-width)) solid currentColor;
+    }
+
+    & > .tab-group-container > .tabbrowser-tab:not([selected]) {
+      display: none !important;
+    }
+  }
+
+  :root:not([zen-sidebar-expanded="true"]) & > .tab-group-label-container {
+    justify-content: center;
+
+    & > .tab-group-label {
+      display: none;
+    }
+  }
+}

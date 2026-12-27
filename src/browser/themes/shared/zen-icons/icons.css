@@ -490,6 +490,14 @@
   }
 }
 
+.zen-workspace-organize-tabs-button {
+  list-style-image: url("wand-sparkle.svg");
+
+  @media -moz-pref("zen.view.show-organize-tabs-button", false) {
+    display: none;
+  }
+}
+
 .zen-workspace-actions-reorder-icon {
   list-style-image: url("drag-indicator.svg") !important;
 }

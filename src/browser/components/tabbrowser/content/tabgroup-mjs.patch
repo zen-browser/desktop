@@ -279,6 +279,17 @@ index 885fe2f53d84e364a4edc4000e96087707aac9c5..61f00575a80678c73202d82a4b4e5955
          }
          let tabToMove =
            this.documentGlobal === tabOrSplitView.documentGlobal
+@@ -757,8 +850,8 @@ export class MozTabbrowserTabGroup extends MozXULElement {
+         detail: { metricsContext },
+       })
+     );
+-    for (let i = this.tabsAndSplitViews.length - 1; i >= 0; i--) {
+-      let item = this.tabsAndSplitViews[i];
++    for (let i = this.tabs.length - 1; i >= 0; i--) {
++      let item = this.tabs[i];
+       if (Tabbrowser.isSplitViewWrapper(item)) {
+         gBrowser.ungroupSplitView(item);
+       } else if (Tabbrowser.isTab(item)) {
 @@ -800,7 +893,7 @@ export class MozTabbrowserTabGroup extends MozXULElement {
     */
    on_click(event) {

@@ -561,6 +561,9 @@ class nsZenWindowSync {
         delete aTargetItem._zenChangeLabelFlag;
       } else if (gBrowser.isTabGroup(aOriginalItem)) {
         aTargetItem.label = aOriginalItem.label;
+        if (this.#isPlainGroup(aOriginalItem)) {
+          aTargetItem.color = aOriginalItem.color;
+        }
       }
     }
     if (flags & SYNC_FLAG_MOVE && !aTargetItem.hasAttribute("zen-empty-tab")) {
@@ -712,7 +715,9 @@ class nsZenWindowSync {
             parentGroup.getAttribute("id")
           );
           if (container) {
-            if (container?.tabs?.length) {
+            if (this.#isPlainGroup(container)) {
+              container.groupStartElement.after(aTargetItem);
+            } else if (container?.tabs?.length) {
               // First tab in folders is the empty tab placeholder.
               container.tabs[0].after(aTargetItem);
             } else {
@@ -1715,6 +1720,10 @@ class nsZenWindowSync {
     if (isSplitView) {
       return; // Split view groups are synced via ZenSplitViewTabsSplit event.
     }
+    if (!isFolder) {
+      this.#syncPlainGroup(tabGroup);
+      return;
+    }
     // Tab groups already have an ID upon creation.
     this.#runOnAllWindows(window, win => {
       // Check if a group with this ID already exists in the target window.
@@ -1726,13 +1735,11 @@ class nsZenWindowSync {
         return; // Do not proceed with creation.
       }
 
-      const newGroup = isFolder
-        ? win.gZenFolders.createFolder([], {
-            label: tabGroup.label,
-            workspaceId: tabGroup.getAttribute("zen-workspace-id"),
-            isLiveFolder: tabGroup.isLiveFolder,
-          })
-        : win.gBrowser.addTabGroup([]);
+      const newGroup = win.gZenFolders.createFolder([], {
+        label: tabGroup.label,
+        workspaceId: tabGroup.getAttribute("zen-workspace-id"),
+        isLiveFolder: tabGroup.isLiveFolder,
+      });
       newGroup.id = tabGroup.id;
       newGroup.alreadySynced = true;
       this.#syncItemWithOriginal(
@@ -1744,6 +1751,46 @@ class nsZenWindowSync {
     });
   }
 
+  #isPlainGroup(aItem) {
+    return (
+      aItem.localName === "tab-group" && !aItem.hasAttribute("split-view-group")
+    );
+  }
+
+  /**
+   * Mirrors a tab group that is neither a folder nor a split view. It has no
+   * placeholder tab, so it can only exist around the other window's copies of
+   * its tabs.
+   *
+   * @param {MozTabbrowserTabGroup} aGroup
+   */
+  #syncPlainGroup(aGroup) {
+    if (!aGroup.isConnected || !aGroup.tabs.length) {
+      return;
+    }
+    this.#runOnAllWindows(aGroup.documentGlobal, win => {
+      if (this.getItemFromWindow(win, aGroup.id)) {
+        return;
+      }
+      const tabs = aGroup.tabs
+        .map(tab => this.getItemFromWindow(win, tab.id))
+        .filter(tab => tab && !tab.pinned);
+      if (!tabs.length) {
+        return;
+      }
+      const group = win.gBrowser.addTabGroup(tabs, {
+        id: aGroup.id,
+        label: aGroup.label,
+        color: aGroup.color,
+        insertBefore: tabs[0].group ?? tabs[0],
+      });
+      if (group) {
+        group.alreadySynced = true;
+        this.#syncItemPosition(aGroup, group, win);
+      }
+    });
+  }
+
   on_TabGroupRemoved(aEvent) {
     const tabGroup = aEvent.target;
     const window = tabGroup.documentGlobal;
@@ -1752,6 +1799,9 @@ class nsZenWindowSync {
       if (targetGroup) {
         if (targetGroup.isZenFolder) {
           targetGroup.delete();
+        } else if (this.#isPlainGroup(targetGroup)) {
+          // Its tabs were closed or moved by events of their own.
+          targetGroup.ungroupTabs();
         } else {
           win.gBrowser.removeTabGroup(targetGroup, { isUserTriggered: true });
         }

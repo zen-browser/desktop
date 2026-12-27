@@ -58,6 +58,7 @@
     cmd_zenOpenWorkspaceCreation: () => gZenWorkspaces.openWorkspaceCreation(),
     cmd_zenCloseUnpinnedTabs: () => gZenWorkspaces.closeAllUnpinnedTabs(),
     cmd_zenUnloadWorkspace: () => gZenWorkspaces.unloadWorkspace(),
+    cmd_zenOrganizeTabs: () => gZenTabOrganizer.organize(),
     cmd_zenUnloadAllOtherWorkspace: () =>
       gZenWorkspaces.unloadAllOtherWorkspaces(),
     cmd_zenToggleSpaceLock: () => gZenWorkspaces.toggleSpaceLock(),

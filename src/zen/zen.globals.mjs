@@ -27,6 +27,7 @@ export default [
   "ZenWorkspaceBookmarksStorage",
 
   "gZenPinnedTabManager",
+  "gZenTabOrganizer",
   "gZenTabRenamer",
 
   "gZenEmojiPicker",

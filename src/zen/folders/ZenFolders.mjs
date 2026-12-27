@@ -523,7 +523,12 @@ class nsZenFolders extends nsZenDOMOperatedFeature {
       if (collapsedRoot) {
         this.#queueCollapsedRelayout(collapsedRoot);
       }
-    } else if (group.collapsed && !group.isLiveFolder && !group.creating) {
+    } else if (
+      (group.isZenFolder || group.hasAttribute("split-view-group")) &&
+      group.collapsed &&
+      !group.isLiveFolder &&
+      !group.creating
+    ) {
       group.collapsed = group.hasAttribute("has-active");
     }
   }

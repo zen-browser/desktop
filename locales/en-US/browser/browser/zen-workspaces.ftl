@@ -104,6 +104,24 @@ zen-workspaces-close-all-unpinned-tabs-title =
     .label = Clear
     .tooltiptext = Close all unpinned tabs
 
+zen-organize-tabs-button =
+    .label = Organize
+    .tooltiptext = Group unpinned tabs by site
+zen-organize-tabs-undo =
+    .label = Undo
+zen-organize-tabs-nothing-toast = Nothing to organize
+# Variables:
+#   $tabs (Number): how many tabs were moved into a group
+#   $groups (Number): how many groups they were moved into
+zen-organize-tabs-toast =
+    { $groups ->
+        [one] { $tabs ->
+            [one] 1 tab added to its group
+           *[other] { $tabs } tabs organized into 1 group
+        }
+       *[other] { $tabs } tabs organized into { $groups } groups
+    }
+
 zen-panel-ui-workspaces-change-forward =
     .label = Next Space
 

@@ -81,6 +81,9 @@ export class nsZenWorkspace extends MozXULElement {
             <html:div class="zen-tab-group-start space-fake-collapsible-start" style="order: -9999;" />
             <hbox class="pinned-tabs-container-separator">
               <toolbarseparator flex="1" />
+              <toolbarbutton command="cmd_zenOrganizeTabs"
+                             data-l10n-id="zen-organize-tabs-button"
+                             class="zen-workspace-organize-tabs-button" />
               <toolbarbutton command="cmd_zenCloseUnpinnedTabs"
                              tooltip="dynamic-shortcut-tooltip"
                              data-l10n-id="zen-workspaces-close-all-unpinned-tabs-title"

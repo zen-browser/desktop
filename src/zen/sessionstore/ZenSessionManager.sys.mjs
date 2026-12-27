@@ -315,23 +315,10 @@ export class nsZenSessionManager {
     delete this._dataFromFile;
   }
 
+  /**
+   * Whether the user asked for only the pinned tabs to come back.
+   */
   get #shouldRestoreOnlyPinned() {
-    let buildId = Services.appinfo.platformBuildID;
-    let lastBuildId = Services.prefs.getStringPref(LAST_BUILD_ID_PREF, "");
-    let buildIdChanged = buildId !== lastBuildId;
-    if (buildIdChanged) {
-      // If the build ID has changed since the last session, it means the user has updated the app,
-      // so we should not remove the unpinned tabs as they might want to keep them after the update.
-      this.log(
-        "Build ID has changed since last session, not restoring only pinned tabs",
-        {
-          buildId,
-          lastBuildId,
-        }
-      );
-      Services.prefs.setStringPref(LAST_BUILD_ID_PREF, buildId);
-      return false;
-    }
     return (
       Services.prefs.getIntPref("browser.startup.page", 1) !==
         BROWSER_STARTUP_RESUME_SESSION ||
@@ -344,6 +331,26 @@ export class nsZenSessionManager {
       lazy.SessionStartup.previousSessionCrashed &&
       Services.prefs.getBoolPref("browser.sessionstore.resume_from_crash")
     );
+  }
+
+  /**
+   * Whether this is the first startup of a new build. This stores the current
+   * build ID, so it must only be called once per startup.
+   *
+   * @returns {boolean}
+   */
+  #checkForUpdatedBuild() {
+    const buildId = Services.appinfo.platformBuildID;
+    const lastBuildId = Services.prefs.getStringPref(LAST_BUILD_ID_PREF, "");
+    if (buildId === lastBuildId) {
+      return false;
+    }
+    this.log("Build ID has changed since last session", {
+      buildId,
+      lastBuildId,
+    });
+    Services.prefs.setStringPref(LAST_BUILD_ID_PREF, buildId);
+    return true;
   }
 
   /**
@@ -367,13 +374,6 @@ export class nsZenSessionManager {
       initialState.savedGroups = [];
     }
     if (!lazy.gWindowSyncEnabled) {
-      if (initialState?.windows?.length && this.#shouldRestoreOnlyPinned) {
-        this.log("Window sync disabled, restoring only pinned tabs");
-        for (let i = 0; i < initialState.windows.length; i++) {
-          let winData = initialState.windows[i];
-          winData.tabs = (winData.tabs || []).filter(tab => tab.pinned);
-        }
-      }
       return initialState;
     }
     const allowRestoreUnsynced = Services.prefs.getBoolPref(
@@ -423,16 +423,24 @@ export class nsZenSessionManager {
    *        The initial session state read from the session file, possibly modified by onFileRead.
    */
   onCrashCheckpoints(initialState) {
+    // When we don't have browser.startup.page set to resume session,
+    // we only want to restore the pinned tabs into the new windows. Users
+    // might still want their unpinned tabs after an update or a crash.
+    // The build check goes first, as it always has to store the build ID.
+    const restoreOnlyPinned =
+      !this.#checkForUpdatedBuild() &&
+      this.#shouldRestoreOnlyPinned &&
+      !this.#shouldRestoreFromCrash;
     if (!lazy.gWindowSyncEnabled) {
+      if (restoreOnlyPinned) {
+        this.log("Window sync disabled, restoring only pinned tabs");
+        for (const winData of initialState?.windows || []) {
+          winData.tabs = (winData.tabs || []).filter(tab => tab.pinned);
+        }
+      }
       return;
     }
-    // When we don't have browser.startup.page set to resume session,
-    // we only want to restore the pinned tabs into the new windows.
-    if (
-      this.#shouldRestoreOnlyPinned &&
-      !this.#shouldRestoreFromCrash &&
-      this.#sidebarWithoutCloning?.tabs
-    ) {
+    if (restoreOnlyPinned && this.#sidebarWithoutCloning?.tabs) {
       this.log("Restoring only pinned tabs into windows");
       const sidebar = this.#sidebarWithoutCloning;
       sidebar.tabs = (sidebar.tabs || []).filter(tab => tab.pinned);
@@ -454,6 +462,9 @@ export class nsZenSessionManager {
           winData.isTaskbarTab
         ) {
           continue;
+        }
+        if (restoreOnlyPinned) {
+          winData.tabs = (winData.tabs || []).filter(tab => tab.pinned);
         }
         this.#restoreWindowData(winData);
       }
@@ -864,10 +875,9 @@ export class nsZenSessionManager {
     // as they should be the same as the ones in the sidebar.
     if (lazy.gSyncOnlyPinnedTabs) {
       let pinnedTabs = (sidebar.tabs || []).filter(tab => tab.pinned);
-      let unpinedWindowTabs = [];
-      if (!this.#shouldRestoreOnlyPinned) {
-        unpinedWindowTabs = (aWindowData.tabs || []).filter(tab => !tab.pinned);
-      }
+      let unpinedWindowTabs = (aWindowData.tabs || []).filter(
+        tab => !tab.pinned
+      );
       aWindowData.tabs = [...pinnedTabs, ...unpinedWindowTabs];
 
       // We restore ALL the split view data in the sidebar, if the group doesn't exist in the window,

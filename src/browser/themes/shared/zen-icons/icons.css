@@ -1001,7 +1001,7 @@
 }
 
 .zen-media-pip-button {
-  list-style-image: url("chrome://global/skin/media/picture-in-picture-open.svg");
+  list-style-image: url("resource://content-accessible/media/picture-in-picture-open.svg");
 }
 
 #zenCreateNewPopup > menuitem img {

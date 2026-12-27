@@ -82,7 +82,7 @@ index 17f9d8e8905bc2c71150af26c19da4f118c6d8b5..a0299e823362c553990df2be3577b192
      if (AppConstants.platform == "win") {
        info += "  --preferences      Open Options dialog.\n";
      } else {
-@@ -1329,15 +1388,43 @@ function handURIToExistingBrowser(
+@@ -1329,15 +1388,48 @@ function handURIToExistingBrowser(
    let navWin = lazy.BrowserWindowTracker.getTopWindow({
      private: allowPrivate,
    });
@@ -102,9 +102,13 @@ index 17f9d8e8905bc2c71150af26c19da4f118c6d8b5..a0299e823362c553990df2be3577b192
 +    ) {
 +      return;
 +    }
-+    openInWindow(
-+      lazy.gZenSpaceRoutingManager.getWindowForExternalUri(uri, navWin)
++    let targetWin = lazy.gZenSpaceRoutingManager.getWindowForExternalUri(
++      uri,
++      navWin
 +    );
++    Services.zen.revealWindow(targetWin);
++    Services.zen.bringWindowsForward(targetWin);
++    openInWindow(targetWin);
      return;
    }
  
@@ -116,18 +120,19 @@ index 17f9d8e8905bc2c71150af26c19da4f118c6d8b5..a0299e823362c553990df2be3577b192
 +    !forceAllowDataURI &&
 +    lazy.gZenSpaceRoutingManager.takesExternalUrisWithoutWindow
 +  ) {
-+    if (!pending) {
-+      openBrowserWindow(cmdLine, lazy.gSystemPrincipal);
-+    }
-+    lazy.gZenSpaceRoutingManager.openExternalUrisAfterStartup([
-+      { uri, principal: triggeringPrincipal },
-+    ]);
++    let launchWindow = pending
++      ? null
++      : openBrowserWindow(cmdLine, lazy.gSystemPrincipal);
++    lazy.gZenSpaceRoutingManager.openExternalUrisAfterStartup(
++      [{ uri, principal: triggeringPrincipal }],
++      { launchWindow }
++    );
 +    return;
 +  }
    if (pending) {
      // Note that we cannot make this function async as some callers rely on
      // catching exceptions it can throw in some cases and some of those callers
-@@ -1828,6 +1915,7 @@ nsDefaultCommandLineHandler.prototype = {
+@@ -1828,6 +1920,7 @@ nsDefaultCommandLineHandler.prototype = {
            ({ where }) => where == Ci.nsIBrowserDOMWindow.OPEN_DEFAULTWINDOW
          ).length <= 1;
        let windowURLs = [];
@@ -135,7 +140,7 @@ index 17f9d8e8905bc2c71150af26c19da4f118c6d8b5..a0299e823362c553990df2be3577b192
        for (let { uri, principal, where } of urls) {
          if (
            shouldOpenInExistingWindow ||
-@@ -1843,6 +1931,10 @@ nsDefaultCommandLineHandler.prototype = {
+@@ -1843,6 +1936,10 @@ nsDefaultCommandLineHandler.prototype = {
              }
            }
          }
@@ -146,19 +151,21 @@ index 17f9d8e8905bc2c71150af26c19da4f118c6d8b5..a0299e823362c553990df2be3577b192
          windowURLs.push(uri.spec);
        }
  
-@@ -1850,6 +1942,17 @@ nsDefaultCommandLineHandler.prototype = {
+@@ -1850,6 +1947,19 @@ nsDefaultCommandLineHandler.prototype = {
        if (windowURLs.length) {
          openBrowserWindow(cmdLine, lazy.gSystemPrincipal, windowURLs);
        }
 +      if (zenExternalURIs.length) {
++        let launchWindow = null;
 +        if (
 +          !lazy.BrowserWindowTracker.getTopWindow() &&
 +          !lazy.BrowserWindowTracker.getPendingWindow()
 +        ) {
-+          openBrowserWindow(cmdLine, lazy.gSystemPrincipal);
++          launchWindow = openBrowserWindow(cmdLine, lazy.gSystemPrincipal);
 +        }
 +        lazy.gZenSpaceRoutingManager.openExternalUrisAfterStartup(
-+          zenExternalURIs
++          zenExternalURIs,
++          { launchWindow }
 +        );
 +      }
      } else if (!cmdLine.preventDefault) {

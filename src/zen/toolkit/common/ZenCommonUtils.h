@@ -67,10 +67,21 @@ class ZenCommonUtils final : public nsIZenCommonUtils {
   // whichever application it belongs to.
   static void ReturnToPreviousApplicationInternal() {}
   static bool IsActiveSpaceFullScreenInternal() { return false; }
+  // Elsewhere, a link does not bring the other windows forward.
+  static void KeepWindowsInBackgroundInternal() {}
+  static void BringWindowsForwardInternal(mozIDOMWindowProxy* aWindow) {}
+  static void ConcealWindowInternal(mozIDOMWindowProxy* aWindow) {}
+  static void ParkWindowInternal(mozIDOMWindowProxy* aWindow) {}
+  static void RevealWindowInternal(mozIDOMWindowProxy* aWindow) {}
 #else
   static auto PlayHapticFeedbackInternal() -> nsresult;
   static void ReturnToPreviousApplicationInternal();
   static bool IsActiveSpaceFullScreenInternal();
+  static void KeepWindowsInBackgroundInternal();
+  static void BringWindowsForwardInternal(mozIDOMWindowProxy* aWindow);
+  static void ConcealWindowInternal(mozIDOMWindowProxy* aWindow);
+  static void ParkWindowInternal(mozIDOMWindowProxy* aWindow);
+  static void RevealWindowInternal(mozIDOMWindowProxy* aWindow);
 #endif
   static bool GetPointerPositionInternal(int32_t* aX, int32_t* aY);
   static bool GetDesktopBackgroundPathInternal(nsAString& aPath);

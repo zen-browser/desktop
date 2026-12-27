@@ -38,6 +38,31 @@ add_task(async function test_external_links_default_to_a_little_window() {
   await BrowserTestUtils.closeWindow(win);
 });
 
+add_task(async function test_link_sent_twice_opens_one_little_window() {
+  const isLittle = subject => ZenLittleWindow.isLittleWindow(subject);
+  const littleWindows = () =>
+    [...Services.wm.getEnumerator("navigator:browser")].filter(isLittle);
+
+  const opened = BrowserTestUtils.domWindowOpenedAndLoaded();
+  ok(openExternalLink(TEST_URL), "A little window took the link");
+  ok(openExternalLink(TEST_URL), "The same link again is taken as well");
+  const win = await opened;
+  is(littleWindows().length, 1, "But only one little window opened");
+
+  const otherOpened = BrowserTestUtils.domWindowOpenedAndLoaded();
+  ok(openExternalLink(TEST_URL + "?other"), "Another link is taken");
+  const other = await otherOpened;
+  is(littleWindows().length, 2, "And gets a little window of its own");
+
+  await BrowserTestUtils.closeWindow(other);
+  await BrowserTestUtils.closeWindow(win);
+
+  const reopened = BrowserTestUtils.domWindowOpenedAndLoaded();
+  ok(openExternalLink(TEST_URL), "The link is taken once more");
+  await BrowserTestUtils.closeWindow(await reopened);
+  ok(true, "And opens again after its little window was closed");
+});
+
 add_task(async function test_external_links_follow_the_setting() {
   gZenSpaceRoutingManager.setDefaultExternalRoute(MOST_RECENT_SPACE_ROUTE);
   registerCleanupFunction(() =>
@@ -125,4 +150,47 @@ add_task(async function test_external_link_from_the_command_line() {
   );
   ok(true, "A link handed to the running application opens a little window");
   await BrowserTestUtils.closeWindow(win);
+});
+
+add_task(async function test_window_opened_for_a_link_stays_off_the_screen() {
+  if (
+    AppConstants.platform != "macosx" ||
+    Cc["@mozilla.org/gfx/info;1"].getService(Ci.nsIGfxInfo).isHeadless
+  ) {
+    ok(true, "Only the native windows of macOS are taken off the screen");
+    return;
+  }
+  await SpecialPowers.pushPrefEnv({
+    set: [["zen.window-sync.enabled", false]],
+  });
+  const launchWindow = OpenBrowserWindow();
+  const opened = TestUtils.topicObserved(
+    "browser-delayed-startup-finished",
+    subject => ZenLittleWindow.isLittleWindow(subject)
+  );
+  await gZenSpaceRoutingManager.openExternalUrisAfterStartup(
+    [
+      {
+        uri: Services.io.newURI(TEST_URL),
+        principal: Services.scriptSecurityManager.createNullPrincipal({}),
+      },
+    ],
+    { launchWindow }
+  );
+  const [win] = await opened;
+  await launchWindow.gZenStartup.promiseInitialized;
+  await TestUtils.waitForCondition(
+    () => launchWindow.isFullyOccluded,
+    "The regular window started up but is off the screen"
+  );
+  ok(!win.isFullyOccluded, "The little window is on it");
+
+  Services.zen.revealWindow(launchWindow);
+  await TestUtils.waitForCondition(
+    () => !launchWindow.isFullyOccluded,
+    "The regular window shows once asked for"
+  );
+  await BrowserTestUtils.closeWindow(win);
+  await BrowserTestUtils.closeWindow(launchWindow);
+  await SpecialPowers.popPrefEnv();
 });

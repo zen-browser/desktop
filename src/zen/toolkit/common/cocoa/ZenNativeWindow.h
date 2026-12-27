@@ -14,14 +14,21 @@
 namespace zen {
 
 /**
+ * @brief The widget of a DOM window, or null if it has none.
+ */
+inline already_AddRefed<nsIWidget> GetWidget(mozIDOMWindowProxy* aWindow) {
+  if (!aWindow) {
+    return nullptr;
+  }
+  return mozilla::widget::WidgetUtils::DOMWindowToWidget(
+      nsPIDOMWindowOuter::From(aWindow));
+}
+
+/**
  * @brief The native window of a DOM window, or nil if it has none.
  */
 inline NSWindow* GetNativeWindow(mozIDOMWindowProxy* aWindow) {
-  if (!aWindow) {
-    return nil;
-  }
-  nsCOMPtr<nsIWidget> widget = mozilla::widget::WidgetUtils::DOMWindowToWidget(
-      nsPIDOMWindowOuter::From(aWindow));
+  nsCOMPtr<nsIWidget> widget = GetWidget(aWindow);
   if (!widget) {
     return nil;
   }

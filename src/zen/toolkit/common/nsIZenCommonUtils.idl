@@ -54,4 +54,31 @@ interface nsIZenCommonUtils : nsISupports {
    * main screen, or an empty string when it is not known.
    */
   AString getDesktopBackgroundPath();
+  /*
+   * @brief Undo what activating the application for a link from another one
+   * did to its windows: put them back behind the windows that covered them, or
+   * off the screen when the application was hidden. Only on macOS.
+   */
+  void keepWindowsInBackground();
+  /*
+   * @brief Tell that a link from another application goes to a regular window
+   * rather than to a little one, so that the windows come forward after all.
+   * Only on macOS.
+   */
+  void bringWindowsForward(in mozIDOMWindowProxy window);
+  /*
+   * @brief Make a window that is about to show transparent. One that never
+   * shows does not finish starting up. Only on macOS.
+   */
+  void concealWindow(in mozIDOMWindowProxy window);
+  /*
+   * @brief Take a concealed window off the screen until the user switches to
+   * the application. Only on macOS.
+   */
+  void parkWindow(in mozIDOMWindowProxy window);
+  /*
+   * @brief Show a window that was concealed or taken off the screen by any of
+   * the above. Only on macOS.
+   */
+  void revealWindow(in mozIDOMWindowProxy window);
 };

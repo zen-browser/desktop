@@ -98,6 +98,40 @@ ZenCommonUtils::GetDesktopBackgroundPath(nsAString& aPath) {
 }
 
 NS_IMETHODIMP
+ZenCommonUtils::KeepWindowsInBackground() {
+  KeepWindowsInBackgroundInternal();
+  return NS_OK;
+}
+
+NS_IMETHODIMP
+ZenCommonUtils::BringWindowsForward(mozIDOMWindowProxy* aWindow) {
+  NS_ENSURE_ARG(aWindow);
+  BringWindowsForwardInternal(aWindow);
+  return NS_OK;
+}
+
+NS_IMETHODIMP
+ZenCommonUtils::ConcealWindow(mozIDOMWindowProxy* aWindow) {
+  NS_ENSURE_ARG(aWindow);
+  ConcealWindowInternal(aWindow);
+  return NS_OK;
+}
+
+NS_IMETHODIMP
+ZenCommonUtils::ParkWindow(mozIDOMWindowProxy* aWindow) {
+  NS_ENSURE_ARG(aWindow);
+  ParkWindowInternal(aWindow);
+  return NS_OK;
+}
+
+NS_IMETHODIMP
+ZenCommonUtils::RevealWindow(mozIDOMWindowProxy* aWindow) {
+  NS_ENSURE_ARG(aWindow);
+  RevealWindowInternal(aWindow);
+  return NS_OK;
+}
+
+NS_IMETHODIMP
 ZenCommonUtils::CanShare(bool* canShare) {
   auto aWindow = GetMostRecentWindow();
   if (!aWindow) {

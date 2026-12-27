@@ -1,0 +1,23 @@
+diff --git a/toolkit/xre/nsNativeAppSupportCocoa.mm b/toolkit/xre/nsNativeAppSupportCocoa.mm
+index 34233c169310df4e0d29ebcdb43023b799a45fd6..3ce133a846621d5b4ed3323d1f965981b8237806 100644
+--- a/toolkit/xre/nsNativeAppSupportCocoa.mm
++++ b/toolkit/xre/nsNativeAppSupportCocoa.mm
+@@ -19,6 +19,7 @@
+ #include "nsIWindowMediator.h"
+ #include "nsPIDOMWindow.h"
+ #include "WidgetUtils.h"
++#include "mozilla/ZenBackgroundWindows.h"
+ 
+ // This must be included last:
+ #include "nsObjCExceptions.h"
+@@ -86,6 +87,10 @@ nsresult GetNativeWindowPointerFromDOMWindow(mozIDOMWindowProxy* a_window,
+ 
+   if (!mCanShowUI) return NS_ERROR_FAILURE;
+ 
++  if (zen::ShowParkedWindows()) {
++    return NS_OK;
++  }
++
+   bool haveNonMiniaturized = false;
+   bool haveOpenWindows = false;
+   bool done = false;

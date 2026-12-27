@@ -174,6 +174,10 @@ class nsZenLittleWindowService {
       const { left, top } = position;
       features = `width=${width},height=${height},left=${left},top=${top}`;
     }
+    if (fromAnotherApplication) {
+      // eslint-disable-next-line mozilla/valid-services
+      Services.zen.keepWindowsInBackground();
+    }
     const win = lazy.BrowserWindowTracker.openWindow({
       openerWindow,
       args,
@@ -315,6 +319,8 @@ class nsZenLittleWindowService {
         adopted.setAttribute("zenDefaultUserContextId", "true");
       }
     }
+    // eslint-disable-next-line mozilla/valid-services
+    Services.zen.revealWindow(target);
     target.focus();
     aLittleWindow._zenReturnsToPreviousApplication = false;
     if (!aLittleWindow.closed) {
@@ -335,9 +341,11 @@ class nsZenLittleWindowService {
   }
 
   async promiseRegularWindow() {
-    return (
-      lazy.ZenWindowSync.firstSyncedWindow ?? (await this.#openSpacesWindow())
-    );
+    const win =
+      lazy.ZenWindowSync.firstSyncedWindow ?? (await this.#openSpacesWindow());
+    // eslint-disable-next-line mozilla/valid-services
+    Services.zen.revealWindow(win);
+    return win;
   }
 
   /**

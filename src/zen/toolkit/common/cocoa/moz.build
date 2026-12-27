@@ -3,7 +3,12 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 FINAL_LIBRARY = "xul"
+EXPORTS.mozilla += [
+    "ZenBackgroundWindows.h",
+]
+
 SOURCES += [
+    "ZenBackgroundWindows.mm",
     "ZenDesktopBackground.mm",
     "ZenHapticFeedback.mm",
     "ZenPointerPosition.mm",

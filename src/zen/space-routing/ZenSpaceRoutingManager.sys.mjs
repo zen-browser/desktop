@@ -9,6 +9,8 @@ const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   BrowserWindowTracker: "resource:///modules/BrowserWindowTracker.sys.mjs",
   PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
+  SessionStore:
+    "moz-src:///browser/components/sessionstore/SessionStore.sys.mjs",
   ZenLittleWindow:
     "resource:///modules/zen/littlewindow/ZenLittleWindow.sys.mjs",
 });
@@ -16,9 +18,76 @@ ChromeUtils.defineESModuleGetters(lazy, {
 const MOST_RECENT_SPACE_ROUTE = "most-recent-space";
 const LITTLE_WINDOW_ROUTE = "little-window";
 
+// Some applications send a link twice for a single click, about a tenth of a
+// second apart.
+const REPEATED_LINK_INTERVAL_MS = 1000;
+
+/**
+ * The regular windows that open while the application starts for links that
+ * only go to little windows. They start up transparent, as one that never
+ * shows does not finish starting, and are then taken off the screen.
+ */
+class ConcealedWindows {
+  #windows = new Set();
+
+  constructor(launchWindow) {
+    this.#conceal(launchWindow);
+    Services.obs.addObserver(this, "browser-window-before-show");
+  }
+
+  observe(win) {
+    if (!lazy.ZenLittleWindow.isLittleWindow(win)) {
+      this.#conceal(win);
+    }
+  }
+
+  #conceal(win) {
+    this.#windows.add(win);
+    // eslint-disable-next-line mozilla/valid-services
+    Services.zen.concealWindow(win);
+  }
+
+  #finish(callback) {
+    if (!this.#windows.size) {
+      return;
+    }
+    Services.obs.removeObserver(this, "browser-window-before-show");
+    for (const win of this.#windows) {
+      if (!win.closed) {
+        callback(win);
+      }
+    }
+    this.#windows.clear();
+  }
+
+  async #started(win) {
+    if (!win.closed && !win.delayedStartupPromise) {
+      // Its scripts have not run yet. Off the screen now, it would come back
+      // once it shows.
+      await new Promise(resolve => {
+        win.addEventListener("load", resolve, { once: true });
+      });
+    }
+    await (win.closed || win.delayedStartupPromise);
+  }
+
+  async park() {
+    await lazy.SessionStore.promiseAllWindowsRestored;
+    await Promise.all([...this.#windows].map(win => this.#started(win)));
+    // eslint-disable-next-line mozilla/valid-services
+    this.#finish(win => Services.zen.parkWindow(win));
+  }
+
+  reveal() {
+    // eslint-disable-next-line mozilla/valid-services
+    this.#finish(win => Services.zen.revealWindow(win));
+  }
+}
+
 class nsZenSpaceRoutingManager {
   #file = null;
   #loaded = null;
+  #lastExternalLink = null;
   #saveFilename = "zen-space-routing.jsonlz4";
 
   static SKIP_TYPE = {
@@ -330,12 +399,27 @@ class nsZenSpaceRoutingManager {
       ) {
         return false;
       }
-      return !!lazy.ZenLittleWindow.open({
+      const last = this.#lastExternalLink;
+      if (
+        last?.url === uri.spec &&
+        !last.win.closed &&
+        ChromeUtils.now() - last.openedAt < REPEATED_LINK_INTERVAL_MS
+      ) {
+        last.win.focus();
+        return true;
+      }
+      const win = lazy.ZenLittleWindow.open({
         openerWindow: defaultWindow,
         url: uri.spec,
         triggeringPrincipal,
         fromAnotherApplication: true,
       });
+      this.#lastExternalLink = win && {
+        url: uri.spec,
+        win,
+        openedAt: ChromeUtils.now(),
+      };
+      return !!win;
     } catch (err) {
       console.error(
         "[ZenSpaceRouting]: Error opening an external URI in a little window:",
@@ -375,17 +459,38 @@ class nsZenSpaceRoutingManager {
     return true;
   }
 
-  async openExternalUrisAfterStartup(entries) {
+  /**
+   * @param {object[]} entries - The URIs and principals to open
+   * @param {object} [options]
+   * @param {Window} [options.launchWindow] - The window opened only because
+   *   there was none. It stays off the screen when all of the URIs go to
+   *   little windows.
+   */
+  async openExternalUrisAfterStartup(entries, { launchWindow } = {}) {
+    let concealed = null;
     try {
-      const [win] = await Promise.all([
-        this.#regularWindowReady(),
-        this.#loaded,
-      ]);
+      await this.#loaded;
+      if (
+        launchWindow &&
+        entries.every(({ uri }) =>
+          this.shouldOpenExternalUriInLittleWindow(uri)
+        )
+      ) {
+        concealed = new ConcealedWindows(launchWindow);
+      }
+      const win = await this.#regularWindowReady();
       for (const { uri, principal } of entries) {
         if (this.openExternalUriInLittleWindow(uri, win, principal)) {
           continue;
         }
-        this.getWindowForExternalUri(uri, win).browserDOMWindow.openURI(
+        concealed?.reveal();
+        concealed = null;
+        const target = this.getWindowForExternalUri(uri, win);
+        // eslint-disable-next-line mozilla/valid-services
+        Services.zen.revealWindow(target);
+        // eslint-disable-next-line mozilla/valid-services
+        Services.zen.bringWindowsForward(target);
+        target.browserDOMWindow.openURI(
           uri,
           null,
           Ci.nsIBrowserDOMWindow.OPEN_DEFAULTWINDOW,
@@ -393,11 +498,13 @@ class nsZenSpaceRoutingManager {
           principal
         );
       }
+      await concealed?.park();
     } catch (err) {
       console.error(
         "[ZenSpaceRouting]: Error opening external URIs after startup:",
         err
       );
+      concealed?.reveal();
     }
   }
 

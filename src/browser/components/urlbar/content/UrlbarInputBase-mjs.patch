@@ -1,5 +1,5 @@
 diff --git a/browser/components/urlbar/content/UrlbarInputBase.mjs b/browser/components/urlbar/content/UrlbarInputBase.mjs
-index bbb4d8828eee996a73cdc1e97d60666a609035c4..bc7a67c110ecd2ae729af69ea89e55f97f94b788 100644
+index bbb4d8828eee996a73cdc1e97d60666a609035c4..aa47c429e2b087e438112fa1c85eb947c203b558 100644
 --- a/browser/components/urlbar/content/UrlbarInputBase.mjs
 +++ b/browser/components/urlbar/content/UrlbarInputBase.mjs
 @@ -114,6 +114,7 @@ const lazy = XPCOMUtils?.declareLazy({
@@ -656,6 +656,15 @@ index bbb4d8828eee996a73cdc1e97d60666a609035c4..bc7a67c110ecd2ae729af69ea89e55f9
            break;
          }
  
+@@ -5589,7 +5926,7 @@ ${
+       if (!value && !UrlbarPrefs.get("suggest.topsites")) {
+         this.view.clear();
+         if (!this.searchMode || !this.view.oneOffSearchButtons?.hasView) {
+-          this.view.close();
++          this.controller.cancelQuery();
+           return;
+         }
+       }
 @@ -5775,7 +6112,7 @@ ${
      // When we are in actions search mode we can show more results so
      // increase the limit.

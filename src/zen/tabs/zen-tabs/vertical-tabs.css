@@ -329,7 +329,7 @@ zen-library {
   --tab-margin-block: 2px;
   grid-gap: 0 !important;
 
-  &[overflow]::after,
+  &::after,
   #vertical-tabs-newtab-button,
   #vertical-pinned-tabs-splitter {
     display: none !important;

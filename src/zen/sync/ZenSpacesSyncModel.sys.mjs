@@ -64,68 +64,48 @@ const BUILTIN_CONTAINERS = Object.freeze({
   4: { l10nId: "user-context-shopping2", icon: "cart", color: "pink" },
 });
 
-// Containers are stored through the contextual identities API, which only
-// accepts these icon/color names -- anything else makes
-// browser.contextualIdentities.query() throw for every container
-// (gh-17240). Sync must therefore never emit a value outside these sets
-// (see syncableContainerIcon/Color below and the applier-side check).
-const CONTAINER_ICONS = new Set([
-  "briefcase",
-  "cart",
-  "circle",
-  "dollar",
-  "fence",
-  "fingerprint",
-  "gift",
-  "vacation",
-  "food",
-  "fruit",
-  "pet",
-  "tree",
-  "chill",
-  "robot",
-]);
-const CONTAINER_COLORS = new Set([
-  "blue",
-  "turquoise",
-  "green",
-  "yellow",
-  "orange",
-  "red",
-  "pink",
-  "purple",
-  "toolbar",
-  "violet",
-  "cyan",
-  "gray",
-]);
+const STORE_FILE_NAME = "zen-spaces-sync.json";
+const STORE_VERSION = 1;
+
+// Neutral fallbacks used when a synced identity carries an icon/color the
+// contextual identities service no longer recognizes (or none at all).
+// The valid sets themselves come from the service, so a Firefox rename or
+// addition is picked up automatically (gh-17240).
+const FALLBACK_CONTAINER_ICON = "circle";
+const FALLBACK_CONTAINER_COLOR = "toolbar";
 
 /**
- * The icon to sync for a container identity. Empty or unknown icons are
- * what made query() fail on the receiving device, so fall back to the
- * neutral "circle" instead of sending "".
+ * The icon to sync/store for a container identity. Empty or unknown icons
+ * are what made browser.contextualIdentities.query() throw on the receiving
+ * device, so fall back instead of emitting "".
  *
  * @param {?string} icon
  * @returns {string}
  */
 export function syncableContainerIcon(icon) {
-  return CONTAINER_ICONS.has(icon) ? icon : "circle";
+  const service = lazy.ContextualIdentityService;
+  if (icon && service.containerIcons.includes(icon)) {
+    return icon;
+  }
+  return FALLBACK_CONTAINER_ICON;
 }
 
 /**
- * The color to sync for a container identity. Same rationale as
- * syncableContainerIcon: fall back to "toolbar" rather than sending ""
- * or a legacy-only name.
+ * The color to sync/store for a container identity. Legacy names are
+ * resolved through the service's alias map first; unknown/empty values fall
+ * back instead of being stored verbatim.
  *
  * @param {?string} color
  * @returns {string}
  */
 export function syncableContainerColor(color) {
-  return CONTAINER_COLORS.has(color) ? color : "toolbar";
+  const service = lazy.ContextualIdentityService;
+  const resolved = color ? service.resolveContainerColor(color) : "";
+  if (resolved && service.containerColors.includes(resolved)) {
+    return resolved;
+  }
+  return FALLBACK_CONTAINER_COLOR;
 }
-
-const STORE_FILE_NAME = "zen-spaces-sync.json";
-const STORE_VERSION = 1;
 
 // Everything setIcon accepts without a loading principal.
 const LOCAL_ICON_PROTOCOLS = ["data:", "chrome:", "about:", "resource:"];

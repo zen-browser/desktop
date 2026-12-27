@@ -267,8 +267,9 @@ class nsZenSpacesSyncApplier {
             ? lazy.ContextualIdentityService.getPublicIdentityFromId(mapped)
             : null;
         // Records from older clients can carry "" or legacy-only icon/color
-        // names; normalize before storing so this device's container list
-        // stays valid for browser.contextualIdentities.query() (gh-17240).
+        // names; normalize against the service's own lists before storing so
+        // this device's container list stays valid for
+        // browser.contextualIdentities.query() (gh-17240).
         const icon = syncableContainerIcon(data.icon);
         const color = syncableContainerColor(data.color);
         if (existing) {

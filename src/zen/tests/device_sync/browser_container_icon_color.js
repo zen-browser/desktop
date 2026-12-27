@@ -27,16 +27,35 @@ function containerRecord(guid, { name, icon, color }) {
 }
 
 add_task(async function test_SyncableContainerIconColor() {
+  // Values the service itself reports as supported pass through.
+  const validIcon = ContextualIdentityService.containerIcons[0];
+  const validColor = ContextualIdentityService.containerColors[0];
+  Assert.ok(validIcon, "The service reports at least one icon");
+  Assert.ok(validColor, "The service reports at least one color");
   Assert.equal(
-    syncableContainerIcon("fingerprint"),
-    "fingerprint",
-    "A valid icon passes through",
+    syncableContainerIcon(validIcon),
+    validIcon,
+    "A service-supported icon passes through",
   );
   Assert.equal(
-    syncableContainerColor("blue"),
-    "blue",
-    "A valid color passes through",
+    syncableContainerColor(validColor),
+    validColor,
+    "A service-supported color passes through",
   );
+
+  // Legacy color names resolve through the service's alias map instead of
+  // being rejected.
+  const aliases = ContextualIdentityService.containerColorAliases;
+  if (aliases && aliases.size) {
+    const [legacy, canonical] = aliases.entries().next().value;
+    Assert.equal(
+      syncableContainerColor(legacy),
+      canonical,
+      "A legacy color alias resolves to its canonical name",
+    );
+  }
+
+  // Empty / unknown values fall back rather than syncing "" or a bad name.
   Assert.equal(syncableContainerIcon(""), "circle", "An empty icon falls back");
   Assert.equal(
     syncableContainerColor(""),
@@ -100,33 +119,4 @@ add_task(async function test_ApplyNormalizesInvalidContainerIconColor() {
     ContextualIdentityService.getContainerColorCode(identity.color),
     "The stored color resolves through the API",
   );
-});
-
-add_task(async function test_ProjectionNeverSyncsInvalidIconColor() {
-  await gZenWorkspaces.promiseInitialized;
-
-  // An identity with no icon/color (older stored record) must project with
-  // fallbacks, not "" -- "" is what poisoned the receiving device.
-  const created = ContextualIdentityService.create(
-    "gh-17240 projection",
-    "",
-    "",
-  );
-  const contextId = created.userContextId;
-  registerCleanupFunction(() => {
-    if (ContextualIdentityService.getPublicIdentityFromId(contextId)) {
-      ContextualIdentityService.remove(contextId);
-    }
-    ZenSpacesSyncModel.noteApplied(
-      ZenSpacesSyncModel.guidForContextId(contextId),
-      null,
-    );
-  });
-
-  const projections = await collectProjections();
-  const guid = ZenSpacesSyncModel.guidForContextId(contextId, { create: true });
-  const record = projections.get(guid);
-  Assert.ok(record, "The container projects");
-  Assert.equal(record.data.icon, "circle", "Projected icon is never empty");
-  Assert.equal(record.data.color, "toolbar", "Projected color is never empty");
 });

@@ -36,16 +36,10 @@
   value: true
   condition: "defined(XP_MACOSX)"
 
-# Entering DOM fullscreen (e.g. for a video) through a native macOS space blocks
-# the main thread for the whole system animation, about a second each way.
-- name: full-screen-api.macos-native-full-screen
-  value: false
-  condition: "defined(XP_MACOSX)"
-
-# macOS needs 25 to 30ms to restart the display link once it got stopped, and
-# only one frame gets composited in the meantime. Every interaction after a
-# short pause starts that late, so keep it running for 2 seconds at 120Hz
-# instead of 80ms.
+# The compositor stops observing vsync 80ms after the last frame at 120Hz.
+# Observing it again goes through the main thread and has to restart the display
+# link, and the first frames of an animation come late after such a pause. Keep
+# observing for 2 seconds instead.
 - name: gfx.vsync.compositor.unobserve-count
   value: 240
   condition: "defined(XP_MACOSX)"

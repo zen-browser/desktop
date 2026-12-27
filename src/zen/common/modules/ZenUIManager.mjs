@@ -522,10 +522,15 @@ class nsZenUIManager {
     }
   }
 
+  /**
+   * Positions the floating urlbar. Has to be called right before it is shown,
+   * while it still has its collapsed height.
+   */
   onFloatingURLBarOpen() {
-    requestAnimationFrame(() => {
-      this.updateTabsToolbar();
-    });
+    // Only the urlbar needs its position here. The tabs did not change, and
+    // rebuilding their containers delays the frame that shows the urlbar.
+    this._preventToolbarRebuild = true;
+    this.updateTabsToolbar();
   }
 
   /**

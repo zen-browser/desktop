@@ -35,3 +35,18 @@
 - name: zen.widget.macos.override-system-swipe-gestures
   value: true
   condition: "defined(XP_MACOSX)"
+
+# Entering DOM fullscreen (e.g. for a video) through a native macOS space blocks
+# the main thread for the whole system animation, about a second each way.
+- name: full-screen-api.macos-native-full-screen
+  value: false
+  condition: "defined(XP_MACOSX)"
+
+# macOS needs 25 to 30ms to restart the display link once it got stopped, and
+# only one frame gets composited in the meantime. Every interaction after a
+# short pause starts that late, so keep it running for 2 seconds at 120Hz
+# instead of 80ms.
+- name: gfx.vsync.compositor.unobserve-count
+  value: 240
+  condition: "defined(XP_MACOSX)"
+  mirror: once

@@ -1,5 +1,5 @@
 diff --git a/browser/components/customizableui/CustomizableUI.sys.mjs b/browser/components/customizableui/CustomizableUI.sys.mjs
-index 09086411d3c70673ff3e1a123951067a59afbc25..cef59d84b924f17c91a5af070674f3c8bcaa86a0 100644
+index 5fbe159bff42e3ca0f068326e1228f03267cf57b..3088ab28266efdb36ae8e47557783d3f4e75fdc4 100644
 --- a/browser/components/customizableui/CustomizableUI.sys.mjs
 +++ b/browser/components/customizableui/CustomizableUI.sys.mjs
 @@ -13,6 +13,7 @@ ChromeUtils.defineESModuleGetters(lazy, {
@@ -309,7 +309,26 @@ index 09086411d3c70673ff3e1a123951067a59afbc25..cef59d84b924f17c91a5af070674f3c8
      }
      return this.#webExtListRef;
    }
-@@ -8550,7 +8609,7 @@ class OverflowableToolbar {
+@@ -8454,9 +8513,17 @@ class OverflowableToolbar {
+     // moved or removed from an area via the CustomizableUI API while
+     // overflowed. It updates the DOM in the event that the movement or removal
+     // causes overflow or underflow of the toolbar.
++    const isZenToolbarTransfer =
++      this.#toolbar.id === "zen-sidebar-top-buttons" &&
++      aContainer.id === "nav-bar-customization-target" &&
++      aNode.documentGlobal === this.#toolbar.documentGlobal &&
++      this.#overflowedInfo.has(aNode.id);
++
+     if (
+       !this.#enabled ||
+-      (aContainer != this.#target && !this.#isOverflowList(aContainer))
++      (aContainer != this.#target &&
++        !this.#isOverflowList(aContainer) &&
++        !isZenToolbarTransfer)
+     ) {
+       return;
+     }
+@@ -8550,7 +8617,7 @@ class OverflowableToolbar {
          break;
        }
        case "mousedown": {

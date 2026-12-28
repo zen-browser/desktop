@@ -148,6 +148,9 @@
     }
 
     startTabDrag(event, tab, ...args) {
+      if (this._hiddenEssential || this._landingElements) {
+        this._clearDragImages();
+      }
       const options = args[0] ?? {};
       this.ZenDragAndDropService.onDragStart(1);
       this.#isOutOfWindow = false;
@@ -174,6 +177,7 @@
       this.#dragImageEssential = tab.hasAttribute("zen-essential");
       dt.setDragImage(...this.originalDragImageArgs);
       if (tab.hasAttribute("zen-essential")) {
+        this._hiddenEssential = tab;
         tab.style.visibility = "hidden";
       }
       this._dropLandingArmed =
@@ -1168,11 +1172,9 @@
       this.clearSpaceSwitchTimer();
       gZenFolders.highlightGroupOnDragOver(null);
       const toSplit = !!this.#dragOverSplit.canDrop;
+      const elements = this.#draggedElements(event);
       const placesBefore = new Map(
-        this.#draggedElements(event).map(element => [
-          element,
-          this._placeOf(element),
-        ])
+        elements.map(element => [element, this._placeOf(element)])
       );
       super.handle_drop(event);
       this.#maybeClearVerticalPinnedGridDragOver();
@@ -1180,7 +1182,7 @@
       this._handle_dropCreateSplit(event);
       this._clearDragOverSplit();
       if (!toSplit) {
-        this.#landDragImage(event, placesBefore);
+        this.#landDragImage(elements, placesBefore);
       }
     }
 
@@ -1206,17 +1208,17 @@
      * slides it onto the tab's new place and ends the drag once it is there,
      * which is when the tab shows again. Only macOS does so.
      *
-     * @param {DragEvent} event - The drop
+     * @param {Element[]} elements - The dragged elements
      * @param {Map<Element, string>} placesBefore - Where each dragged element
      *   was before the drop.
      */
-    #landDragImage(event, placesBefore) {
+    #landDragImage(elements, placesBefore) {
       // The drop is done, so its indicator goes before the image lands.
       this.clearDragOverVisuals();
       if (gReduceMotion) {
         return;
       }
-      this._landDragImageOnElements(this.#draggedElements(event), placesBefore);
+      this._landDragImageOnElements(elements, placesBefore);
     }
 
     /**
@@ -1535,16 +1537,40 @@
       });
     }
 
+    _resetTabsAfterDrop(draggedTab) {
+      const owner = draggedTab?.documentGlobal ?? window;
+      const source = owner.gBrowser.tabContainer.tabDragAndDrop;
+      if (source._hiddenEssential) {
+        source._clearDragImages();
+      }
+      super._resetTabsAfterDrop(draggedTab);
+    }
+
+    _clearDragImages() {
+      if (this._hiddenEssential) {
+        this._hiddenEssential.style.visibility = "";
+        delete this._hiddenEssential;
+      }
+      for (const element of this._landingElements ?? []) {
+        element.style.visibility = "";
+      }
+      delete this._landingElements;
+      this.originalDragImageArgs = [];
+      delete this._dragImageTabs;
+      this._tempDragImageParent?.remove();
+      delete this._tempDragImageParent;
+      for (const extra of this._extraDragImages ?? []) {
+        extra.remove();
+      }
+      delete this._extraDragImages;
+    }
+
     handle_dragend(event) {
       const dt = event.dataTransfer;
       const draggedTab = dt.mozGetDataAt(TAB_DROP_TYPE, 0);
       let ownerGlobal = draggedTab?.documentGlobal;
-      draggedTab.style.visibility = "";
       let thisFromGlobal = ownerGlobal?.gBrowser.tabContainer.tabDragAndDrop;
-      for (const element of thisFromGlobal._landingElements ?? []) {
-        element.style.visibility = "";
-      }
-      delete thisFromGlobal._landingElements;
+      thisFromGlobal._clearDragImages();
       let currentEssenialContainer =
         ownerGlobal.gZenWorkspaces.getCurrentEssentialsContainer();
       if (currentEssenialContainer?.essentialsPromo) {
@@ -1563,7 +1589,6 @@
       ownerGlobal.gZenPinnedTabManager.removeTabContainersDragoverClass();
       thisFromGlobal._clearDragOverSplit();
       this.#maybeClearVerticalPinnedGridDragOver();
-      thisFromGlobal.originalDragImageArgs = [];
       thisFromGlobal._dropLandingArmed = false;
       this.#firstHapticFeedbackPlayed = false;
       window.removeEventListener(
@@ -1578,15 +1603,6 @@
         thisFromGlobal._browserDragImageWrapper.remove();
         delete thisFromGlobal._browserDragImageWrapper;
       }
-      if (thisFromGlobal._tempDragImageParent) {
-        thisFromGlobal._tempDragImageParent.remove();
-        delete thisFromGlobal._tempDragImageParent;
-      }
-      for (const extra of thisFromGlobal._extraDragImages ?? []) {
-        extra.remove();
-      }
-      delete thisFromGlobal._extraDragImages;
-      delete thisFromGlobal._dragImageTabs;
       delete ownerGlobal.gZenCompactModeManager._isTabBeingDragged;
       if (dt.dropEffect !== "move") {
         ownerGlobal.gZenCompactModeManager._clearAllHoverStates();
@@ -2333,11 +2349,15 @@
           );
         }
       }
+      const dragImageArgs = this.originalDragImageArgs;
       setTimeout(() => {
+        if (this.originalDragImageArgs !== dragImageArgs) {
+          return;
+        }
         for (const { tab } of clones) {
           tab.style.transition = "";
         }
-        dt.updateDragImage(...this.originalDragImageArgs);
+        dt.updateDragImage(...dragImageArgs);
       }, 50);
     }
   };

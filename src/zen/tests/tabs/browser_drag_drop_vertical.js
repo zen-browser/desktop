@@ -200,3 +200,31 @@ add_task(async function test_basic_unpinned_vertical_ltr() {
     "confirm that tab1 moved before tab2"
   );
 });
+
+add_task(async function test_essential_recovers_without_dragend() {
+  const tab = await addTab(URL1);
+  gBrowser.pinTab(tab);
+  gZenPinnedTabManager.addToEssentials(tab);
+
+  const strip = gBrowser.tabContainer;
+  const dnd = strip.tabDragAndDrop;
+  const dataTransfer = new DataTransfer();
+  dataTransfer.dropEffect = "move";
+  try {
+    dnd.startTabDrag(new DragEvent("dragstart", { dataTransfer }), tab);
+    const image = dnd.originalDragImageArgs[0];
+    ok(image.isConnected, "The temporary drag image is in the document");
+    is(tab.style.visibility, "hidden", "The drag hides the Essential");
+    ok(strip.hasAttribute("movingtab"), "The tab strip started moving");
+
+    await TestUtils.waitForCondition(
+      () => !strip.hasAttribute("movingtab"),
+      "A drag without a native session triggers stale drag recovery"
+    );
+    is(tab.style.visibility, "", "Recovery restores the Essential");
+    ok(!image.isConnected, "Recovery removes the temporary drag image");
+  } finally {
+    dnd.handle_dragend(new DragEvent("dragend", { dataTransfer }));
+    await BrowserTestUtils.removeTab(tab);
+  }
+});

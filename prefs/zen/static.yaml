@@ -20,3 +20,9 @@
   value: true
   mirror: always
   type: static
+
+- name: zen.selection.collapse-after-click
+  cpptype: bool
+  value: true
+  mirror: always
+  type: static

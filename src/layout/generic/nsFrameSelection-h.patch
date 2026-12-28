@@ -1,0 +1,47 @@
+diff --git a/layout/generic/nsFrameSelection.h b/layout/generic/nsFrameSelection.h
+index 09f87ad8c63c9da153ad14b12f3b5f57de12e689..fe6e0e30c293552370628c5013701c067660d361 100644
+--- a/layout/generic/nsFrameSelection.h
++++ b/layout/generic/nsFrameSelection.h
+@@ -952,6 +952,21 @@ class nsFrameSelection final {
+            GetClickCountInDelayedCaretData() < 2;
+   }
+ 
++  /**
++   * Postpone collapsing the normal selection to the given point until the click
++   * event has been dispatched, so that click listeners can still see what was
++   * selected. The next SetDelayedCaretData() call drops the request.
++   */
++  void SetPendingCollapseAfterClick(nsIContent& aContent, uint32_t aStartOffset,
++                                    uint32_t aEndOffset,
++                                    mozilla::CaretAssociationHint aHint);
++
++  /**
++   * Perform the collapse requested with SetPendingCollapseAfterClick(), unless
++   * a listener has changed the selection or removed the content meanwhile.
++   */
++  MOZ_CAN_RUN_SCRIPT void RunPendingCollapseAfterClick();
++
+   [[nodiscard]] const mozilla::SelectionLimiters& LimitersRef() const {
+     return mLimiters;
+   }
+@@ -1458,6 +1473,20 @@ class nsFrameSelection final {
+ 
+   DelayedMouseEvent mDelayedMouseEvent;
+ 
++  struct PendingCollapse {
++    nsCOMPtr<nsIContent> mContent;
++    uint32_t mStartOffset = 0;
++    uint32_t mEndOffset = 0;
++    mozilla::CaretAssociationHint mHint = mozilla::CaretAssociationHint::Before;
++    // The selection when the collapse was requested.
++    nsCOMPtr<nsINode> mAnchorNode;
++    nsCOMPtr<nsINode> mFocusNode;
++    uint32_t mAnchorOffset = 0;
++    uint32_t mFocusOffset = 0;
++  };
++
++  PendingCollapse mPendingCollapse;
++
+   bool mDragState = false;  // for drag purposes
+   bool mAccessibleCaretEnabled = false;
+ 

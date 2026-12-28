@@ -1,0 +1,49 @@
+diff --git a/layout/generic/nsIFrame.cpp b/layout/generic/nsIFrame.cpp
+index 242804df012747504ab12dd71059e7756ac835e8..f9b4c293dcb0d7a0e9ccf29e5d90c1b1e3288646 100644
+--- a/layout/generic/nsIFrame.cpp
++++ b/layout/generic/nsIFrame.cpp
+@@ -49,6 +49,7 @@
+ #include "mozilla/StaticPrefs_layout.h"
+ #include "mozilla/StaticPrefs_print.h"
+ #include "mozilla/StaticPrefs_ui.h"
++#include "mozilla/StaticPrefs_zen.h"
+ #include "mozilla/TextControlElement.h"
+ #include "mozilla/ToString.h"
+ #include "mozilla/Try.h"
+@@ -6005,6 +6006,7 @@ NS_IMETHODIMP nsIFrame::HandleRelease(nsPresContext* aPresContext,
+   int32_t contentOffsetForTableSel = 0;
+   TableSelectionMode targetForTableSel = TableSelectionMode::None;
+   bool handleTableSelection = true;
++  bool collapseAfterClick = false;
+ 
+   if (!selectionOff) {
+     frameselection = GetFrameSelection();
+@@ -6018,6 +6020,14 @@ NS_IMETHODIMP nsIFrame::HandleRelease(nsPresContext* aPresContext,
+             aEvent, RelativeTo{this});
+         offsets = GetContentOffsetsFromPoint(pt, SKIP_HIDDEN);
+         handleTableSelection = false;
++        // Let click listeners see the selection the user clicked on, like
++        // Chromium does. EventStateManager collapses it after the click.
++        collapseAfterClick =
++            StaticPrefs::zen_selection_collapse_after_click() &&
++            aPresContext == PresContext() && offsets.content &&
++            !offsets.content->IsEditable() &&
++            !frameselection->IsIndependentSelection() &&
++            !frameselection->IsShiftDownInDelayedCaretData();
+       } else {
+         GetDataForTableSelection(frameselection, PresShell(),
+                                  aEvent->AsMouseEvent(),
+@@ -6068,6 +6078,13 @@ NS_IMETHODIMP nsIFrame::HandleRelease(nsPresContext* aPresContext,
+   // Do not call any methods of the current object after this point!!!
+   // The object is perhaps dead!
+ 
++  if (collapseAfterClick) {
++    frameselection->SetPendingCollapseAfterClick(
++        *offsets.content, offsets.StartOffset(), offsets.EndOffset(),
++        offsets.associate);
++    return NS_OK;
++  }
++
+   return selectionOff ? NS_OK
+                       : HandleFrameSelection(
+                             frameselection, offsets, handleTableSelection,

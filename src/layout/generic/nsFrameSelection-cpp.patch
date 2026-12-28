@@ -1,0 +1,86 @@
+diff --git a/layout/generic/nsFrameSelection.cpp b/layout/generic/nsFrameSelection.cpp
+index 309c2f4bbd451958ca589f7db7d9362181191d79..eb5e414245738f3caffa606b7e110ac52e542383 100644
+--- a/layout/generic/nsFrameSelection.cpp
++++ b/layout/generic/nsFrameSelection.cpp
+@@ -451,6 +451,9 @@ NS_IMPL_CYCLE_COLLECTION_UNLINK_BEGIN(nsFrameSelection)
+   NS_IMPL_CYCLE_COLLECTION_UNLINK(mMaintainedRange.mRange)
+   NS_IMPL_CYCLE_COLLECTION_UNLINK(mLimiters.mIndependentSelectionRootElement)
+   NS_IMPL_CYCLE_COLLECTION_UNLINK(mLimiters.mAncestorLimiter)
++  NS_IMPL_CYCLE_COLLECTION_UNLINK(mPendingCollapse.mContent)
++  NS_IMPL_CYCLE_COLLECTION_UNLINK(mPendingCollapse.mAnchorNode)
++  NS_IMPL_CYCLE_COLLECTION_UNLINK(mPendingCollapse.mFocusNode)
+ NS_IMPL_CYCLE_COLLECTION_UNLINK_END
+ NS_IMPL_CYCLE_COLLECTION_TRAVERSE_BEGIN(nsFrameSelection)
+   if (tmp->mPresShell && tmp->mPresShell->GetDocument() &&
+@@ -476,6 +479,9 @@ NS_IMPL_CYCLE_COLLECTION_TRAVERSE_BEGIN(nsFrameSelection)
+   NS_IMPL_CYCLE_COLLECTION_TRAVERSE(mMaintainedRange.mRange)
+   NS_IMPL_CYCLE_COLLECTION_TRAVERSE(mLimiters.mIndependentSelectionRootElement)
+   NS_IMPL_CYCLE_COLLECTION_TRAVERSE(mLimiters.mAncestorLimiter)
++  NS_IMPL_CYCLE_COLLECTION_TRAVERSE(mPendingCollapse.mContent)
++  NS_IMPL_CYCLE_COLLECTION_TRAVERSE(mPendingCollapse.mAnchorNode)
++  NS_IMPL_CYCLE_COLLECTION_TRAVERSE(mPendingCollapse.mFocusNode)
+ NS_IMPL_CYCLE_COLLECTION_TRAVERSE_END
+ 
+ nsISelectionController* nsFrameSelection::GetSelectionController() const {
+@@ -3284,6 +3290,7 @@ void nsFrameSelection::SetAncestorLimiter(Element* aLimiter) {
+ }
+ 
+ void nsFrameSelection::SetDelayedCaretData(WidgetMouseEvent* aMouseEvent) {
++  mPendingCollapse = PendingCollapse();
+   if (aMouseEvent) {
+     mDelayedMouseEvent.mIsValid = true;
+     mDelayedMouseEvent.mIsShift = aMouseEvent->IsShift();
+@@ -3293,7 +3300,53 @@ void nsFrameSelection::SetDelayedCaretData(WidgetMouseEvent* aMouseEvent) {
+   }
+ }
+ 
++void nsFrameSelection::SetPendingCollapseAfterClick(
++    nsIContent& aContent, uint32_t aStartOffset, uint32_t aEndOffset,
++    CaretAssociationHint aHint) {
++  SetDelayedCaretData(nullptr);
++  const Selection& selection = NormalSelection();
++  mPendingCollapse.mContent = &aContent;
++  mPendingCollapse.mStartOffset = aStartOffset;
++  mPendingCollapse.mEndOffset = aEndOffset;
++  mPendingCollapse.mHint = aHint;
++  mPendingCollapse.mAnchorNode = selection.GetAnchorNode();
++  mPendingCollapse.mAnchorOffset = selection.AnchorOffset();
++  mPendingCollapse.mFocusNode = selection.GetFocusNode();
++  mPendingCollapse.mFocusOffset = selection.FocusOffset();
++}
++
++void nsFrameSelection::RunPendingCollapseAfterClick() {
++  if (!mPendingCollapse.mContent) {
++    return;
++  }
++  const PendingCollapse pending = std::move(mPendingCollapse);
++  mPendingCollapse = PendingCollapse();
++
++  if (!mPresShell || mPresShell->IsDestroying()) {
++    return;
++  }
++  const Selection& selection = NormalSelection();
++  if (selection.GetAnchorNode() != pending.mAnchorNode ||
++      selection.AnchorOffset() != pending.mAnchorOffset ||
++      selection.GetFocusNode() != pending.mFocusNode ||
++      selection.FocusOffset() != pending.mFocusOffset) {
++    return;
++  }
++  const nsCOMPtr<nsIContent> content = pending.mContent;
++  if (content->GetComposedDoc() != mPresShell->GetDocument() ||
++      pending.mEndOffset > content->Length()) {
++    return;
++  }
++
++  // Same as what HandleFrameSelection() in nsIFrame.cpp does on mouseup.
++  SetDragState(true);
++  HandleClick(content, pending.mStartOffset, pending.mEndOffset,
++              FocusMode::kCollapseToNewPoint, pending.mHint);
++  SetDragState(false);
++}
++
+ void nsFrameSelection::DisconnectFromPresShell() {
++  mPendingCollapse = PendingCollapse();
+   if (mAccessibleCaretEnabled) {
+     Selection& sel = NormalSelection();
+     sel.StopNotifyingAccessibleCaretEventHub();

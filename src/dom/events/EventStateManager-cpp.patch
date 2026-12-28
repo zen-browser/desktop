@@ -1,0 +1,12 @@
+diff --git a/dom/events/EventStateManager.cpp b/dom/events/EventStateManager.cpp
+index 7e615de4d447b02e3d0d5358e49423fb96c517d9..2cd30b9cb919b5de31d7bb6ee513b79a9148f8f2 100644
+--- a/dom/events/EventStateManager.cpp
++++ b/dom/events/EventStateManager.cpp
+@@ -4393,6 +4393,7 @@ nsresult EventStateManager::PostHandleEvent(nsPresContext* aPresContext,
+ 
+       if (PresShell* presShell = presContext->GetPresShell()) {
+         RefPtr<nsFrameSelection> frameSelection = presShell->FrameSelection();
++        frameSelection->RunPendingCollapseAfterClick();
+         frameSelection->SetDragState(false);
+       }
+     } break;

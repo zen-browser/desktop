@@ -57,6 +57,24 @@ const BROWSER_STARTUP_RESUME_SESSION = 3;
 // debouncer to kick off a regeneration.
 const REGENERATION_DEBOUNCE_RATE_MS = 10 * 60 * 1000; // 10 minutes
 
+export function keepCurrentTabHistory(tabs) {
+  let changed = false;
+  for (const tab of tabs ?? []) {
+    const entries = tab?.entries;
+    if (entries?.length > 1) {
+      const index = Math.max(
+        0,
+        Math.min(lazy.SessionStore.historyIndex(tab), entries.length - 1)
+      );
+      tab.entries = [entries[index]];
+      tab.index = 1;
+      delete tab.requestedIndex;
+      changed = true;
+    }
+  }
+  return changed;
+}
+
 /**
  * Class representing the sidebar object stored in the session file.
  * This object holds all the data related to tabs, groups, folders
@@ -99,6 +117,8 @@ export class nsZenSessionManager {
    */
   #deferredBackupTask = null;
 
+  #historyCleanup = null;
+
   init() {
     this.log("Initializing session manager");
     let backupTo = null;
@@ -109,6 +129,7 @@ export class nsZenSessionManager {
       path: this.#storeFilePath,
       compression: "lz4",
       backupTo,
+      beforeSave: () => this.#historyCleanup,
       useSizeHints: Services.prefs.getBoolPref(
         "zen.session-store.use-size-hints",
         true
@@ -610,16 +631,30 @@ export class nsZenSessionManager {
    * @param {boolean} soon Whether to save the file soon or immediately.
    *        If true, the file will be saved asynchronously or when quitting
    *        the app. If false, the file will be saved immediately.
+   * @param {object} options
+   * @param {boolean} options.clearHistory Whether to clear existing backups
+   *        before saving the already-sanitized shutdown state.
    */
-  saveState(state, soon = false) {
+  saveState(state, soon = false, { clearHistory = false } = {}) {
+    if (clearHistory && !this.#historyCleanup) {
+      this.#historyCleanup = this.#clearBackupHistory();
+      IOUtils.profileBeforeChange.addBlocker(
+        "ZenSessionManager: Clear history before saving the session",
+        this.#historyCleanup
+      );
+    }
+
     let windows = state?.windows || [];
     windows = windows.filter(win => this.#isWindowSaveable(win));
     if (!windows.length) {
       // Don't save (or even collect) anything in permanent private
       // browsing mode. We also don't want to save if there are no windows.
+      if (clearHistory && this.#file?.dataReady) {
+        keepCurrentTabHistory(this.#file.data.tabs);
+      }
       return;
     }
-    if (this.#sidebarWithoutCloning?.spaces?.length) {
+    if (!clearHistory && this.#sidebarWithoutCloning?.spaces?.length) {
       const cleanPath = PathUtils.join(this.#backupFolderPath, "clean.jsonlz4");
       IOUtils.copy(this.#storeFilePath, cleanPath, { recursive: true }).catch(
         () => {
@@ -635,13 +670,15 @@ export class nsZenSessionManager {
     // This would save the data to disk asynchronously or when quitting the app.
     let sidebar = this.#sidebarWithoutCloning;
     this.#file.data = sidebar;
-    if (soon) {
+    if (soon || clearHistory) {
       this.#file.saveSoon();
     } else {
       this.#file._save();
     }
     lazy.ZenLiveFoldersManager.saveState(soon);
-    this.#debounceRegeneration();
+    if (!clearHistory) {
+      this.#debounceRegeneration();
+    }
     this.log(`Saving Zen session data with ${sidebar.tabs?.length || 0} tabs`);
   }
 
@@ -652,6 +689,35 @@ export class nsZenSessionManager {
    */
   getSidebarData() {
     return this.#sidebarWithoutCloning;
+  }
+
+  async #clearBackupHistory() {
+    this.#deferredBackupTask?.disarm();
+    await this.#deferredBackupTask?.finalize();
+
+    // JSONFile uses the previous main file as the recovery backup on save.
+    const paths = [
+      this.#storeFilePath,
+      ...(await this.#getBackupRecoveryOrder()),
+    ];
+    for (const path of paths) {
+      try {
+        const sidebar = await IOUtils.readJSON(path, { decompress: true });
+        if (keepCurrentTabHistory(sidebar?.tabs)) {
+          await IOUtils.writeJSON(path, sidebar, {
+            compress: true,
+            tmpPath: path + ".tmp",
+          });
+        }
+      } catch (error) {
+        if (error.name !== "NotFoundError") {
+          console.error(
+            "ZenSessionManager: Failed to clear backup history",
+            error
+          );
+        }
+      }
+    }
   }
 
   /**

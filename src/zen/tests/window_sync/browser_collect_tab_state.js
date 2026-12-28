@@ -3,7 +3,7 @@
 
 "use strict";
 
-const { ZenSessionStore } = ChromeUtils.importESModule(
+const { keepCurrentTabHistory, ZenSessionStore } = ChromeUtils.importESModule(
   "resource:///modules/zen/ZenSessionManager.sys.mjs"
 );
 
@@ -116,4 +116,36 @@ add_task(async function test_blankTabWithNoSyncIdIsNotCollected() {
     !tabs.some(tab => !tab.zenSyncId),
     "A blank tab that window sync never tracked should not reach the session"
   );
+});
+
+add_task(function test_keepCurrentTabHistory() {
+  const back = { url: "https://example.com/back" };
+  const current = { url: PAGE, title: "Current page" };
+  const forward = { url: "https://example.com/forward" };
+  const windowState = windowWith(
+    {
+      entries: [back, current, forward],
+      index: 2,
+      requestedIndex: 3,
+      pinned: true,
+    },
+    PAGE
+  );
+  const [tab] = windowState.tabs;
+  const withoutIndex = { entries: [back, current] };
+  const empty = { entries: [] };
+  const tabs = [tab, withoutIndex, empty];
+
+  Assert.ok(keepCurrentTabHistory(tabs), "The saved history was trimmed");
+  Assert.deepEqual(tab.entries, [current], "Keep only the active entry");
+  Assert.equal(tab.index, 1, "The active entry is first in the saved history");
+  Assert.ok(!("requestedIndex" in tab), "Discard the pending navigation index");
+  Assert.ok(tab.pinned, "Tab metadata is preserved");
+  Assert.deepEqual(
+    withoutIndex.entries,
+    [current],
+    "Use the last entry if the active index is absent"
+  );
+  Assert.deepEqual(empty.entries, [], "Keep tabs without a history");
+  Assert.ok(!keepCurrentTabHistory(tabs), "Trimming a second time is a no-op");
 });

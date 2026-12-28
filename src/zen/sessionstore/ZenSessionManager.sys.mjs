@@ -98,6 +98,11 @@ export class nsZenSessionManager {
    * A deferred task to create backups of the session file.
    */
   #deferredBackupTask = null;
+  /**
+   * The newest Spaces sync stamp the live session has caught up with. Saved
+   * with the session, so that an older one can be told apart after a crash.
+   */
+  syncStamp = 0;
 
   init() {
     this.log("Initializing session manager");
@@ -291,6 +296,7 @@ export class nsZenSessionManager {
       console.error("ZenSessionManager: Failed to read session file", e);
     }
     this.#sidebar = this._dataFromFile || {};
+    this.syncStamp = this.#sidebarWithoutCloning.syncStamp || 0;
     if (
       !this.#sidebarWithoutCloning.spaces?.length &&
       !this._shouldRunMigration
@@ -764,6 +770,7 @@ export class nsZenSessionManager {
     let sidebarData = {};
 
     sidebarData.lastCollected = Date.now();
+    sidebarData.syncStamp = this.syncStamp;
     this.#collectTabsData(sidebarData, aStateWindows);
     this.#sidebar = sidebarData;
   }

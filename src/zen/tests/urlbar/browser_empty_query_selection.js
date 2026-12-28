@@ -58,13 +58,17 @@ add_task(async function test_empty_query_selects_first_and_keeps_text() {
     );
     Assert.equal(
       gURLBar.value,
-      "",
-      "Without writing the result into the input"
+      (await UrlbarTestUtils.getDetailsOfResultAt(window, 1)).url,
+      "Explicit arrow selection fills the input with the selected URL"
     );
 
     EventUtils.synthesizeKey("KEY_ArrowUp");
     Assert.equal(UrlbarTestUtils.getSelectedRowIndex(window), 0);
-    Assert.equal(gURLBar.value, "", "In either direction");
+    Assert.equal(
+      gURLBar.value,
+      (await UrlbarTestUtils.getDetailsOfResultAt(window, 0)).url,
+      "Arrowing back up fills the input in either direction"
+    );
 
     EventUtils.synthesizeKey("KEY_ArrowUp");
     Assert.equal(
@@ -72,11 +76,26 @@ add_task(async function test_empty_query_selects_first_and_keeps_text() {
       UrlbarTestUtils.getResultCount(window) - 1,
       "Arrowing up from the first result wraps to the last one"
     );
+    Assert.equal(
+      gURLBar.value,
+      (
+        await UrlbarTestUtils.getDetailsOfResultAt(
+          window,
+          UrlbarTestUtils.getResultCount(window) - 1
+        )
+      ).url,
+      "Wrapping to the last result fills the input with its URL"
+    );
     EventUtils.synthesizeKey("KEY_ArrowDown");
     Assert.equal(
       UrlbarTestUtils.getSelectedRowIndex(window),
       0,
       "And down from the last one wraps to the first"
+    );
+    Assert.equal(
+      gURLBar.value,
+      (await UrlbarTestUtils.getDetailsOfResultAt(window, 0)).url,
+      "Wrapping to the first result fills the input with its URL"
     );
 
     await UrlbarTestUtils.promisePopupClose(window);
@@ -176,6 +195,119 @@ add_task(async function test_enter_on_page_url_reloads_page() {
     }
   } finally {
     await UrlbarTestUtils.promisePopupClose(window);
+    await PlacesUtils.history.clear();
+    sandbox.restore();
+    await SpecialPowers.popPrefEnv();
+  }
+});
+
+add_task(async function test_empty_query_arrow_selection_is_editable() {
+  // Use local about: pages so the navigation below needs no network.
+  const sites = [
+    { url: "about:config", title: "Config" },
+    { url: "about:profiles", title: "Profiles" },
+  ];
+  const sandbox = sinon.createSandbox();
+  let tab;
+  try {
+    sandbox.stub(TopSites, "getSites").resolves(sites);
+    sandbox.stub(AboutNewTab, "getTopSites").returns(sites);
+    await SpecialPowers.pushPrefEnv({
+      set: [
+        ["browser.urlbar.suggest.topsites", true],
+        ["browser.newtabpage.activity-stream.feeds.system.topsites", true],
+      ],
+    });
+    tab = await BrowserTestUtils.openNewForegroundTab(
+      gBrowser,
+      "about:blank"
+    );
+    const browser = tab.linkedBrowser;
+    await UrlbarTestUtils.promiseAutocompleteResultPopup({
+      window,
+      value: "",
+    });
+    Assert.equal(
+      gURLBar.value,
+      "",
+      "Automatic preselection leaves the input empty"
+    );
+
+    EventUtils.synthesizeKey("KEY_ArrowDown");
+    Assert.equal(
+      UrlbarTestUtils.getSelectedRowIndex(window),
+      1,
+      "Arrowing selects the second result"
+    );
+    Assert.equal(
+      (await UrlbarTestUtils.getDetailsOfResultAt(window, 1)).url,
+      "about:profiles",
+      "The selected result is the second Top Site"
+    );
+    Assert.equal(
+      gURLBar.value,
+      "about:profiles",
+      "Explicit arrow selection fills the input with its URL"
+    );
+
+    // Closing and reopening must not resurrect the previous arrow
+    // selection: the reopened panel preselects without filling again.
+    await UrlbarTestUtils.promisePopupClose(window);
+    await UrlbarTestUtils.promiseAutocompleteResultPopup({
+      window,
+      value: "",
+    });
+    Assert.equal(
+      UrlbarTestUtils.getSelectedRowIndex(window),
+      0,
+      "Reopening preselects the first result again"
+    );
+    Assert.equal(
+      gURLBar.value,
+      "",
+      "The previous arrow selection does not refill the input"
+    );
+    EventUtils.synthesizeKey("KEY_ArrowDown");
+    Assert.equal(
+      gURLBar.value,
+      "about:profiles",
+      "Arrow selection fills the input again after reopening"
+    );
+
+    // Collapse the caret to the end of the filled URL so editing changes
+    // the filled text instead of replacing a selected autofill portion.
+    gURLBar.inputField.setSelectionRange(
+      gURLBar.value.length,
+      gURLBar.value.length
+    );
+    for (let i = 0; i < "profiles".length; i++) {
+      EventUtils.synthesizeKey("KEY_Backspace");
+    }
+    EventUtils.sendString("support");
+    await UrlbarTestUtils.promiseSearchComplete(window);
+    Assert.equal(
+      gURLBar.value,
+      "about:support",
+      "The filled URL remains editable"
+    );
+
+    const loaded = BrowserTestUtils.browserLoaded(
+      browser,
+      false,
+      "about:support"
+    );
+    EventUtils.synthesizeKey("KEY_Enter");
+    await loaded;
+    Assert.equal(
+      browser.currentURI.spec,
+      "about:support",
+      "Enter navigates to the edited URL"
+    );
+  } finally {
+    await UrlbarTestUtils.promisePopupClose(window);
+    if (tab) {
+      BrowserTestUtils.removeTab(tab);
+    }
     await PlacesUtils.history.clear();
     sandbox.restore();
     await SpecialPowers.popPrefEnv();

@@ -1441,6 +1441,32 @@ class nsZenWorkspaces {
       separator.hidden = true;
     }
     this.#updateSpaceLockMenu();
+    this.#updateSpaceMergeMenu();
+  }
+
+  #updateSpaceMergeMenu() {
+    const menu = document.getElementById("context_zenMergeWorkspace");
+    if (!menu) {
+      return;
+    }
+    const popup = document.getElementById("context_zenMergeWorkspacePopup");
+    const sourceId = this.#contextMenuData?.workspaceId || this.activeWorkspace;
+    const targets = this.getWorkspaces().filter(ws => ws.uuid !== sourceId);
+    popup.replaceChildren();
+    menu.hidden = this.privateWindowOrDisabled || !targets.length;
+    if (menu.hidden) {
+      return;
+    }
+    for (const workspace of targets) {
+      const item = document.createXULElement("menuitem");
+      item.className = "zen-workspace-merge-target";
+      item.setAttribute("zen-workspace-id", workspace.uuid);
+      item.setAttribute("label", workspace.name || workspace.uuid);
+      item.addEventListener("command", () => {
+        this.requestSpaceMerge(sourceId, workspace.uuid);
+      });
+      popup.appendChild(item);
+    }
   }
 
   #updateSpaceLockMenu() {
@@ -3646,6 +3672,82 @@ class nsZenWorkspaces {
       return;
     }
     gZenShareManager.shareSpace(workspaceId);
+  }
+
+  /**
+   * Confirms and merges one space into another.
+   *
+   * @param {string} sourceUuid
+   * @param {string} targetUuid
+   * @returns {Promise<boolean>} Whether the merge was applied.
+   */
+  async requestSpaceMerge(sourceUuid, targetUuid) {
+    if (!sourceUuid || !targetUuid || sourceUuid === targetUuid) {
+      return false;
+    }
+    if (
+      !this.getWorkspaceFromId(sourceUuid) ||
+      !this.getWorkspaceFromId(targetUuid)
+    ) {
+      return false;
+    }
+    if (this.isSpaceLocked(sourceUuid) || this.isSpaceLocked(targetUuid)) {
+      if (!(await lazy.ZenSpaceLock.unlock(window))) {
+        return false;
+      }
+    }
+    const preview = await this.previewSpaceMerge(sourceUuid, targetUuid);
+    if (!preview) {
+      return false;
+    }
+    const [title, body, warning] = await document.l10n.formatValues([
+      {
+        id: "zen-workspaces-merge-title",
+        args: { source: preview.sourceName, target: preview.targetName },
+      },
+      {
+        id: "zen-workspaces-merge-body",
+        args: {
+          pinnedTabs: preview.pinnedTabs,
+          normalTabs: preview.normalTabs,
+          folders: preview.folders,
+          subfolders: preview.subfolders,
+          splitViews: preview.splitViews,
+          bookmarks: preview.bookmarks,
+          routingRules: preview.routingRules,
+        },
+      },
+      {
+        id: "zen-workspaces-merge-container-warning",
+        args: { source: preview.sourceName, target: preview.targetName },
+      },
+    ]);
+    const message = preview.containerMismatch ? `${body}\n\n${warning}` : body;
+    const result = Services.prompt.confirmEx(
+      window,
+      title,
+      message,
+      Services.prompt.STD_YES_NO_BUTTONS,
+      null,
+      null,
+      null,
+      null,
+      {}
+    );
+    if (result !== 0) {
+      return false;
+    }
+    const report = await this.mergeSpaces(sourceUuid, targetUuid);
+    if (!report) {
+      return false;
+    }
+    gZenUIManager.showToast("zen-workspaces-merge-toast", {
+      l10nArgs: {
+        source: report.sourceName,
+        target: report.targetName,
+      },
+    });
+    return true;
   }
 
   async contextDeleteWorkspace() {

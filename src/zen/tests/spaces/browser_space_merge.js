@@ -297,6 +297,85 @@ add_task(async function test_mergeSpacesPreservesSplitView() {
   }
 });
 
+add_task(async function test_requestSpaceMergeConfirmsAndPopulatesMenu() {
+  await gZenWorkspaces.promiseInitialized;
+  const originalConfirmEx = Services.prompt.confirmEx;
+  let confirmCalls = 0;
+  let answer = 1;
+  Services.prompt.confirmEx = () => {
+    confirmCalls++;
+    return answer;
+  };
+  const target = await gZenWorkspaces.createAndSaveWorkspace("Confirm Target");
+  const source = await gZenWorkspaces.createAndSaveWorkspace("Confirm Source");
+  try {
+    const tab = await addMergeTab(source.uuid, "data:text/html,confirm-tab");
+    const popup = document.getElementById("zenWorkspaceMoreActions");
+    gZenWorkspaces.updateWorkspaceActionsMenu({ target: popup });
+    const mergeMenu = document.getElementById("context_zenMergeWorkspace");
+    const mergePopup = document.getElementById(
+      "context_zenMergeWorkspacePopup"
+    );
+    Assert.ok(
+      !mergeMenu.hidden,
+      "The merge menu is shown when another space exists"
+    );
+    const targetItem = [...mergePopup.children].find(
+      item => item.getAttribute("zen-workspace-id") === target.uuid
+    );
+    Assert.ok(targetItem, "The target space is listed in the merge submenu");
+    Assert.equal(targetItem.label, "Confirm Target", "The target is labelled");
+    Assert.ok(
+      ![...mergePopup.children].some(
+        item => item.getAttribute("zen-workspace-id") === source.uuid
+      ),
+      "The source space is not offered as a merge target"
+    );
+
+    answer = 1;
+    Assert.equal(
+      await gZenWorkspaces.requestSpaceMerge(source.uuid, target.uuid),
+      false,
+      "Cancelling the prompt does not merge"
+    );
+    Assert.equal(confirmCalls, 1, "The prompt was shown");
+    Assert.ok(
+      gZenWorkspaces.getWorkspaceFromId(source.uuid),
+      "Cancelling keeps the source space"
+    );
+    Assert.equal(
+      tab.getAttribute("zen-workspace-id"),
+      source.uuid,
+      "Cancelling keeps the tab in the source"
+    );
+
+    answer = 0;
+    Assert.equal(
+      await gZenWorkspaces.requestSpaceMerge(source.uuid, target.uuid),
+      true,
+      "Confirming the prompt merges"
+    );
+    Assert.equal(confirmCalls, 2, "The prompt was shown again");
+    Assert.equal(
+      gZenWorkspaces.getWorkspaceFromId(source.uuid),
+      null,
+      "Confirming removes the source space"
+    );
+    Assert.equal(
+      tab.getAttribute("zen-workspace-id"),
+      target.uuid,
+      "Confirming moves the tab into the target"
+    );
+  } finally {
+    Services.prompt.confirmEx = originalConfirmEx;
+    for (const id of [source.uuid, target.uuid]) {
+      if (gZenWorkspaces.getWorkspaceFromId(id)) {
+        await gZenWorkspaces.removeWorkspace(id);
+      }
+    }
+  }
+});
+
 add_task(async function test_mergeSpacesRejectsInvalidTargets() {
   await gZenWorkspaces.promiseInitialized;
   const space = await gZenWorkspaces.createAndSaveWorkspace("Same Space");

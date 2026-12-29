@@ -112,6 +112,19 @@
     filter: grayscale(1) !important;
   }
 
+  &[merge-mode='true'] toolbarbutton:not([dragged='true']) {
+    opacity: var(--zen-opacity-20) !important;
+    filter: grayscale(1) !important;
+  }
+
+  & toolbarbutton[drag-merge-target='true'] {
+    opacity: 1 !important;
+    filter: grayscale(0) !important;
+    background-color: color-mix(in srgb, AccentColor 28%, transparent) !important;
+    box-shadow: 0 0 0 2px AccentColor;
+    scale: 1.12;
+  }
+
   &[icons-overflow] {
     gap: 0 !important;
     justify-content: safe center;

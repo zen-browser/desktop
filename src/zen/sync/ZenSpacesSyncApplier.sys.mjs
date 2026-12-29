@@ -197,6 +197,189 @@ class nsZenSpacesSyncApplier {
   }
 
   /**
+   * Collects only the records that describe the space/folder structure.
+   * Tabs, split views and tombstones are ignored: pulling structure is a
+   * non-destructive merge into the local browser.
+   *
+   * @param {Array} records - decrypted incoming records.
+   */
+  #collectStructure(records) {
+    const incoming = {
+      containers: [],
+      spaces: [],
+      folders: [],
+      layout: null,
+      deleted: [],
+    };
+    for (const record of records) {
+      if (
+        typeof record?.id !== "string" ||
+        !record.id ||
+        record.deleted ||
+        !record.cleartext?.data
+      ) {
+        continue;
+      }
+      const kind = record.cleartext.kind;
+      const data = record.cleartext.data;
+      const entry = { key: record.id, data, record };
+      switch (kind) {
+        case RECORD_KINDS.CONTAINER:
+          incoming.containers.push(entry);
+          break;
+        case RECORD_KINDS.SPACE:
+          incoming.spaces.push(entry);
+          break;
+        case RECORD_KINDS.FOLDER:
+          incoming.folders.push(entry);
+          break;
+        case RECORD_KINDS.LAYOUT:
+          incoming.layout = entry;
+          break;
+        default:
+          // Tabs and splits are not part of the pulled structure.
+          break;
+      }
+    }
+    return incoming;
+  }
+
+  /**
+   * Computes what pulling the incoming structure would add or update,
+   * without changing the browser.
+   *
+   * @param {Array} records - decrypted incoming records.
+   */
+  async previewStructure(records) {
+    const incoming = this.#collectStructure(records);
+    const summary = {
+      newSpaces: 0,
+      updatedSpaces: 0,
+      newFolders: 0,
+      updatedFolders: 0,
+      failed: [],
+    };
+    const win = lazy.ZenWindowSync.firstSyncedWindow;
+    if (!win) {
+      summary.failed.push(
+        ...incoming.spaces.map(entry => entry.key),
+        ...incoming.folders.map(entry => entry.key)
+      );
+      return summary;
+    }
+    await lazy.SessionStore.promiseAllWindowsRestored;
+    await win.gZenWorkspaces.promiseInitialized;
+
+    const spaces = new Map(
+      win.gZenWorkspaces.getWorkspaces().map(space => [space.uuid, space])
+    );
+    for (const { key, data } of incoming.spaces) {
+      if (!data.uuid) {
+        continue;
+      }
+      const current = spaces.get(data.uuid);
+      if (!current) {
+        summary.newSpaces++;
+        continue;
+      }
+      const visualChanged =
+        (current.name ?? "") !== (data.name ?? "") ||
+        (current.icon ?? null) !== (data.icon ?? null) ||
+        canonicalJSON(current.theme ?? null) !==
+          canonicalJSON(data.theme ?? null);
+      let containerChanged = false;
+      if (!data.containerGuid) {
+        containerChanged = !!current.containerTabId;
+      } else {
+        const mapped = ZenSpacesSyncModel.contextIdForGuid(data.containerGuid);
+        if (mapped === null) {
+          if (data.containerGuid.startsWith("builtin-")) {
+            containerChanged = true;
+          } else {
+            summary.failed.push(key);
+            continue;
+          }
+        } else {
+          containerChanged = (current.containerTabId ?? 0) !== mapped;
+        }
+      }
+      if (visualChanged || containerChanged) {
+        summary.updatedSpaces++;
+      }
+    }
+
+    for (const { key, data } of incoming.folders) {
+      const folder = this.#itemIn(win, key);
+      if (!folder?.isZenFolder) {
+        summary.newFolders++;
+        continue;
+      }
+      const currentParent = folder.group?.isZenFolder ? folder.group.id : null;
+      const currentWorkspace = folder.getAttribute("zen-workspace-id") || null;
+      const changed =
+        (folder.label ?? "") !== (data.name ?? "") ||
+        (folder.iconURL || null) !== (data.icon || null) ||
+        currentParent !== (data.parentFolderId || null) ||
+        (!!data.workspaceUuid && currentWorkspace !== data.workspaceUuid) ||
+        !!data.live !== !!folder.isLiveFolder;
+      if (changed) {
+        summary.updatedFolders++;
+      }
+    }
+    return summary;
+  }
+
+  /**
+   * Applies only the space/folder structure from incoming records. Existing
+   * local spaces, folders, tabs and split views are left untouched; missing
+   * spaces and folders are created and matching ones are updated.
+   *
+   * @param {Array} records - decrypted incoming records.
+   */
+  async applyStructure(records) {
+    const incoming = this.#collectStructure(records);
+    const summary = await this.previewStructure(records);
+    const failed = new Set(summary.failed);
+    const fail = (record, error) => {
+      failed.add(record.id);
+      console.error(`ZenSpacesSync: failed to pull ${record.id}:`, error);
+    };
+
+    syncLog(
+      `pulling structure: ${incoming.containers.length} containers, ` +
+        `${incoming.spaces.length} spaces, ${incoming.folders.length} folders`
+    );
+
+    this.#applyContainers(incoming, fail);
+
+    const win = lazy.ZenWindowSync.firstSyncedWindow;
+    if (!win) {
+      for (const entry of [
+        ...incoming.spaces,
+        ...incoming.folders,
+        ...(incoming.layout ? [incoming.layout] : []),
+      ]) {
+        fail(entry.record, new Error("no synced window to apply into"));
+      }
+      return { ...summary, failed: [...failed] };
+    }
+
+    await lazy.SessionStore.promiseAllWindowsRestored;
+    await win.gZenWorkspaces.promiseInitialized;
+    win.gZenFolders._sessionRestoring = true;
+    try {
+      await this.#applySpaces(win, incoming.spaces, fail);
+      await this.#applyFolders(win, incoming.folders, fail);
+      this.#applyOrdering(win, incoming, fail);
+    } finally {
+      delete win.gZenFolders._sessionRestoring;
+    }
+    lazy.SessionSaver.runDelayed();
+    ZenSpacesSyncModel.invalidate();
+    return { ...summary, failed: [...failed] };
+  }
+
+  /**
    * Plays the update sweep animation over the window the first time
    * incoming sync data lands on this profile.
    *

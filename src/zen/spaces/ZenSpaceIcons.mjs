@@ -78,36 +78,52 @@ class nsZenWorkspaceIcons extends MozXULElement {
       return hint;
     };
 
-    const showMergeHint = target => {
+    const showMergeHint = async target => {
       const hint = ensureMergeHint();
-      const rect = target.getBoundingClientRect();
       const targetId = target.getAttribute("zen-workspace-id");
       const targetName =
         gZenWorkspaces.getWorkspaceFromId(targetId)?.name || targetId;
+      const text = await document.l10n.formatValue(
+        "zen-workspaces-merge-hint",
+        { target: targetName }
+      );
+      if (!mergeMode || mergeTarget !== target) {
+        return;
+      }
+      hint.textContent = text;
+      hint.hidden = false;
+      const rect = target.getBoundingClientRect();
       const vertical =
         document.documentElement.getAttribute("zen-sidebar-expanded") != "true";
-      let left = rect.left + rect.width / 2;
-      let top = rect.bottom + 8;
-      let placeAbove = false;
+      hint.classList.toggle("vertical", vertical);
+      const hintRect = hint.getBoundingClientRect();
+      const width = hintRect.width;
+      const height = hintRect.height;
+      let left,
+        top,
+        placeAbove = false;
       if (vertical) {
         left = rect.right + 8;
         top = rect.top + rect.height / 2;
-      } else if (top + 36 > window.innerHeight) {
-        top = rect.top - 8;
-        placeAbove = true;
-      }
-      hint.classList.toggle("vertical", vertical);
-      hint.classList.toggle("above", placeAbove);
-      document.l10n.setAttributes(hint, "zen-workspaces-merge-hint", {
-        target: targetName,
-      });
-      hint.hidden = false;
-      const hintWidth = hint.getBoundingClientRect().width || 220;
-      if (!vertical) {
-        const half = hintWidth / 2 + 8;
+        if (left + width > window.innerWidth - 8) {
+          left = Math.max(8, rect.left - 8 - width);
+        }
+        top = Math.min(
+          Math.max(top, height / 2 + 8),
+          window.innerHeight - height / 2 - 8
+        );
+      } else {
+        left = rect.left + rect.width / 2;
+        top = rect.bottom + 8;
+        if (top + height > window.innerHeight - 8) {
+          top = rect.top - 8;
+          placeAbove = true;
+        }
+        const half = width / 2 + 8;
         left = Math.min(Math.max(left, half), window.innerWidth - half);
       }
-      hint.style.left = `${Math.max(8, left)}px`;
+      hint.classList.toggle("above", placeAbove);
+      hint.style.left = `${left}px`;
       hint.style.top = `${Math.max(8, top)}px`;
     };
 
@@ -190,7 +206,7 @@ class nsZenWorkspaceIcons extends MozXULElement {
       this.setAttribute("merge-mode", "true");
       this.isReorderMode = false;
       restoreDraggedPosition();
-      showMergeHint(mergeTarget);
+      showMergeHint(mergeTarget).catch(console.error);
       /* eslint-disable mozilla/valid-services */
       Services.zen.playHapticFeedback();
       /* eslint-enable mozilla/valid-services */

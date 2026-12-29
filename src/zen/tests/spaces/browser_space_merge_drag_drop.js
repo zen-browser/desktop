@@ -78,6 +78,17 @@ add_task(async function test_dragDropMergesAfterDwell() {
       !targetButton.hasAttribute("tooltiptext"),
       "The native workspace tooltip is suppressed while dragging"
     );
+    const hintRect = hint.getBoundingClientRect();
+    Assert.greaterOrEqual(
+      hintRect.left,
+      0,
+      "The merge hint stays inside the left edge of the window"
+    );
+    Assert.lessOrEqual(
+      hintRect.right,
+      window.innerWidth,
+      "The merge hint stays inside the right edge of the window"
+    );
     Assert.equal(
       sourceButton.getAttribute("dragged"),
       "true",

@@ -3882,7 +3882,7 @@ class nsZenWorkspaces {
     if (!preview) {
       return false;
     }
-    const [title, body, warning] = await document.l10n.formatValues([
+    const [title, body, warning, accept] = await document.l10n.formatValues([
       {
         id: "zen-workspaces-merge-title",
         args: { source: preview.sourceName, target: preview.targetName },
@@ -3890,6 +3890,8 @@ class nsZenWorkspaces {
       {
         id: "zen-workspaces-merge-body",
         args: {
+          source: preview.sourceName,
+          target: preview.targetName,
           pinnedTabs: preview.pinnedTabs,
           normalTabs: preview.normalTabs,
           folders: preview.folders,
@@ -3903,14 +3905,16 @@ class nsZenWorkspaces {
         id: "zen-workspaces-merge-container-warning",
         args: { source: preview.sourceName, target: preview.targetName },
       },
+      { id: "zen-workspaces-merge-confirm" },
     ]);
     const message = preview.containerMismatch ? `${body}\n\n${warning}` : body;
     const result = Services.prompt.confirmEx(
       window,
       title,
       message,
-      Services.prompt.STD_YES_NO_BUTTONS,
-      null,
+      Services.prompt.BUTTON_POS_0 * Services.prompt.BUTTON_TITLE_IS_STRING +
+        Services.prompt.BUTTON_POS_1 * Services.prompt.BUTTON_TITLE_CANCEL,
+      accept,
       null,
       null,
       null,

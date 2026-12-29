@@ -66,6 +66,12 @@ add_task(async function test_dragDropMergesAfterDwell() {
       () => targetButton.hasAttribute("drag-merge-target"),
       "Holding over the target arms merge mode"
     );
+    const hint = document.getElementById("zen-workspace-merge-hint");
+    Assert.ok(hint && !hint.hidden, "The merge hint is shown");
+    await TestUtils.waitForCondition(
+      () => hint.textContent.includes("Drop Target"),
+      "The merge hint names the target space"
+    );
     Assert.equal(
       sourceButton.getAttribute("dragged"),
       "true",
@@ -138,6 +144,10 @@ add_task(async function test_dragDropEscapeCancelsMerge() {
     Assert.ok(
       !targetButton.hasAttribute("drag-merge-target"),
       "Escape clears the merge highlight"
+    );
+    Assert.ok(
+      document.getElementById("zen-workspace-merge-hint")?.hidden,
+      "Escape hides the merge hint"
     );
     Assert.equal(
       sourceButton.hasAttribute("dragged"),

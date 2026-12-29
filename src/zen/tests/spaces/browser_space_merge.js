@@ -302,8 +302,10 @@ add_task(async function test_requestSpaceMergeConfirmsAndPopulatesMenu() {
   const originalConfirmEx = Services.prompt.confirmEx;
   let confirmCalls = 0;
   let answer = 1;
-  Services.prompt.confirmEx = () => {
+  let lastPrompt = null;
+  Services.prompt.confirmEx = (...args) => {
     confirmCalls++;
+    lastPrompt = args;
     return answer;
   };
   const target = await gZenWorkspaces.createAndSaveWorkspace("Confirm Target");
@@ -339,6 +341,16 @@ add_task(async function test_requestSpaceMergeConfirmsAndPopulatesMenu() {
       "Cancelling the prompt does not merge"
     );
     Assert.equal(confirmCalls, 1, "The prompt was shown");
+    Assert.ok(
+      lastPrompt[2].includes("Confirm Source") &&
+        lastPrompt[2].includes("Confirm Target"),
+      "The prompt body substitutes the source and target names"
+    );
+    Assert.ok(
+      !lastPrompt[2].includes("{$source}") &&
+        !lastPrompt[2].includes("{$target}"),
+      "The prompt body leaves no raw Fluent variables"
+    );
     Assert.ok(
       gZenWorkspaces.getWorkspaceFromId(source.uuid),
       "Cancelling keeps the source space"

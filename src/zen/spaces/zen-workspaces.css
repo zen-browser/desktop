@@ -149,6 +149,33 @@
   }
 }
 
+#zen-workspace-merge-hint {
+  position: fixed;
+  z-index: 10000;
+  pointer-events: none;
+  padding: 4px 9px;
+  border-radius: var(--zen-border-radius-8, 8px);
+  background: linear-gradient(
+    to bottom,
+    var(--zen-primary-color),
+    color-mix(in srgb, var(--zen-primary-color), #0f0f0f 20%)
+  );
+  color: #fff;
+  font-size: var(--zen-font-size-12, 12px);
+  font-weight: 500;
+  white-space: nowrap;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+  transform: translate(-50%, 0);
+
+  &.above {
+    transform: translate(-50%, -100%);
+  }
+
+  &.vertical {
+    transform: translate(0, -50%);
+  }
+}
+
 #zen-workspaces-button .zen-workspace-sidebar-wrapper {
   position: absolute;
   width: 100%;

@@ -42,7 +42,56 @@ class nsZenWorkspaceIcons extends MozXULElement {
       }
     };
 
+    const ensureMergeHint = () => {
+      let hint = document.getElementById("zen-workspace-merge-hint");
+      if (!hint) {
+        hint = document.createElement("div");
+        hint.id = "zen-workspace-merge-hint";
+        hint.className = "zen-workspace-merge-hint";
+        hint.setAttribute("role", "tooltip");
+        hint.hidden = true;
+        document.documentElement.appendChild(hint);
+      }
+      return hint;
+    };
+
+    const showMergeHint = target => {
+      const hint = ensureMergeHint();
+      const rect = target.getBoundingClientRect();
+      const targetId = target.getAttribute("zen-workspace-id");
+      const targetName =
+        gZenWorkspaces.getWorkspaceFromId(targetId)?.name || targetId;
+      const vertical =
+        document.documentElement.getAttribute("zen-sidebar-expanded") != "true";
+      let left = rect.left + rect.width / 2;
+      let top = rect.bottom + 8;
+      let placeAbove = false;
+      if (vertical) {
+        left = rect.right + 8;
+        top = rect.top + rect.height / 2;
+      } else if (top + 36 > window.innerHeight) {
+        top = rect.top - 8;
+        placeAbove = true;
+      }
+      hint.style.left = `${Math.max(8, left)}px`;
+      hint.style.top = `${Math.max(8, top)}px`;
+      hint.classList.toggle("vertical", vertical);
+      hint.classList.toggle("above", placeAbove);
+      document.l10n.setAttributes(hint, "zen-workspaces-merge-hint", {
+        target: targetName,
+      });
+      hint.hidden = false;
+    };
+
+    const hideMergeHint = () => {
+      const hint = document.getElementById("zen-workspace-merge-hint");
+      if (hint) {
+        hint.hidden = true;
+      }
+    };
+
     const resetMergeTarget = () => {
+      hideMergeHint();
       if (mergeTarget) {
         mergeTarget.removeAttribute("drag-merge-target");
         mergeTarget = null;
@@ -113,6 +162,7 @@ class nsZenWorkspaceIcons extends MozXULElement {
       this.setAttribute("merge-mode", "true");
       this.isReorderMode = false;
       restoreDraggedPosition();
+      showMergeHint(mergeTarget);
       /* eslint-disable mozilla/valid-services */
       Services.zen.playHapticFeedback();
       /* eslint-enable mozilla/valid-services */

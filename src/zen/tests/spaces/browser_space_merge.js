@@ -376,6 +376,146 @@ add_task(async function test_requestSpaceMergeConfirmsAndPopulatesMenu() {
   }
 });
 
+add_task(async function test_undoLastSpaceMergeRestoresState() {
+  await gZenWorkspaces.promiseInitialized;
+  clearSpaceMergeRoutes();
+  const target = await gZenWorkspaces.createAndSaveWorkspace("Undo Target");
+  const targetTab = await addMergeTab(
+    target.uuid,
+    "data:text/html,undo-target"
+  );
+  const source = await gZenWorkspaces.createAndSaveWorkspace("Undo Source");
+  let bookmark;
+  let route;
+  try {
+    const sourceTab = await addMergeTab(source.uuid, "data:text/html,undo-tab");
+    bookmark = await PlacesUtils.bookmarks.insert({
+      parentGuid: PlacesUtils.bookmarks.unfiledGuid,
+      title: "Undo bookmark",
+      url: Services.io.newURI("https://example.com/undo-bookmark"),
+    });
+    const state = new PlacesUIUtils.BookmarkState({
+      info: {
+        itemGuid: bookmark.guid,
+        parentGuid: bookmark.parentGuid,
+        title: bookmark.title,
+        uri: Services.io.newURI(bookmark.url.href),
+      },
+    });
+    await state._workspacesChanged([source.uuid]);
+    await state.save();
+    route = gZenSpaceRoutingManager.createNewRoute();
+    route.reference = "undo-route.example";
+    route.openIn = source.uuid;
+    route.matchType = "contains";
+    gZenSpaceRoutingManager.updateRoute(route);
+    gZenSpaceRoutingManager.saveRoutes();
+
+    const orderBefore = gZenWorkspaces.getWorkspaces().map(ws => ws.uuid);
+    await gZenWorkspaces.mergeSpaces(source.uuid, target.uuid);
+    Assert.ok(
+      gZenWorkspaces.canUndoLastSpaceMerge(),
+      "The merge can be undone"
+    );
+    Assert.equal(
+      await gZenWorkspaces.undoLastSpaceMerge(),
+      true,
+      "Undoing the merge succeeds"
+    );
+    Assert.ok(
+      gZenWorkspaces.canUndoLastSpaceMerge() === false,
+      "The undo is consumed"
+    );
+    Assert.equal(
+      gZenWorkspaces.getWorkspaceFromId(source.uuid)?.name,
+      "Undo Source",
+      "The source space is restored with its metadata"
+    );
+    Assert.deepEqual(
+      gZenWorkspaces.getWorkspaces().map(ws => ws.uuid),
+      orderBefore,
+      "The source returns to its original position"
+    );
+    Assert.equal(
+      sourceTab.getAttribute("zen-workspace-id"),
+      source.uuid,
+      "The moved tab returns to the source"
+    );
+    Assert.equal(
+      sourceTab.parentElement?.closest("zen-workspace")?.id,
+      source.uuid,
+      "The moved tab is in the source strip again"
+    );
+    Assert.equal(
+      targetTab.getAttribute("zen-workspace-id"),
+      target.uuid,
+      "The target tab stays in the target"
+    );
+    Assert.equal(
+      gZenWorkspaces.activeWorkspace,
+      source.uuid,
+      "The originally active source space becomes active again"
+    );
+    Assert.deepEqual(
+      await ZenWorkspaceBookmarksStorage.getBookmarkWorkspaces(bookmark.guid),
+      [source.uuid],
+      "The bookmark association is restored"
+    );
+    Assert.equal(
+      gZenSpaceRoutingManager.getRoute(route.id).openIn,
+      source.uuid,
+      "The routing rule is restored"
+    );
+    Assert.equal(
+      await gZenWorkspaces.undoLastSpaceMerge(),
+      false,
+      "A second undo does nothing"
+    );
+  } finally {
+    if (route) {
+      gZenSpaceRoutingManager.removeRoute(route.id);
+    }
+    clearSpaceMergeRoutes();
+    if (bookmark) {
+      await PlacesUtils.bookmarks.remove(bookmark);
+    }
+    for (const id of [source.uuid, target.uuid]) {
+      if (gZenWorkspaces.getWorkspaceFromId(id)) {
+        await gZenWorkspaces.removeWorkspace(id);
+      }
+    }
+  }
+});
+
+add_task(async function test_undoAbortsWhenMovedItemIsGone() {
+  await gZenWorkspaces.promiseInitialized;
+  const target =
+    await gZenWorkspaces.createAndSaveWorkspace("Undo Fail Target");
+  const source =
+    await gZenWorkspaces.createAndSaveWorkspace("Undo Fail Source");
+  try {
+    const tab = await addMergeTab(source.uuid, "data:text/html,undo-fail");
+    await gZenWorkspaces.mergeSpaces(source.uuid, target.uuid);
+    gBrowser.removeTab(tab);
+    Assert.equal(
+      await gZenWorkspaces.undoLastSpaceMerge(),
+      false,
+      "Undo is refused after a moved tab was closed"
+    );
+    Assert.equal(
+      gZenWorkspaces.getWorkspaceFromId(source.uuid),
+      null,
+      "The source is not recreated after a failed undo"
+    );
+  } finally {
+    for (const id of [source.uuid, target.uuid]) {
+      if (gZenWorkspaces.getWorkspaceFromId(id)) {
+        await gZenWorkspaces.removeWorkspace(id);
+      }
+    }
+  }
+});
+
 add_task(async function test_mergeSpacesRejectsInvalidTargets() {
   await gZenWorkspaces.promiseInitialized;
   const space = await gZenWorkspaces.createAndSaveWorkspace("Same Space");

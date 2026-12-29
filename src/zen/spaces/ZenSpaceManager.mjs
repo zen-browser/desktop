@@ -44,6 +44,7 @@ class nsZenWorkspaces {
   lastSelectedWorkspaceTabs = {};
   #inChangingWorkspace = false;
   draggedElement = null;
+  #lastMergeUndo = null;
 
   /**
    * The space currently showing the creation form, if any. It shows the form
@@ -2198,12 +2199,13 @@ class nsZenWorkspaces {
         ? gBrowser.selectedTab
         : this.lastSelectedWorkspaceTabs[sourceUuid];
 
-    await ZenWorkspaceBookmarksStorage.mergeWorkspaceBookmarks(
-      sourceUuid,
-      targetUuid
+    const workspacesBefore = this.getWorkspaces();
+    const sourceIndex = workspacesBefore.findIndex(
+      ws => ws.uuid === sourceUuid
     );
-    await gZenSpaceRoutingManager.retargetWorkspace(sourceUuid, targetUuid);
-
+    const previousWorkspaceUuid =
+      workspacesBefore[sourceIndex - 1]?.uuid ?? null;
+    const nextWorkspaceUuid = workspacesBefore[sourceIndex + 1]?.uuid ?? null;
     const pinnedItems = this.#spaceMergeItems(
       sourceElement.pinnedTabsContainer,
       { pinned: true }
@@ -2211,6 +2213,35 @@ class nsZenWorkspaces {
     const normalItems = this.#spaceMergeItems(sourceElement.tabsContainer, {
       pinned: false,
     });
+    const sourceData = structuredClone(source);
+    const sourceLastSelected = this.lastSelectedWorkspaceTabs[sourceUuid];
+    const targetHadLastSelected = Object.prototype.hasOwnProperty.call(
+      this.lastSelectedWorkspaceTabs,
+      targetUuid
+    );
+    const targetLastSelectedBefore = this.lastSelectedWorkspaceTabs[targetUuid];
+    let bookmarksBefore = {};
+    try {
+      bookmarksBefore =
+        await ZenWorkspaceBookmarksStorage.getBookmarkGuidsByWorkspace();
+    } catch (e) {
+      console.error("gZenWorkspaces: failed to snapshot merge bookmarks", e);
+    }
+    const sourceBookmarks = bookmarksBefore[sourceUuid] || [];
+    const targetBookmarksBefore = bookmarksBefore[targetUuid] || [];
+    const routeIds = gZenSpaceRoutingManager
+      .getAllRoutes()
+      .filter(route => route.openIn === sourceUuid)
+      .map(route => route.id);
+    const defaultWasSource =
+      gZenSpaceRoutingManager.getDefaultExternalRoute() === sourceUuid;
+
+    await ZenWorkspaceBookmarksStorage.mergeWorkspaceBookmarks(
+      sourceUuid,
+      targetUuid
+    );
+    await gZenSpaceRoutingManager.retargetWorkspace(sourceUuid, targetUuid);
+
     const pinnedAnchor =
       targetElement.pinnedTabsContainer.querySelector(
         ".pinned-tabs-container-separator"
@@ -2255,7 +2286,158 @@ class nsZenWorkspaces {
       await this.changeWorkspace(target);
     }
     await this.removeWorkspace(sourceUuid);
+    this.#lastMergeUndo = {
+      sourceData,
+      targetUuid,
+      previousWorkspaceUuid,
+      nextWorkspaceUuid,
+      pinnedItemIds: pinnedItems.map(item => item.id),
+      normalItemIds: normalItems.map(item => item.id),
+      sourceBookmarks,
+      targetBookmarksBefore,
+      routeIds,
+      defaultWasSource,
+      sourceWasActive,
+      sourceLastSelected,
+      targetHadLastSelected,
+      targetLastSelectedBefore,
+    };
     return { ...report, source, target };
+  }
+
+  /**
+   * @returns {boolean} Whether the last merge in this window can be undone.
+   */
+  canUndoLastSpaceMerge() {
+    return !!this.#lastMergeUndo;
+  }
+
+  /**
+   * Restores the source space and its items after the last merge.
+   *
+   * @returns {Promise<boolean>} Whether the undo was applied.
+   */
+  async undoLastSpaceMerge() {
+    const undo = this.#lastMergeUndo;
+    if (!undo) {
+      return false;
+    }
+    this.#lastMergeUndo = null;
+    const {
+      sourceData,
+      targetUuid,
+      previousWorkspaceUuid,
+      nextWorkspaceUuid,
+      pinnedItemIds,
+      normalItemIds,
+      sourceBookmarks,
+      targetBookmarksBefore,
+      routeIds,
+      defaultWasSource,
+      sourceWasActive,
+      sourceLastSelected,
+      targetHadLastSelected,
+      targetLastSelectedBefore,
+    } = undo;
+    const sourceUuid = sourceData.uuid;
+    const target = this.getWorkspaceFromId(targetUuid);
+    if (
+      !target ||
+      this.getWorkspaceFromId(sourceUuid) ||
+      !this.workspaceElement(targetUuid)
+    ) {
+      return false;
+    }
+    const movedItems = [...pinnedItemIds, ...normalItemIds].map(id =>
+      document.getElementById(id)
+    );
+    if (
+      movedItems.some(
+        item => !item || item.getAttribute("zen-workspace-id") !== targetUuid
+      )
+    ) {
+      return false;
+    }
+
+    const saveOptions = {};
+    if (
+      previousWorkspaceUuid &&
+      this.getWorkspaceFromId(previousWorkspaceUuid)
+    ) {
+      saveOptions.insertAfterId = previousWorkspaceUuid;
+    } else if (
+      nextWorkspaceUuid &&
+      this.getWorkspaceFromId(nextWorkspaceUuid)
+    ) {
+      saveOptions.insertBeforeId = nextWorkspaceUuid;
+    }
+    this.saveWorkspace(structuredClone(sourceData), saveOptions);
+    const sourceElement = this.workspaceElement(sourceUuid);
+    if (!sourceElement) {
+      return false;
+    }
+
+    await ZenWorkspaceBookmarksStorage.restoreMergedWorkspaceBookmarks(
+      sourceUuid,
+      targetUuid,
+      sourceBookmarks,
+      targetBookmarksBefore
+    );
+    await gZenSpaceRoutingManager.undoMergeRetarget(
+      sourceUuid,
+      targetUuid,
+      routeIds,
+      defaultWasSource
+    );
+
+    const pinnedAnchor =
+      sourceElement.pinnedTabsContainer.querySelector(
+        ".pinned-tabs-container-separator"
+      ) || sourceElement.pinnedTabsContainer.lastChild;
+    const normalAnchor =
+      sourceElement.tabsContainer.querySelector(
+        "#tabbrowser-arrowscrollbox-periphery"
+      ) || sourceElement.tabsContainer.lastChild;
+    for (const id of pinnedItemIds) {
+      const item = document.getElementById(id);
+      if (item) {
+        this.#moveMergeItem(
+          item,
+          sourceUuid,
+          sourceElement.pinnedTabsContainer,
+          pinnedAnchor
+        );
+      }
+    }
+    for (const id of normalItemIds) {
+      const item = document.getElementById(id);
+      if (item) {
+        this.#moveMergeItem(
+          item,
+          sourceUuid,
+          sourceElement.tabsContainer,
+          normalAnchor
+        );
+      }
+    }
+    if (sourceLastSelected) {
+      this.lastSelectedWorkspaceTabs[sourceUuid] = sourceLastSelected;
+    } else {
+      delete this.lastSelectedWorkspaceTabs[sourceUuid];
+    }
+    if (targetHadLastSelected) {
+      this.lastSelectedWorkspaceTabs[targetUuid] = targetLastSelectedBefore;
+    } else {
+      delete this.lastSelectedWorkspaceTabs[targetUuid];
+    }
+    gBrowser.tabContainer._invalidateCachedTabs();
+    if (sourceWasActive) {
+      const sourceWorkspace = this.getWorkspaceFromId(sourceUuid);
+      if (sourceWorkspace) {
+        await this.changeWorkspace(sourceWorkspace);
+      }
+    }
+    return true;
   }
 
   #prepareNewWorkspace(space) {
@@ -3746,7 +3928,26 @@ class nsZenWorkspaces {
         source: report.sourceName,
         target: report.targetName,
       },
+      timeout: 10000,
+      button: {
+        id: "zen-workspaces-merge-undo-button",
+        command: async () => {
+          gZenUIManager.hideToast("zen-workspaces-merge-toast");
+          if (!(await this.undoLastSpaceMerge())) {
+            gZenUIManager.showToast("zen-workspaces-merge-undo-failed");
+          }
+        },
+      },
     });
+    const undoButton = document.getElementById(
+      "zen-workspaces-merge-undo-button"
+    );
+    if (undoButton) {
+      document.l10n.setAttributes(
+        undoButton,
+        "zen-workspaces-merge-undo-button"
+      );
+    }
     return true;
   }
 

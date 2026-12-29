@@ -760,6 +760,44 @@ class nsZenSpaceRoutingManager {
   }
 
   /**
+   * Restores routing rules retargeted by a space merge when that merge is
+   * undone. Only routes that still point at the merge target are switched
+   * back, so later edits are left alone.
+   *
+   * @param {string} sourceUuid - The restored source workspace.
+   * @param {string} targetUuid - The merge target workspace.
+   * @param {Array<string>} routeIds - Route ids that were moved by the merge.
+   * @param {boolean} restoreDefault - Whether the default external route was
+   *   also moved from source to target.
+   * @returns {Promise<number>}
+   */
+  async undoMergeRetarget(sourceUuid, targetUuid, routeIds, restoreDefault) {
+    if (!sourceUuid || !targetUuid || sourceUuid === targetUuid) {
+      return 0;
+    }
+    await this.#loaded;
+    if (!this.#file?.data?.routes) {
+      return 0;
+    }
+    const ids = new Set(routeIds || []);
+    let changed = 0;
+    for (const route of this.#file.data.routes) {
+      if (ids.has(route.id) && route.openIn === targetUuid) {
+        route.openIn = sourceUuid;
+        changed++;
+      }
+    }
+    if (restoreDefault && this.#file.data.defaultRouteExternal === targetUuid) {
+      this.#file.data.defaultRouteExternal = sourceUuid;
+      changed++;
+    }
+    if (changed) {
+      this.#writeToDisk();
+    }
+    return changed;
+  }
+
+  /**
    * @returns {string} Returns the default route type for external links
    */
   getDefaultExternalRoute() {

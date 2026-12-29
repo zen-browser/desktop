@@ -103,6 +103,10 @@ zen-workspaces-merge-title = Merge { $source } into { $target }?
 zen-workspaces-merge-body = Pinned tabs: { $pinnedTabs }. Normal tabs: { $normalTabs }. Folders: { $folders } (subfolders: { $subfolders }). Split views: { $splitViews }. Bookmarks: { $bookmarks }. Routing rules: { $routingRules }. { $source } will be removed and its contents moved into { $target }.
 zen-workspaces-merge-container-warning = Tabs from { $source } keep their original container. { $target } keeps its default container. Essentials stay in their container.
 zen-workspaces-merge-toast = Merged { $source } into { $target }.
+zen-workspaces-merge-undo-button =
+    .label = Undo
+    .tooltiptext = Undo merge
+zen-workspaces-merge-undo-failed = Couldn't undo the merge.
 
 # Note that the html tag MUST not be changed or removed, as it is used to better
 # display the shortcut in the toast notification.

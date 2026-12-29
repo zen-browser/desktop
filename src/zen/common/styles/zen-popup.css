@@ -379,6 +379,10 @@ menuseparator {
         display: none;
       }
 
+      &#zen-workspaces-merge-undo-button .toolbarbutton-text {
+        display: block;
+      }
+
       & .toolbarbutton-icon {
         position: relative;
         z-index: 1;

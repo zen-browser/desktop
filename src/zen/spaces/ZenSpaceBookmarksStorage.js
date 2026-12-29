@@ -308,6 +308,102 @@ window.ZenWorkspaceBookmarksStorage = {
     return moved;
   },
 
+  /**
+   * Restores workspace bookmark associations after undoing a space merge.
+   *
+   * @param {string} sourceUuid - The restored source workspace.
+   * @param {string} targetUuid - The target workspace that received them.
+   * @param {Array<string>} sourceBookmarks - Bookmarks originally in source.
+   * @param {Array<string>} targetBookmarksBefore - Bookmarks already in
+   *   target before the merge, so they are not removed from target on undo.
+   * @returns {Promise<number>} How many source associations were restored.
+   */
+  async restoreMergedWorkspaceBookmarks(
+    sourceUuid,
+    targetUuid,
+    sourceBookmarks,
+    targetBookmarksBefore
+  ) {
+    if (
+      !sourceUuid ||
+      !targetUuid ||
+      sourceUuid === targetUuid ||
+      !sourceBookmarks?.length
+    ) {
+      return 0;
+    }
+    await this.promiseInitialized;
+    const targetHad = new Set(targetBookmarksBefore || []);
+    let restored = 0;
+    await this.lazy.PlacesUtils.withConnectionWrapper(
+      "ZenWorkspaceBookmarksStorage.restoreMergedWorkspaceBookmarks",
+      async db => {
+        await db.executeTransaction(async () => {
+          const now = Date.now();
+          for (const bookmarkGuid of sourceBookmarks) {
+            const existingSource = await db.execute(
+              `
+                SELECT 1
+                FROM zen_bookmarks_workspaces
+                WHERE bookmark_guid = :bookmark_guid
+                  AND workspace_uuid = :source_uuid
+              `,
+              { bookmark_guid: bookmarkGuid, source_uuid: sourceUuid }
+            );
+            if (!existingSource.length) {
+              await db.execute(
+                `
+                  INSERT INTO zen_bookmarks_workspaces (
+                    bookmark_guid, workspace_uuid, created_at, updated_at
+                  ) VALUES (
+                    :bookmark_guid, :workspace_uuid, :now, :now
+                  )
+                `,
+                {
+                  bookmark_guid: bookmarkGuid,
+                  workspace_uuid: sourceUuid,
+                  now,
+                }
+              );
+              await this._recordChange(db, bookmarkGuid, sourceUuid, "added");
+              restored++;
+            }
+            if (!targetHad.has(bookmarkGuid)) {
+              await db.execute(
+                `
+                  DELETE FROM zen_bookmarks_workspaces
+                  WHERE bookmark_guid = :bookmark_guid
+                    AND workspace_uuid = :target_uuid
+                `,
+                { bookmark_guid: bookmarkGuid, target_uuid: targetUuid }
+              );
+              await this._recordChange(db, bookmarkGuid, targetUuid, "removed");
+            }
+          }
+          await db.execute(
+            `
+              INSERT OR REPLACE INTO moz_meta (key, value)
+              VALUES ('zen_bookmarks_workspaces_last_change', :now)
+            `,
+            { now }
+          );
+        });
+      }
+    );
+    if (restored) {
+      Services.obs.notifyObservers(
+        null,
+        "workspace-bookmarks-updated",
+        JSON.stringify({
+          sourceWorkspaceUuid: sourceUuid,
+          targetWorkspaceUuid: targetUuid,
+          restored: true,
+        })
+      );
+    }
+    return restored;
+  },
+
   async _recordChange(db, bookmarkGuid, workspaceUuid, changeType) {
     const now = Date.now();
     await db.execute(

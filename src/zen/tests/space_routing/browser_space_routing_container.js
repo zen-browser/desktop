@@ -106,7 +106,15 @@ add_task(async function test_route_container_reaches_a_real_tab() {
     "fingerprint",
     "purple"
   );
+  const openerIdentity = ContextualIdentityService.create(
+    "SR Opener",
+    "fingerprint",
+    "blue"
+  );
   const sourceWorkspace = gZenWorkspaces.getActiveWorkspace();
+  let openerTab;
+  let routedTab;
+  let explicitTab;
   let targetWorkspace;
   try {
     targetWorkspace = await gZenWorkspaces.createAndSaveWorkspace(
@@ -145,8 +153,43 @@ add_task(async function test_route_container_reaches_a_real_tab() {
       ),
       "...and that container replaces the one inherited from the source space"
     );
+
+    await gZenWorkspaces.changeWorkspace(targetWorkspace);
+    openerTab = gBrowser.addTrustedTab("about:blank", {
+      userContextId: openerIdentity.userContextId,
+    });
+    const options = {
+      openerBrowser: openerTab.linkedBrowser,
+      inBackground: true,
+      skipLoad: true,
+    };
+    routedTab = gBrowser.addTrustedTab("https://example.com/gh-17690", {
+      ...options,
+      userContextId: openerTab.userContextId,
+    });
+    Assert.equal(
+      routedTab.userContextId,
+      identity.userContextId,
+      "A link inherited from a different container takes the destination container"
+    );
+
+    explicitTab = gBrowser.addTrustedTab("https://example.com/gh-17690", {
+      ...options,
+      userContextId: 0,
+    });
+    Assert.equal(
+      explicitTab.userContextId,
+      0,
+      "An explicit choice to open outside containers is preserved"
+    );
   } finally {
     clearAllRoutes();
+    for (const tab of [explicitTab, routedTab, openerTab]) {
+      if (tab) {
+        gBrowser.removeTab(tab);
+      }
+    }
+    ContextualIdentityService.remove(openerIdentity.userContextId);
     await gZenWorkspaces.changeWorkspace(sourceWorkspace);
     if (targetWorkspace) {
       await gZenWorkspaces.removeWorkspace(targetWorkspace.uuid);

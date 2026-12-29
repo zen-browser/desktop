@@ -452,9 +452,10 @@ class nsZenSpaceRoutingManager {
    * @param {number|undefined} userContextId - The container the tab would inherit
    * @param {boolean} fromExternal - True when the link came from outside the browser
    * @param {Window} win - The window the tab is being added to
+   * @param {MozTabbrowserTab|null} [openerTab] - The source tab for a route with a destination container
    * @returns {boolean} True when the route's container should be applied
    */
-  shouldUseRouteContainer(userContextId, fromExternal, win) {
+  shouldUseRouteContainer(userContextId, fromExternal, win, openerTab) {
     if (typeof userContextId === "undefined" || fromExternal) {
       return true;
     }
@@ -465,7 +466,9 @@ class nsZenSpaceRoutingManager {
     }
 
     const sourceContainerId =
-      workspaces.getActiveWorkspaceFromCache()?.containerTabId ?? 0;
+      openerTab?.userContextId ??
+      workspaces.getActiveWorkspaceFromCache()?.containerTabId ??
+      0;
     return (userContextId ?? 0) === sourceContainerId;
   }
 

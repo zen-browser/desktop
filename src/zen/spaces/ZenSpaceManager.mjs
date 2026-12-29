@@ -3899,31 +3899,26 @@ class nsZenWorkspaces {
     );
     dialog.className = "zen-merge-dialog";
     dialog.setAttribute("aria-modal", "true");
-    dialog.innerHTML = `
-      <div class="zen-merge-dialog-content">
-        <div class="zen-merge-dialog-heading">
-          <h2 class="zen-merge-dialog-title"></h2>
-          <p class="zen-merge-dialog-subtitle"></p>
-        </div>
-        <div class="zen-merge-dialog-stats"></div>
-        <p class="zen-merge-dialog-warning"></p>
-        <div class="zen-merge-dialog-actions">
-          <button type="button" class="zen-merge-dialog-button zen-merge-dialog-cancel"></button>
-          <button type="button" class="zen-merge-dialog-button zen-merge-dialog-confirm zen-merge-dialog-primary"></button>
-        </div>
-      </div>`;
-    dialog.querySelector(".zen-merge-dialog-title").textContent = title;
-    dialog.querySelector(".zen-merge-dialog-subtitle").textContent = subtitle;
-    dialog.querySelector(".zen-merge-dialog-cancel").textContent = cancelLabel;
-    dialog.querySelector(".zen-merge-dialog-confirm").textContent =
-      confirmLabel;
-    const warningEl = dialog.querySelector(".zen-merge-dialog-warning");
-    if (preview.containerMismatch) {
-      warningEl.textContent = warning;
-    } else {
-      warningEl.remove();
-    }
-    const statsEl = dialog.querySelector(".zen-merge-dialog-stats");
+    const create = (tag, className) => {
+      const element = document.createElementNS(
+        "http://www.w3.org/1999/xhtml",
+        tag
+      );
+      if (className) {
+        element.className = className;
+      }
+      return element;
+    };
+    const content = create("div", "zen-merge-dialog-content");
+    const heading = create("div", "zen-merge-dialog-heading");
+    const titleEl = create("h2", "zen-merge-dialog-title");
+    titleEl.textContent = title;
+    const subtitleEl = create("p", "zen-merge-dialog-subtitle");
+    subtitleEl.textContent = subtitle;
+    heading.append(titleEl, subtitleEl);
+    content.appendChild(heading);
+
+    const statsEl = create("div", "zen-merge-dialog-stats");
     const stats = [
       [pinnedLabel, preview.pinnedTabs],
       [tabsLabel, preview.normalTabs],
@@ -3933,20 +3928,39 @@ class nsZenWorkspaces {
       [bookmarksLabel, preview.bookmarks],
       [routingLabel, preview.routingRules],
     ];
-    const create = tag =>
-      document.createElementNS("http://www.w3.org/1999/xhtml", tag);
     for (const [label, value] of stats) {
-      const tile = create("div");
-      tile.className = "zen-merge-dialog-stat";
-      const valueEl = create("span");
-      valueEl.className = "zen-merge-dialog-stat-value";
+      const tile = create("div", "zen-merge-dialog-stat");
+      const valueEl = create("span", "zen-merge-dialog-stat-value");
       valueEl.textContent = String(value);
-      const labelEl = create("span");
-      labelEl.className = "zen-merge-dialog-stat-label";
+      const labelEl = create("span", "zen-merge-dialog-stat-label");
       labelEl.textContent = label;
       tile.append(valueEl, labelEl);
       statsEl.appendChild(tile);
     }
+    content.appendChild(statsEl);
+
+    if (preview.containerMismatch) {
+      const warningEl = create("p", "zen-merge-dialog-warning");
+      warningEl.textContent = warning;
+      content.appendChild(warningEl);
+    }
+
+    const actions = create("div", "zen-merge-dialog-actions");
+    const cancelButton = create(
+      "button",
+      "zen-merge-dialog-button zen-merge-dialog-cancel"
+    );
+    cancelButton.type = "button";
+    cancelButton.textContent = cancelLabel;
+    const confirmButton = create(
+      "button",
+      "zen-merge-dialog-button zen-merge-dialog-confirm zen-merge-dialog-primary"
+    );
+    confirmButton.type = "button";
+    confirmButton.textContent = confirmLabel;
+    actions.append(cancelButton, confirmButton);
+    content.appendChild(actions);
+    dialog.appendChild(content);
     return new Promise(resolve => {
       let settled = false;
       const finish = result => {
@@ -3958,12 +3972,8 @@ class nsZenWorkspaces {
         dialog.remove();
         resolve(result);
       };
-      dialog
-        .querySelector(".zen-merge-dialog-cancel")
-        .addEventListener("click", () => finish(false));
-      dialog
-        .querySelector(".zen-merge-dialog-confirm")
-        .addEventListener("click", () => finish(true));
+      cancelButton.addEventListener("click", () => finish(false));
+      confirmButton.addEventListener("click", () => finish(true));
       dialog.addEventListener("cancel", event => {
         event.preventDefault();
         finish(false);
@@ -3975,7 +3985,7 @@ class nsZenWorkspaces {
       });
       document.documentElement.appendChild(dialog);
       dialog.showModal();
-      dialog.querySelector(".zen-merge-dialog-cancel").focus();
+      cancelButton.focus();
     });
   }
 

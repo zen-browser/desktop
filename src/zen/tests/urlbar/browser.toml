@@ -17,6 +17,8 @@ support-files = [
 
 ["browser_floating_urlbar.js"]
 
+["browser_floating_urlbar_preserves_draft.js"]
+
 ["browser_issue_7385.js"]
 
 ["browser_newtab_preload_default.js"]

@@ -387,7 +387,15 @@ export class nsZenUrlbarController {
           });
         }
 
-        this.revert();
+        const hasOriginalDraft =
+          !onSwitch &&
+          !onElementPicked &&
+          lastTab === gBrowser.selectedTab &&
+          !!gBrowser.selectedBrowser.userTypedValue;
+
+        if (!hasOriginalDraft) {
+          this.revert();
+        }
       }
 
       if (isFocusedBefore) {

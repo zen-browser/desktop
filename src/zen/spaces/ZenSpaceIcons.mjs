@@ -34,6 +34,29 @@ class nsZenWorkspaceIcons extends MozXULElement {
     let mergeMode = false;
     let dragMoved = false;
     let lastMoveEvent = null;
+    const savedTooltips = new Map();
+
+    const suppressTooltips = () => {
+      for (const button of this.querySelectorAll(
+        "toolbarbutton[zen-workspace-id]"
+      )) {
+        if (button.hasAttribute("tooltiptext")) {
+          savedTooltips.set(button, button.getAttribute("tooltiptext"));
+          button.removeAttribute("tooltiptext");
+        }
+      }
+      const openTooltip = document.querySelector("tooltip[state='open']");
+      openTooltip?.hidePopup?.();
+    };
+
+    const restoreTooltips = () => {
+      for (const [button, text] of savedTooltips) {
+        if (button.isConnected) {
+          button.setAttribute("tooltiptext", text);
+        }
+      }
+      savedTooltips.clear();
+    };
 
     const clearMergeTimer = () => {
       if (mergeTimer) {
@@ -73,14 +96,19 @@ class nsZenWorkspaceIcons extends MozXULElement {
         top = rect.top - 8;
         placeAbove = true;
       }
-      hint.style.left = `${Math.max(8, left)}px`;
-      hint.style.top = `${Math.max(8, top)}px`;
       hint.classList.toggle("vertical", vertical);
       hint.classList.toggle("above", placeAbove);
       document.l10n.setAttributes(hint, "zen-workspaces-merge-hint", {
         target: targetName,
       });
       hint.hidden = false;
+      const hintWidth = hint.getBoundingClientRect().width || 220;
+      if (!vertical) {
+        const half = hintWidth / 2 + 8;
+        left = Math.min(Math.max(left, half), window.innerWidth - half);
+      }
+      hint.style.left = `${Math.max(8, left)}px`;
+      hint.style.top = `${Math.max(8, top)}px`;
     };
 
     const hideMergeHint = () => {
@@ -209,6 +237,7 @@ class nsZenWorkspaceIcons extends MozXULElement {
       mergeMode = false;
       this.removeAttribute("merge-mode");
       this.isReorderMode = false;
+      restoreTooltips();
     };
 
     this.addEventListener("mousedown", e => {
@@ -230,6 +259,7 @@ class nsZenWorkspaceIcons extends MozXULElement {
       dragMoved = false;
       lastMoveEvent = null;
       draggedTab.setAttribute("dragged", "true");
+      suppressTooltips();
 
       e.stopPropagation();
 

@@ -69,8 +69,14 @@ add_task(async function test_dragDropMergesAfterDwell() {
     const hint = document.getElementById("zen-workspace-merge-hint");
     Assert.ok(hint && !hint.hidden, "The merge hint is shown");
     await TestUtils.waitForCondition(
-      () => hint.textContent.includes("Drop Target"),
-      "The merge hint names the target space"
+      () =>
+        hint.textContent.includes("Drop Target") &&
+        hint.textContent.includes("release to confirm"),
+      "The merge hint names the target and how to confirm"
+    );
+    Assert.ok(
+      !targetButton.hasAttribute("tooltiptext"),
+      "The native workspace tooltip is suppressed while dragging"
     );
     Assert.equal(
       sourceButton.getAttribute("dragged"),
@@ -97,6 +103,11 @@ add_task(async function test_dragDropMergesAfterDwell() {
       calls[0],
       { sourceUuid: source.uuid, targetUuid: target.uuid },
       "The dragged space is merged into the target space"
+    );
+    Assert.equal(
+      targetButton.getAttribute("tooltiptext"),
+      "Drop Target",
+      "The native workspace tooltip is restored after the drag"
     );
   } finally {
     gZenWorkspaces.requestSpaceMerge = originalRequest;

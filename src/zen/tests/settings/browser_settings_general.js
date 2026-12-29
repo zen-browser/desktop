@@ -200,6 +200,9 @@ add_task(async function test_sync_pull_structure() {
     await closeSettingsWindows();
   });
 
+  await SpecialPowers.pushPrefEnv({
+    set: [["services.sync.engine.spaces", true]],
+  });
   setSyncState({
     status: UIState.STATUS_SIGNED_IN,
     email: "zen@example.com",
@@ -212,7 +215,13 @@ add_task(async function test_sync_pull_structure() {
   const part = id => doc.getElementById(`zen-settings-sync-${id}`);
   doc.querySelector('[data-action="sync-open-dialog"]').click();
   const button = part("pull-structure");
+  const row = button.closest(".zen-settings-row");
   const status = part("pull-structure-status");
+  Assert.ok(!row.inert, "The pull row is active while Spaces sync is on");
+  Services.prefs.setBoolPref("services.sync.engine.spaces", false);
+  Assert.ok(row.inert, "Pulling structure is nested under Spaces sync");
+  Services.prefs.setBoolPref("services.sync.engine.spaces", true);
+  Assert.ok(!row.inert, "The pull row is active again");
   Assert.ok(!button.disabled, "Pulling structure is available when idle");
 
   button.click();
@@ -268,6 +277,7 @@ add_task(async function test_sync_pull_structure() {
 
   UIState.get = originalGet;
   await BrowserTestUtils.closeWindow(win);
+  await SpecialPowers.popPrefEnv();
 });
 
 add_task(async function test_launch_on_login() {

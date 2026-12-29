@@ -10,6 +10,7 @@ import {
 import { CryptoWrapper } from "resource://services-sync/record.sys.mjs";
 import { SCORE_INCREMENT_XLARGE } from "resource://services-sync/constants.sys.mjs";
 import {
+  RECORD_KINDS,
   SIDEBAR_COLLECTED_TOPIC,
   syncLog,
   ZenSpacesSyncModel,
@@ -153,6 +154,52 @@ export class ZenSpacesSyncEngine extends SyncEngine {
 
   async getChangedIDs() {
     return ZenSpacesSyncModel.computeChangedIDs();
+  }
+
+  /**
+   * Downloads and decrypts the remote Spaces collection without applying it
+   * through the normal sync pipeline. Used by the on-demand structure pull.
+   *
+   * @returns {Promise<{records: Array, failed: Array<string>}>}
+   */
+  async fetchStructureRecords() {
+    const collection = this.itemSource();
+    collection.full = true;
+    const { response, records } = await collection.getBatched(
+      this.downloadBatchSize
+    );
+    if (!response.success) {
+      const error = new Error(
+        `ZenSpacesSync: failed to download structure (${response.status})`
+      );
+      error.status = response.status;
+      throw error;
+    }
+    const key = this.service.collectionKeys.keyForCollection(this.name);
+    const structureKinds = new Set([
+      RECORD_KINDS.CONTAINER,
+      RECORD_KINDS.SPACE,
+      RECORD_KINDS.FOLDER,
+      RECORD_KINDS.LAYOUT,
+    ]);
+    const pulled = [];
+    const failed = [];
+    for (const record of records) {
+      if (record.deleted) {
+        continue;
+      }
+      try {
+        await record.decrypt(key);
+      } catch (e) {
+        failed.push(record.id);
+        console.error("ZenSpacesSync: failed to decrypt pulled record", e);
+        continue;
+      }
+      if (structureKinds.has(record.cleartext?.kind)) {
+        pulled.push(record);
+      }
+    }
+    return { records: pulled, failed };
   }
 
   async _reconcile(item) {

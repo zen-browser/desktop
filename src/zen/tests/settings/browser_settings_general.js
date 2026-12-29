@@ -156,6 +156,120 @@ add_task(async function test_sync_states() {
   await BrowserTestUtils.closeWindow(win);
 });
 
+add_task(async function test_sync_pull_structure() {
+  const { ZenSpacesSyncPuller } = ChromeUtils.importESModule(
+    "resource:///modules/zen/ZenSpacesSyncPuller.sys.mjs"
+  );
+  const originalPuller = {
+    previewStructure: ZenSpacesSyncPuller.previewStructure,
+    applyStructure: ZenSpacesSyncPuller.applyStructure,
+  };
+  const originalConfirmEx = Services.prompt.confirmEx;
+  const originalGet = UIState.get;
+  let confirmCount = 0;
+  let previewResult = {
+    newSpaces: 1,
+    updatedSpaces: 1,
+    newFolders: 2,
+    updatedFolders: 0,
+    failed: [],
+  };
+  const applyResult = {
+    newSpaces: 1,
+    updatedSpaces: 1,
+    newFolders: 2,
+    updatedFolders: 0,
+    failed: [],
+  };
+  let previewError = null;
+  Services.prompt.confirmEx = () => {
+    confirmCount++;
+    return 0;
+  };
+  ZenSpacesSyncPuller.previewStructure = async () => {
+    if (previewError) {
+      throw previewError;
+    }
+    return previewResult;
+  };
+  ZenSpacesSyncPuller.applyStructure = async () => applyResult;
+  registerCleanupFunction(async () => {
+    Object.assign(ZenSpacesSyncPuller, originalPuller);
+    Services.prompt.confirmEx = originalConfirmEx;
+    UIState.get = originalGet;
+    await closeSettingsWindows();
+  });
+
+  setSyncState({
+    status: UIState.STATUS_SIGNED_IN,
+    email: "zen@example.com",
+    syncEnabled: true,
+    syncing: false,
+    lastSync: new Date(),
+  });
+  const win = await openSettingsWindow();
+  const doc = win.document;
+  const part = id => doc.getElementById(`zen-settings-sync-${id}`);
+  doc.querySelector('[data-action="sync-open-dialog"]').click();
+  const button = part("pull-structure");
+  const status = part("pull-structure-status");
+  Assert.ok(!button.disabled, "Pulling structure is available when idle");
+
+  button.click();
+  await TestUtils.waitForCondition(
+    () =>
+      !status.hidden &&
+      status.dataset.l10nId == "zen-settings-window-sync-pull-structure-done",
+    "The pull result is shown"
+  );
+  Assert.equal(confirmCount, 1, "The user is asked before applying");
+  Assert.equal(
+    status.dataset.l10nId,
+    "zen-settings-window-sync-pull-structure-done",
+    "A completed pull reports its result"
+  );
+
+  previewResult = {
+    newSpaces: 0,
+    updatedSpaces: 0,
+    newFolders: 0,
+    updatedFolders: 0,
+    failed: [],
+  };
+  button.click();
+  await TestUtils.waitForCondition(
+    () =>
+      status.dataset.l10nId == "zen-settings-window-sync-pull-structure-empty",
+    "Nothing to pull is reported"
+  );
+
+  previewError = new Error("network");
+  button.click();
+  await TestUtils.waitForCondition(
+    () =>
+      status.dataset.l10nId == "zen-settings-window-sync-pull-structure-error",
+    "A failed pull reports an error"
+  );
+
+  setSyncState({
+    status: UIState.STATUS_SIGNED_IN,
+    email: "zen@example.com",
+    syncEnabled: true,
+    syncing: true,
+    lastSync: new Date(),
+  });
+  Assert.ok(button.disabled, "Pulling is disabled while syncing");
+  setSyncState({
+    status: UIState.STATUS_SIGNED_IN,
+    email: "zen@example.com",
+    syncEnabled: false,
+  });
+  Assert.ok(button.disabled, "Pulling is disabled when sync is off");
+
+  UIState.get = originalGet;
+  await BrowserTestUtils.closeWindow(win);
+});
+
 add_task(async function test_launch_on_login() {
   const { LaunchOnLogin } = ChromeUtils.importESModule(
     "resource://gre/modules/LaunchOnLogin.sys.mjs"

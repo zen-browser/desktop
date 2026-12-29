@@ -13,6 +13,7 @@ ChromeUtils.defineESModuleGetters(lazy, {
   UIState: "resource://services-sync/UIState.sys.mjs",
   UpdateUtils: "resource://gre/modules/UpdateUtils.sys.mjs",
   Weave: "resource://services-sync/main.sys.mjs",
+  ZenSpacesSyncPuller: "resource:///modules/zen/ZenSpacesSyncPuller.sys.mjs",
 });
 
 const kFxaEnabledPref = "identity.fxaccounts.enabled";
@@ -30,6 +31,8 @@ const kAutoUpdateTopic = "auto-update-config-change";
 const kUpdateHistoryURL = "chrome://mozapps/content/update/history.xhtml";
 
 export class ZenSettingsGeneral {
+  #pullingStructure = false;
+
   constructor(settings) {
     this.settings = settings;
     this.#initDefaultBrowser();
@@ -44,6 +47,7 @@ export class ZenSettingsGeneral {
     const dialog = document.getElementById("zen-settings-sync-dialog");
     return {
       "sync-now": () => this.#syncNow(),
+      "sync-pull-structure": () => this.#pullStructure(),
       "sync-open-dialog": () => dialog.showModal(),
       "sync-close-dialog": () => dialog.close(),
       "sync-sign-in": () =>
@@ -299,6 +303,11 @@ export class ZenSettingsGeneral {
       $(id).dataset.state = statusState;
     }
     $("now").disabled = !!state.syncing;
+    const pullButton = $("pull-structure");
+    if (pullButton) {
+      pullButton.disabled =
+        !state.syncEnabled || !!state.syncing || this.#pullingStructure;
+    }
   }
 
   #withBrowserSync(callback) {
@@ -317,6 +326,104 @@ export class ZenSettingsGeneral {
       return;
     }
     Services.tm.dispatchToMainThread(() => lazy.Weave.Service.sync());
+  }
+
+  #showPullStatus(status, id, args) {
+    if (!status) {
+      return;
+    }
+    status.hidden = false;
+    if (args) {
+      document.l10n.setAttributes(status, id, args);
+    } else {
+      document.l10n.setAttributes(status, id);
+    }
+  }
+
+  async #pullStructure() {
+    if (this.#pullingStructure) {
+      return;
+    }
+    const status = document.getElementById(
+      "zen-settings-sync-pull-structure-status"
+    );
+    this.#pullingStructure = true;
+    if (status) {
+      status.hidden = true;
+      status.removeAttribute("data-l10n-id");
+      status.textContent = "";
+    }
+    this.#updateSync();
+    try {
+      const preview = await lazy.ZenSpacesSyncPuller.previewStructure();
+      const changes =
+        preview.newSpaces +
+        preview.updatedSpaces +
+        preview.newFolders +
+        preview.updatedFolders;
+      if (!changes) {
+        this.#showPullStatus(
+          status,
+          preview.failed?.length
+            ? "zen-settings-window-sync-pull-structure-error"
+            : "zen-settings-window-sync-pull-structure-empty"
+        );
+        return;
+      }
+      const [title, body] = await document.l10n.formatValues([
+        { id: "zen-settings-window-sync-pull-structure-confirm-title" },
+        {
+          id: "zen-settings-window-sync-pull-structure-confirm-body",
+          args: {
+            newSpaces: preview.newSpaces,
+            updatedSpaces: preview.updatedSpaces,
+            newFolders: preview.newFolders,
+            updatedFolders: preview.updatedFolders,
+          },
+        },
+      ]);
+      const result = Services.prompt.confirmEx(
+        window,
+        title,
+        body,
+        Services.prompt.STD_YES_NO_BUTTONS,
+        null,
+        null,
+        null,
+        null,
+        {}
+      );
+      if (result !== 0) {
+        return;
+      }
+      const report = await lazy.ZenSpacesSyncPuller.applyStructure();
+      if (report.failed?.length) {
+        this.#showPullStatus(
+          status,
+          "zen-settings-window-sync-pull-structure-error"
+        );
+        return;
+      }
+      this.#showPullStatus(
+        status,
+        "zen-settings-window-sync-pull-structure-done",
+        {
+          spaces: report.newSpaces + report.updatedSpaces,
+          folders: report.newFolders + report.updatedFolders,
+        }
+      );
+    } catch (ex) {
+      console.error("Failed to pull spaces and folders", ex);
+      this.#showPullStatus(
+        status,
+        "zen-settings-window-sync-pull-structure-error"
+      );
+    } finally {
+      this.#pullingStructure = false;
+      if (!window.closed) {
+        this.#updateSync();
+      }
+    }
   }
 
   /* Updates */

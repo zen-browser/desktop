@@ -299,15 +299,6 @@ add_task(async function test_mergeSpacesPreservesSplitView() {
 
 add_task(async function test_requestSpaceMergeConfirmsAndPopulatesMenu() {
   await gZenWorkspaces.promiseInitialized;
-  const originalConfirmEx = Services.prompt.confirmEx;
-  let confirmCalls = 0;
-  let answer = 1;
-  let lastPrompt = null;
-  Services.prompt.confirmEx = (...args) => {
-    confirmCalls++;
-    lastPrompt = args;
-    return answer;
-  };
   const target = await gZenWorkspaces.createAndSaveWorkspace("Confirm Target");
   const source = await gZenWorkspaces.createAndSaveWorkspace("Confirm Source");
   try {
@@ -334,22 +325,42 @@ add_task(async function test_requestSpaceMergeConfirmsAndPopulatesMenu() {
       "The source space is not offered as a merge target"
     );
 
-    answer = 1;
+    const cancelRequest = gZenWorkspaces.requestSpaceMerge(
+      source.uuid,
+      target.uuid
+    );
+    await TestUtils.waitForCondition(
+      () => document.querySelector("dialog.zen-merge-dialog")?.open,
+      "The Zen merge dialog opens"
+    );
+    const dialog = document.querySelector("dialog.zen-merge-dialog");
+    const title = dialog.querySelector(".zen-merge-dialog-title").textContent;
+    const subtitle = dialog.querySelector(
+      ".zen-merge-dialog-subtitle"
+    ).textContent;
+    Assert.ok(
+      title.includes("Confirm Source") && title.includes("Confirm Target"),
+      "The dialog title names source and target"
+    );
+    Assert.ok(
+      subtitle.includes("Confirm Source") &&
+        subtitle.includes("Confirm Target"),
+      "The dialog subtitle substitutes both names"
+    );
+    Assert.ok(
+      !subtitle.includes("{$source}") && !subtitle.includes("{$target}"),
+      "No raw Fluent variables remain in the dialog"
+    );
     Assert.equal(
-      await gZenWorkspaces.requestSpaceMerge(source.uuid, target.uuid),
+      dialog.querySelectorAll(".zen-merge-dialog-stat").length,
+      7,
+      "All merge stats are shown"
+    );
+    dialog.querySelector(".zen-merge-dialog-cancel").click();
+    Assert.equal(
+      await cancelRequest,
       false,
-      "Cancelling the prompt does not merge"
-    );
-    Assert.equal(confirmCalls, 1, "The prompt was shown");
-    Assert.ok(
-      lastPrompt[2].includes("Confirm Source") &&
-        lastPrompt[2].includes("Confirm Target"),
-      "The prompt body substitutes the source and target names"
-    );
-    Assert.ok(
-      !lastPrompt[2].includes("{$source}") &&
-        !lastPrompt[2].includes("{$target}"),
-      "The prompt body leaves no raw Fluent variables"
+      "Cancelling the dialog does not merge"
     );
     Assert.ok(
       gZenWorkspaces.getWorkspaceFromId(source.uuid),
@@ -361,13 +372,19 @@ add_task(async function test_requestSpaceMergeConfirmsAndPopulatesMenu() {
       "Cancelling keeps the tab in the source"
     );
 
-    answer = 0;
-    Assert.equal(
-      await gZenWorkspaces.requestSpaceMerge(source.uuid, target.uuid),
-      true,
-      "Confirming the prompt merges"
+    const confirmRequest = gZenWorkspaces.requestSpaceMerge(
+      source.uuid,
+      target.uuid
     );
-    Assert.equal(confirmCalls, 2, "The prompt was shown again");
+    await TestUtils.waitForCondition(
+      () => document.querySelector("dialog.zen-merge-dialog")?.open,
+      "The Zen merge dialog opens again"
+    );
+    document
+      .querySelector("dialog.zen-merge-dialog")
+      .querySelector(".zen-merge-dialog-confirm")
+      .click();
+    Assert.equal(await confirmRequest, true, "Confirming the dialog merges");
     Assert.equal(
       gZenWorkspaces.getWorkspaceFromId(source.uuid),
       null,
@@ -378,8 +395,8 @@ add_task(async function test_requestSpaceMergeConfirmsAndPopulatesMenu() {
       target.uuid,
       "Confirming moves the tab into the target"
     );
+    gZenUIManager.hideToast("zen-workspaces-merge-toast");
   } finally {
-    Services.prompt.confirmEx = originalConfirmEx;
     for (const id of [source.uuid, target.uuid]) {
       if (gZenWorkspaces.getWorkspaceFromId(id)) {
         await gZenWorkspaces.removeWorkspace(id);

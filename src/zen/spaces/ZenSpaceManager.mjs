@@ -3856,6 +3856,129 @@ class nsZenWorkspaces {
     gZenShareManager.shareSpace(workspaceId);
   }
 
+  async #showMergeConfirmDialog(preview) {
+    const [
+      title,
+      subtitle,
+      warning,
+      cancelLabel,
+      confirmLabel,
+      pinnedLabel,
+      tabsLabel,
+      foldersLabel,
+      subfoldersLabel,
+      splitsLabel,
+      bookmarksLabel,
+      routingLabel,
+    ] = await document.l10n.formatValues([
+      {
+        id: "zen-workspaces-merge-title",
+        args: { source: preview.sourceName, target: preview.targetName },
+      },
+      {
+        id: "zen-workspaces-merge-subtitle",
+        args: { source: preview.sourceName, target: preview.targetName },
+      },
+      {
+        id: "zen-workspaces-merge-container-warning",
+        args: { source: preview.sourceName, target: preview.targetName },
+      },
+      { id: "zen-workspaces-merge-cancel" },
+      { id: "zen-workspaces-merge-confirm" },
+      { id: "zen-workspaces-merge-stat-pinned" },
+      { id: "zen-workspaces-merge-stat-tabs" },
+      { id: "zen-workspaces-merge-stat-folders" },
+      { id: "zen-workspaces-merge-stat-subfolders" },
+      { id: "zen-workspaces-merge-stat-splits" },
+      { id: "zen-workspaces-merge-stat-bookmarks" },
+      { id: "zen-workspaces-merge-stat-routing" },
+    ]);
+    const dialog = document.createElementNS(
+      "http://www.w3.org/1999/xhtml",
+      "dialog"
+    );
+    dialog.className = "zen-merge-dialog";
+    dialog.setAttribute("aria-modal", "true");
+    dialog.innerHTML = `
+      <div class="zen-merge-dialog-content">
+        <div class="zen-merge-dialog-heading">
+          <h2 class="zen-merge-dialog-title"></h2>
+          <p class="zen-merge-dialog-subtitle"></p>
+        </div>
+        <div class="zen-merge-dialog-stats"></div>
+        <p class="zen-merge-dialog-warning"></p>
+        <div class="zen-merge-dialog-actions">
+          <button type="button" class="zen-merge-dialog-button zen-merge-dialog-cancel"></button>
+          <button type="button" class="zen-merge-dialog-button zen-merge-dialog-confirm zen-merge-dialog-primary"></button>
+        </div>
+      </div>`;
+    dialog.querySelector(".zen-merge-dialog-title").textContent = title;
+    dialog.querySelector(".zen-merge-dialog-subtitle").textContent = subtitle;
+    dialog.querySelector(".zen-merge-dialog-cancel").textContent = cancelLabel;
+    dialog.querySelector(".zen-merge-dialog-confirm").textContent =
+      confirmLabel;
+    const warningEl = dialog.querySelector(".zen-merge-dialog-warning");
+    if (preview.containerMismatch) {
+      warningEl.textContent = warning;
+    } else {
+      warningEl.remove();
+    }
+    const statsEl = dialog.querySelector(".zen-merge-dialog-stats");
+    const stats = [
+      [pinnedLabel, preview.pinnedTabs],
+      [tabsLabel, preview.normalTabs],
+      [foldersLabel, preview.folders],
+      [subfoldersLabel, preview.subfolders],
+      [splitsLabel, preview.splitViews],
+      [bookmarksLabel, preview.bookmarks],
+      [routingLabel, preview.routingRules],
+    ];
+    const create = tag =>
+      document.createElementNS("http://www.w3.org/1999/xhtml", tag);
+    for (const [label, value] of stats) {
+      const tile = create("div");
+      tile.className = "zen-merge-dialog-stat";
+      const valueEl = create("span");
+      valueEl.className = "zen-merge-dialog-stat-value";
+      valueEl.textContent = String(value);
+      const labelEl = create("span");
+      labelEl.className = "zen-merge-dialog-stat-label";
+      labelEl.textContent = label;
+      tile.append(valueEl, labelEl);
+      statsEl.appendChild(tile);
+    }
+    return new Promise(resolve => {
+      let settled = false;
+      const finish = result => {
+        if (settled) {
+          return;
+        }
+        settled = true;
+        dialog.close();
+        dialog.remove();
+        resolve(result);
+      };
+      dialog
+        .querySelector(".zen-merge-dialog-cancel")
+        .addEventListener("click", () => finish(false));
+      dialog
+        .querySelector(".zen-merge-dialog-confirm")
+        .addEventListener("click", () => finish(true));
+      dialog.addEventListener("cancel", event => {
+        event.preventDefault();
+        finish(false);
+      });
+      dialog.addEventListener("click", event => {
+        if (event.target === dialog) {
+          finish(false);
+        }
+      });
+      document.documentElement.appendChild(dialog);
+      dialog.showModal();
+      dialog.querySelector(".zen-merge-dialog-cancel").focus();
+    });
+  }
+
   /**
    * Confirms and merges one space into another.
    *
@@ -3882,45 +4005,7 @@ class nsZenWorkspaces {
     if (!preview) {
       return false;
     }
-    const [title, body, warning, accept] = await document.l10n.formatValues([
-      {
-        id: "zen-workspaces-merge-title",
-        args: { source: preview.sourceName, target: preview.targetName },
-      },
-      {
-        id: "zen-workspaces-merge-body",
-        args: {
-          source: preview.sourceName,
-          target: preview.targetName,
-          pinnedTabs: preview.pinnedTabs,
-          normalTabs: preview.normalTabs,
-          folders: preview.folders,
-          subfolders: preview.subfolders,
-          splitViews: preview.splitViews,
-          bookmarks: preview.bookmarks,
-          routingRules: preview.routingRules,
-        },
-      },
-      {
-        id: "zen-workspaces-merge-container-warning",
-        args: { source: preview.sourceName, target: preview.targetName },
-      },
-      { id: "zen-workspaces-merge-confirm" },
-    ]);
-    const message = preview.containerMismatch ? `${body}\n\n${warning}` : body;
-    const result = Services.prompt.confirmEx(
-      window,
-      title,
-      message,
-      Services.prompt.BUTTON_POS_0 * Services.prompt.BUTTON_TITLE_IS_STRING +
-        Services.prompt.BUTTON_POS_1 * Services.prompt.BUTTON_TITLE_CANCEL,
-      accept,
-      null,
-      null,
-      null,
-      {}
-    );
-    if (result !== 0) {
+    if (!(await this.#showMergeConfirmDialog(preview))) {
       return false;
     }
     const report = await this.mergeSpaces(sourceUuid, targetUuid);

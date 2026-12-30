@@ -53,6 +53,7 @@
   & #zen-appcontent-navbar-wrapper:is(
     [zen-has-hover],
     [zen-user-show],
+    [zen-touch-show],
     [has-popup-menu],
     [zen-compact-mode-active]
   ) {

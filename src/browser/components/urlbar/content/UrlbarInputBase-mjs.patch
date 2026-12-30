@@ -123,7 +123,7 @@ index bbb4d8828eee996a73cdc1e97d60666a609035c4..aa47c429e2b087e438112fa1c85eb947
  
      this._addObservers();
  
-@@ -954,7 +1003,16 @@ ${
+@@ -954,7 +1003,17 @@ ${
      // See _on_select().  HTMLInputElement.select() dispatches a "select"
      // event but does not set the primary selection.
      this._suppressPrimaryAdjustment = true;
@@ -131,7 +131,8 @@ index bbb4d8828eee996a73cdc1e97d60666a609035c4..aa47c429e2b087e438112fa1c85eb947
 +    this.browserWindow.document.documentElement.setAttribute("supress-primary-adjustment", !(
 +      zenToolbox.hasAttribute("zen-has-hover") ||
 +      zenToolbox.hasAttribute("zen-has-empty-tab") ||
-+      zenToolbox.hasAttribute("zen-user-show")
++      zenToolbox.hasAttribute("zen-user-show") ||
++      zenToolbox.hasAttribute("zen-touch-show")
 +    ));
      this.inputField.select();
 +    window.setTimeout(() => {
@@ -151,7 +152,7 @@ index bbb4d8828eee996a73cdc1e97d60666a609035c4..aa47c429e2b087e438112fa1c85eb947
      if (!this.#isAddressbar) {
        throw new Error(
          "Cannot set URI for UrlbarInput that is not an address bar"
-@@ -1318,7 +1380,16 @@ ${
+@@ -1318,7 +1380,17 @@ ${
        this.searchModeSwitcher?.updateSearchIcon();
      }
  
@@ -159,7 +160,8 @@ index bbb4d8828eee996a73cdc1e97d60666a609035c4..aa47c429e2b087e438112fa1c85eb947
 +    this.browserWindow.document.documentElement.setAttribute("supress-primary-adjustment", !(
 +      zenToolbox.hasAttribute("zen-has-hover") ||
 +      zenToolbox.hasAttribute("zen-has-empty-tab") ||
-+      zenToolbox.hasAttribute("zen-user-show")
++      zenToolbox.hasAttribute("zen-user-show") ||
++      zenToolbox.hasAttribute("zen-touch-show")
 +    ));
      this.handleNavigation({ event });
 +    window.setTimeout(() => {
@@ -210,7 +212,7 @@ index bbb4d8828eee996a73cdc1e97d60666a609035c4..aa47c429e2b087e438112fa1c85eb947
        } else {
          console.error(`Unrecognized source: ${source}`);
        }
-@@ -3204,20 +3287,103 @@ ${
+@@ -3204,20 +3287,104 @@ ${
      return state;
    }
  
@@ -298,7 +300,8 @@ index bbb4d8828eee996a73cdc1e97d60666a609035c4..aa47c429e2b087e438112fa1c85eb947
 +    this.browserWindow.document.documentElement.setAttribute("supress-primary-adjustment", !(
 +      zenToolbox.hasAttribute("zen-has-hover") ||
 +      zenToolbox.hasAttribute("zen-has-empty-tab") ||
-+      zenToolbox.hasAttribute("zen-user-show")
++      zenToolbox.hasAttribute("zen-user-show") ||
++      zenToolbox.hasAttribute("zen-touch-show")
 +    ));
 +    this.browserWindow.gBrowser.selectedBrowser.focus();
 +    window.setTimeout(() => {

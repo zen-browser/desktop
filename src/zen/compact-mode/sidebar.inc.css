@@ -4,13 +4,15 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 
-#navigator-toolbox[zen-user-show],
+#navigator-toolbox[zen-touch-show],
 #navigator-toolbox:not(
   [zen-has-hover],
   [zen-has-empty-tab],
   [has-popup-menu],
   [movingtab],
-  [zen-compact-mode-active]
+  [zen-compact-mode-active],
+  [zen-user-show],
+  [zen-touch-show]
 ) {
   -moz-window-dragging: no-drag;
 }
@@ -168,7 +170,7 @@
   }
 
   #navigator-toolbox:is(
-    [zen-has-hover], [zen-user-show],
+    [zen-has-hover], [zen-user-show], [zen-touch-show],
     [zen-has-empty-tab], [flash-popup],
     [has-popup-menu], [movingtab],
     [zen-compact-mode-active]

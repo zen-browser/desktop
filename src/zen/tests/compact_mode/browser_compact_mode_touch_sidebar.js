@@ -53,6 +53,38 @@ function swipeChromeBetween(target, fromX, fromY, toX, toY) {
   }
 }
 
+function synthesizeTouchOnBrowser(browser, x, y, type) {
+  return new Promise(resolve => {
+    EventUtils.synthesizeTouch(
+      browser,
+      x,
+      y,
+      { type, asyncEnabled: true },
+      window,
+      resolve
+    );
+  });
+}
+
+async function swipeContentBetween(browser, fromX, fromY, toX, toY) {
+  await synthesizeTouchOnBrowser(browser, fromX, fromY, "touchstart");
+  await synthesizeTouchOnBrowser(browser, toX, toY, "touchmove");
+  await synthesizeTouchOnBrowser(browser, toX, toY, "touchend");
+}
+
+async function waitForTouchToClear() {
+  await TestUtils.waitForCondition(
+    () => !gZenCompactModeManager._touchActive,
+    "Touch activity clears before switching to the mouse"
+  );
+}
+
+function isDraggable(element) {
+  return !InspectorUtils.getMatchingCSSRules(element).some(rule =>
+    /-moz-window-dragging\s*:\s*no-drag\b/.test(rule.cssText || "")
+  );
+}
+
 async function runEdgeSwipeSuite(rightSide) {
   await SpecialPowers.pushPrefEnv({
     set: [
@@ -72,37 +104,50 @@ async function runEdgeSwipeSuite(rightSide) {
     await BrowserTestUtils.withNewTab(TOUCH_TEST_PAGE, async browser => {
       await setCompactMode(true);
       sidebar.removeAttribute("zen-user-show");
+      sidebar.removeAttribute("zen-touch-show");
       sidebar.removeAttribute("zen-has-hover");
 
       const edgeX = rightSide ? window.innerWidth - 2 : 2;
       const inwardX = rightSide ? window.innerWidth - 40 : 40;
-      const side = rightSide ? "right" : "left";
 
       manager.revealSidebarFromTouch(rightSide ? "left" : "right");
-      ok(!sidebar.hasAttribute("zen-user-show"), "Wrong edge is ignored");
+      ok(!sidebar.hasAttribute("zen-touch-show"), "Wrong edge is ignored");
 
-      manager.revealSidebarFromTouch(side, browser, 200);
+      manager.toggleSidebar();
       ok(
-        !sidebar.hasAttribute("zen-user-show"),
-        "Inset content edge outside window edge is ignored"
+        sidebar.hasAttribute("zen-user-show") &&
+          !sidebar.hasAttribute("zen-touch-show"),
+        "Shortcut toggle uses the separate user-show attribute"
       );
+      ok(
+        isDraggable(sidebar),
+        "Sidebar opened by the shortcut can still drag the window"
+      );
+      manager.toggleSidebar();
+      ok(!sidebar.hasAttribute("zen-user-show"), "Shortcut toggle hides it");
+      ok(!isDraggable(sidebar), "Hidden sidebar keeps its no-drag rule");
 
       swipeChrome(sidebar, edgeX, inwardX);
       ok(
-        sidebar.hasAttribute("zen-user-show"),
-        "Swiping inward from the chrome edge reveals the sidebar"
+        sidebar.hasAttribute("zen-touch-show") &&
+          !sidebar.hasAttribute("zen-user-show"),
+        "Swiping inward from the chrome edge reveals the sidebar for touch"
+      );
+      ok(
+        !isDraggable(sidebar),
+        "Touch-revealed sidebar does not drag the window"
       );
 
       sidebar.setAttribute("zen-has-hover", "true");
       swipeChrome(sidebar, inwardX, edgeX);
       ok(
-        !sidebar.hasAttribute("zen-user-show") &&
+        !sidebar.hasAttribute("zen-touch-show") &&
           !sidebar.hasAttribute("zen-has-hover"),
         "Swiping outward on the sidebar hides it and clears hover state"
       );
 
       swipeChrome(sidebar, 100, 140);
-      ok(!sidebar.hasAttribute("zen-user-show"), "Non-edge swipe is ignored");
+      ok(!sidebar.hasAttribute("zen-touch-show"), "Non-edge swipe is ignored");
 
       const width = await SpecialPowers.spawn(
         browser,
@@ -112,95 +157,75 @@ async function runEdgeSwipeSuite(rightSide) {
       const contentEdgeX = rightSide ? width - 50 : 50;
       const contentInwardX = rightSide ? width - 100 : 100;
       const contentOutsideX = rightSide ? width - 300 : 300;
-      const contentOutwardX = rightSide ? width - 20 : 20;
 
-      await BrowserTestUtils.synthesizeTouch(
-        "html",
+      await swipeContentBetween(
+        browser,
         contentOutsideX,
         100,
-        { type: "touchstart" },
-        browser
-      );
-      await BrowserTestUtils.synthesizeTouch(
-        "html",
         contentOutsideX + (rightSide ? 60 : -60),
-        100,
-        { type: "touchmove" },
-        browser
-      );
-      await BrowserTestUtils.synthesizeTouch(
-        "html",
-        contentOutsideX + (rightSide ? 60 : -60),
-        100,
-        { type: "touchend" },
-        browser
+        100
       );
       ok(
-        !sidebar.hasAttribute("zen-user-show"),
+        !sidebar.hasAttribute("zen-touch-show"),
         "Horizontal swipes away from the content edge do not reveal the sidebar"
       );
 
       sidebar.setAttribute("zen-has-hover", "true");
-      await BrowserTestUtils.synthesizeTouch(
-        "html",
+      await SpecialPowers.spawn(browser, [], () => {
+        content.__touchMoveDefaultPrevented = null;
+        content.addEventListener(
+          "touchmove",
+          event => {
+            content.__touchMoveDefaultPrevented = event.defaultPrevented;
+          },
+          { capture: true, once: true }
+        );
+      });
+      await swipeContentBetween(
+        browser,
         contentEdgeX,
         100,
-        { type: "touchstart" },
-        browser
-      );
-      const prevented = await BrowserTestUtils.synthesizeTouch(
-        "html",
         contentInwardX,
-        100,
-        { type: "touchmove" },
-        browser
+        100
       );
-      ok(!prevented, "Content touch events are not canceled");
-      await TestUtils.waitForCondition(
-        () => sidebar.hasAttribute("zen-user-show"),
-        "Swiping inward from the content edge reveals the sidebar"
+      const contentTouchPrevented = await SpecialPowers.spawn(
+        browser,
+        [],
+        () => content.__touchMoveDefaultPrevented
+      );
+      is(contentTouchPrevented, false, "Content touch events are not canceled");
+      ok(
+        sidebar.hasAttribute("zen-touch-show") &&
+          !sidebar.hasAttribute("zen-user-show"),
+        "Swiping inward from the content edge reveals the sidebar for touch"
       );
       ok(
         !sidebar.hasAttribute("zen-has-hover"),
         "Revealing from content clears touch-generated hover state"
       );
-      await BrowserTestUtils.synthesizeTouch(
-        "html",
-        contentInwardX,
-        100,
-        { type: "touchend" },
-        browser
-      );
 
-      await BrowserTestUtils.synthesizeTouch(
-        "html",
-        contentOutsideX,
-        100,
-        { type: "touchstart" },
-        browser
+      const widthWithSidebar = await SpecialPowers.spawn(
+        browser,
+        [],
+        () => content.innerWidth
       );
-      await BrowserTestUtils.synthesizeTouch(
-        "html",
-        contentOutwardX,
-        100,
-        { type: "touchmove" },
-        browser
-      );
-      await BrowserTestUtils.synthesizeTouch(
-        "html",
-        contentOutwardX,
-        100,
-        { type: "touchend" },
-        browser
-      );
+      const midX = widthWithSidebar / 2;
+      const hideFromX = rightSide ? midX - 100 : midX + 100;
+      const hideToX = rightSide ? midX + 100 : midX - 100;
+      await swipeContentBetween(browser, hideFromX, 100, hideToX, 100);
       await TestUtils.waitForCondition(
-        () => !sidebar.hasAttribute("zen-user-show"),
+        () => !sidebar.hasAttribute("zen-touch-show"),
         "Swiping outward from the page hides the sidebar"
+      );
+      ok(
+        !sidebar.hasAttribute("zen-user-show"),
+        "Touch gestures do not set the shortcut user-show attribute"
       );
     });
   } finally {
     await setCompactMode(false);
     sidebar.removeAttribute("zen-user-show");
+    sidebar.removeAttribute("zen-touch-show");
     sidebar.removeAttribute("zen-has-hover");
     await SpecialPowers.popPrefEnv();
   }
@@ -230,75 +255,97 @@ add_task(async function test_touch_toolbar() {
     await BrowserTestUtils.withNewTab(TOUCH_TEST_PAGE, async browser => {
       await setCompactMode(true);
       toolbar.removeAttribute("zen-user-show");
+      toolbar.removeAttribute("zen-touch-show");
       toolbar.removeAttribute("zen-has-hover");
 
-      manager.revealToolbarFromTouch(browser, 200);
+      manager.revealToolbarFromTouch();
       ok(
-        !toolbar.hasAttribute("zen-user-show"),
-        "Inset top edge outside window edge is ignored"
+        toolbar.hasAttribute("zen-touch-show") &&
+          !toolbar.hasAttribute("zen-user-show") &&
+          toolbar.hasAttribute("zen-has-hover"),
+        "Revealing the toolbar from touch uses the touch-only attribute"
+      );
+
+      swipeChromeVertical(gBrowser.selectedBrowser, 40, 2, 200);
+      ok(
+        !toolbar.hasAttribute("zen-touch-show") &&
+          !toolbar.hasAttribute("zen-has-hover"),
+        "Touching outside the revealed toolbar hides it"
       );
 
       swipeChromeVertical(toolbar, 2, 40, 200);
       ok(
-        toolbar.hasAttribute("zen-user-show") &&
-          toolbar.hasAttribute("zen-has-hover"),
-        "Swiping down from the top edge reveals the toolbar"
+        toolbar.hasAttribute("zen-touch-show") &&
+          toolbar.hasAttribute("zen-has-hover") &&
+          !toolbar.hasAttribute("zen-user-show"),
+        "Swiping down from the top edge reveals the toolbar for touch"
       );
 
       manager._setElementExpandAttribute(toolbar, false);
       ok(
-        toolbar.hasAttribute("zen-user-show"),
+        toolbar.hasAttribute("zen-touch-show"),
         "Touch-revealed toolbar stays open when hover state is cleared"
       );
 
       swipeChromeVertical(toolbar, 40, 2, 200);
       ok(
-        toolbar.hasAttribute("zen-user-show"),
+        toolbar.hasAttribute("zen-touch-show"),
         "Swiping on the revealed toolbar does not hide it"
       );
 
       swipeChromeVertical(gBrowser.selectedBrowser, 40, 2, 200);
       ok(
-        !toolbar.hasAttribute("zen-user-show") &&
+        !toolbar.hasAttribute("zen-touch-show") &&
           !toolbar.hasAttribute("zen-has-hover"),
         "Touching outside the revealed toolbar hides it"
       );
 
       swipeChromeVertical(toolbar, 200, 260, 200);
       ok(
-        !toolbar.hasAttribute("zen-user-show"),
+        !toolbar.hasAttribute("zen-touch-show"),
         "Swipe down away from the top edge is ignored"
       );
 
-      await BrowserTestUtils.synthesizeTouch(
-        "html",
-        100,
-        10,
-        { type: "touchstart" },
-        browser
+      await swipeContentBetween(browser, 100, 10, 100, 50);
+      ok(
+        toolbar.hasAttribute("zen-touch-show") &&
+          !toolbar.hasAttribute("zen-user-show"),
+        "Swiping down from the content top edge reveals the toolbar for touch"
       );
-      await BrowserTestUtils.synthesizeTouch(
-        "html",
-        100,
-        50,
-        { type: "touchmove" },
-        browser
+
+      await waitForTouchToClear();
+      const browserRect = browser.getBoundingClientRect();
+      EventUtils.synthesizeMouseAtPoint(
+        browserRect.left + 100,
+        browserRect.top + 50,
+        { type: "mousemove" },
+        window
       );
-      await TestUtils.waitForCondition(
-        () => toolbar.hasAttribute("zen-user-show"),
-        "Swiping down from the content top edge reveals the toolbar"
+      ok(
+        toolbar.hasAttribute("zen-touch-show"),
+        "Synthetic mouse moves at the last touch point do not close the top bar"
       );
-      await BrowserTestUtils.synthesizeTouch(
-        "html",
-        100,
-        50,
-        { type: "touchend" },
-        browser
+
+      EventUtils.synthesizeMouseAtCenter(browser, { type: "mousemove" });
+      ok(
+        !toolbar.hasAttribute("zen-touch-show") &&
+          !toolbar.hasAttribute("zen-has-hover"),
+        "Moving the mouse over content closes a touch-revealed top bar"
+      );
+
+      swipeChromeVertical(toolbar, 2, 40, 200);
+      await waitForTouchToClear();
+      EventUtils.synthesizeMouseAtCenter(toolbar, { type: "mousemove" });
+      ok(
+        !toolbar.hasAttribute("zen-touch-show") &&
+          toolbar.hasAttribute("zen-has-hover"),
+        "Moving the mouse onto the top bar switches it to normal hover state"
       );
     });
   } finally {
     await setCompactMode(false);
     toolbar.removeAttribute("zen-user-show");
+    toolbar.removeAttribute("zen-touch-show");
     toolbar.removeAttribute("zen-has-hover");
     await SpecialPowers.popPrefEnv();
   }

@@ -45,11 +45,6 @@ const ACCEL = AppConstants.platform == "macosx" ? "meta" : "ctrl";
 // Anything beyond this is likely an intentional drag (like selecting text).
 const CLICK_DRAG_THRESHOLD_PX = 4;
 
-// Keep in sync with the TOUCH_* constants in ZenCompactMode.mjs.
-const TOUCH_EDGE_SIZE = 80;
-const TOUCH_SWIPE_DISTANCE = 24;
-const TOUCH_SWIPE_RATIO = 1.2;
-
 function parseModifierMask(pref) {
   let mask = 0;
   for (const part of pref.split("+")) {
@@ -89,7 +84,6 @@ function eventModifierMask(event) {
 export class ZenContentHandlerChild extends JSWindowActorChild {
   #mouseDownX = null;
   #mouseDownY = null;
-  #touchStart = null;
 
   handleEvent(event) {
     const handler = this[`on_${event.type}`];
@@ -239,85 +233,6 @@ export class ZenContentHandlerChild extends JSWindowActorChild {
       hasFocused:
         this.contentWindow.document.activeElement !==
         this.contentWindow.document.body,
-    });
-  }
-
-  on_touchstart(event) {
-    this.#touchStart = null;
-    const win = this.contentWindow;
-    if (!win || !event.isTrusted || event.touches.length !== 1) {
-      return;
-    }
-    const touch = event.changedTouches[0];
-    const zoom = this.browsingContext.fullZoom;
-    const left = touch.clientX * zoom;
-    const right = (win.innerWidth - touch.clientX) * zoom;
-    const top = touch.clientY * zoom;
-    let side = null;
-    if (left <= TOUCH_EDGE_SIZE) {
-      side = "left";
-    } else if (right <= TOUCH_EDGE_SIZE) {
-      side = "right";
-    }
-    this.#touchStart = {
-      id: touch.identifier,
-      x: touch.clientX,
-      y: touch.clientY,
-      zoom,
-      side,
-      edgeOffset: side === "left" ? left : side === "right" ? right : 0,
-      topOffset: top,
-    };
-  }
-
-  on_touchmove(event) {
-    const start = this.#touchStart;
-    if (!start || !event.isTrusted) {
-      return;
-    }
-    if (
-      event.touches.length !== 1 ||
-      event.touches[0].identifier !== start.id
-    ) {
-      this.#touchStart = null;
-      return;
-    }
-    const touch = event.touches[0];
-    const deltaX = (touch.clientX - start.x) * start.zoom;
-    const deltaY = (touch.clientY - start.y) * start.zoom;
-    const absX = Math.abs(deltaX);
-    const absY = Math.abs(deltaY);
-    if (absX < TOUCH_SWIPE_DISTANCE && absY < TOUCH_SWIPE_DISTANCE) {
-      return;
-    }
-    const vertical = absY >= absX * TOUCH_SWIPE_RATIO;
-    const horizontal = absX >= absY * TOUCH_SWIPE_RATIO;
-    if (!vertical && !horizontal) {
-      return;
-    }
-    this.#touchStart = null;
-    if (vertical) {
-      if (deltaY > 0) {
-        this.sendAsyncMessage("ZenContentHandler:RevealToolbar", {
-          edgeOffset: start.topOffset,
-        });
-      } else {
-        this.sendAsyncMessage("ZenContentHandler:HideToolbar");
-      }
-      return;
-    }
-    if (start.side) {
-      const inward = start.side === "right" ? -deltaX : deltaX;
-      if (inward > 0) {
-        this.sendAsyncMessage("ZenContentHandler:RevealSidebar", {
-          side: start.side,
-          edgeOffset: start.edgeOffset,
-        });
-        return;
-      }
-    }
-    this.sendAsyncMessage("ZenContentHandler:HideSidebar", {
-      side: deltaX < 0 ? "left" : "right",
     });
   }
 }

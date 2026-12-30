@@ -8,6 +8,14 @@ ChromeUtils.defineESModuleGetters(lazy, {
   gZenBoostsManager: "resource:///modules/zen/boosts/ZenBoostsManager.sys.mjs",
 });
 
+const liveActors = new Set();
+
+function observeBoostActors(_subject, topic) {
+  for (const actor of [...liveActors]) {
+    actor.observe(null, topic);
+  }
+}
+
 export class ZenBoostsParent extends JSWindowActorParent {
   #zapBar = null;
 
@@ -28,25 +36,30 @@ export class ZenBoostsParent extends JSWindowActorParent {
   ]);
 
   /**
-   * Creates a new ZenBoostsParent actor instance and sets up an observer
-   * for boost update notifications.
+   * Creates a new ZenBoostsParent actor instance and registers it with the
+   * shared boost observer.
    */
   constructor() {
     super();
 
-    this._observe = this.observe.bind(this);
-    ZenBoostsParent.OBSERVERS.forEach(observe => {
-      Services.obs.addObserver(this._observe, observe);
-    });
+    liveActors.add(this);
+    if (liveActors.size === 1) {
+      for (const topic of ZenBoostsParent.OBSERVERS) {
+        Services.obs.addObserver(observeBoostActors, topic);
+      }
+    }
   }
 
   /**
-   * Called when the actor is destroyed. Cleans up the observer.
+   * Called when the actor is destroyed. Removes it from the shared observer.
    */
   didDestroy() {
-    ZenBoostsParent.OBSERVERS.forEach(observe => {
-      Services.obs.removeObserver(this._observe, observe);
-    });
+    liveActors.delete(this);
+    if (liveActors.size === 0) {
+      for (const topic of ZenBoostsParent.OBSERVERS) {
+        Services.obs.removeObserver(observeBoostActors, topic);
+      }
+    }
     this.#setZapBarVisible(false);
   }
 

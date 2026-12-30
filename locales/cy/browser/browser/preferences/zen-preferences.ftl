@@ -199,6 +199,7 @@ zen-text-action-copy-url-shortcut = Copïo'r URL cyfredol
 zen-text-action-copy-url-markdown-shortcut = Copïo'r URL cyfredol fel Markdown
 zen-rename-tab-shortcut = Ailenwi Tab
 zen-toggle-pin-tab-shortcut = Toglo Pinio Tab
+zen-toggle-developer-mode-shortcut = Toggle Developer Mode
 zen-compact-mode-shortcut-show-sidebar = Toglo Bar Ochr Arnofiol
 zen-compact-mode-shortcut-toggle = Toglo Modd Cryno
 zen-glance-expand = Ehangu Cipolwg

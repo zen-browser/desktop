@@ -367,6 +367,10 @@ class nsZenBoostsManager {
       return;
     }
 
+    if (!this.isSafeSelector(selector)) {
+      return;
+    }
+
     const entries = this.#selectorsForMode(boost.boostEntry.boostData, mode);
     if (!entries.includes(selector)) {
       entries.push(selector);
@@ -958,7 +962,7 @@ class nsZenBoostsManager {
     result.customJS = "";
     for (const key of ["zapSelectors", "focusSelectors"]) {
       result[key] = result[key].filter(selector =>
-        this.isSafeSharedSelector(selector)
+        this.isSafeSelector(selector)
       );
     }
     result.fontFamily = /^[\w\s,'"-]*$/.test(result.fontFamily)
@@ -992,14 +996,49 @@ class nsZenBoostsManager {
   }
 
   /**
-   * Whether a selector that came from somebody else can go in front of a rule
-   * block without adding rules of its own.
+   * Whether a selector that came from a page or from somebody else can go in
+   * front of a rule block without adding rules of its own.
    *
    * @param {string} selector
    * @returns {boolean}
    */
-  isSafeSharedSelector(selector) {
-    return !!selector.trim() && !/[{}]/.test(selector);
+  isSafeSelector(selector) {
+    if (typeof selector !== "string" || !selector.trim()) {
+      return false;
+    }
+    const closers = [];
+    for (let i = 0; i < selector.length; i++) {
+      const char = selector[i];
+      const quote = /["']/.test(closers.at(-1)) ? closers.at(-1) : null;
+      if (/[\n\r\f\0]/.test(char)) {
+        return false;
+      }
+      if (char === "\\") {
+        if (++i >= selector.length || /[\n\r\f]/.test(selector[i])) {
+          return false;
+        }
+      } else if (quote) {
+        if (char === quote) {
+          closers.pop();
+        }
+      } else if (char === '"' || char === "'") {
+        closers.push(char);
+      } else if (char === "(") {
+        closers.push(")");
+      } else if (char === "[") {
+        closers.push("]");
+      } else if (char === ")" || char === "]") {
+        if (closers.pop() !== char) {
+          return false;
+        }
+      } else if (
+        /[{};@]/.test(char) ||
+        (char === "/" && selector[i + 1] === "*")
+      ) {
+        return false;
+      }
+    }
+    return !closers.length;
   }
 
   /**

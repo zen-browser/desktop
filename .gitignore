@@ -9,6 +9,8 @@ node_modules/
 .surfer/
 .tokens-studio/
 
+.env
+
 __pycache__/
 dist/
 

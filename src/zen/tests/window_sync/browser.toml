@@ -23,4 +23,6 @@ skip-if = ["os == 'mac'"] # macOS never marks closing windows for restore
 
 ["browser_sync_tab_open.js"]
 
+["browser_unloaded_tab_history.js"]
+
 ["browser_window_tab_tracker_cleanup.js"]

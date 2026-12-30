@@ -112,6 +112,7 @@ export class nsZenSiteDataPanel {
     const progressListener = {
       onLocationChange: (aWebProgress, _aRequest, aLocation) => {
         if (aWebProgress.isTopLevel) {
+          this.unifiedPanel.hidePopup();
           this.#updateCopyUrlButton(aLocation);
           this.checkIfTabIsBoosted();
         }

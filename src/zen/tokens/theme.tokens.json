@@ -72,7 +72,6 @@
     "--zen-element-separation": { "external": true, "also": ["space"] },
     "--zen-library-content-width": { "external": true },
     "--zen-library-sprite-size": { "external": true },
-    "--zen-sidebar-width": { "external": true },
     "--zen-split-row-gap": { "external": true, "also": ["space"] },
     "--zen-thumb-height": { "external": true },
     "--zen-thumb-width": { "external": true },

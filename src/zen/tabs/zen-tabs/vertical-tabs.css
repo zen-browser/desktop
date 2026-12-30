@@ -329,7 +329,7 @@ zen-library {
   --tab-margin-block: 2px;
   grid-gap: 0 !important;
 
-  &[overflow]::after,
+  &::after,
   #vertical-tabs-newtab-button,
   #vertical-pinned-tabs-splitter {
     display: none !important;
@@ -779,7 +779,6 @@ zen-library {
     justify-content: center;
     grid-template-columns: 1fr;
     padding: 0 !important;
-    max-width: var(--zen-sidebar-width);
     min-width: unset;
     width: 100% !important;
   }
@@ -994,16 +993,23 @@ zen-library {
     translate: -50% -50%;
     rotate: var(--zen-tab-button-line-rotation);
     will-change: transform;
-
-    @media not (prefers-reduced-motion: reduce) {
-      transition:
-        rotate 0.12s ease,
-        width 0.12s ease;
-    }
   }
 
   &::after {
     rotate: calc(-1 * var(--zen-tab-button-line-rotation));
+  }
+}
+
+/* The starting styles below apply to every tab that gets rendered, like in a new
+ * window, so only animate the buttons that can be seen. */
+@media not (prefers-reduced-motion: reduce) {
+  .tabbrowser-tab:hover > .tab-stack > .tab-content > :is(.tab-close-button, .tab-reset-button) {
+    &::before,
+    &::after {
+      transition:
+        rotate 0.12s ease,
+        width 0.12s ease;
+    }
   }
 }
 
@@ -1273,12 +1279,8 @@ zen-library {
   }
 
   &[hidden="true"] {
-    max-width: var(--zen-sidebar-width); /* To still allow essentials to grid the tabs */
-    min-width: var(--zen-sidebar-width);
-
     visibility: hidden;
     pointer-events: none;
-    position: fixed; /* Fix position to prevent scrolling */
   }
 }
 
@@ -1474,7 +1476,6 @@ zen-library {
     }
 
     :root:not([zen-sidebar-expanded="true"]) & {
-      max-width: var(--zen-sidebar-width);
       align-items: center;
     }
   }

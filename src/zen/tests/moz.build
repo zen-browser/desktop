@@ -21,6 +21,7 @@ BROWSER_CHROME_MANIFESTS += [
     "pinned/browser.toml",
     "popover/browser.toml",
     "security/browser.toml",
+    "session_store/browser.toml",
     "settings/browser.toml",
     "share/browser.toml",
     "site_control/browser.toml",

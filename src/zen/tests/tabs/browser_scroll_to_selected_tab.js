@@ -121,6 +121,63 @@ add_task(async function test_points_down() {
   );
 });
 
+add_task(async function test_sidebar_changes_keep_the_scroll_position() {
+  const scrollAway = async () => {
+    scrollbox.scrollbox.scrollTop = scrollbox.scrollbox.scrollTopMax;
+    await TestUtils.waitForCondition(() => !pill.hidden, "The pill is showing");
+    Assert.ok(!selectedIsVisible(), "The selected tab is out of sight");
+  };
+  const settle = () =>
+    /* eslint-disable-next-line mozilla/no-arbitrary-setTimeout */
+    new Promise(resolve => setTimeout(resolve, 500));
+
+  gBrowser.selectedTab = gBrowser.visibleTabs[0];
+  await TestUtils.waitForCondition(
+    () => selectedIsVisible(),
+    "The selected tab settles into view"
+  );
+  await settle();
+
+  await scrollAway();
+  const initialWidth = gNavToolbox.style.width;
+  const splitter = document.getElementById("zen-sidebar-splitter");
+  const { left, width } = splitter.getBoundingClientRect();
+  const drag = (type, offset = 0) =>
+    EventUtils.synthesizeMouseAtPoint(
+      left + width / 2 + offset,
+      window.innerHeight / 2,
+      { type, button: 0 }
+    );
+  drag("mousemove");
+  drag("mousedown");
+  drag("mousemove", 40);
+  await TestUtils.waitForCondition(
+    () => gNavToolbox.style.width !== initialWidth,
+    "The sidebar follows the pointer"
+  );
+  drag("mouseup", 40);
+  await settle();
+  Assert.ok(!selectedIsVisible(), "Resizing the sidebar doesn't scroll back");
+  gNavToolbox.style.width = initialWidth;
+  gNavToolbox.setAttribute("width", initialWidth);
+
+  for (const compact of [true, false]) {
+    await scrollAway();
+    gZenCompactModeManager.preference = compact;
+    await settle();
+    Assert.ok(
+      !selectedIsVisible(),
+      `Turning compact mode ${compact ? "on" : "off"} doesn't scroll back`
+    );
+  }
+
+  gBrowser.selectedTab = gBrowser.visibleTabs.at(-1);
+  await TestUtils.waitForCondition(
+    () => selectedIsVisible(),
+    "Selecting another tab still scrolls to it"
+  );
+});
+
 add_task(async function test_never_offered_for_an_essential() {
   const essential = openedTabs.pop();
   gZenPinnedTabManager.addToEssentials(essential);
@@ -242,7 +299,7 @@ add_task(async function test_can_be_turned_off() {
     set: [["zen.view.show-scroll-to-selected-tab", false]],
   });
   try {
-    gBrowser.selectedTab = gBrowser.visibleTabs[1];
+    gBrowser.selectedTab = gBrowser.visibleTabs[2];
     await TestUtils.waitForCondition(
       () => selectedIsVisible(),
       "The selected tab settles into view"

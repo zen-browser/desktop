@@ -57,3 +57,22 @@ add_task(async function test_toggling_permission_flips_ui_and_store() {
     BrowserTestUtils.removeTab(tab);
   }
 });
+
+add_task(async function test_navigating_closes_the_panel() {
+  const tab = BrowserTestUtils.addTab(gBrowser, HTTPS_PAGE, {
+    skipAnimation: true,
+  });
+  await BrowserTestUtils.switchTab(gBrowser, tab);
+  await new Promise(r => setTimeout(r, 500));
+
+  try {
+    const panel = await openSiteDataPanel();
+    const hidden = BrowserTestUtils.waitForPopupEvent(panel, "hidden");
+    await loadUrl("https://example.org/");
+    await hidden;
+    Assert.equal(panel.state, "closed", "the panel closes with the old site");
+  } finally {
+    await closeSiteDataPanel();
+    BrowserTestUtils.removeTab(tab);
+  }
+});

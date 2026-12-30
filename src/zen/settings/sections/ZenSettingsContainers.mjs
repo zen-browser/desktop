@@ -148,9 +148,12 @@ export class ZenSettingsContainers {
 
       const icon = document.createElement("img");
       icon.className = "zen-settings-row-icon zen-settings-container-icon";
-      icon.src = identities.getContainerIconURL(identity.icon) ?? "";
+      // A container saved with an icon or color this version doesn't know
+      // has none, and the lookups throw on a missing name.
+      icon.src = identities.getContainerIconURL(identity.icon ?? "") ?? "";
       icon.alt = "";
-      icon.style.fill = identities.getContainerColorCode(identity.color) ?? "";
+      icon.style.fill =
+        identities.getContainerColorCode(identity.color ?? "") ?? "";
 
       const label = document.createElement("span");
       label.className = "zen-settings-row-text";

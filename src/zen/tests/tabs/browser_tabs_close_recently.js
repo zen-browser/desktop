@@ -8,6 +8,10 @@ const URL2 = "data:text/plain,tab2";
 const URL3 = "data:text/plain,tab3";
 
 add_task(async function test_blurToRecentlyClosedTab() {
+  await SpecialPowers.pushPrefEnv({
+    set: [["browser.tabs.selectMRUOnClose", true]],
+  });
+
   const [tab1, tab2, tab3] = [
     BrowserTestUtils.addTab(gBrowser, URL1),
     BrowserTestUtils.addTab(gBrowser, URL2),
@@ -42,7 +46,7 @@ add_task(async function test_blurToRecentlyClosedTab() {
 add_task(async function test_closeToLastTab() {
   await SpecialPowers.pushPrefEnv({
     set: [
-      ["zen.tabs.select-recently-used-on-close", false],
+      ["browser.tabs.selectMRUOnClose", false],
       ["zen.view.show-newtab-button-top", false],
     ],
   });
@@ -77,4 +81,30 @@ add_task(async function test_closeToLastTab() {
 
   gBrowser.removeTab(tab3);
   await SpecialPowers.popPrefEnv();
+});
+
+add_task(async function test_oldPrefIsCarriedOver() {
+  const { gZenUIMigration } = ChromeUtils.importESModule(
+    "resource:///modules/ZenUIMigration.sys.mjs"
+  );
+  const oldPref = "zen.tabs.select-recently-used-on-close";
+  const newPref = "browser.tabs.selectMRUOnClose";
+  const expected = !Services.prefs.getBoolPref(newPref);
+  Services.prefs.setBoolPref(oldPref, expected);
+  registerCleanupFunction(() => {
+    Services.prefs.clearUserPref(oldPref);
+    Services.prefs.clearUserPref(newPref);
+  });
+
+  gZenUIMigration.init(true);
+
+  Assert.equal(
+    Services.prefs.getBoolPref(newPref),
+    expected,
+    "The value set on the old pref moves to the new one"
+  );
+  Assert.ok(
+    !Services.prefs.prefHasUserValue(oldPref),
+    "And the old pref is cleared"
+  );
 });

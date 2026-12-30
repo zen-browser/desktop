@@ -4,33 +4,6 @@
 
 import { nsZenDOMOperatedFeature } from "chrome://browser/content/zen-components/ZenCommonUtils.mjs";
 
-function formatRelativeTime(timestamp) {
-  const now = Date.now();
-
-  const sec = Math.floor((now - timestamp) / 1000);
-  if (sec < 60) {
-    return "Just now";
-  }
-
-  const min = Math.floor(sec / 60);
-  if (min < 60) {
-    return `${min} minute${min === 1 ? "" : "s"} ago`;
-  }
-
-  const hour = Math.floor(min / 60);
-  if (hour < 24) {
-    return `${hour} hour${hour === 1 ? "" : "s"} ago`;
-  }
-
-  const day = Math.floor(hour / 24);
-  if (day < 30) {
-    return `${day} day${day === 1 ? "" : "s"} ago`;
-  }
-
-  const month = Math.floor(day / 30);
-  return `${month} month${month === 1 ? "" : "s"} ago`;
-}
-
 function groupIsCollapsiblePins(group) {
   return group?.tagName.toLowerCase() === "zen-workspace-collapsible-pins";
 }
@@ -1154,6 +1127,9 @@ class nsZenFolders extends nsZenDOMOperatedFeature {
   #populateTabsList(group) {
     const tabsList = this.#popup.querySelector("#zen-folder-tabs-list");
     tabsList.replaceChildren();
+    const timeFormat = new Services.intl.RelativeTimeFormat(
+      Services.locale.appLocaleAsBCP47
+    );
 
     for (const tab of group.tabs) {
       if (!this.#shouldAppearOnTabSearch(tab, group)) {
@@ -1192,7 +1168,7 @@ class nsZenFolders extends nsZenDOMOperatedFeature {
 
       const secondaryLabel = document.createElement("div");
       secondaryLabel.className = "tab-list-item-secondary-label";
-      secondaryLabel.textContent = `${formatRelativeTime(tab.lastAccessed)} • ${tab.group.label}`;
+      secondaryLabel.textContent = `${timeFormat.formatBestUnit(new Date(tab.lastAccessed))} • ${tab.group.label}`;
 
       labelsContainer.append(mainLabel, secondaryLabel);
       content.append(icon, labelsContainer);

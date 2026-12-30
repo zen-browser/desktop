@@ -720,6 +720,14 @@ window.gZenVerticalTabsManager = {
     Services.prefs.setBoolPref("zen.tabs.vertical.right-side", newVal);
   },
 
+  // Where extension buttons go: the URL bar, or its overflow list.
+  get extensionButtonsContainer() {
+    if (gURLBar._isOverflowingItems) {
+      return document.getElementById("zen-overflow-extensions-list");
+    }
+    return document.getElementById("page-action-buttons").parentElement;
+  },
+
   appendCustomizableItem(target, child, placements = []) {
     if (
       this._hasSetSingleToolbar &&

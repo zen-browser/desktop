@@ -78,6 +78,17 @@ export class ZenBoostsParent extends JSWindowActorParent {
     this.#zapBar = bar;
   }
 
+  get #boostDomain() {
+    const uri = this.manager?.documentURI;
+    if (
+      this.browsingContext.parent ||
+      !lazy.gZenBoostsManager.canBoostSite(uri)
+    ) {
+      return null;
+    }
+    return uri.asciiHost;
+  }
+
   /**
    * Observer callback that handles boost update notifications.
    * Sends a message to child actors when boosts are updated.
@@ -134,19 +145,17 @@ export class ZenBoostsParent extends JSWindowActorParent {
           );
           break;
         }
-        Services.obs.notifyObservers(null, topic, msg);
+        Services.obs.notifyObservers(
+          this.browsingContext.top.embedderElement,
+          topic,
+          msg
+        );
         break;
       }
       case "ZenBoost:ZapSelector": {
-        const data = message.data;
-
-        if (!data.action) {
-          break;
-        }
-        if (!data.selector) {
-          break;
-        }
-        if (!data.domain) {
+        const data = message.data ?? {};
+        const domain = this.#boostDomain;
+        if (!domain || typeof data.selector !== "string" || !data.selector) {
           break;
         }
 
@@ -154,13 +163,13 @@ export class ZenBoostsParent extends JSWindowActorParent {
         if (data.action == "add") {
           lazy.gZenBoostsManager.addZapSelectorToActive(
             data.selector,
-            data.domain,
+            domain,
             mode
           );
         } else if (data.action == "remove") {
           lazy.gZenBoostsManager.removeZapSelectorToActive(
             data.selector,
-            data.domain,
+            domain,
             mode
           );
         } else if (data.action == "clear") {
@@ -168,7 +177,7 @@ export class ZenBoostsParent extends JSWindowActorParent {
             ? data.selectors.filter(entry => typeof entry === "string")
             : null;
           lazy.gZenBoostsManager.clearZapSelectorsForActive(
-            data.domain,
+            domain,
             data.mode ? mode : null,
             selectors
           );
@@ -176,7 +185,7 @@ export class ZenBoostsParent extends JSWindowActorParent {
         break;
       }
       case "ZenBoost:GetZapSelectors": {
-        const domain = message.data;
+        const domain = this.#boostDomain;
         if (
           !domain ||
           !lazy.gZenBoostsManager.registeredBoostForDomain(domain)

@@ -2102,6 +2102,7 @@ class nsZenWorkspaces {
     // note: We are calling this even though it is also called in `updateTabsContainers`. This is mostly
     // due to a race condition where the workspace strip is not updated before the tabs are moved.
     this.makeSureEmptyTabIsFirst();
+    this.#fixTabPositions();
     gBrowser.pinnedTabsContainer =
       this.pinnedTabsContainer || gBrowser.pinnedTabsContainer;
     gBrowser.tabContainer.pinnedTabsContainer =
@@ -2159,7 +2160,6 @@ class nsZenWorkspaces {
         gBrowser.TabStateFlusher.flush(emptyTab.linkedBrowser);
       }
     }
-    this.#fixTabPositions();
   }
 
   #fixTabPositions() {
@@ -2168,26 +2168,9 @@ class nsZenWorkspaces {
       this.tabContainer._invalidateCachedTabs();
     }
     // Fix tabs _index values relative to the actual order
-    const tabs = gBrowser.tabs;
-    const usedGroups = new Set();
-    let tPos = 0; // _index is used for the session store, not needed for folders
-    let pPos = 0; // _pPos is used for the pinned tabs manager
-    const recurseFolder = tab => {
-      if (tab.group) {
-        recurseFolder(tab.group);
-        if (!usedGroups.has(tab.group.id)) {
-          usedGroups.add(tab.group.id);
-          tab.group._pPos = pPos++;
-        }
-      }
-    };
-    for (const tab of tabs) {
-      recurseFolder(tab);
-      tab._index = tPos++;
-      if (!tab.hasAttribute("zen-empty-tab")) {
-        tab._pPos = pPos++;
-      }
-    }
+    gBrowser.tabs.forEach((tab, index) => {
+      tab._index = index;
+    });
   }
 
   #updatePaddingTopOnTabs(
@@ -3058,6 +3041,7 @@ class nsZenWorkspaces {
 
   updateTabsContainers(target = undefined, forAnimation = false) {
     this.makeSureEmptyTabIsFirst();
+    this.#fixTabPositions();
     if (target && !target.target?.parentNode) {
       target = null;
     }
@@ -3509,16 +3493,21 @@ class nsZenWorkspaces {
   }
 
   getTabsToExclude(aTab) {
-    const tabWorkspaceId = aTab.getAttribute("zen-workspace-id");
+    // Essentials don't belong to any space, so compare against the active one.
+    // Otherwise, every regular tab would be excluded. See gh-17317.
+    const tabWorkspaceId =
+      aTab.getAttribute("zen-workspace-id") || this.activeWorkspace;
     const containerId = aTab.getAttribute("usercontextid") ?? "0";
     return gBrowser.tabs.filter(
       tab =>
-        !this._shouldShowTab(
+        tab.hasAttribute("discarded-skip-on-close") ||
+        (!this._shouldShowTab(
           tab,
           tabWorkspaceId,
           containerId,
           this._workspaceCache
-        ) && !tab.hasAttribute("zen-empty-tab")
+        ) &&
+          !tab.hasAttribute("zen-empty-tab"))
     );
   }
 

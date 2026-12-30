@@ -11,6 +11,10 @@
   value: false
   locked: true
 
+- name: datareporting.usage.uploadEnabled
+  value: false
+  locked: true
+
 - name: toolkit.telemetry.unified
   value: false
   locked: true
@@ -89,6 +93,15 @@
 
 - name: app.normandy.api_url
   value: ""
+  locked: true
+
+# Firefox Accounts
+- name: identity.fxaccounts.telemetry.clientInfoPing.enabled
+  value: false
+  locked: true
+
+- name: identity.fxaccounts.telemetry.clientAssociationPing.enabled
+  value: false
   locked: true
 
 # Crash Reports

@@ -548,7 +548,10 @@ export class nsZenUrlbarController {
     );
 
     const updateHint = () => this.#updateSiteSearchHint();
-    for (const type of ["input", "keyup", "focus", "blur"]) {
+    for (const type of ["input", "keyup"]) {
+      gURLBar.addEventListener(type, updateHint);
+    }
+    for (const type of ["focus", "blur"]) {
       gURLBar.inputField.addEventListener(type, updateHint);
     }
     gURLBar.controller.addListener({ onQueryResults: updateHint });

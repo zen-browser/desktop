@@ -8,6 +8,9 @@
 - name: browser.sessionstore.restore_pinned_tabs_on_demand
   value: true
 
+- name: browser.tabs.selectMRUOnClose
+  value: true
+
 - name: browser.tabs.hoverPreview.enabled
   value: false
 

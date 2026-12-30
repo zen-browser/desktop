@@ -57,14 +57,10 @@ add_task(async function test_SchemaStillAcceptsHttpAndHttps() {
 add_task(async function test_SplitLinkNeverLoadsADangerousScheme() {
   for (const url of DANGEROUS_URLS) {
     const loaded = [];
-    const restoreTab = stubMethod(
-      gBrowser,
-      "addTrustedTab",
-      function (...args) {
-        loaded.push(args[0]);
-        return Object.getPrototypeOf(this).addTrustedTab.apply(this, args);
-      }
-    );
+    const restoreTab = stubMethod(gBrowser, "addTab", function (...args) {
+      loaded.push(args[0]);
+      return Object.getPrototypeOf(this).addTab.apply(this, args);
+    });
     const restorePreview = stubSharePreview(splitDoc(url));
     const restoreToast = stubMethod(gZenUIManager, "showToast", () => {});
 
@@ -78,7 +74,7 @@ add_task(async function test_SplitLinkNeverLoadsADangerousScheme() {
       `the import ran for ${url}`
     );
 
-    Assert.ok(!loaded.includes(url), `${url} never reaches addTrustedTab`);
+    Assert.ok(!loaded.includes(url), `${url} never reaches addTab`);
     Assert.ok(
       !gBrowser.tabs.some(t => t.linkedBrowser?.currentURI?.spec === url),
       `and no tab in the window is pointed at ${url}`

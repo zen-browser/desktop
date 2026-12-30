@@ -3784,10 +3784,12 @@ class nsZenWorkspaces {
     if (!parent || this._processingResize) {
       return;
     }
+    const children = parent.children;
     if (!gZenPinnedTabManager.expandedSidebarMode) {
-      for (const icon of parent.children) {
-        if (icon.tagName === "toolbarbutton") {
-          icon.style.width = ""; // Reset to default size when in expanded mode
+      for (const icon of children) {
+        // Reset to default size when in expanded mode.
+        if (icon.tagName === "toolbarbutton" && icon.style.width) {
+          icon.style.width = "";
         }
       }
       parent.removeAttribute("icons-overflow");
@@ -3798,31 +3800,33 @@ class nsZenWorkspaces {
     const separation = 3; // Space between icons
 
     // Calculate the total width needed for all icons
-    const totalWidth = Array.from(parent.children).reduce((width, icon) => {
+    let totalWidth = 0;
+    for (const icon of children) {
       if (icon.tagName === "toolbarbutton") {
-        return width + minButtonSize + separation;
+        totalWidth += minButtonSize + separation;
       }
-      return width;
-    }, 0);
+    }
 
     // Check if the total width exceeds the parent's width.
     const parentWidth =
       window.windowUtils.getBoundsWithoutFlushing(parent).width;
     if (totalWidth > parentWidth) {
-      parent.setAttribute("icons-overflow", "true");
-    } else {
+      if (parent.getAttribute("icons-overflow") !== "true") {
+        parent.setAttribute("icons-overflow", "true");
+      }
+    } else if (parent.hasAttribute("icons-overflow")) {
       parent.removeAttribute("icons-overflow");
     }
 
     // Set the width of each icon to the maximum size they can fit on
     const widthPerButton = Math.max(
-      (parentWidth - separation * (parent.children.length - 1)) /
-        parent.children.length,
+      (parentWidth - separation * (children.length - 1)) / children.length,
       minButtonSize
     );
-    for (const icon of parent.children) {
-      if (icon.tagName === "toolbarbutton") {
-        icon.style.width = `${Math.min(widthPerButton, maxButtonSize)}px`;
+    const iconWidth = `${Math.min(widthPerButton, maxButtonSize)}px`;
+    for (const icon of children) {
+      if (icon.tagName === "toolbarbutton" && icon.style.width !== iconWidth) {
+        icon.style.width = iconWidth;
       }
     }
   }

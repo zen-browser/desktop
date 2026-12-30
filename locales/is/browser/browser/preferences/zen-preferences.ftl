@@ -183,6 +183,7 @@ zen-text-action-copy-url-shortcut = Afrita fyrirliggjandi slóð
 zen-text-action-copy-url-markdown-shortcut = Afrita fyrirliggjandi slóð sem Markdown
 zen-rename-tab-shortcut = Endurnefna flipa
 zen-toggle-pin-tab-shortcut = Víxla festingu flipa af/á
+zen-toggle-developer-mode-shortcut = Toggle Developer Mode
 zen-compact-mode-shortcut-show-sidebar = Víxla fljótandi hliðarstiku af/á
 zen-compact-mode-shortcut-toggle = Víxla þjöppuðu viðmóti af/á
 zen-glance-expand = Víkka Skyndisýn

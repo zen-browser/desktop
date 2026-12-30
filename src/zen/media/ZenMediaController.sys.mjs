@@ -250,12 +250,7 @@ class ZenMediaCard {
     this.updatePosition();
   }
 
-  updatePosition() {
-    if (this.#updateInterval) {
-      this.window.clearInterval(this.#updateInterval);
-      this.#updateInterval = null;
-    }
-
+  #updatePositionDisplay() {
     if (this.duration >= 900_000) {
       this.element.setAttribute("media-position-hidden", "true");
       return;
@@ -269,22 +264,42 @@ class ZenMediaCard {
     this.currentTimeEl.textContent = this.formatSecondsToTime(this.position);
     this.durationEl.textContent = this.formatSecondsToTime(this.duration);
     this.progressBar.value = (this.position / this.duration) * 100;
+  }
 
-    this.#updateInterval = this.window.setInterval(() => {
-      if (this.controller?.isPlaying) {
-        this.position += 1 * this.playbackRate;
-        if (this.position > this.duration) {
-          this.position = this.duration;
-        }
-        this.currentTimeEl.textContent = this.formatSecondsToTime(
-          this.position
-        );
-        this.progressBar.value = (this.position / this.duration) * 100;
-      } else {
+  #syncUpdateInterval() {
+    const shouldTick =
+      this.controller?.isPlaying &&
+      this.duration > 0 &&
+      this.duration < 900_000;
+
+    if (!shouldTick) {
+      if (this.#updateInterval) {
         this.window.clearInterval(this.#updateInterval);
         this.#updateInterval = null;
       }
+      return;
+    }
+
+    if (this.#updateInterval) {
+      return;
+    }
+
+    this.#updateInterval = this.window.setInterval(() => {
+      if (!this.controller?.isPlaying) {
+        this.#syncUpdateInterval();
+        return;
+      }
+      this.position = Math.min(
+        this.position + 1 * this.playbackRate,
+        this.duration
+      );
+      this.#updatePositionDisplay();
     }, 1000);
+  }
+
+  updatePosition() {
+    this.#updatePositionDisplay();
+    this.#syncUpdateInterval();
   }
 
   formatSecondsToTime(seconds) {

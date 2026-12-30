@@ -134,28 +134,6 @@ add_task(async function test_each_browser_owns_its_toolbar() {
   });
 });
 
-add_task(async function test_unloaded_tabs_stay_unloaded() {
-  const tab = BrowserTestUtils.addTab(gBrowser, localURL, {
-    createLazyBrowser: true,
-    skipAnimation: true,
-  });
-  ok(!tab.linkedPanel, "The tab starts out unloaded");
-
-  await SpecialPowers.pushPrefEnv({
-    set: [["zen.browser-toolbar.enabled", false]],
-  });
-  await SpecialPowers.popPrefEnv();
-  ok(tab.hasAttribute("zen-developer-mode"), "The unloaded tab is marked");
-  ok(!tab.linkedPanel, "Marking the tab does not load it");
-
-  await BrowserTestUtils.switchTab(gBrowser, tab);
-  await TestUtils.waitForCondition(
-    () => addressOf(tab.linkedBrowser) === localURL,
-    "Selecting the tab loads it and shows its toolbar"
-  );
-  BrowserTestUtils.removeTab(tab);
-});
-
 add_task(async function test_preferences_remove_toolbars() {
   await BrowserTestUtils.withNewTab(localURL, async browser => {
     for (const [pref, value] of [

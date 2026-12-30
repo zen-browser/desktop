@@ -137,8 +137,8 @@ export class nsZenSessionManager {
 
   async #getBackupRecoveryOrder() {
     let backupFiles = [
-      PathUtils.join(this.#backupFolderPath, "clean.jsonlz4"),
       PathUtils.join(this.#backupFolderPath, "recovery.baklz4"),
+      PathUtils.join(this.#backupFolderPath, "clean.jsonlz4"),
     ];
     let prefix = PathUtils.join(this.#backupFolderPath, "zen-sessions-");
     try {
@@ -619,7 +619,10 @@ export class nsZenSessionManager {
       // browsing mode. We also don't want to save if there are no windows.
       return;
     }
-    if (this.#sidebarWithoutCloning?.spaces?.length) {
+    // JSONFile's backupTo option already keeps the previous session file as
+    // recovery.baklz4 when it writes a new one, so clean.jsonlz4 is only
+    // needed as the fallback when automatic backups are disabled.
+    if (!SHOULD_BACKUP_FILE && this.#sidebarWithoutCloning?.spaces?.length) {
       const cleanPath = PathUtils.join(this.#backupFolderPath, "clean.jsonlz4");
       IOUtils.copy(this.#storeFilePath, cleanPath, { recursive: true }).catch(
         () => {

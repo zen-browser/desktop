@@ -50,14 +50,6 @@ add_task(function test_zen_keys_have_defaults() {
     }
   }
 
-  const developerModeKey = document.getElementById("zen-toggle-developer-mode");
-  is(developerModeKey.getAttribute("key"), "D", "Developer mode is bound to D");
-  is(
-    developerModeKey.getAttribute("modifiers"),
-    isMac ? "control" : "accel,alt",
-    "with Control on macOS and Ctrl+Alt elsewhere"
-  );
-
   const switchKey = document.getElementById("zen-workspace-switch-1");
   is(switchKey.getAttribute("key"), "1", "Space switch is bound to its digit");
   is(

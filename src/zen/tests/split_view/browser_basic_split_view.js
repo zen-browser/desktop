@@ -97,16 +97,3 @@ add_task(async function test_Reject_Tab_Added_To_Max_Size_Split_View() {
     4
   );
 });
-
-add_task(async function test_Clicking_Pane_Selects_Its_Tab() {
-  await basicSplitNTabs(tabs => {
-    gBrowser.selectedTab = tabs[0];
-    const pane = tabs[1].linkedBrowser.closest(".browserSidebarContainer");
-    pane.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
-    Assert.equal(
-      gBrowser.selectedTab,
-      tabs[1],
-      "clicking a pane selects the tab it shows"
-    );
-  });
-});

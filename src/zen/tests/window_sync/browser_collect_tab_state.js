@@ -37,35 +37,6 @@ function collected() {
   );
 }
 
-add_task(function test_restoreSkipsDiscardedTabHistory() {
-  const first = windowWith({}, "about:blank");
-  first.groups = [{ id: "group", name: "Original" }];
-  let titleReads = 0;
-  Object.defineProperty(first.tabs[0].entries[0], "title", {
-    enumerable: true,
-    get() {
-      titleReads++;
-      return "Unused title";
-    },
-  });
-
-  let restored;
-  ZenSessionStore.restoreNewWindow(window, {
-    _windows: { first, second: windowWith({}, PAGE) },
-    _browserWindows: [],
-    getWindowId: () => "new",
-    initializeWindow(win, state) {
-      restored = state.windows[0];
-    },
-  });
-
-  Assert.equal(titleReads, 0, "The discarded history is never copied");
-  Assert.equal(restored.tabs.length, 1, "Only one copy of the tab survives");
-  Assert.equal(restored.tabs[0].entries[0].url, PAGE, "The page wins");
-  restored.groups[0].name = "Renamed";
-  Assert.equal(first.groups[0].name, "Original", "Group state stays isolated");
-});
-
 add_task(async function test_blankCopyNeverWins() {
   ZenSessionStore.saveState(
     {

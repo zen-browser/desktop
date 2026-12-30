@@ -51,6 +51,45 @@ export class ZenContentHandlerParent extends JSWindowActorParent {
         window.gZenGlanceManager.lastLinkClickData = message.data;
         break;
       }
+      case "ZenContentHandler:RevealSidebar": {
+        const { side, edgeOffset } = message.data ?? {};
+        if (
+          !window.closed &&
+          (side === "left" || side === "right") &&
+          Number.isFinite(edgeOffset) &&
+          edgeOffset >= 0
+        ) {
+          window.gZenCompactModeManager?.revealSidebarFromTouch(
+            side,
+            this.browsingContext.top.embedderElement,
+            edgeOffset
+          );
+        }
+        break;
+      }
+      case "ZenContentHandler:HideSidebar": {
+        const { side } = message.data ?? {};
+        if (!window.closed && (side === "left" || side === "right")) {
+          window.gZenCompactModeManager?.hideSidebarFromTouch(side);
+        }
+        break;
+      }
+      case "ZenContentHandler:RevealToolbar": {
+        const { edgeOffset } = message.data ?? {};
+        if (!window.closed && Number.isFinite(edgeOffset) && edgeOffset >= 0) {
+          window.gZenCompactModeManager?.revealToolbarFromTouch(
+            this.browsingContext.top.embedderElement,
+            edgeOffset
+          );
+        }
+        break;
+      }
+      case "ZenContentHandler:HideToolbar": {
+        if (!window.closed) {
+          window.gZenCompactModeManager?.hideToolbarFromTouch();
+        }
+        break;
+      }
       default:
         console.warn(`[ZenContentHandler]: Unknown message: ${message.name}`);
     }

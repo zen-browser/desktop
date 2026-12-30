@@ -51,6 +51,17 @@ let JSWINDOWACTORS = {
         click: {
           capture: true,
         },
+        touchstart: {
+          capture: true,
+          mozSystemGroup: true,
+          passive: true,
+        },
+        touchmove: {
+          capture: true,
+          mozSystemGroup: true,
+          passive: true,
+          createActor: false,
+        },
       },
     },
     remoteTypes: ["web", "file"],

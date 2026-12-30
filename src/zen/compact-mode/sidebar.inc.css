@@ -4,6 +4,17 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 
+#navigator-toolbox[zen-user-show],
+#navigator-toolbox:not(
+  [zen-has-hover],
+  [zen-has-empty-tab],
+  [has-popup-menu],
+  [movingtab],
+  [zen-compact-mode-active]
+) {
+  -moz-window-dragging: no-drag;
+}
+
 &:not([zen-compact-animating]) {
   #zen-dragover-background {
     width: calc(100% - var(--zen-toolbox-padding) * 2 - 4px);

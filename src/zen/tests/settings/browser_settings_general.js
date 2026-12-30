@@ -3,6 +3,40 @@
 
 "use strict";
 
+add_task(async function test_reuse_window_on_launch() {
+  const pref = "zen.window-reuse-on-launch";
+  await SpecialPowers.pushPrefEnv({ set: [[pref, false]] });
+  let win;
+  try {
+    win = await openSettingsWindow(() => ZenSettings.open("general"));
+    const toggle = toggleFor(win, pref);
+    if (AppConstants.platform !== "win") {
+      ok(!toggle, "Window reuse is only offered on Windows");
+      return;
+    }
+    ok(
+      BrowserTestUtils.isVisible(toggle),
+      "Window reuse is visible in General settings"
+    );
+    ok(
+      !Services.prefs.getDefaultBranch("").getBoolPref(pref),
+      "Window reuse defaults to off"
+    );
+    ok(!toggle.pressed, "The toggle shows the disabled preference");
+    await clickToggle(toggle);
+    ok(Services.prefs.getBoolPref(pref), "The toggle enables window reuse");
+    await clickToggle(toggle);
+    ok(!Services.prefs.getBoolPref(pref), "The toggle disables window reuse");
+    Services.prefs.setBoolPref(pref, true);
+    ok(toggle.pressed, "The toggle follows preference changes");
+  } finally {
+    await SpecialPowers.popPrefEnv();
+    if (win) {
+      await BrowserTestUtils.closeWindow(win);
+    }
+  }
+});
+
 add_task(async function test_download_location() {
   const folder = Services.dirsvc.get("TmpD", Ci.nsIFile);
   await SpecialPowers.pushPrefEnv({

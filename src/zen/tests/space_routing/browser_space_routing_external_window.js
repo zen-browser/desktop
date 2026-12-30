@@ -147,6 +147,9 @@ add_task(async function test_command_line_uri_opens_in_the_matching_window() {
     null,
     Ci.nsICommandLine.STATE_REMOTE_EXPLICIT
   );
+  Cc["@mozilla.org/browser/clh;1"]
+    .getService(Ci.nsICommandLineHandler)
+    .handle(cmdLine);
   Cc["@mozilla.org/browser/final-clh;1"]
     .getService(Ci.nsICommandLineHandler)
     .handle(cmdLine);

@@ -2,6 +2,10 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
+- name: zen.window-reuse-on-launch
+  value: false
+  condition: "defined(XP_WIN)"
+
 # Mica effect preferences for Windows
 - name: widget.windows.mica
   value: true

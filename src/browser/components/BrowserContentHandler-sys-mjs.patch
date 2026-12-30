@@ -1,5 +1,5 @@
 diff --git a/browser/components/BrowserContentHandler.sys.mjs b/browser/components/BrowserContentHandler.sys.mjs
-index 17f9d8e8905bc2c71150af26c19da4f118c6d8b5..a0299e823362c553990df2be3577b192fea44e28 100644
+index 3c71921c795a1787879eee2d5b54b2bb28e869dd..eed75d5fd57d22b3e806f02547ff31dfc95a2dd9 100644
 --- a/browser/components/BrowserContentHandler.sys.mjs
 +++ b/browser/components/BrowserContentHandler.sys.mjs
 @@ -27,6 +27,8 @@ ChromeUtils.defineESModuleGetters(lazy, {
@@ -11,7 +11,45 @@ index 17f9d8e8905bc2c71150af26c19da4f118c6d8b5..a0299e823362c553990df2be3577b192
  });
  
  /**
-@@ -672,6 +674,61 @@ nsBrowserContentHandler.prototype = {
+@@ -477,3 +479,27 @@ function spinResolve(promise) {
++function tryReuseWindowOnLaunch(cmdLine) {
++  if (
++    AppConstants.platform == "win" &&
++    cmdLine.state != Ci.nsICommandLine.STATE_INITIAL_LAUNCH &&
++    !cmdLine.preventDefault &&
++    !cmdLine.length &&
++    !gKiosk &&
++    Services.prefs.getBoolPref("zen.window-reuse-on-launch", false)
++  ) {
++    let win = lazy.BrowserWindowTracker.getTopWindow({
++      private: lazy.PrivateBrowsingUtils.permanentPrivateBrowsing,
++      allowFromInactiveWorkspace: true,
++    });
++    if (win) {
++      if (win.windowState == win.STATE_MINIMIZED) {
++        win.restore();
++      }
++      win.focus();
++      return true;
++    }
++  }
++  return false;
++}
++
+ export function nsBrowserContentHandler() {
+   if (!gBrowserContentHandler) {
+     gBrowserContentHandler = this;
+@@ -493,5 +519,9 @@ nsBrowserContentHandler.prototype = {
+   /* nsICommandLineHandler */
+   handle: function bch_handle(cmdLine) {
++    if (tryReuseWindowOnLaunch(cmdLine)) {
++      cmdLine.preventDefault = true;
++      return;
++    }
+     if (
+       cmdLine.handleFlag("kiosk", false) ||
+       cmdLine.handleFlagWithParam("kiosk-monitor", false)
+@@ -682,6 +712,61 @@ nsBrowserContentHandler.prototype = {
        }
      }
  
@@ -73,7 +111,7 @@ index 17f9d8e8905bc2c71150af26c19da4f118c6d8b5..a0299e823362c553990df2be3577b192
      var searchParam = cmdLine.handleFlagWithParam("search", false);
      if (searchParam) {
        doSearch(searchParam, cmdLine);
-@@ -743,6 +800,8 @@ nsBrowserContentHandler.prototype = {
+@@ -753,6 +838,8 @@ nsBrowserContentHandler.prototype = {
        "  --url-background <url> Open <url> in a background tab.\n" +
        "  --data <data-URL>  Open a data: URL.\n" +
        "  --private-window [<url>] Open <url> in a new private window.\n";
@@ -82,7 +120,7 @@ index 17f9d8e8905bc2c71150af26c19da4f118c6d8b5..a0299e823362c553990df2be3577b192
      if (AppConstants.platform == "win") {
        info += "  --preferences      Open Options dialog.\n";
      } else {
-@@ -1329,15 +1388,43 @@ function handURIToExistingBrowser(
+@@ -1341,15 +1428,43 @@ function handURIToExistingBrowser(
    let navWin = lazy.BrowserWindowTracker.getTopWindow({
      private: allowPrivate,
    });
@@ -127,7 +165,7 @@ index 17f9d8e8905bc2c71150af26c19da4f118c6d8b5..a0299e823362c553990df2be3577b192
    if (pending) {
      // Note that we cannot make this function async as some callers rely on
      // catching exceptions it can throw in some cases and some of those callers
-@@ -1828,6 +1915,7 @@ nsDefaultCommandLineHandler.prototype = {
+@@ -1810,6 +1925,7 @@ nsDefaultCommandLineHandler.prototype = {
            ({ where }) => where == Ci.nsIBrowserDOMWindow.OPEN_DEFAULTWINDOW
          ).length <= 1;
        let windowURLs = [];
@@ -135,7 +173,7 @@ index 17f9d8e8905bc2c71150af26c19da4f118c6d8b5..a0299e823362c553990df2be3577b192
        for (let { uri, principal, where } of urls) {
          if (
            shouldOpenInExistingWindow ||
-@@ -1843,6 +1931,10 @@ nsDefaultCommandLineHandler.prototype = {
+@@ -1825,6 +1941,10 @@ nsDefaultCommandLineHandler.prototype = {
              }
            }
          }
@@ -146,7 +184,7 @@ index 17f9d8e8905bc2c71150af26c19da4f118c6d8b5..a0299e823362c553990df2be3577b192
          windowURLs.push(uri.spec);
        }
  
-@@ -1850,6 +1942,17 @@ nsDefaultCommandLineHandler.prototype = {
+@@ -1832,6 +1952,17 @@ nsDefaultCommandLineHandler.prototype = {
        if (windowURLs.length) {
          openBrowserWindow(cmdLine, lazy.gSystemPrincipal, windowURLs);
        }

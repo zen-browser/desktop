@@ -3,6 +3,7 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 [DEFAULT]
+prefs = ["zen.window-reuse-on-launch=true"]
 support-files = [
   "head.js",
 ]
@@ -18,6 +19,9 @@ support-files = [
 ["browser_little_window_new_tabs.js"]
 
 ["browser_little_window_open_in_space.js"]
+
+["browser_little_window_relaunch.js"]
+skip-if = ["os != 'win'"]
 
 ["browser_little_window_session.js"]
 

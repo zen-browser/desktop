@@ -41,6 +41,7 @@ zen-settings-window-startup-header = Startup
 zen-settings-window-launch-on-login = Open { -brand-short-name } automatically when your computer starts up
 zen-settings-window-restore-session = Open previous windows and tabs
 zen-settings-window-continue-where-left-off = Continue where you left off
+zen-settings-window-reuse-window-on-launch = Focus an open window when launching { -brand-short-name }
 zen-settings-window-check-default-browser = Always check if { -brand-short-name } is your default browser
 zen-settings-window-downloads-header = Downloads
 zen-settings-window-download-location = Download location

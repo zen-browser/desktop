@@ -103,20 +103,21 @@ add_task(async function test_external_link_for_a_window_still_starting() {
 });
 
 add_task(async function test_external_link_from_the_command_line() {
-  const handler = Cc["@mozilla.org/browser/final-clh;1"].getService(
-    Ci.nsICommandLineHandler
-  );
   const opened = TestUtils.topicObserved(
     "browser-delayed-startup-finished",
     subject => ZenLittleWindow.isLittleWindow(subject)
   );
-  handler.handle(
-    Cu.createCommandLine(
-      ["-url", TEST_URL],
-      null,
-      Ci.nsICommandLine.STATE_REMOTE_EXPLICIT
-    )
+  const command = Cu.createCommandLine(
+    ["-url", TEST_URL],
+    null,
+    Ci.nsICommandLine.STATE_REMOTE_EXPLICIT
   );
+  Cc["@mozilla.org/browser/clh;1"]
+    .getService(Ci.nsICommandLineHandler)
+    .handle(command);
+  Cc["@mozilla.org/browser/final-clh;1"]
+    .getService(Ci.nsICommandLineHandler)
+    .handle(command);
   const [win] = await opened;
   await BrowserTestUtils.browserLoaded(
     win.gBrowser.selectedBrowser,

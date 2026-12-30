@@ -71,6 +71,12 @@
                 <html:span class="zen-settings-row-text" data-l10n-id="zen-settings-window-continue-where-left-off"/>
                 <html:moz-toggle class="zen-settings-toggle" data-pref="zen.workspaces.continue-where-left-off"/>
               </html:div>
+#ifdef XP_WIN
+              <html:div class="zen-settings-row zen-settings-toggle-row">
+                <html:span class="zen-settings-row-text" data-l10n-id="zen-settings-window-reuse-window-on-launch"/>
+                <html:moz-toggle class="zen-settings-toggle" data-pref="zen.window-reuse-on-launch"/>
+              </html:div>
+#endif
               <html:div class="zen-settings-row zen-settings-toggle-row">
                 <html:span class="zen-settings-row-text" data-l10n-id="zen-settings-window-check-default-browser"/>
                 <html:moz-toggle class="zen-settings-toggle" data-pref="browser.shell.checkDefaultBrowser"/>

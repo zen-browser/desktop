@@ -1028,9 +1028,9 @@ class nsZenLittleWindow extends nsZenDOMOperatedFeature {
     const tab = gBrowser.selectedTab;
     if (tab.userContextId != userContextId) {
       const { browsingContext, currentURI } = tab.linkedBrowser;
-      const loading = browsingContext.mostRecentLoadingSessionHistoryEntry;
-      if (loading && window.isBlankPageURL(currentURI.spec)) {
-        gBrowser.selectedTab = gBrowser.addTab(loading.URI.spec, {
+      if (window.isBlankPageURL(currentURI.spec)) {
+        const { URI } = browsingContext.mostRecentLoadingSessionHistoryEntry;
+        gBrowser.selectedTab = gBrowser.addTab(URI.spec, {
           userContextId,
           triggeringPrincipal:
             Services.scriptSecurityManager.createNullPrincipal({

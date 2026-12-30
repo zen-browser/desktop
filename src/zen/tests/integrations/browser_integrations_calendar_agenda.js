@@ -70,6 +70,18 @@ add_task(function test_parse_events_api() {
         end: { dateTime: iso(12 * 60) },
         hangoutLink: "javascript:alert(1)",
       },
+      ...["accepted", "tentative", "declined", "needsAction"].map(
+        responseStatus => ({
+          id: responseStatus,
+          summary: `Invite ${responseStatus}`,
+          start: { dateTime: iso(13 * 60) },
+          end: { dateTime: iso(14 * 60) },
+          attendees: [
+            { email: "boss@example.com", responseStatus: "accepted" },
+            { email: "me@example.com", self: true, responseStatus },
+          ],
+        })
+      ),
       {
         id: "c",
         summary: "Holiday",
@@ -93,7 +105,16 @@ add_task(function test_parse_events_api() {
   };
 
   const items = parseEvents(payload);
-  Assert.equal(items.length, 5, "cancelled and untitled events are dropped");
+  Assert.equal(
+    items.length,
+    7,
+    "cancelled, untitled, declined and unanswered events are dropped"
+  );
+  Assert.deepEqual(
+    items.filter(i => i.title.startsWith("Invite")).map(i => i.id),
+    ["accepted", "tentative"],
+    "An invitation shows once it is answered yes or maybe, whatever others said"
+  );
 
   Assert.ok(items[0].allDay, "the all-day event sorts first");
   Assert.equal(items[0].title, "Holiday");

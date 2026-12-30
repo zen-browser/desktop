@@ -318,8 +318,8 @@ zen-library[zen-library-downloading] .zen-library-tab[data-section="downloads"]:
   border-radius: var(--zen-border-radius-round);
   background:
     conic-gradient(
-        var(--zen-accent-button-background) var(--zen-library-download-progress, 0%),
-        currentColor 0
+        currentColor var(--zen-library-download-progress, 0%),
+        color-mix(in srgb, currentColor 20%, transparent) 0
       )
       border-box,
     color-mix(in srgb, var(--zen-primary-color), var(--zen-library-download-badge-mix-color) 80%)

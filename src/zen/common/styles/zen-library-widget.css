@@ -167,7 +167,6 @@
   background-color: color-mix(in srgb, var(--zen-primary-color), var(--zen-library-download-badge-mix-color) 80%);
   border: 3px solid transparent;
   box-shadow: var(--zen-box-shadow-glow);
-  color: var(--zen-library-widget-progress-color);
   width: var(--zen-size-25);
   height: var(--zen-size-25);
   border-radius: var(--zen-border-radius-round);
@@ -195,7 +194,6 @@
   margin: calc(-1 * var(--zen-library-widget-progress-border-width));
 
   --thickness: 3px;
-  --zen-library-widget-progress-color: var(--zen-accent-button-background);
 
   border-radius: var(--border-radius-circle);
 
@@ -205,11 +203,11 @@
   }
 
   & .zen-library-download-progress-track {
-    stroke: currentColor;
+    stroke: color-mix(in srgb, currentColor 20%, transparent);
   }
 
   & .zen-library-download-progress-arc {
-    stroke: var(--zen-library-widget-progress-color);
+    stroke: currentColor;
     stroke-dasharray: 0 100;
     rotate: -90deg;
     transform-origin: center;

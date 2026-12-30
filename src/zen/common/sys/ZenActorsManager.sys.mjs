@@ -51,6 +51,9 @@ let JSWINDOWACTORS = {
         click: {
           capture: true,
         },
+        contextmenu: {
+          capture: true,
+        },
       },
     },
     remoteTypes: ["web", "file"],

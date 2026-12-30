@@ -100,16 +100,16 @@ export class ZenContentHandlerChild extends JSWindowActorChild {
     return LINK_ACTIONS.find(action => action.modifierMask === mask);
   }
 
-  #sendClickDataToParent(node, originalTarget) {
+  #getClickData(node, originalTarget) {
     if (!node) {
       node = originalTarget;
     }
     if (!node || node.nodeType !== node.ELEMENT_NODE) {
-      return;
+      return null;
     }
     const windowUtils = this.contentWindow?.windowUtils;
     if (!windowUtils) {
-      return;
+      return null;
     }
     // Get the largest element we can get. If the `A` element
     // is a parent of the original target, use the anchor element,
@@ -133,12 +133,19 @@ export class ZenContentHandlerChild extends JSWindowActorChild {
     }
     // Change the rect to make sure we take into account zoom.
     const zoom = this.browsingContext.fullZoom;
-    this.sendAsyncMessage("ZenContentHandler:RecordLinkClickData", {
+    return {
       clientX: rect.left * zoom,
       clientY: rect.top * zoom,
       width: rect.width * zoom,
       height: rect.height * zoom,
-    });
+    };
+  }
+
+  #recordClickData(node, originalTarget) {
+    const data = this.#getClickData(node, originalTarget);
+    if (data) {
+      this.sendAsyncMessage("ZenContentHandler:RecordLinkClickData", data);
+    }
   }
 
   /**
@@ -178,15 +185,15 @@ export class ZenContentHandlerChild extends JSWindowActorChild {
     return false;
   }
 
-  on_mousedown(event) {
+  on_contextmenu(event) {
+    // The context menu can open Glance for a link or search the clicked
+    // element, so it needs the geometry of what was clicked to start the
+    // animation from.
     const { node } = this.#getTargetFromEvent(event);
-    // We record the link data anyway, even if the glance may be invoked
-    // or not. We have some cases where glance would open, for example,
-    // when clicking on a link with a different domain where glance would open.
-    // The problem is that at that stage we don't know the rect or even what
-    // element has been clicked, so we send the data here.
-    this.#sendClickDataToParent(node, event.target);
+    this.#recordClickData(node, event.target);
+  }
 
+  on_mousedown(event) {
     this.#mouseDownX = event.clientX;
     this.#mouseDownY = event.clientY;
   }
@@ -219,10 +226,15 @@ export class ZenContentHandlerChild extends JSWindowActorChild {
     }
     event.preventDefault();
     event.stopPropagation();
-    this.sendAsyncMessage(action.message, {
+    const message = {
       url: href,
       triggeringPrincipal: principal,
-    });
+    };
+    const clickData = this.#getClickData(node, event.target);
+    if (clickData) {
+      Object.assign(message, clickData);
+    }
+    this.sendAsyncMessage(action.message, message);
   }
 
   on_keydown(event) {

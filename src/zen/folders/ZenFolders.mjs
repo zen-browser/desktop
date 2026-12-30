@@ -1076,6 +1076,7 @@ class nsZenFolders extends nsZenDOMOperatedFeature {
       if (event.target !== this.#popup) {
         return;
       }
+      tabsList.replaceChildren();
       search.value = "";
       target.removeAttribute("open");
       search.removeEventListener("input", onSearchInput);

@@ -28,3 +28,7 @@
     animation: zen-dialog-fade-out-shifted 0.2s ease-in forwards;
   }
 }
+
+.content-prompt-dialog > .dialogOverlay {
+  grid-auto-rows: min(80%, var(--doc-height-px) + 2px);
+}

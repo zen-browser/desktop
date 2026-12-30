@@ -275,7 +275,6 @@ ChromeUtils.defineLazyGetter(lazy, "toolbarBackgroundElement", () => {
 
 const EXPLICIT_LIGHTNESS_TYPE = "explicit-lightness";
 const EXPLICIT_BLACKWHITE_TYPE = "explicit-black-white";
-const SYSTEM_DARK_THEME = "(-moz-system-dark-theme)";
 
 /**
  * A class that manages the theme picker for Zen Workspaces.
@@ -374,10 +373,7 @@ export class nsZenThemePicker extends nsZenMultiWindowFeature {
     this.initColorPages();
 
     const darkModeChange = this.handleDarkModeChange.bind(this);
-    this.#mediaQuery(SYSTEM_DARK_THEME).addEventListener(
-      "change",
-      darkModeChange
-    );
+    this.#systemDarkThemeQuery.addEventListener("change", darkModeChange);
 
     XPCOMUtils.defineLazyPreferenceGetter(
       this,
@@ -412,7 +408,7 @@ export class nsZenThemePicker extends nsZenMultiWindowFeature {
       2,
       apply
     );
-    this.#mediaQuery(SYSTEM_DARK_THEME).addEventListener("change", apply);
+    this.#systemDarkThemeQuery.addEventListener("change", apply);
     apply();
   }
 
@@ -474,7 +470,7 @@ export class nsZenThemePicker extends nsZenMultiWindowFeature {
         return false;
       default:
     }
-    return this.#mediaQuery(SYSTEM_DARK_THEME).matches;
+    return this.#systemDarkThemeQuery.matches;
   }
 
   get colorHarmonies() {
@@ -1612,6 +1608,10 @@ export class nsZenThemePicker extends nsZenMultiWindowFeature {
       this.#mediaQueries.set(query, list);
     }
     return list;
+  }
+
+  get #systemDarkThemeQuery() {
+    return this.#mediaQuery("(-moz-system-dark-theme)");
   }
 
   get isMica() {

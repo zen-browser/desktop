@@ -172,12 +172,15 @@ export class ZenSpacesSwipe {
     this.#toggleSwipeGestureAttr(true);
     document.addEventListener("popupshown", this, { once: true });
 
-    lazy.ZenLibrary.swipeReset();
+    // A previous Library swipe may need resetting, but a space switch
+    // shouldn't load the Library just to find out.
+    const library = customElements.get("zen-library");
+    library?.swipeReset();
     this.#addSwipe.swipeReset();
 
     event.preventDefault();
     event.stopPropagation();
-    const libraryOpen = lazy.ZenLibrary.isLibraryOpen;
+    const libraryOpen = library?.isLibraryOpen;
     this.#swipeState = {
       isGestureActive: true,
       lastDelta: 0,
@@ -186,15 +189,33 @@ export class ZenSpacesSwipe {
         "zen.workspaces.swipe-actions.delta-multiplier"
       ),
       action: libraryOpen ? ZenSpacesSwipe.ACTIONS.LIBRARY : null,
-      allowed: {
-        library: libraryOpen || lazy.ZenLibrary.readySwipeOpenLibrary(),
-        addSpace: this.#addSwipe.readySwipeAddSpace(),
-      },
+      allowed: this.#allowedEdgeActions(),
     };
     if (libraryOpen) {
-      lazy.ZenLibrary.startSwipe();
+      library.startSwipe();
     }
     this.#applySwipeThreshold(event);
+  }
+
+  #allowedEdgeActions() {
+    const ws = gZenWorkspaces;
+    if (
+      !ws.shouldSwipeEdgeActions ||
+      !Services.prefs.getBoolPref("zen.library.enabled")
+    ) {
+      return { library: false, addSpace: false };
+    }
+
+    const spaces = ws.getWorkspaces();
+    const current = ws.getActiveWorkspaceFromCache();
+    const onRight = gZenVerticalTabsManager._prefsRightSide;
+    return {
+      library:
+        current === spaces.at(onRight ? -1 : 0) &&
+        !gZenVerticalTabsManager.hidesTabsToolbar,
+      addSpace:
+        current === spaces.at(onRight ? 0 : -1) && !ws.creatingWorkspaceId,
+    };
   }
 
   #handleSwipeUpdate(event) {
@@ -259,7 +280,7 @@ export class ZenSpacesSwipe {
       return;
     }
     const { allowed } = this.#swipeState;
-    const towardsLibrary = lazy.ZenLibrary.libraryOnRight
+    const towardsLibrary = gZenVerticalTabsManager._prefsRightSide
       ? translateX < 0
       : translateX > 0;
 

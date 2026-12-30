@@ -628,25 +628,6 @@ export class ZenLibrary extends MozLitElement {
   }
 
   /**
-   * Checks if the library can be opened
-   * if a swipe would happen right now.
-   *
-   * @returns {boolean} True if library can be swiped
-   */
-  static readySwipeOpenLibrary() {
-    const spaces = gZenWorkspaces.getWorkspaces();
-    const current = gZenWorkspaces.getActiveWorkspaceFromCache();
-    const libraryEnabled = this.isAvailable;
-    const libraryOnRight = this.libraryOnRight;
-
-    return (
-      spaces.indexOf(current) === (libraryOnRight ? spaces.length - 1 : 0) &&
-      libraryEnabled &&
-      gZenWorkspaces.shouldSwipeEdgeActions
-    );
-  }
-
-  /**
    * Resets the swipe which avoids the library getting
    * stuck after a swipe is interrupted by another swipe.
    */

@@ -450,6 +450,10 @@ export class nsZenWorkspace extends MozXULElement {
     return this.querySelector("#tabs-newtab-button");
   }
 
+  get scrolledAwayFromSelectedTab() {
+    return this.#scrollToTabShown;
+  }
+
   get #scrollToTabButton() {
     return (this.#scrollToTabButtonElement ??= this.querySelector(
       ".zen-workspace-scroll-to-tab"

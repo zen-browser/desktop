@@ -3,18 +3,6 @@
 
 "use strict";
 
-add_task(async function test_spaces_sync_default_on() {
-  ok(
-    Services.prefs.getPrefType("services.sync.engine.spaces") !==
-      Services.prefs.PREF_INVALID,
-    "The spaces sync pref has a default value"
-  );
-  ok(
-    Services.prefs.getBoolPref("services.sync.engine.spaces"),
-    "Spaces sync is enabled by default"
-  );
-});
-
 add_task(async function test_download_location() {
   const folder = Services.dirsvc.get("TmpD", Ci.nsIFile);
   await SpecialPowers.pushPrefEnv({

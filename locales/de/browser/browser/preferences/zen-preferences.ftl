@@ -199,6 +199,7 @@ zen-text-action-copy-url-shortcut = Aktuelle URL kopieren
 zen-text-action-copy-url-markdown-shortcut = Aktuelle URL als Markdown kopieren
 zen-rename-tab-shortcut = Tab umbenennen
 zen-toggle-pin-tab-shortcut = Tab anheften/lösen
+zen-toggle-developer-mode-shortcut = Toggle Developer Mode
 zen-compact-mode-shortcut-show-sidebar = Schwebende Seitenleiste umschalten
 zen-compact-mode-shortcut-toggle = Kompaktmodus umschalten
 zen-glance-expand = Schnellansicht vergrößern

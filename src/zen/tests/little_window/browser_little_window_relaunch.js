@@ -20,6 +20,55 @@ function relaunch(args = [], state = Ci.nsICommandLine.STATE_REMOTE_AUTO) {
   return command;
 }
 
+add_task(async function test_relaunch_waits_for_a_pending_window() {
+  await SpecialPowers.pushPrefEnv({ set: [[REUSE_PREF, true]] });
+  const options = { private: false, allowFromInactiveWorkspace: true };
+  let opening;
+  let pending;
+  BrowserWindowTracker.untrackForTestsOnly(window);
+  try {
+    opening = BrowserWindowTracker.openWindow();
+    pending = BrowserWindowTracker.getPendingWindow(options);
+    ok(pending, "The first window is still opening");
+    is(
+      BrowserWindowTracker.getTopWindow(options),
+      null,
+      "The opening window is not tracked yet"
+    );
+    const command = relaunch();
+    ok(command.preventDefault, "The relaunch reuses the opening window");
+    if (!command.preventDefault) {
+      return;
+    }
+    ok(
+      BrowserWindowTracker.pendingWindows.has(opening),
+      "The launch handler returns before startup finishes"
+    );
+    Cc["@mozilla.org/browser/final-clh;1"]
+      .getService(Ci.nsICommandLineHandler)
+      .handle(command);
+    await pending;
+    await opening.gZenStartup.promiseInitialized;
+    ok(command.preventDefault, "The completed relaunch remains handled");
+    await TestUtils.waitForCondition(
+      () => Services.focus.activeWindow === opening,
+      "The opening window is focused after startup"
+    );
+    is(
+      [...Services.wm.getEnumerator("navigator:browser")].length,
+      2,
+      "Only the test window and the opening window exist"
+    );
+  } finally {
+    BrowserWindowTracker.track(window);
+    if (opening && !opening.closed) {
+      await pending;
+      await BrowserTestUtils.closeWindow(opening);
+    }
+    await SpecialPowers.popPrefEnv();
+  }
+});
+
 add_task(async function test_relaunch_focuses_a_regular_window() {
   await SpecialPowers.pushPrefEnv({ set: [[REUSE_PREF, true]] });
   let little;

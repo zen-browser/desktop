@@ -2335,7 +2335,8 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
     if (this.rearrangeViewEnabled) {
       return;
     }
-    const browser = event.currentTarget.querySelector("browser");
+    const container = event.target.closest?.(".browserSidebarContainer");
+    const browser = container?.querySelector("browser");
     const tab = browser && window.gBrowser.getTabForBrowser(browser);
     if (tab) {
       window.gBrowser.selectedTab = tab;

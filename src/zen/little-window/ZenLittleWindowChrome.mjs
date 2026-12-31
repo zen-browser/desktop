@@ -40,6 +40,7 @@ const UNSUPPORTED_COMMANDS = [
   "cmd_toggleCompactModeIgnoreHover",
   "cmd_zenCompactModeShowSidebar",
   "cmd_zenToggleSidebar",
+  "cmd_zenToggleToolbarLayout",
   "cmd_zenToggleTabsOnRight",
 ];
 

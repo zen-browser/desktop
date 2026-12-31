@@ -71,3 +71,40 @@ add_task(function test_glance_fallback() {
   );
   sandbox.restore();
 });
+
+add_task(async function test_toolbar_layout_toggle() {
+  const SINGLE_PREF = "zen.view.use-single-toolbar";
+  const EXPANDED_PREF = "zen.view.sidebar-expanded";
+  const waitForSingleToolbar = (expected, message) =>
+    TestUtils.waitForCondition(
+      () =>
+        document.documentElement.hasAttribute("zen-single-toolbar") == expected,
+      message
+    );
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      [SINGLE_PREF, true],
+      [EXPANDED_PREF, true],
+    ],
+  });
+  await waitForSingleToolbar(true, "the window to start with a single toolbar");
+
+  runCommand("cmd_zenToggleToolbarLayout");
+  ok(!Services.prefs.getBoolPref(SINGLE_PREF), "Toggling saves the layout");
+  await waitForSingleToolbar(false, "the window to use multiple toolbars");
+
+  runCommand("cmd_zenToggleToolbarLayout");
+  ok(Services.prefs.getBoolPref(SINGLE_PREF), "Toggling again saves it back");
+  await waitForSingleToolbar(true, "the window to return to a single toolbar");
+
+  Services.prefs.setBoolPref(EXPANDED_PREF, false);
+  await waitForSingleToolbar(false, "the collapsed sidebar to take over");
+  runCommand("cmd_zenToggleToolbarLayout");
+  ok(
+    Services.prefs.getBoolPref(EXPANDED_PREF),
+    "Toggling from a collapsed sidebar expands it"
+  );
+  await waitForSingleToolbar(true, "the single toolbar to come back");
+
+  await SpecialPowers.popPrefEnv();
+});

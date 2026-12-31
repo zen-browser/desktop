@@ -1027,9 +1027,21 @@ class nsZenLittleWindow extends nsZenDOMOperatedFeature {
 
     const tab = gBrowser.selectedTab;
     if (tab.userContextId != userContextId) {
-      TabContextMenu.contextTabs = [tab];
-      TabContextMenu.reopenInContainer(aEvent);
-      TabContextMenu.contextTabs = null;
+      const { browsingContext, currentURI } = tab.linkedBrowser;
+      if (window.isBlankPageURL(currentURI.spec)) {
+        const { URI } = browsingContext.mostRecentLoadingSessionHistoryEntry;
+        gBrowser.selectedTab = gBrowser.addTab(URI.spec, {
+          userContextId,
+          triggeringPrincipal:
+            Services.scriptSecurityManager.createNullPrincipal({
+              userContextId,
+            }),
+        });
+      } else {
+        TabContextMenu.contextTabs = [tab];
+        TabContextMenu.reopenInContainer(aEvent);
+        TabContextMenu.contextTabs = null;
+      }
       gBrowser.removeTab(tab, { animate: false });
     }
     this.#updateContainerPill();

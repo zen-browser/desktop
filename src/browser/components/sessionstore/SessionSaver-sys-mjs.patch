@@ -1,29 +1,64 @@
 diff --git a/browser/components/sessionstore/SessionSaver.sys.mjs b/browser/components/sessionstore/SessionSaver.sys.mjs
-index 325bd818bd2ed3c80e7c5d9772108e70d1180819..ce897b7661c0876f5d752e22ba3372ddd9d8707a 100644
+index 89a40ebb67f8ee7df6f5bcaee52c0284b5c8f7ff..eb4b04b417ba4bc9405048c6a72d689b6a419ae8 100644
 --- a/browser/components/sessionstore/SessionSaver.sys.mjs
 +++ b/browser/components/sessionstore/SessionSaver.sys.mjs
-@@ -42,6 +42,7 @@ const lazy = XPCOMUtils.declareLazy({
+@@ -49,11 +49,14 @@
+   PrivacyFilter: "resource://gre/modules/sessionstore/PrivacyFilter.sys.mjs",
+   PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
+   RunState: "moz-src:///browser/components/sessionstore/RunState.sys.mjs",
++  Sanitizer: "resource:///modules/Sanitizer.sys.mjs",
+   SessionFile: "moz-src:///browser/components/sessionstore/SessionFile.sys.mjs",
+   SessionStore:
      "moz-src:///browser/components/sessionstore/SessionStore.sys.mjs",
    sessionStoreLogger:
      "moz-src:///browser/components/sessionstore/SessionLogger.sys.mjs",
 +  ZenSessionStore: "resource:///modules/zen/ZenSessionManager.sys.mjs",
++  keepCurrentTabHistory: "resource:///modules/zen/ZenSessionManager.sys.mjs",
    // Minimal interval between two save operations (in ms), while the user is
    // active.
    intervalWhileActive: {
-@@ -239,7 +240,7 @@ class _SessionSaver {
+@@ -255,7 +258,7 @@
      // Cancel any pending timeouts.
      this.cancel();
- 
+
 -    if (lazy.PrivateBrowsingUtils.permanentPrivateBrowsing) {
 +    if (false) {
        // Don't save (or even collect) anything in permanent private
        // browsing mode
- 
-@@ -294,6 +295,7 @@ class _SessionSaver {
+
+@@ -308,9 +311,35 @@
+
+     // Clear cookies and storage on clean shutdown.
      this.#maybeClearCookiesAndStorage(state);
- 
++    const clearHistory = this.#maybeClearTabHistory(state);
+
      Glean.sessionRestore.collectData.stopAndAccumulate(timerId);
-+    lazy.ZenSessionStore.saveState(state);
++    lazy.ZenSessionStore.saveState(state, false, { clearHistory });
      return this.#writeState(state);
++  }
++
++  #maybeClearTabHistory(state) {
++    if (
++      !lazy.RunState.isClosing ||
++      Services.prefs.getBoolPref("browser.sessionstore.resume_session_once") ||
++      !Services.prefs.getBoolPref(lazy.Sanitizer.PREF_SANITIZE_ON_SHUTDOWN)
++    ) {
++      return false;
++    }
++
++    lazy.Sanitizer.maybeMigratePrefs("clearOnShutdown");
++    if (
++      !Services.prefs.getBoolPref(
++        lazy.Sanitizer.PREF_SHUTDOWN_BRANCH + "browsingHistoryAndDownloads"
++      )
++    ) {
++      return false;
++    }
++
++    for (const { tabs } of state.windows) {
++      lazy.keepCurrentTabHistory(tabs);
++    }
++    return true;
    }
- 
+
+   /**

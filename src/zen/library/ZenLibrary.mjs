@@ -43,6 +43,10 @@ ChromeUtils.defineLazyGetter(lazy, "appContentWrapper", function () {
   return document.getElementById("zen-appcontent-wrapper");
 });
 
+ChromeUtils.defineLazyGetter(lazy, "navBar", function () {
+  return document.getElementById("nav-bar");
+});
+
 ChromeUtils.defineLazyGetter(lazy, "toastContainer", function () {
   return document.getElementById("zen-toast-container");
 });
@@ -60,6 +64,7 @@ export class ZenLibrary extends MozLitElement {
   #springControls = null;
 
   #toolboxWidth = 0;
+  #navBarOverhang = 0;
 
   #originalButtonsNextSibling = null;
 
@@ -264,6 +269,10 @@ export class ZenLibrary extends MozLitElement {
         "transform",
         `translateX(${value * webOffset}px)`
       );
+      lazy.navBar.style.setProperty(
+        "transform",
+        `translateX(${value * leftAligned * this.#navBarOverhang}px)`
+      );
       lazy.toastContainer.style.setProperty(
         "transform",
         `translateY(var(--zen-element-separation)) translateX(${-(value * webOffset)}px)`
@@ -396,6 +405,7 @@ export class ZenLibrary extends MozLitElement {
 
   #clearStyleProperties() {
     lazy.appContentWrapper.style.removeProperty("transform");
+    lazy.navBar.style.removeProperty("transform");
     lazy.toastContainer.style.removeProperty("transform");
     gNavToolbox.style.removeProperty("transform");
     gNavToolbox.style.removeProperty("opacity");
@@ -843,6 +853,25 @@ export class ZenLibrary extends MozLitElement {
       window.windowUtils.getBoundsWithoutFlushing(gNavToolbox).width;
   }
 
+  /**
+   * Measures how far the top toolbar reaches over the collapsed sidebar,
+   * which the library has to push it by on top of the web content.
+   */
+  #refreshNavBarOverhang() {
+    this.#navBarOverhang = 0;
+    if (!lazy.appContentWrapper.contains(lazy.navBar)) {
+      return;
+    }
+    const navBar = window.windowUtils.getBoundsWithoutFlushing(lazy.navBar);
+    const content = window.windowUtils.getBoundsWithoutFlushing(
+      lazy.appContentWrapper
+    );
+    const overhang = this.#libraryOnRight
+      ? navBar.right - content.right
+      : content.left - navBar.left;
+    this.#navBarOverhang = Math.max(0, overhang);
+  }
+
   createRenderRoot() {
     return this;
   }
@@ -902,6 +931,7 @@ export class ZenLibrary extends MozLitElement {
       this.#resizeObserver.observe(this);
       ZenLibraryWidget.attachLibrary(this);
       this.#refreshToolboxWidth();
+      this.#refreshNavBarOverhang();
     }
     this.#focusActiveSection();
   }

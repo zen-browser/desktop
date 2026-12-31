@@ -373,9 +373,7 @@ export class nsZenThemePicker extends nsZenMultiWindowFeature {
     this.initColorPages();
 
     const darkModeChange = this.handleDarkModeChange.bind(this);
-    window
-      .matchMedia("(prefers-color-scheme: dark)")
-      .addEventListener("change", darkModeChange);
+    this.#systemDarkThemeQuery.addEventListener("change", darkModeChange);
 
     XPCOMUtils.defineLazyPreferenceGetter(
       this,
@@ -395,7 +393,9 @@ export class nsZenThemePicker extends nsZenMultiWindowFeature {
 
   handleDarkModeChange() {
     this.#nativeAccentColorCache = null;
-    this.updateCurrentWorkspace();
+    const workspace = gZenWorkspaces.getActiveWorkspace();
+    this.invalidateGradientCacheIfChanged(workspace);
+    this.applyWorkspaceAppearance(workspace);
     Services.obs.notifyObservers(null, "zen-theme-change");
   }
 
@@ -408,9 +408,7 @@ export class nsZenThemePicker extends nsZenMultiWindowFeature {
       2,
       apply
     );
-    window
-      .matchMedia("(prefers-color-scheme: dark)")
-      .addEventListener("change", apply);
+    this.#systemDarkThemeQuery.addEventListener("change", apply);
     apply();
   }
 
@@ -472,7 +470,7 @@ export class nsZenThemePicker extends nsZenMultiWindowFeature {
         return false;
       default:
     }
-    return this.#mediaQuery("(prefers-color-scheme: dark)").matches;
+    return this.#systemDarkThemeQuery.matches;
   }
 
   get colorHarmonies() {
@@ -1612,6 +1610,10 @@ export class nsZenThemePicker extends nsZenMultiWindowFeature {
     return list;
   }
 
+  get #systemDarkThemeQuery() {
+    return this.#mediaQuery("(-moz-system-dark-theme)");
+  }
+
   get isMica() {
     return this.#mediaQuery("(-moz-windows-mica)").matches;
   }
@@ -2140,6 +2142,40 @@ export class nsZenThemePicker extends nsZenMultiWindowFeature {
     return lazy.toolbarBackgroundElement;
   }
 
+  applyWorkspaceAppearance(workspace, previewTheme = null) {
+    const appearance = previewTheme
+      ? this.#renderWorkspaceTheme(previewTheme)
+      : this.getGradientForWorkspace(workspace);
+    this.updateNoise(appearance.grain, appearance.grainTexture);
+    this.toolbarBackgroundElement.style.setProperty(
+      "--zen-main-browser-background-toolbar",
+      appearance.toolbarGradient
+    );
+    this.browserBackgroundElement.style.setProperty(
+      "--zen-main-browser-background",
+      appearance.gradient
+    );
+    const root = document.documentElement;
+    if (appearance.isDefaultTheme) {
+      root.setAttribute("zen-default-theme", "true");
+    } else {
+      root.removeAttribute("zen-default-theme");
+    }
+    if (appearance.isExplicitMode) {
+      root.setAttribute("zen-should-be-dark-mode", appearance.isDarkMode);
+    } else {
+      root.removeAttribute("zen-should-be-dark-mode");
+    }
+    for (const [property, value] of Object.entries(appearance.paletteStyles)) {
+      root.style.setProperty(property, value);
+    }
+    root.style.setProperty(
+      "--toolbar-color-scheme",
+      appearance.isDarkMode ? "dark" : "light"
+    );
+    return appearance;
+  }
+
   onWorkspaceChange(workspace, skipUpdate = false, theme = null) {
     const uuid = workspace.uuid;
     // Use theme from workspace object or passed theme
@@ -2174,7 +2210,6 @@ export class nsZenThemePicker extends nsZenMultiWindowFeature {
       workspaceTheme = this.fixTheme(
         theme || (appliesToWindow ? windowWorkspace : workspace).theme
       );
-      const docElement = browser.document.documentElement;
 
       if (!skipUpdate) {
         for (const dot of browser.gZenThemePicker.panel.querySelectorAll(
@@ -2222,14 +2257,6 @@ export class nsZenThemePicker extends nsZenMultiWindowFeature {
       browser.gZenThemePicker.currentTextureType =
         workspaceTheme.textureType ?? kDefaultTexture;
 
-      let dominantColor = this.getMostDominantColor(
-        workspaceTheme.gradientColors
-      );
-      const isDefaultTheme = !dominantColor;
-      if (isDefaultTheme) {
-        dominantColor = this.getNativeAccentColor();
-      }
-
       const opacitySlider = browser.document.getElementById(
         "PanelUI-zen-gradient-generator-opacity"
       );
@@ -2251,7 +2278,7 @@ export class nsZenThemePicker extends nsZenMultiWindowFeature {
             (opacity - lazy.MIN_OPACITY) /
             (lazy.MAX_OPACITY - lazy.MIN_OPACITY);
         }
-        if (isDefaultTheme) {
+        if (!workspaceTheme.gradientColors.length) {
           opacity = 1; // If it's the default theme, we want the wave to be
         }
         // Since it's sine waves, we can't just set the offset to the opacity, we need to calculate it
@@ -2341,27 +2368,6 @@ export class nsZenThemePicker extends nsZenMultiWindowFeature {
         }
       }
 
-      const cached = theme
-        ? null
-        : browser.gZenThemePicker.getGradientForWorkspace(
-            appliesToWindow ? windowWorkspace : workspace
-          );
-      const gradient =
-        cached?.gradient ??
-        browser.gZenThemePicker.getGradient(workspaceTheme.gradientColors);
-      const gradientToolbar =
-        cached?.toolbarGradient ??
-        browser.gZenThemePicker.getGradient(
-          workspaceTheme.gradientColors,
-          true
-        );
-      if (appliesToWindow) {
-        browser.gZenThemePicker.updateNoise(
-          workspaceTheme.texture,
-          workspaceTheme.textureType
-        );
-      }
-
       browser.gZenThemePicker.customColorList.innerHTML = "";
       for (const dot of workspaceTheme.gradientColors) {
         if (dot.isCustom) {
@@ -2370,61 +2376,20 @@ export class nsZenThemePicker extends nsZenMultiWindowFeature {
       }
 
       if (appliesToWindow) {
-        browser.gZenThemePicker.toolbarBackgroundElement.style.setProperty(
-          "--zen-main-browser-background-toolbar",
-          gradientToolbar
+        const picker = browser.gZenThemePicker;
+        picker.isLegacyVersion =
+          Services.prefs.getIntPref("zen.theme.gradient-legacy-version", 1) ===
+          0;
+        const { isDefaultTheme } = picker.applyWorkspaceAppearance(
+          windowWorkspace,
+          theme ? workspaceTheme : null
         );
-        browser.gZenThemePicker.browserBackgroundElement.style.setProperty(
-          "--zen-main-browser-background",
-          gradient
-        );
-        const isDarkModeWindow = browser.gZenThemePicker.isDarkMode;
-        if (isDefaultTheme) {
-          docElement.setAttribute("zen-default-theme", "true");
-        } else {
-          docElement.removeAttribute("zen-default-theme");
-        }
-        if (dominantColor) {
-          // Should be set to `this.isLegacyVersion` but for some reason it is set to undefined if we open a private window,
-          // so instead get the pref value directly.
-          browser.gZenThemePicker.isLegacyVersion =
-            Services.prefs.getIntPref(
-              "zen.theme.gradient-legacy-version",
-              1
-            ) === 0;
-
-          let isDarkMode = isDarkModeWindow;
-          if (!isDefaultTheme && !this.isLegacyVersion) {
-            // Check for the primary color
-            isDarkMode =
-              browser.gZenThemePicker.shouldBeDarkMode(dominantColor);
-            docElement.setAttribute("zen-should-be-dark-mode", isDarkMode);
-            browser.gZenThemePicker.panel.removeAttribute(
-              "invalidate-controls"
-            );
+        if (!picker.isLegacyVersion) {
+          if (isDefaultTheme) {
+            picker.panel.setAttribute("invalidate-controls", "true");
           } else {
-            docElement.removeAttribute("zen-should-be-dark-mode");
-            if (!this.isLegacyVersion) {
-              browser.gZenThemePicker.panel.setAttribute(
-                "invalidate-controls",
-                "true"
-              );
-            }
+            picker.panel.removeAttribute("invalidate-controls");
           }
-
-          docElement.style.setProperty(
-            "--zen-primary-color",
-            this.getAccentColorForUI(dominantColor, isDarkMode)
-          );
-          for (const [property, value] of Object.entries(
-            browser.gZenThemePicker.toolbarTextStyles(dominantColor, isDarkMode)
-          )) {
-            docElement.style.setProperty(property, value);
-          }
-          docElement.style.setProperty(
-            "--toolbar-color-scheme",
-            isDarkMode ? "dark" : "light"
-          );
         }
       }
 
@@ -2704,11 +2669,16 @@ export class nsZenThemePicker extends nsZenMultiWindowFeature {
 
   #gradientSignature(theme) {
     const colors = theme.gradientColors ?? [];
+    const usesNativeAccent =
+      !colors.length || typeof this.getPrimaryColor(colors) === "string";
     return JSON.stringify([
       theme,
       this.isDarkMode,
-      colors.length ? null : this.getNativeAccentColor(),
+      this.isLegacyVersion,
+      usesNativeAccent ? this.getNativeAccentColor() : null,
       this.canBeTransparent,
+      Services.prefs.getBoolPref("zen.theme.use-system-colors"),
+      this.darkModeBias,
     ]);
   }
 
@@ -2723,10 +2693,18 @@ export class nsZenThemePicker extends nsZenMultiWindowFeature {
     ) {
       return cachedData;
     }
+    const result = {
+      signature,
+      ...this.#renderWorkspaceTheme(workspace.theme ?? {}, getGradient),
+    };
+    this.#gradientsCache.set(uuid, result);
+    return result;
+  }
+
+  #renderWorkspaceTheme(theme, getGradient = true) {
     const previousOpacity = this.currentOpacity;
     const previousLightness = this.#currentLightness;
     const previousAlgo = this.useAlgo;
-    const theme = workspace.theme ?? {};
     const colors = theme.gradientColors ?? [];
     this.currentOpacity = theme.opacity ?? 0.5;
     this.#currentLightness = theme.lightness ?? 50;
@@ -2754,12 +2732,12 @@ export class nsZenThemePicker extends nsZenMultiWindowFeature {
       "--zen-primary-color": primaryColor,
     };
     const result = {
-      signature,
       gradient,
       toolbarGradient,
       grain: theme.texture ?? 0,
       grainTexture: theme.textureType ?? kDefaultTexture,
       isDarkMode,
+      isDefaultTheme,
       isExplicitMode,
       primaryColor,
       paletteStyles,
@@ -2767,7 +2745,6 @@ export class nsZenThemePicker extends nsZenMultiWindowFeature {
     this.currentOpacity = previousOpacity;
     this.#currentLightness = previousLightness;
     this.useAlgo = previousAlgo;
-    this.#gradientsCache.set(uuid, result);
     return result;
   }
 }

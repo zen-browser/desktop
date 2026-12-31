@@ -15,6 +15,7 @@ const { ShortcutUtils } = ChromeUtils.importESModule(
 
 const isMac = AppConstants.platform == "macosx";
 const isLinux = AppConstants.platform == "linux";
+const isWin = AppConstants.platform == "win";
 
 const UNUSED_KEY = isLinux ? "Q" : "Y";
 const UNUSED_MODIFIERS = "accel,shift";

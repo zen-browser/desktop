@@ -45,6 +45,9 @@
 - name: zen.workspaces.dnd-switch-padding
   value: 20
 
+- name: zen.workspaces.dnd-merge-delay
+  value: 700
+
 - name: zen.workspaces.debug
   value: "@cond"
   condition: "!defined(MOZILLA_OFFICIAL)" # Section: Pinned tabs management

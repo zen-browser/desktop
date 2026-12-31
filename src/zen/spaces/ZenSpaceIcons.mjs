@@ -28,6 +28,138 @@ class nsZenWorkspaceIcons extends MozXULElement {
   initDragAndDrop() {
     let dragStart = 0;
     let draggedTab = null;
+    let originalNextSibling = null;
+    let mergeTarget = null;
+    let mergeTimer = 0;
+    let mergeMode = false;
+    let dragMoved = false;
+    let lastMoveEvent = null;
+
+    const clearMergeTimer = () => {
+      if (mergeTimer) {
+        clearTimeout(mergeTimer);
+        mergeTimer = 0;
+      }
+    };
+
+    const resetMergeTarget = () => {
+      if (mergeTarget) {
+        mergeTarget.removeAttribute("drag-merge-target");
+        mergeTarget = null;
+      }
+      this.removeAttribute("merge-mode");
+    };
+
+    const endMergeMode = () => {
+      clearMergeTimer();
+      resetMergeTarget();
+      mergeMode = false;
+    };
+
+    const getWorkspaceButtonAt = event => {
+      const button = document
+        .elementFromPoint(event.clientX, event.clientY)
+        ?.closest("toolbarbutton[zen-workspace-id]");
+      return button && this.contains(button) ? button : null;
+    };
+
+    const getMergeCandidate = event => {
+      const target = getWorkspaceButtonAt(event);
+      if (!target || target === draggedTab) {
+        return null;
+      }
+      // Only the center arms a merge; edges keep the normal reorder action.
+      const rect = target.getBoundingClientRect();
+      const centerX = rect.left + rect.width / 2;
+      const centerY = rect.top + rect.height / 2;
+      if (
+        Math.abs(event.clientX - centerX) > rect.width * 0.3 ||
+        Math.abs(event.clientY - centerY) > rect.height * 0.3
+      ) {
+        return null;
+      }
+      const sourceId = draggedTab.getAttribute("zen-workspace-id");
+      const targetId = target.getAttribute("zen-workspace-id");
+      return gZenWorkspaces.canMergeSpaces(sourceId, targetId) ? target : null;
+    };
+
+    const isPointerOverTarget = (event, target) => {
+      const rect = target.getBoundingClientRect();
+      const padding = 4;
+      return (
+        event.clientX >= rect.left - padding &&
+        event.clientX <= rect.right + padding &&
+        event.clientY >= rect.top - padding &&
+        event.clientY <= rect.bottom + padding
+      );
+    };
+
+    const restoreDraggedPosition = () => {
+      if (originalNextSibling?.parentNode === this) {
+        this.insertBefore(draggedTab, originalNextSibling);
+      } else {
+        this.appendChild(draggedTab);
+      }
+    };
+
+    const enterMergeMode = target => {
+      if (!draggedTab || !target || !this.contains(target)) {
+        return;
+      }
+      mergeMode = true;
+      clearMergeTimer();
+      mergeTarget = target;
+      mergeTarget.setAttribute("drag-merge-target", "true");
+      this.setAttribute("merge-mode", "true");
+      this.isReorderMode = false;
+      restoreDraggedPosition();
+      /* eslint-disable mozilla/valid-services */
+      Services.zen.playHapticFeedback();
+      /* eslint-enable mozilla/valid-services */
+    };
+
+    const updateReorder = moveEvent => {
+      const isVertical =
+        document.documentElement.getAttribute("zen-sidebar-expanded") != "true";
+      const clientPos = isVertical ? "clientY" : "clientX";
+      const tabs = [...this.children];
+      const mouse = moveEvent[clientPos];
+
+      for (const tab of tabs) {
+        if (tab === draggedTab) {
+          continue;
+        }
+        const rect = tab.getBoundingClientRect();
+        if (
+          mouse > rect[isVertical ? "top" : "left"] &&
+          mouse < rect[isVertical ? "bottom" : "right"]
+        ) {
+          const nextSibling = draggedTab.nextSibling;
+          if (
+            mouse <
+            rect[isVertical ? "top" : "left"] +
+              rect[isVertical ? "height" : "width"] / 2
+          ) {
+            this.insertBefore(draggedTab, tab);
+          } else {
+            this.insertBefore(draggedTab, tab.nextSibling);
+          }
+          if (nextSibling !== draggedTab.nextSibling) {
+            /* eslint-disable mozilla/valid-services */
+            Services.zen.playHapticFeedback();
+            /* eslint-enable mozilla/valid-services */
+          }
+        }
+      }
+    };
+
+    const cleanupDrag = () => {
+      clearMergeTimer();
+      resetMergeTarget();
+      mergeMode = false;
+      this.removeAttribute("merge-mode");
+      this.isReorderMode = false;
+    };
 
     this.addEventListener("mousedown", e => {
       const target = e.target.closest("toolbarbutton[zen-workspace-id]");
@@ -42,64 +174,124 @@ class nsZenWorkspaceIcons extends MozXULElement {
       this.isReorderMode = false;
       dragStart = e[clientPos];
       draggedTab = target;
+      originalNextSibling = target.nextElementSibling;
+      mergeTarget = null;
+      mergeMode = false;
+      dragMoved = false;
+      lastMoveEvent = null;
       draggedTab.setAttribute("dragged", "true");
 
       e.stopPropagation();
 
       const mouseMoveHandler = moveEvent => {
+        if (!draggedTab) {
+          return;
+        }
+        lastMoveEvent = moveEvent;
         if (Math.abs(moveEvent[clientPos] - dragStart) > 5) {
+          dragMoved = true;
+        }
+
+        if (mergeMode) {
+          if (isPointerOverTarget(moveEvent, mergeTarget)) {
+            return;
+          }
+          endMergeMode();
+        }
+        if (dragMoved) {
           this.isReorderMode = true;
         }
 
-        if (this.isReorderMode) {
-          const tabs = [...this.children];
-          const mouse = moveEvent[clientPos];
-
-          for (const tab of tabs) {
-            if (tab === draggedTab) {
-              continue;
-            }
-            const rect = tab.getBoundingClientRect();
-            if (
-              mouse > rect[isVertical ? "top" : "left"] &&
-              mouse < rect[isVertical ? "bottom" : "right"]
-            ) {
-              const nextSibling = draggedTab.nextSibling;
+        const candidate = getMergeCandidate(moveEvent);
+        if (candidate) {
+          if (candidate !== mergeTarget) {
+            clearMergeTimer();
+            resetMergeTarget();
+            mergeTarget = candidate;
+            const delay = Services.prefs.getIntPref(
+              "zen.workspaces.dnd-merge-delay",
+              700
+            );
+            mergeTimer = setTimeout(() => {
+              mergeTimer = 0;
               if (
-                mouse <
-                rect[isVertical ? "top" : "left"] +
-                  rect[isVertical ? "height" : "width"] / 2
+                draggedTab &&
+                mergeTarget === candidate &&
+                this.contains(candidate)
               ) {
-                this.insertBefore(draggedTab, tab);
-              } else {
-                this.insertBefore(draggedTab, tab.nextSibling);
+                enterMergeMode(candidate);
               }
-              if (nextSibling !== draggedTab.nextSibling) {
-                /* eslint-disable mozilla/valid-services */
-                Services.zen.playHapticFeedback();
-              }
-            }
+            }, delay);
           }
+          return;
         }
+
+        if (mergeTarget) {
+          clearMergeTimer();
+          resetMergeTarget();
+        }
+        if (this.isReorderMode) {
+          updateReorder(moveEvent);
+        }
+      };
+
+      const keyDownHandler = event => {
+        if (event.key !== "Escape" || !draggedTab) {
+          return;
+        }
+        event.preventDefault();
+        document.removeEventListener("mousemove", mouseMoveHandler);
+        document.removeEventListener("mouseup", mouseUpHandler);
+        document.removeEventListener("keydown", keyDownHandler);
+        restoreDraggedPosition();
+        draggedTab.removeAttribute("dragged");
+        draggedTab = null;
+        cleanupDrag();
       };
 
       const mouseUpHandler = () => {
         document.removeEventListener("mousemove", mouseMoveHandler);
         document.removeEventListener("mouseup", mouseUpHandler);
-
-        draggedTab.removeAttribute("dragged");
-
-        this.reorderWorkspaceToIndex(
-          draggedTab,
-          Array.from(this.children).indexOf(draggedTab)
-        );
-
+        document.removeEventListener("keydown", keyDownHandler);
+        if (!draggedTab) {
+          return;
+        }
+        const dragged = draggedTab;
+        const wasMergeMode = mergeMode;
+        const target = mergeTarget;
+        const lastEvent = lastMoveEvent;
+        const moved = dragMoved;
+        cleanupDrag();
+        dragged.removeAttribute("dragged");
         draggedTab = null;
-        this.isReorderMode = false;
+        if (moved || wasMergeMode) {
+          this._suppressCommand = true;
+          setTimeout(() => {
+            this._suppressCommand = false;
+          }, 0);
+        }
+
+        if (wasMergeMode && target) {
+          const sourceId = dragged.getAttribute("zen-workspace-id");
+          const targetId = target.getAttribute("zen-workspace-id");
+          // Let the current mouseup settle before opening the confirmation.
+          setTimeout(() => {
+            gZenWorkspaces.requestSpaceMerge(sourceId, targetId);
+          }, 0);
+          return;
+        }
+        if (moved && lastEvent) {
+          updateReorder(lastEvent);
+        }
+        this.reorderWorkspaceToIndex(
+          dragged,
+          Array.from(this.children).indexOf(dragged)
+        );
       };
 
       document.addEventListener("mousemove", mouseMoveHandler);
       document.addEventListener("mouseup", mouseUpHandler);
+      document.addEventListener("keydown", keyDownHandler);
     });
   }
 
@@ -198,6 +390,10 @@ class nsZenWorkspaceIcons extends MozXULElement {
   }
 
   on_command(event) {
+    if (this._suppressCommand) {
+      this._suppressCommand = false;
+      return;
+    }
     const button = event.target;
     const uuid = button.getAttribute("zen-workspace-id");
     if (uuid) {

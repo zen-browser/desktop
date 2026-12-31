@@ -1,5 +1,5 @@
 diff --git a/browser/components/tabbrowser/Tabbrowser.sys.mjs b/browser/components/tabbrowser/Tabbrowser.sys.mjs
-index 6787ab6028bebbf2df58f41134e91ecc600d2852..04c251ae4fb5ee1df54f46bff682ece5209ced74 100644
+index 6787ab6028bebbf2df58f41134e91ecc600d2852..5b3f9c22897f61e40e1a76e61f3991597471ffbd 100644
 --- a/browser/components/tabbrowser/Tabbrowser.sys.mjs
 +++ b/browser/components/tabbrowser/Tabbrowser.sys.mjs
 @@ -540,6 +540,7 @@ export class Tabbrowser {
@@ -373,7 +373,7 @@ index 6787ab6028bebbf2df58f41134e91ecc600d2852..04c251ae4fb5ee1df54f46bff682ece5
      }
    ) {
      // All callers of addTab need to pass a valid triggeringPrincipal.
-@@ -3876,6 +4020,23 @@ export class Tabbrowser {
+@@ -3876,6 +4020,14 @@ export class Tabbrowser {
        );
      }
  
@@ -385,19 +385,10 @@ index 6787ab6028bebbf2df58f41134e91ecc600d2852..04c251ae4fb5ee1df54f46bff682ece5
 +    const originallyInBackground = inBackground;
 +    inBackground ||= this.documentGlobal.gZenSpaceRoutingManager.shouldDeferTabSelection(beforeRouteResult, this.documentGlobal);
 +
-+    let hasZenDefaultUserContextId = false;
-+    let zenForcedWorkspaceId = undefined;
-+    if (beforeRouteResult.isRouteFound && this.documentGlobal.gZenSpaceRoutingManager.shouldUseRouteContainer(userContextId, fromExternal, this.documentGlobal)) {
-+      userContextId = beforeRouteResult.userContextId;
-+      hasZenDefaultUserContextId = true;
-+    } else if (typeof this.documentGlobal.gZenWorkspaces !== "undefined" && !_forZenEmptyTab) {
-+      [userContextId, hasZenDefaultUserContextId, zenForcedWorkspaceId] = this.documentGlobal.gZenWorkspaces.getContextIdIfNeeded(userContextId, fromExternal, triggeringPrincipal);
-+    }
-+
      if (!UserInteraction.running("browser.tabs.opening", this.documentGlobal)) {
        UserInteraction.start(
          "browser.tabs.opening",
-@@ -3884,6 +4045,7 @@ export class Tabbrowser {
+@@ -3884,6 +4036,7 @@ export class Tabbrowser {
        );
      }
  
@@ -405,7 +396,7 @@ index 6787ab6028bebbf2df58f41134e91ecc600d2852..04c251ae4fb5ee1df54f46bff682ece5
      // If we're opening a foreground tab, set the owner by default.
      ownerTab ??= inBackground ? null : this.selectedTab;
  
-@@ -3891,6 +4053,7 @@ export class Tabbrowser {
+@@ -3891,6 +4044,7 @@ export class Tabbrowser {
      if (this.selectedTab.owner) {
        this.selectedTab.owner = null;
      }
@@ -413,6 +404,22 @@ index 6787ab6028bebbf2df58f41134e91ecc600d2852..04c251ae4fb5ee1df54f46bff682ece5
  
      // Find the tab that opened this one, if any. This is used for
      // determining positioning, and inherited attributes such as the
+@@ -3914,6 +4068,15 @@ export class Tabbrowser {
+       (relatedToCurrent && this.selectedTab) ||
+       null;
+
++    let hasZenDefaultUserContextId = false;
++    let zenForcedWorkspaceId = undefined;
++    if (beforeRouteResult.isRouteFound && this.documentGlobal.gZenSpaceRoutingManager.shouldUseRouteContainer(userContextId, fromExternal, this.documentGlobal, beforeRouteResult.userContextId ? openerTab : null)) {
++      userContextId = beforeRouteResult.userContextId;
++      hasZenDefaultUserContextId = true;
++    } else if (typeof this.documentGlobal.gZenWorkspaces !== "undefined" && !_forZenEmptyTab) {
++      [userContextId, hasZenDefaultUserContextId, zenForcedWorkspaceId] = this.documentGlobal.gZenWorkspaces.getContextIdIfNeeded(userContextId, fromExternal, triggeringPrincipal);
++    }
++
+     // When overflowing, new tabs are scrolled into view smoothly, which
+     // doesn't go well together with the width and height transitions. So we
+     // skip the transition in that case.
 @@ -3942,6 +4105,22 @@ export class Tabbrowser {
          noInitialLabel,
          skipBackgroundNotify,

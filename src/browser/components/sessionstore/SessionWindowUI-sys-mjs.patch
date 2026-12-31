@@ -1,0 +1,13 @@
+diff --git a/browser/components/sessionstore/SessionWindowUI.sys.mjs b/browser/components/sessionstore/SessionWindowUI.sys.mjs
+index 05fe0407897f7aaa3a1649121197421c402c37a0..ab16a11cca33a4cab6e0dca249be3c86521f14d7 100644
+--- a/browser/components/sessionstore/SessionWindowUI.sys.mjs
++++ b/browser/components/sessionstore/SessionWindowUI.sys.mjs
+@@ -109,7 +109,7 @@ export var SessionWindowUI = {
+         );
+       } else {
+         group = lazy.SessionStore.undoCloseTabGroup(
+-          window,
++          sourceWindow,
+           lastClosedTabGroupId,
+           targetWindow
+         );

@@ -647,9 +647,11 @@ class nsZenSpaceRoutingManager {
    * @param {Window} parentWindow - The window to show them in
    */
   openSpaceRoutingSettings(parentWindow) {
-    // The library is a custom element of the window it belongs to, which is
-    // the only place a shared module can reach it from.
-    parentWindow.customElements.get("zen-library")?.toggle("space-routing");
+    const { ZenLibrary } = parentWindow.ChromeUtils.importESModule(
+      "moz-src:///zen/library/ZenLibrary.mjs",
+      { global: "current" }
+    );
+    ZenLibrary.toggle("space-routing");
   }
 
   /**

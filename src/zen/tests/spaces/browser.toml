@@ -57,6 +57,8 @@ run-if = [
   "os == 'win'",
 ]
 
+["browser_space_merge.js"]
+
 ["browser_theme_algorithm.js"]
 
 ["browser_unload_all_other_spaces.js"]

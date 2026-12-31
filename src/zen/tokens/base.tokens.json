@@ -1,5 +1,6 @@
 {
   "space": {
+    "--zen-space-1": { "value": "1px" },
     "--zen-space-2": { "value": "2px" },
     "--zen-space-3": { "value": "3px" },
     "--zen-space-4": { "value": "4px" },
@@ -46,6 +47,7 @@
     "--zen-size-14": { "value": "14px" },
     "--zen-size-15": { "value": "15px" },
     "--zen-size-18": { "value": "18px" },
+    "--zen-size-20": { "value": "20px" },
     "--zen-size-22": { "value": "22px" },
     "--zen-size-25": { "value": "25px" },
     "--zen-size-26": { "value": "26px" },
@@ -101,7 +103,8 @@
     "--zen-font-size-20pt": { "value": "20pt" }
   },
   "font-weight": {
-    "--zen-font-weight-medium": { "value": "500" }
+    "--zen-font-weight-medium": { "value": "500" },
+    "--zen-font-weight-semibold": { "value": "600" }
   },
   "opacity": {
     "--zen-opacity-10": { "value": "0.1" },

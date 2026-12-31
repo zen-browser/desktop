@@ -1,6 +1,10 @@
 {
   "base": {
     "space": {
+      "zen-space-1": {
+        "value": "1px",
+        "type": "spacing"
+      },
       "zen-space-2": {
         "value": "2px",
         "type": "spacing"
@@ -191,6 +195,10 @@
         "value": "18px",
         "type": "sizing"
       },
+      "zen-size-20": {
+        "value": "20px",
+        "type": "sizing"
+      },
       "zen-size-22": {
         "value": "22px",
         "type": "sizing"
@@ -321,6 +329,18 @@
       },
       "zen-browser-window-min-height": {
         "value": "495px",
+        "type": "sizing"
+      },
+      "zen-ctrl-tab-panel-card-width": {
+        "value": "250px",
+        "type": "sizing"
+      },
+      "zen-ctrl-tab-panel-card-height": {
+        "value": "220px",
+        "type": "sizing"
+      },
+      "zen-ctrl-tab-panel-thumbnail-height": {
+        "value": "156px",
         "type": "sizing"
       },
       "zen-folder-tabs-popup-width": {
@@ -655,6 +675,10 @@
     "font-weight": {
       "zen-font-weight-medium": {
         "value": "500",
+        "type": "fontWeights"
+      },
+      "zen-font-weight-semibold": {
+        "value": "600",
         "type": "fontWeights"
       }
     },

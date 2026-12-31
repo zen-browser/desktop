@@ -50,6 +50,10 @@ XPCOMUtils.defineLazyPreferenceGetter(
   150
 );
 
+const TOUCH_EDGE_SIZE = 80;
+const TOUCH_SWIPE_DISTANCE = 24;
+const TOUCH_SWIPE_RATIO = 1.2;
+
 XPCOMUtils.defineLazyServiceGetter(
   lazy,
   "zenMouseTracker",
@@ -64,6 +68,8 @@ ChromeUtils.defineLazyGetter(lazy, "mainAppWrapper", () =>
 window.gZenCompactModeManager = {
   _flashTimeouts: {},
   _removeHoverFrames: {},
+  _touchActive: false,
+  _lastTouchPoint: null,
 
   // Delay to avoid flickering when hovering over the sidebar
   HOVER_HACK_DELAY: Services.prefs.getIntPref(
@@ -86,6 +92,7 @@ window.gZenCompactModeManager = {
 
   init() {
     this.addMouseActions();
+    this.addTouchActions();
 
     const tabIsRightObserver = this._updateSidebarIsOnRight.bind(this);
     Services.prefs.addObserver(
@@ -180,6 +187,12 @@ window.gZenCompactModeManager = {
     delete this._isTabBeingDragged;
     this._stopTrackingMouseOutsideWindow();
     this.sidebar.removeAttribute("zen-user-show");
+    this.sidebar.removeAttribute("zen-touch-show");
+    this.toolbar?.removeAttribute("zen-user-show");
+    this.toolbar?.removeAttribute("zen-touch-show");
+    if (this.toolbar && !this.toolbar.matches(":hover")) {
+      this._setElementExpandAttribute(this.toolbar, false);
+    }
     this._updateEvent();
   },
 
@@ -195,6 +208,10 @@ window.gZenCompactModeManager = {
 
   get sidebar() {
     return gNavToolbox;
+  },
+
+  get toolbar() {
+    return document.getElementById("zen-appcontent-navbar-wrapper");
   },
 
   addHasPolyfillObserver() {
@@ -594,7 +611,110 @@ window.gZenCompactModeManager = {
   },
 
   toggleSidebar() {
+    this.sidebar.removeAttribute("zen-touch-show");
     this.sidebar.toggleAttribute("zen-user-show");
+  },
+
+  revealSidebarFromTouch(side) {
+    if (
+      !this.preference ||
+      !this.canHideSidebar ||
+      side != (this.sidebarIsOnRight ? "right" : "left") ||
+      document.documentElement.hasAttribute("customizing") ||
+      document.documentElement.hasAttribute("inDOMFullscreen") ||
+      document.documentElement.hasAttribute("zen-compact-animating") ||
+      this.sidebar.hasAttribute("zen-user-show") ||
+      this.sidebar.hasAttribute("zen-touch-show") ||
+      this.sidebar.hasAttribute("zen-has-empty-tab") ||
+      this.sidebar.hasAttribute("zen-compact-mode-active")
+    ) {
+      return;
+    }
+    this._setElementExpandAttribute(this.sidebar, false);
+    this.sidebar.setAttribute("zen-touch-show", "true");
+  },
+
+  hideSidebarFromTouch(side = null) {
+    if (
+      !this.preference ||
+      !this.canHideSidebar ||
+      (side && side != (this.sidebarIsOnRight ? "right" : "left")) ||
+      !this.sidebar.hasAttribute("zen-touch-show") ||
+      document.documentElement.hasAttribute("zen-compact-animating") ||
+      this.sidebar.hasAttribute("zen-compact-mode-active") ||
+      this.sidebar.hasAttribute("movingtab") ||
+      this.sidebar.hasAttribute("has-popup-menu")
+    ) {
+      return;
+    }
+    this.sidebar.removeAttribute("zen-touch-show");
+    this._setElementExpandAttribute(this.sidebar, false);
+  },
+
+  revealToolbarFromTouch() {
+    const toolbar = this.toolbar;
+    const isSingleToolbar = gZenVerticalTabsManager._hasSetSingleToolbar;
+    const toolbarCanBeHidden = isSingleToolbar
+      ? Services.prefs.getBoolPref("zen.view.hide-window-controls", true)
+      : Services.prefs.getBoolPref("zen.view.compact.hide-toolbar");
+    if (
+      !this.preference ||
+      !toolbar ||
+      !toolbarCanBeHidden ||
+      document.documentElement.hasAttribute("customizing") ||
+      document.documentElement.hasAttribute("inDOMFullscreen") ||
+      document.documentElement.hasAttribute("zen-compact-animating") ||
+      toolbar.hasAttribute("zen-user-show") ||
+      toolbar.hasAttribute("zen-touch-show")
+    ) {
+      return;
+    }
+    toolbar.setAttribute("zen-touch-show", "true");
+    this._setElementExpandAttribute(toolbar, true);
+  },
+
+  hideToolbarFromTouch() {
+    const toolbar = this.toolbar;
+    if (!toolbar?.hasAttribute("zen-touch-show")) {
+      return;
+    }
+    toolbar.removeAttribute("zen-touch-show");
+    this._setElementExpandAttribute(toolbar, false);
+  },
+
+  // Touch input updates the mouse pointer position, and layout changes can
+  // synthesize mouse pointer moves at the last touch point. Ignore those for
+  // the mouse handoff until the pointer actually moves elsewhere.
+  _isMouseAtLastTouchPoint(event) {
+    if (
+      !event ||
+      !this._lastTouchPoint ||
+      event.pointerType == "touch" ||
+      event.mozInputSource == MouseEvent.MOZ_SOURCE_TOUCH
+    ) {
+      return false;
+    }
+    const dx = event.clientX - this._lastTouchPoint.x;
+    const dy = event.clientY - this._lastTouchPoint.y;
+    return dx * dx + dy * dy <= 4;
+  },
+
+  _clearTouchRevealedToolbarForMouse(event = null) {
+    const toolbar = this.toolbar;
+    if (
+      !toolbar?.hasAttribute("zen-touch-show") ||
+      this._isMouseAtLastTouchPoint(event)
+    ) {
+      return;
+    }
+    const overToolbar =
+      toolbar.matches(":hover") ||
+      (event?.target?.nodeType === Node.ELEMENT_NODE &&
+        toolbar.contains(event.target));
+    toolbar.removeAttribute("zen-touch-show");
+    if (!overToolbar) {
+      this._setElementExpandAttribute(toolbar, false);
+    }
   },
 
   get hideAfterHoverDuration() {
@@ -656,6 +776,8 @@ window.gZenCompactModeManager = {
   _setElementExpandAttribute(element, value, attr = "zen-has-hover") {
     const kVerifiedAttributes = [
       "zen-has-hover",
+      "zen-user-show",
+      "zen-touch-show",
       "has-popup-menu",
       "zen-compact-mode-active",
     ];
@@ -682,7 +804,11 @@ window.gZenCompactModeManager = {
           );
         } else {
           element.setAttribute("zen-has-implicit-hover", "true");
-          if (!lazy.COMPACT_MODE_SHOW_SIDEBAR_AND_TOOLBAR_ON_HOVER) {
+          if (
+            !lazy.COMPACT_MODE_SHOW_SIDEBAR_AND_TOOLBAR_ON_HOVER &&
+            !element.hasAttribute("zen-user-show") &&
+            !element.hasAttribute("zen-touch-show")
+          ) {
             return;
           }
         }
@@ -739,6 +865,15 @@ window.gZenCompactModeManager = {
       }
 
       const onEnter = event => {
+        const isTouch =
+          this._touchActive ||
+          event.mozInputSource == MouseEvent.MOZ_SOURCE_TOUCH;
+        if (target === this.toolbar && !isTouch) {
+          this._clearTouchRevealedToolbarForMouse(event);
+        }
+        if ((target === this.sidebar || target === this.toolbar) && isTouch) {
+          return;
+        }
         isHovering = true;
         this.clearFlashTimeout("has-hover" + target.id);
         if (target.hasAttribute("zen-has-hover")) {
@@ -921,6 +1056,147 @@ window.gZenCompactModeManager = {
     });
   },
 
+  addTouchActions() {
+    let touchStart = null;
+    let touchEndTimeout = null;
+    const setTouchActive = () => {
+      this._touchActive = true;
+      clearTimeout(touchEndTimeout);
+    };
+    const clearTouchActive = () => {
+      clearTimeout(touchEndTimeout);
+      touchEndTimeout = setTimeout(() => {
+        this._touchActive = false;
+      }, 300);
+    };
+    const onTouch = event => {
+      const changedTouch = event.changedTouches?.[0];
+      if (changedTouch) {
+        this._lastTouchPoint = {
+          x: changedTouch.clientX,
+          y: changedTouch.clientY,
+        };
+      }
+      if (event.type == "touchstart") {
+        setTouchActive();
+        touchStart = null;
+      } else if (event.type == "touchend" || event.type == "touchcancel") {
+        touchStart = null;
+        clearTouchActive();
+        return;
+      }
+      if (event.touches.length != 1 || !this.preference) {
+        touchStart = null;
+        return;
+      }
+      if (event.type == "touchstart") {
+        const touch = event.changedTouches[0];
+        const side = this.sidebarIsOnRight ? "right" : "left";
+        const hide =
+          this.canHideSidebar && this.sidebar.hasAttribute("zen-touch-show");
+        const inSideEdge =
+          this.canHideSidebar &&
+          (side == "right"
+            ? touch.clientX >= window.innerWidth - TOUCH_EDGE_SIZE
+            : touch.clientX <= TOUCH_EDGE_SIZE);
+        const inTopEdge = touch.clientY <= TOUCH_EDGE_SIZE;
+        if (this.toolbar?.hasAttribute("zen-touch-show")) {
+          if (!this.toolbar.contains(event.target)) {
+            this.hideToolbarFromTouch();
+          }
+          return;
+        }
+        if (!hide && !inSideEdge && !inTopEdge) {
+          return;
+        }
+        touchStart = {
+          id: touch.identifier,
+          x: touch.clientX,
+          y: touch.clientY,
+          side,
+          hide,
+          inSideEdge,
+          inTopEdge,
+        };
+        return;
+      }
+      if (!touchStart || event.touches[0].identifier != touchStart.id) {
+        touchStart = null;
+        return;
+      }
+      const touch = event.touches[0];
+      const deltaX = touch.clientX - touchStart.x;
+      const deltaY = touch.clientY - touchStart.y;
+      const absX = Math.abs(deltaX);
+      const absY = Math.abs(deltaY);
+      if (absX < TOUCH_SWIPE_DISTANCE && absY < TOUCH_SWIPE_DISTANCE) {
+        return;
+      }
+      const vertical = absY >= absX * TOUCH_SWIPE_RATIO;
+      const horizontal = absX >= absY * TOUCH_SWIPE_RATIO;
+      if (!vertical && !horizontal) {
+        return;
+      }
+      const { side, hide, inSideEdge, inTopEdge } = touchStart;
+      touchStart = null;
+      if (vertical) {
+        if (inTopEdge) {
+          if (deltaY > 0) {
+            this.revealToolbarFromTouch();
+          } else {
+            this.hideToolbarFromTouch();
+          }
+        }
+        return;
+      }
+      const inward = side == "right" ? -deltaX : deltaX;
+      if (hide && inward < 0) {
+        this.hideSidebarFromTouch(side);
+      } else if (!hide && inSideEdge && inward > 0) {
+        this.revealSidebarFromTouch(side);
+      }
+    };
+
+    const options = { capture: true, passive: true };
+    for (const type of ["touchstart", "touchmove", "touchend", "touchcancel"]) {
+      window.addEventListener(type, onTouch, options);
+    }
+    window.addEventListener(
+      "pointerdown",
+      event => {
+        if (event.pointerType == "touch") {
+          setTouchActive();
+        } else if (!this._touchActive) {
+          this._clearTouchRevealedToolbarForMouse(event);
+        }
+      },
+      options
+    );
+    window.addEventListener(
+      "pointermove",
+      event => {
+        if (
+          !this._touchActive &&
+          (event.pointerType == "mouse" || event.pointerType == "pen")
+        ) {
+          this._clearTouchRevealedToolbarForMouse(event);
+        }
+      },
+      options
+    );
+    for (const type of ["pointerup", "pointercancel"]) {
+      window.addEventListener(
+        type,
+        event => {
+          if (event.pointerType == "touch") {
+            clearTouchActive();
+          }
+        },
+        options
+      );
+    }
+  },
+
   _getCrossedEdge(
     posX,
     posY,
@@ -1013,6 +1289,7 @@ window.gZenCompactModeManager = {
     }
     return (
       this.sidebar.hasAttribute("zen-user-show") ||
+      this.sidebar.hasAttribute("zen-touch-show") ||
       this.sidebar.hasAttribute("zen-has-hover") ||
       this.sidebar.hasAttribute("zen-has-empty-tab")
     );

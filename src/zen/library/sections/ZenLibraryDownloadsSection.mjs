@@ -36,6 +36,9 @@ ChromeUtils.defineESModuleGetters(lazy, {
 
 function clearDownloads() {
   lazy.DownloadsCommon.getData(window, true).removeFinished();
+  if (PrivateBrowsingUtils.isWindowPrivate(window)) {
+    return;
+  }
   lazy.PlacesUtils.history
     .removeVisitsByFilter({
       transition: lazy.PlacesUtils.history.TRANSITIONS.DOWNLOAD,

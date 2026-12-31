@@ -82,3 +82,79 @@ add_task(async function test_Restore_Essential_Tab() {
     }
   );
 });
+
+async function openPinnedTabs(count) {
+  const tabs = [];
+  for (let i = 1; i <= count; i++) {
+    const tab = await BrowserTestUtils.openNewForegroundTab(
+      gBrowser,
+      `https://example.com/${i}`
+    );
+    gBrowser.pinTab(tab);
+    tabs.push(tab);
+  }
+  return tabs;
+}
+
+// The pinned section from top to bottom: tab paths and the separator.
+function pinnedSectionOrder() {
+  return [...gZenWorkspaces.pinnedTabsContainer.children]
+    .map(child => {
+      if (child.classList.contains("pinned-tabs-container-separator")) {
+        return "separator";
+      }
+      return gBrowser.isTab(child)
+        ? child.linkedBrowser.currentURI.pathQueryRef
+        : null;
+    })
+    .filter(Boolean);
+}
+
+async function restoreLastClosedPinnedTab() {
+  await TabStateFlusher.flushWindow(window);
+  const before = gBrowser.selectedTab;
+  SessionWindowUI.restoreLastClosedTabOrWindowOrSession(window);
+  await TestUtils.waitForCondition(
+    () =>
+      gBrowser.selectedTab !== before &&
+      gBrowser.selectedTab.pinned &&
+      gBrowser.selectedTab.linkedBrowser.currentURI.spec != "about:blank",
+    "the restored pinned tab is selected and has its address"
+  );
+}
+
+add_task(async function test_Restore_Pinned_Tab_Keeps_Its_Place() {
+  const newTab = await makeNewEmptyTab();
+  const [first] = await openPinnedTabs(3);
+  await BrowserTestUtils.removeTab(first);
+  await restoreLastClosedPinnedTab();
+  Assert.deepEqual(
+    pinnedSectionOrder(),
+    ["/1", "/2", "/3", "separator"],
+    "The restored pinned tab is back at the top, above the separator"
+  );
+  for (const tab of gBrowser.tabs.filter(t => t.pinned)) {
+    await BrowserTestUtils.removeTab(tab);
+  }
+  await BrowserTestUtils.removeTab(newTab);
+});
+
+add_task(async function test_Restore_All_Closed_Pinned_Tabs() {
+  const newTab = await makeNewEmptyTab();
+  const tabs = await openPinnedTabs(3);
+  for (const tab of tabs) {
+    await BrowserTestUtils.removeTab(tab);
+  }
+  for (let i = 0; i < tabs.length; i++) {
+    await restoreLastClosedPinnedTab();
+  }
+  Assert.deepEqual(
+    pinnedSectionOrder(),
+    ["/1", "/2", "/3", "separator"],
+    "Restored pinned tabs keep their order above the separator"
+  );
+  for (const tab of gBrowser.tabs.filter(t => t.pinned)) {
+    await BrowserTestUtils.removeTab(tab);
+  }
+  await BrowserTestUtils.removeTab(newTab);
+});

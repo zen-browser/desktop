@@ -12,3 +12,9 @@
 - name: zen.widget.linux.transparency
   value: false
   condition: "defined(MOZ_WIDGET_GTK)"
+
+# WebRender draws scroll positions on whole device pixels, so a glide slower than one
+# pixel per 60 Hz frame (0.06 px/ms) stands still between steps. Stop it there.
+- name: apz.fling_stopped_threshold
+  value: "0.06"
+  condition: "defined(MOZ_WIDGET_GTK)"

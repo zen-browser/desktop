@@ -508,6 +508,31 @@ class nsZenWindowSync {
   }
 
   /**
+   * A synced tab can show a copy of the icon over an about:blank browser.
+   * Reload the live page without selecting the copy or swapping browsers.
+   *
+   * @param {MozTabbrowserTab} aTab - The tab targeted by the context menu.
+   * @returns {MozTabbrowserTab} The tab to reload.
+   */
+  getTabForReload(aTab) {
+    if (
+      aTab._zenContentsVisible ||
+      !lazy.gWindowSyncEnabled ||
+      aTab.documentGlobal.gZenWorkspaces.privateWindowOrDisabled ||
+      (lazy.gSyncOnlyPinnedTabs && !aTab.pinned) ||
+      aTab.hasAttribute("pending") ||
+      aTab.linkedBrowser?.currentURI?.spec !== "about:blank"
+    ) {
+      return aTab;
+    }
+    const owner = this.#getActiveTabFromOtherWindows(
+      aTab.documentGlobal,
+      aTab.id
+    );
+    return owner?.linkedBrowser && !owner.closing ? owner : aTab;
+  }
+
+  /**
    * Synchronizes a specific attribute from the original item to the target item.
    *
    * @param {MozTabbrowserTab|MozTabbrowserTabGroup} aOriginalItem - The original item to copy from.

@@ -148,6 +148,8 @@
     }
 
     startTabDrag(event, tab, ...args) {
+      // A second drop would replace the first landing's list of hidden tabs.
+      this._restoreDragVisibility();
       const options = args[0] ?? {};
       this.ZenDragAndDropService.onDragStart(1);
       this.#isOutOfWindow = false;
@@ -173,7 +175,8 @@
       this.originalDragImageArgs = [dragImage, offsetX, offsetY];
       this.#dragImageEssential = tab.hasAttribute("zen-essential");
       dt.setDragImage(...this.originalDragImageArgs);
-      if (tab.hasAttribute("zen-essential")) {
+      if (this.#dragImageEssential) {
+        this._hiddenEssential = tab;
         tab.style.visibility = "hidden";
       }
       this._dropLandingArmed =
@@ -1180,7 +1183,7 @@
       this._handle_dropCreateSplit(event);
       this._clearDragOverSplit();
       if (!toSplit) {
-        this.#landDragImage(event, placesBefore);
+        this.#landDragImage(placesBefore);
       }
     }
 
@@ -1206,17 +1209,16 @@
      * slides it onto the tab's new place and ends the drag once it is there,
      * which is when the tab shows again. Only macOS does so.
      *
-     * @param {DragEvent} event - The drop
      * @param {Map<Element, string>} placesBefore - Where each dragged element
      *   was before the drop.
      */
-    #landDragImage(event, placesBefore) {
+    #landDragImage(placesBefore) {
       // The drop is done, so its indicator goes before the image lands.
       this.clearDragOverVisuals();
       if (gReduceMotion) {
         return;
       }
-      this._landDragImageOnElements(this.#draggedElements(event), placesBefore);
+      this._landDragImageOnElements([...placesBefore.keys()], placesBefore);
     }
 
     /**
@@ -1250,15 +1252,22 @@
       // stay invisible; any real landing animation is long over by then.
       if (landing.length) {
         setTimeout(() => {
-          if (this._landingElements !== landing) {
-            return;
+          if (this._landingElements === landing) {
+            this._restoreDragVisibility();
           }
-          for (const element of landing) {
-            element.style.visibility = "";
-          }
-          delete this._landingElements;
         }, 1000);
       }
+    }
+
+    _restoreDragVisibility() {
+      if (this._hiddenEssential) {
+        this._hiddenEssential.style.visibility = "";
+        delete this._hiddenEssential;
+      }
+      for (const element of this._landingElements ?? []) {
+        element.style.visibility = "";
+      }
+      delete this._landingElements;
     }
 
     /**
@@ -1535,19 +1544,42 @@
       });
     }
 
+    // Firefox also resets the strip when a drag ends without dragend.
+    // Restore the source here, before a drop can hide it again for landing.
+    _resetTabsAfterDrop(draggedTab) {
+      const owner = draggedTab?.documentGlobal ?? window;
+      const source = owner.gBrowser.tabContainer.tabDragAndDrop;
+      if (source._hiddenEssential) {
+        if (!draggedTab) {
+          // The source may belong to a space that is no longer active.
+          delete source._hiddenEssential._dragData;
+        }
+        source._restoreDragVisibility();
+        source._removeDragImages();
+        delete owner.gZenCompactModeManager._isTabBeingDragged;
+      }
+      super._resetTabsAfterDrop(draggedTab);
+    }
+
+    _removeDragImages() {
+      this.originalDragImageArgs = [];
+      this._browserDragImageWrapper?.remove();
+      delete this._browserDragImageWrapper;
+      this._tempDragImageParent?.remove();
+      delete this._tempDragImageParent;
+      for (const extra of this._extraDragImages ?? []) {
+        extra.remove();
+      }
+      delete this._extraDragImages;
+      delete this._dragImageTabs;
+    }
+
     handle_dragend(event) {
       const dt = event.dataTransfer;
       const draggedTab = dt.mozGetDataAt(TAB_DROP_TYPE, 0);
       let ownerGlobal = draggedTab?.documentGlobal;
-      const hiddenOnDragStart = isTabGroupLabel(draggedTab)
-        ? draggedTab.group
-        : draggedTab;
-      hiddenOnDragStart.style.visibility = "";
       let thisFromGlobal = ownerGlobal?.gBrowser.tabContainer.tabDragAndDrop;
-      for (const element of thisFromGlobal._landingElements ?? []) {
-        element.style.visibility = "";
-      }
-      delete thisFromGlobal._landingElements;
+      thisFromGlobal._restoreDragVisibility();
       let currentEssenialContainer =
         ownerGlobal.gZenWorkspaces.getCurrentEssentialsContainer();
       if (currentEssenialContainer?.essentialsPromo) {
@@ -1566,7 +1598,6 @@
       ownerGlobal.gZenPinnedTabManager.removeTabContainersDragoverClass();
       thisFromGlobal._clearDragOverSplit();
       this.#maybeClearVerticalPinnedGridDragOver();
-      thisFromGlobal.originalDragImageArgs = [];
       thisFromGlobal._dropLandingArmed = false;
       this.#firstHapticFeedbackPlayed = false;
       window.removeEventListener(
@@ -1577,19 +1608,7 @@
         }
       );
       this.#isOutOfWindow = false;
-      if (thisFromGlobal._browserDragImageWrapper) {
-        thisFromGlobal._browserDragImageWrapper.remove();
-        delete thisFromGlobal._browserDragImageWrapper;
-      }
-      if (thisFromGlobal._tempDragImageParent) {
-        thisFromGlobal._tempDragImageParent.remove();
-        delete thisFromGlobal._tempDragImageParent;
-      }
-      for (const extra of thisFromGlobal._extraDragImages ?? []) {
-        extra.remove();
-      }
-      delete thisFromGlobal._extraDragImages;
-      delete thisFromGlobal._dragImageTabs;
+      thisFromGlobal._removeDragImages();
       delete ownerGlobal.gZenCompactModeManager._isTabBeingDragged;
       if (dt.dropEffect !== "move") {
         ownerGlobal.gZenCompactModeManager._clearAllHoverStates();
@@ -2313,6 +2332,7 @@
           ) ?? draggedEl;
       }
       const rect = window.windowUtils.getBoundsWithoutFlushing(model);
+      const imageArgs = this.originalDragImageArgs;
       const clones = this.#dragImageClones(draggedTab);
       for (const { wrapper, tab, source } of clones) {
         tab.style.setProperty("transition", "none", "important");
@@ -2337,10 +2357,13 @@
         }
       }
       setTimeout(() => {
+        if (this.originalDragImageArgs !== imageArgs) {
+          return;
+        }
         for (const { tab } of clones) {
           tab.style.transition = "";
         }
-        dt.updateDragImage(...this.originalDragImageArgs);
+        dt.updateDragImage(...imageArgs);
       }, 50);
     }
   };

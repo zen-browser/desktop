@@ -3,11 +3,14 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 #include "nsZenLibraryFiles.h"
+#include "nsZenLibraryRecents.h"
 
 #include <algorithm>
 #include <utility>
 
 #include "nsCOMPtr.h"
+#include "nsDirectoryServiceDefs.h"
+#include "nsDirectoryServiceUtils.h"
 #include "nsIDirectoryEnumerator.h"
 #include "nsIFile.h"
 #include "nsLocalFile.h"
@@ -24,17 +27,6 @@
 namespace zen {
 
 namespace {
-
-/**
- * @brief A file the walk kept, before it is handed over to the caller.
- */
-struct FoundFile {
-  nsString mPath;
-  nsString mRoot;
-  int64_t mLastModified = 0;
-  int64_t mSize = 0;
-  bool mCloudPlaceholder = false;
-};
 
 /**
  * @brief Implementation of the nsIZenMediaFile interface.
@@ -121,22 +113,6 @@ bool IsPathCloudPlaceholder(const nsAString& aPath) {
 }
 
 /**
- * @brief Whether a name ends in one of the extensions asked for.
- * @param aLeafName The name of the file, without its folder.
- * @param aExtensions Lowercased extensions, without the dot.
- */
-bool HasWantedExtension(const nsAString& aLeafName,
-                        const nsTArray<nsString>& aExtensions) {
-  int32_t dot = aLeafName.RFindChar(u'.');
-  if (dot <= 0) {
-    return false;
-  }
-  nsAutoString extension(Substring(aLeafName, dot + 1));
-  ToLowerCase(extension);
-  return aExtensions.Contains(extension);
-}
-
-/**
  * @brief Look through one folder, and then through the folders in it.
  * @param aFolder The folder to look through.
  * @param aRoot The folder the scan started from, kept with what it finds.
@@ -211,7 +187,54 @@ void WalkFolder(nsIFile* aFolder, const nsAString& aRoot, uint32_t aDepth,
   }
 }
 
+nsTArray<RefPtr<nsIZenMediaFile>> MediaFilesFrom(
+    const nsTArray<FoundFile>& aFound) {
+  nsTArray<RefPtr<nsIZenMediaFile>> files(aFound.Length());
+  for (const FoundFile& file : aFound) {
+    files.AppendElement(new ZenMediaFile(file));
+  }
+  return files;
+}
+
+void DeliverFound(
+    nsTArray<FoundFile>&& aFound,
+    const nsMainThreadPtrHandle<nsIZenMediaScanCallback>& aCallback) {
+  NS_DispatchToMainThread(NS_NewRunnableFunction(
+      "zen::MediaScanDone",
+      [found = std::move(aFound), callback = aCallback]() {
+        callback->OnMediaScanned(MediaFilesFrom(found));
+      }));
+}
+
+nsTArray<nsString> Lowercased(const nsTArray<nsString>& aExtensions) {
+  nsTArray<nsString> extensions(aExtensions.Clone());
+  for (nsString& extension : extensions) {
+    ToLowerCase(extension);
+  }
+  return extensions;
+}
+
+#if defined(XP_MACOSX)
+nsresult GetHomeFolder(nsAString& aHome) {
+  nsCOMPtr<nsIFile> folder;
+  nsresult rv = NS_GetSpecialDirectory(NS_OS_HOME_DIR, getter_AddRefs(folder));
+  NS_ENSURE_SUCCESS(rv, rv);
+  return folder->GetPath(aHome);
+}
+#endif
+
 }  // namespace
+
+bool HasWantedExtension(const nsAString& aLeafName,
+                        const nsTArray<nsString>& aExtensions) {
+  int32_t dot = aLeafName.RFindChar(u'.');
+  if (dot <= 0) {
+    return false;
+  }
+  nsAutoString extension(Substring(aLeafName, dot + 1));
+  ToLowerCase(extension);
+  return aExtensions.Contains(extension);
+}
 
 NS_IMPL_ISUPPORTS(nsZenLibraryFiles, nsIZenLibraryFiles)
 
@@ -237,15 +260,11 @@ nsZenLibraryFiles::ScanMedia(const nsTArray<nsString>& aRoots,
           "zen::MediaScanCallback", aCallback));
 
   nsTArray<nsString> roots(aRoots.Clone());
-  nsTArray<nsString> extensions(aExtensions.Clone());
-  for (nsString& extension : extensions) {
-    ToLowerCase(extension);
-  }
 
   return NS_DispatchBackgroundTask(
       NS_NewRunnableFunction(
           "zen::ScanMedia",
-          [roots = std::move(roots), extensions = std::move(extensions),
+          [roots = std::move(roots), extensions = Lowercased(aExtensions),
            aMaxDepth, aMaxFolders, aMaxItems, callback]() mutable {
             nsTArray<FoundFile> found;
             uint32_t foldersLeft = aMaxFolders;
@@ -265,16 +284,108 @@ nsZenLibraryFiles::ScanMedia(const nsTArray<nsString>& aRoots,
             if (found.Length() > aMaxItems) {
               found.TruncateLength(aMaxItems);
             }
-            NS_DispatchToMainThread(NS_NewRunnableFunction(
-                "zen::ScanMediaDone", [found = std::move(found), callback]() {
-                  nsTArray<RefPtr<nsIZenMediaFile>> files(found.Length());
-                  for (const FoundFile& file : found) {
-                    files.AppendElement(new ZenMediaFile(file));
-                  }
-                  callback->OnMediaScanned(files);
-                }));
+            DeliverFound(std::move(found), callback);
           }),
       nsIEventTarget::DISPATCH_EVENT_MAY_BLOCK);
+}
+
+NS_IMETHODIMP
+nsZenLibraryFiles::GetRecentsAvailable(bool* aAvailable) {
+  NS_ENSURE_ARG_POINTER(aAvailable);
+#if defined(XP_MACOSX)
+  *aAvailable = true;
+#else
+  *aAvailable = false;
+#endif
+  return NS_OK;
+}
+
+NS_IMETHODIMP
+nsZenLibraryFiles::FindRecents(const nsTArray<nsString>& aExtensions,
+                               uint32_t aMaxItems,
+                               nsIZenMediaScanCallback* aCallback) {
+#if defined(XP_MACOSX)
+  NS_ENSURE_ARG_POINTER(aCallback);
+  NS_ENSURE_TRUE(NS_IsMainThread(), NS_ERROR_NOT_SAME_THREAD);
+
+  nsString home;
+  nsresult rv = GetHomeFolder(home);
+  NS_ENSURE_SUCCESS(rv, rv);
+
+  nsMainThreadPtrHandle<nsIZenMediaScanCallback> callback(
+      new nsMainThreadPtrHolder<nsIZenMediaScanCallback>("zen::RecentsCallback",
+                                                         aCallback));
+
+  return NS_DispatchBackgroundTask(
+      NS_NewRunnableFunction(
+          "zen::FindRecents",
+          [home = std::move(home), extensions = Lowercased(aExtensions),
+           aMaxItems, callback]() {
+            nsTArray<FoundFile> found;
+            FindRecentFiles(home, extensions, aMaxItems, found);
+            DeliverFound(std::move(found), callback);
+          }),
+      nsIEventTarget::DISPATCH_EVENT_MAY_BLOCK);
+#else
+  return NS_ERROR_NOT_IMPLEMENTED;
+#endif
+}
+
+NS_IMETHODIMP
+nsZenLibraryFiles::WatchRecents(const nsTArray<nsString>& aExtensions,
+                                nsIZenRecentsListener* aListener,
+                                nsIZenRecentsWatcher** aWatcher) {
+#if defined(XP_MACOSX)
+  NS_ENSURE_ARG_POINTER(aListener);
+  NS_ENSURE_ARG_POINTER(aWatcher);
+  NS_ENSURE_TRUE(NS_IsMainThread(), NS_ERROR_NOT_SAME_THREAD);
+
+  nsString home;
+  nsresult rv = GetHomeFolder(home);
+  NS_ENSURE_SUCCESS(rv, rv);
+
+  nsMainThreadPtrHandle<nsIZenRecentsListener> listener(
+      new nsMainThreadPtrHolder<nsIZenRecentsListener>("zen::RecentsListener",
+                                                       aListener));
+  RefPtr<RecentsWatch> watch = RecentsWatch::Start(
+      home, Lowercased(aExtensions),
+      [listener](nsTArray<FoundFile>&& aAdded, nsTArray<nsString>&& aRemoved) {
+        NS_DispatchToMainThread(NS_NewRunnableFunction(
+            "zen::RecentsChanged", [listener, added = std::move(aAdded),
+                                    removed = std::move(aRemoved)]() {
+              listener->OnRecentsChanged(MediaFilesFrom(added), removed);
+            }));
+      });
+  NS_ENSURE_TRUE(watch, NS_ERROR_FAILURE);
+  watch.forget(aWatcher);
+  return NS_OK;
+#else
+  return NS_ERROR_NOT_IMPLEMENTED;
+#endif
+}
+
+NS_IMETHODIMP
+nsZenLibraryFiles::CanShareFile(const nsAString& aPath,
+                                const nsAString& aService, bool* aCanShare) {
+  NS_ENSURE_ARG_POINTER(aCanShare);
+#if defined(XP_MACOSX)
+  NS_ENSURE_TRUE(NS_IsMainThread(), NS_ERROR_NOT_SAME_THREAD);
+  *aCanShare = zen::CanShareFile(aPath, aService);
+#else
+  *aCanShare = false;
+#endif
+  return NS_OK;
+}
+
+NS_IMETHODIMP
+nsZenLibraryFiles::ShareFile(const nsAString& aPath,
+                             const nsAString& aService) {
+#if defined(XP_MACOSX)
+  NS_ENSURE_TRUE(NS_IsMainThread(), NS_ERROR_NOT_SAME_THREAD);
+  return zen::ShareFile(aPath, aService);
+#else
+  return NS_ERROR_NOT_IMPLEMENTED;
+#endif
 }
 
 }  // namespace zen

@@ -30,6 +30,16 @@ SOURCES += [
     "nsZenLibraryFiles.cpp",
 ]
 
+SOURCE_HEADERS += [
+    "nsZenLibraryRecents.h",
+]
+
+if CONFIG["MOZ_WIDGET_TOOLKIT"] == "cocoa":
+    SOURCES += [
+        "nsZenLibraryRecentsMac.cpp",
+        "nsZenLibraryShareMac.mm",
+    ]
+
 XPCOM_MANIFESTS += [
     "components.conf",
 ]

@@ -36,6 +36,7 @@ const STRIP_EVENTS = [
   "TabHide",
   "TabShow",
   "TabAttrModified",
+  "TabBrowserDiscarded",
   "TabGrouped",
   "TabUngrouped",
   "TabGroupCreate",
@@ -43,6 +44,14 @@ const STRIP_EVENTS = [
   "TabGroupMoved",
 ];
 const SHOWN_ATTRIBUTES = ["label", "image", "pending", "muted", "soundplaying"];
+// Also shown by a copy, but never reported by TabAttrModified.
+const UNREPORTED_ATTRIBUTES = [
+  "labeldirection",
+  "folder-active",
+  "zen-pinned-changed",
+  "zen-show-sublabel",
+];
+const ORIGINAL_ICON_PROPERTY = "--zen-original-tab-icon";
 
 /**
  * @param {EventTarget} target - A tab, folder or group an event happened to
@@ -98,10 +107,14 @@ export class ZenLibrarySpacesSection extends MozLitElement {
     if (this.contains(event.target) || lazy.isLibraryCopy(event.target)) {
       return;
     }
-    if (
-      event.type === "TabAttrModified" &&
-      !event.detail?.changed?.some(attr => SHOWN_ATTRIBUTES.includes(attr))
-    ) {
+    if (event.type === "TabAttrModified") {
+      // Rebuilding a card takes the row out from under the pointer, which
+      // flickers its buttons and loses the click.
+      if (
+        event.detail?.changed?.some(attr => SHOWN_ATTRIBUTES.includes(attr))
+      ) {
+        this.#updateCopy(event.target);
+      }
       return;
     }
     this.#scheduleStripsRefresh(spaceOf(event.target));
@@ -736,6 +749,29 @@ export class ZenLibrarySpacesSection extends MozLitElement {
       }
     }
     return null;
+  }
+
+  /**
+   * Brings a tab's copy up to date without replacing it.
+   *
+   * @param {Element} tab - The real tab
+   */
+  #updateCopy(tab) {
+    const copy = this.copyForTab(tab);
+    if (!copy) {
+      return;
+    }
+    for (const attribute of [...SHOWN_ATTRIBUTES, ...UNREPORTED_ATTRIBUTES]) {
+      if (tab.hasAttribute(attribute)) {
+        copy.setAttribute(attribute, tab.getAttribute(attribute));
+      } else {
+        copy.removeAttribute(attribute);
+      }
+    }
+    copy.style.setProperty(
+      ORIGINAL_ICON_PROPERTY,
+      tab.style.getPropertyValue(ORIGINAL_ICON_PROPERTY)
+    );
   }
 
   #onStripDragStart = event => {

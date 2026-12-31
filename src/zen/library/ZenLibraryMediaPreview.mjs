@@ -225,11 +225,11 @@ export class ZenLibraryMediaPreview {
     }
     this.#window.removeEventListener("keydown", this.#onKeyDown, true);
     const done = this.#morph(this.#origin, /* opening = */ false);
+    const root = this.#root;
     const finish = () => {
-      this.#root?.remove();
-      this.#root = null;
-      this.#parts = {};
-      this.#origin = null;
+      if (this.#root === root) {
+        this.#removePreview();
+      }
     };
     if (done) {
       done.finished.then(finish, finish);
@@ -242,8 +242,28 @@ export class ZenLibraryMediaPreview {
     this.#window.removeEventListener("keydown", this.#onKeyDown, true);
     this.#menu?.remove();
     this.#menu = null;
+    this.#menuItem = null;
+    this.#removePreview();
+  }
+
+  #removePreview() {
+    this.#clearStage();
     this.#root?.remove();
     this.#root = null;
+    this.#parts = {};
+    this.#origin = null;
+    this.#items = [];
+    this.#index = -1;
+  }
+
+  #clearStage() {
+    const stage = this.#parts.stage;
+    const video = stage?.querySelector("video");
+    if (video) {
+      video.removeAttribute("src");
+      video.load();
+    }
+    stage?.replaceChildren();
   }
 
   /**
@@ -409,7 +429,7 @@ export class ZenLibraryMediaPreview {
     }
     const { stage, nameLabel, date, openText, prev, next } = this.#parts;
     const doc = this.#document;
-    stage.replaceChildren();
+    this.#clearStage();
     const media = doc.createElementNS(
       HTML_NS,
       item.kind === "video" ? "video" : "img"

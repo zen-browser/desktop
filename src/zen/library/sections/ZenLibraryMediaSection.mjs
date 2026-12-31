@@ -83,6 +83,7 @@ export class ZenLibraryMediaSection extends ZenLibrarySearchSection {
   #scanned = [];
   #scanHandle = null;
   #thumbObserver = null;
+  #loadedFrames = new Set();
   #cardItems = new WeakMap();
 
   constructor() {
@@ -164,8 +165,7 @@ export class ZenLibraryMediaSection extends ZenLibrarySearchSection {
       this.#scan();
       return;
     }
-    this.#preview?.destroy();
-    this.#preview = null;
+    this.onLibraryClosed();
     this.items = [];
     this.#scanned = [];
     this.loading = false;
@@ -185,10 +185,7 @@ export class ZenLibraryMediaSection extends ZenLibrarySearchSection {
     super.disconnectedCallback();
     Services.prefs.removeObserver(ENABLED_PREF, this.#enabledObserver);
     this.#stopScan();
-    this.#thumbObserver?.disconnect();
-    this.#thumbObserver = null;
-    this.#preview?.destroy();
-    this.#preview = null;
+    this.onLibraryClosed();
   }
 
   /**
@@ -317,6 +314,26 @@ export class ZenLibraryMediaSection extends ZenLibrarySearchSection {
 
   // Rendering
 
+  onLibraryClosed() {
+    this.#stopThumbs();
+    this.#preview?.destroy();
+    this.#preview = null;
+  }
+
+  onLibraryOpened() {
+    this.#fillGrid();
+    return super.onLibraryOpened();
+  }
+
+  onHidden() {
+    this.onLibraryClosed();
+  }
+
+  onShown() {
+    this.#fillGrid();
+    return super.onShown();
+  }
+
   /**
    * Builds one card, empty. Its picture is fetched only once the card comes
    * into view, so opening the tab does not read every file at once.
@@ -353,6 +370,7 @@ export class ZenLibraryMediaSection extends ZenLibrarySearchSection {
     if (!item || !frame || frame.childElementCount) {
       return;
     }
+    this.#loadedFrames.add(frame);
     const make = tag => {
       const element = document.createElementNS(HTML_NS, tag);
       frame.appendChild(element);
@@ -383,24 +401,59 @@ export class ZenLibraryMediaSection extends ZenLibrarySearchSection {
     image.alt = "";
   }
 
+  #unloadThumb(frame) {
+    if (!this.#loadedFrames.delete(frame)) {
+      return;
+    }
+    const video = frame.querySelector("video");
+    if (video) {
+      // Abort the resource selection and release the decoder immediately.
+      video.removeAttribute("src");
+      video.load();
+    }
+    frame.replaceChildren();
+  }
+
+  #stopThumbs() {
+    this.#thumbObserver?.disconnect();
+    this.#thumbObserver = null;
+    for (const frame of this.#loadedFrames) {
+      this.#unloadThumb(frame);
+    }
+  }
+
   #fillGrid() {
     const grid = this.querySelector(".zen-library-media-grid");
-    if (!grid || !this.#enabled) {
+    if (
+      !grid ||
+      !this.isConnected ||
+      !this.#enabled ||
+      this.hidden ||
+      !this.library?.hasAttribute("open")
+    ) {
+      this.#stopThumbs();
       return;
     }
     const shown = this.#shown;
     const signature = shown.map(item => item.path).join("\n");
-    if (grid.dataset.signature === signature) {
+    if (this.#thumbObserver && grid.dataset.signature === signature) {
       return;
     }
-    grid.dataset.signature = signature;
-    this.#thumbObserver?.disconnect();
+    this.#stopThumbs();
+    if (grid.dataset.signature !== signature) {
+      grid.dataset.signature = signature;
+      grid.replaceChildren(...shown.map(item => this.#buildCard(item)));
+    }
     this.#thumbObserver = new IntersectionObserver(
-      entries => {
+      (entries, observer) => {
+        if (observer !== this.#thumbObserver) {
+          return;
+        }
         for (const entry of entries) {
           if (entry.isIntersecting) {
             this.#loadThumb(entry.target);
-            this.#thumbObserver.unobserve(entry.target);
+          } else {
+            this.#unloadThumb(entry.target.firstElementChild);
           }
         }
       },
@@ -409,13 +462,7 @@ export class ZenLibraryMediaSection extends ZenLibrarySearchSection {
         rootMargin: "300px",
       }
     );
-    const fragment = document.createDocumentFragment();
-    const cards = shown.map(item => this.#buildCard(item));
-    for (const card of cards) {
-      fragment.appendChild(card);
-    }
-    grid.replaceChildren(fragment);
-    for (const card of cards) {
+    for (const card of grid.children) {
       this.#thumbObserver.observe(card);
     }
   }

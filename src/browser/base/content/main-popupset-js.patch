@@ -1,0 +1,20 @@
+diff --git a/browser/base/content/main-popupset.js b/browser/base/content/main-popupset.js
+index 52b8ef2f5483bb15d276ef51b9f600ad3bf13d74..ba2b1f225b73b969209b25aed8b7aa8c6457081d 100644
+--- a/browser/base/content/main-popupset.js
++++ b/browser/base/content/main-popupset.js
+@@ -71,9 +71,13 @@ document.addEventListener(
+         case "context_reverseSplitView":
+           TabContextMenu.reverseSplitView();
+           break;
+-        case "context_reloadTab":
+-          gBrowser.reloadTab(TabContextMenu.contextTab);
++        case "context_reloadTab": {
++          const { contextTab } = TabContextMenu;
++          const tab =
++            window.gZenWindowSync?.getTabForReload(contextTab) ?? contextTab;
++          tab.documentGlobal.gBrowser.reloadTab(tab);
+           break;
++        }
+         case "context_reloadSelectedTabs":
+           gBrowser.reloadMultiSelectedTabs();
+           break;

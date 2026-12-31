@@ -15,6 +15,9 @@ skip-if = ["os == 'mac'"] # macOS never marks closing windows for restore
 
 ["browser_issue_8309.js"]
 
+["browser_issue_17759.js"]
+support-files = ["file_essential_icon.html"]
+
 ["browser_move_unloaded_tabs.js"]
 
 ["browser_sync_folder_space.js"]

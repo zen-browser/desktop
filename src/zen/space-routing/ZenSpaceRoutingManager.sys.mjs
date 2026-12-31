@@ -727,6 +727,39 @@ class nsZenSpaceRoutingManager {
   }
 
   /**
+   * Points every rule (and the default external route) targeting one space
+   * at another space. Used when two spaces are merged.
+   *
+   * @param {string} sourceUuid - The space being removed.
+   * @param {string} targetUuid - The space receiving its routes.
+   * @returns {Promise<number>} How many routes were retargeted.
+   */
+  async retargetWorkspace(sourceUuid, targetUuid) {
+    if (!sourceUuid || !targetUuid || sourceUuid === targetUuid) {
+      return 0;
+    }
+    await this.#loaded;
+    if (!this.#file?.data?.routes) {
+      return 0;
+    }
+    let changed = 0;
+    for (const route of this.#file.data.routes) {
+      if (route.openIn === sourceUuid) {
+        route.openIn = targetUuid;
+        changed++;
+      }
+    }
+    if (this.#file.data.defaultRouteExternal === sourceUuid) {
+      this.#file.data.defaultRouteExternal = targetUuid;
+      changed++;
+    }
+    if (changed) {
+      this.#writeToDisk();
+    }
+    return changed;
+  }
+
+  /**
    * @returns {string} Returns the default route type for external links
    */
   getDefaultExternalRoute() {

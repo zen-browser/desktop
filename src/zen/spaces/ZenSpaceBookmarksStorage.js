@@ -209,6 +209,125 @@ window.ZenWorkspaceBookmarksStorage = {
   },
 
   /**
+   * Moves every bookmark association from one workspace to another.
+   * Existing target associations are kept and duplicates are not created.
+   *
+   * @param {string} sourceUuid - The workspace being removed.
+   * @param {string} targetUuid - The workspace receiving its bookmarks.
+   * @returns {Promise<number>} How many bookmark associations were moved.
+   */
+  async mergeWorkspaceBookmarks(sourceUuid, targetUuid) {
+    if (!sourceUuid || !targetUuid || sourceUuid === targetUuid) {
+      return 0;
+    }
+    await this.promiseInitialized;
+    let moved = 0;
+    await this.lazy.PlacesUtils.withConnectionWrapper(
+      "ZenWorkspaceBookmarksStorage.mergeWorkspaceBookmarks",
+      async db => {
+        await db.executeTransaction(async () => {
+          const rows = await db.execute(
+            `
+              SELECT bookmark_guid
+              FROM zen_bookmarks_workspaces
+              WHERE workspace_uuid = :source_uuid
+            `,
+            { source_uuid: sourceUuid }
+          );
+          const bookmarkGuids = rows.map(row =>
+            row.getResultByName("bookmark_guid")
+          );
+          if (!bookmarkGuids.length) {
+            return;
+          }
+          const now = Date.now();
+          for (const bookmarkGuid of bookmarkGuids) {
+            const existing = await db.execute(
+              `
+                SELECT 1
+                FROM zen_bookmarks_workspaces
+                WHERE bookmark_guid = :bookmark_guid
+                  AND workspace_uuid = :target_uuid
+              `,
+              {
+                bookmark_guid: bookmarkGuid,
+                target_uuid: targetUuid,
+              }
+            );
+            if (!existing.length) {
+              await db.execute(
+                `
+                  INSERT INTO zen_bookmarks_workspaces (
+                    bookmark_guid, workspace_uuid, created_at, updated_at
+                  ) VALUES (
+                    :bookmark_guid, :workspace_uuid, :now, :now
+                  )
+                `,
+                {
+                  bookmark_guid: bookmarkGuid,
+                  workspace_uuid: targetUuid,
+                  now,
+                }
+              );
+              await this._recordChange(db, bookmarkGuid, targetUuid, "added");
+            }
+            await db.execute(
+              `
+                DELETE FROM zen_bookmarks_workspaces
+                WHERE bookmark_guid = :bookmark_guid
+                  AND workspace_uuid = :source_uuid
+              `,
+              {
+                bookmark_guid: bookmarkGuid,
+                source_uuid: sourceUuid,
+              }
+            );
+            await this._recordChange(db, bookmarkGuid, sourceUuid, "removed");
+            moved++;
+          }
+          await db.execute(
+            `
+              INSERT OR REPLACE INTO moz_meta (key, value)
+              VALUES ('zen_bookmarks_workspaces_last_change', :now)
+            `,
+            { now }
+          );
+        });
+      }
+    );
+    if (moved) {
+      Services.obs.notifyObservers(
+        null,
+        "workspace-bookmarks-updated",
+        JSON.stringify({
+          sourceWorkspaceUuid: sourceUuid,
+          targetWorkspaceUuid: targetUuid,
+        })
+      );
+    }
+    return moved;
+  },
+
+  async _recordChange(db, bookmarkGuid, workspaceUuid, changeType) {
+    const now = Date.now();
+    await db.execute(
+      `
+        INSERT OR REPLACE INTO zen_bookmarks_workspaces_changes (
+          bookmark_guid, workspace_uuid, change_type, timestamp
+        ) VALUES (
+          :bookmark_guid, :workspace_uuid, :change_type, :timestamp
+        )
+      `,
+      {
+        bookmark_guid: bookmarkGuid,
+        workspace_uuid: workspaceUuid,
+        change_type: changeType,
+        timestamp: Math.floor(now / 1000),
+      }
+    );
+  },
+
+  /**
    * Get all changed bookmarks with their change types.
    *
    * @returns {Promise<object>} An object mapping bookmark+workspace pairs to their change data.

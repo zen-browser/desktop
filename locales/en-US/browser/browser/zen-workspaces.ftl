@@ -97,6 +97,13 @@ zen-workspaces-delete-workspace-body = Are you sure you want to delete { $name }
 zen-workspaces-remote-delete-title = Delete Synced Space?
 zen-workspaces-remote-delete-body = { $name } was deleted on another device. Delete it here too? Keeping it will restore it on your other devices.
 
+zen-workspaces-merge-into =
+    .label = Merge into…
+zen-workspaces-merge-title = Merge { $source } into { $target }?
+zen-workspaces-merge-body = Pinned tabs: { $pinnedTabs }. Normal tabs: { $normalTabs }. Folders: { $folders } (subfolders: { $subfolders }). Split views: { $splitViews }. Bookmarks: { $bookmarks }. Routing rules: { $routingRules }. { $source } will be removed and its contents moved into { $target }.
+zen-workspaces-merge-container-warning = Tabs from { $source } keep their original container. { $target } keeps its default container. Essentials stay in their container.
+zen-workspaces-merge-toast = Merged { $source } into { $target }.
+
 # Note that the html tag MUST not be changed or removed, as it is used to better
 # display the shortcut in the toast notification.
 zen-workspaces-close-all-unpinned-tabs-toast = Tabs Closed! Use <span>{ $shortcut }</span> to undo.

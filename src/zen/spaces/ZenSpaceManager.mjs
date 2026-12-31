@@ -44,6 +44,7 @@ class nsZenWorkspaces {
   lastSelectedWorkspaceTabs = {};
   #inChangingWorkspace = false;
   draggedElement = null;
+  #lastMergeUndo = null;
 
   /**
    * The space currently showing the creation form, if any. It shows the form
@@ -1441,6 +1442,32 @@ class nsZenWorkspaces {
       separator.hidden = true;
     }
     this.#updateSpaceLockMenu();
+    this.#updateSpaceMergeMenu();
+  }
+
+  #updateSpaceMergeMenu() {
+    const menu = document.getElementById("context_zenMergeWorkspace");
+    if (!menu) {
+      return;
+    }
+    const popup = document.getElementById("context_zenMergeWorkspacePopup");
+    const sourceId = this.#contextMenuData?.workspaceId || this.activeWorkspace;
+    const targets = this.getWorkspaces().filter(ws => ws.uuid !== sourceId);
+    popup.replaceChildren();
+    menu.hidden = this.privateWindowOrDisabled || !targets.length;
+    if (menu.hidden) {
+      return;
+    }
+    for (const workspace of targets) {
+      const item = document.createXULElement("menuitem");
+      item.className = "zen-workspace-merge-target";
+      item.setAttribute("zen-workspace-id", workspace.uuid);
+      item.setAttribute("label", workspace.name || workspace.uuid);
+      item.addEventListener("command", () => {
+        this.requestSpaceMerge(sourceId, workspace.uuid);
+      });
+      popup.appendChild(item);
+    }
   }
 
   #updateSpaceLockMenu() {
@@ -1964,6 +1991,452 @@ class nsZenWorkspaces {
       }
     }
     gBrowser.tabContainer._invalidateCachedTabs();
+    return true;
+  }
+
+  /**
+   * Whether two spaces can currently be merged into each other.
+   *
+   * @param {string} sourceUuid - The space that will be removed.
+   * @param {string} targetUuid - The space that will receive its contents.
+   * @returns {boolean}
+   */
+  canMergeSpaces(sourceUuid, targetUuid) {
+    if (!this.workspaceEnabled || this.privateWindowOrDisabled) {
+      return false;
+    }
+    if (!sourceUuid || !targetUuid || sourceUuid === targetUuid) {
+      return false;
+    }
+    if (
+      !this.getWorkspaceFromId(sourceUuid) ||
+      !this.getWorkspaceFromId(targetUuid)
+    ) {
+      return false;
+    }
+    if (this.isSpaceLocked(sourceUuid) || this.isSpaceLocked(targetUuid)) {
+      return false;
+    }
+    const sourceElement = this.workspaceElement(sourceUuid);
+    const targetElement = this.workspaceElement(targetUuid);
+    return !!(
+      sourceElement?.pinnedTabsContainer &&
+      sourceElement?.tabsContainer &&
+      targetElement?.pinnedTabsContainer &&
+      targetElement?.tabsContainer
+    );
+  }
+
+  /**
+   * Top-level pinned or normal items in one space section. Nested folders
+   * and split-view members are moved through their top-level container.
+   *
+   * @param {Element} container
+   * @param {{ pinned: boolean }} options
+   * @returns {Array<Element>}
+   */
+  #spaceMergeItems(container, { pinned }) {
+    if (!container) {
+      return [];
+    }
+    return [...container.children].filter(item => {
+      if (
+        item.classList.contains("zen-tab-group-start") ||
+        item.classList.contains("pinned-tabs-container-separator") ||
+        item.id === "tabbrowser-arrowscrollbox-periphery" ||
+        item.hasAttribute("zen-empty-tab") ||
+        item.hasAttribute("zen-essential")
+      ) {
+        return false;
+      }
+      if (item.isZenFolder) {
+        return pinned;
+      }
+      return gBrowser.isTab(item) || gBrowser.isTabGroup(item);
+    });
+  }
+
+  /**
+   * Counts and metadata shown before merging one space into another.
+   *
+   * @param {string} sourceUuid
+   * @param {string} targetUuid
+   * @returns {Promise<object|null>}
+   */
+  async previewSpaceMerge(sourceUuid, targetUuid) {
+    if (!this.canMergeSpaces(sourceUuid, targetUuid)) {
+      return null;
+    }
+    const source = this.getWorkspaceFromId(sourceUuid);
+    const target = this.getWorkspaceFromId(targetUuid);
+    const sourceElement = this.workspaceElement(sourceUuid);
+    const tabs = [...sourceElement.querySelectorAll(".tabbrowser-tab")].filter(
+      tab =>
+        tab.getAttribute("zen-workspace-id") === sourceUuid &&
+        !tab.hasAttribute("zen-empty-tab") &&
+        !tab.hasAttribute("zen-essential")
+    );
+    const splitViews = new Set();
+    for (const tab of tabs) {
+      if (tab.group?.hasAttribute("split-view-group")) {
+        splitViews.add(tab.group);
+      }
+    }
+    const pinnedItems = this.#spaceMergeItems(
+      sourceElement.pinnedTabsContainer,
+      { pinned: true }
+    );
+    const folders = [...sourceElement.querySelectorAll("zen-folder")];
+    const topLevelFolders = pinnedItems.filter(item => item.isZenFolder);
+    let bookmarks = 0;
+    try {
+      const byWorkspace =
+        await ZenWorkspaceBookmarksStorage.getBookmarkGuidsByWorkspace();
+      bookmarks = byWorkspace[sourceUuid]?.length || 0;
+    } catch (e) {
+      console.error("gZenWorkspaces: failed to count merge bookmarks", e);
+    }
+    const routingRules = gZenSpaceRoutingManager
+      .getAllRoutes()
+      .filter(route => route.openIn === sourceUuid).length;
+    const sourceContainerTabId = this.#spaceContainerId(source);
+    const targetContainerTabId = this.#spaceContainerId(target);
+    return {
+      sourceUuid,
+      targetUuid,
+      sourceName: source.name || sourceUuid,
+      targetName: target.name || targetUuid,
+      pinnedTabs: tabs.filter(tab => tab.pinned).length,
+      normalTabs: tabs.filter(tab => !tab.pinned).length,
+      folders: folders.length,
+      topLevelFolders: topLevelFolders.length,
+      subfolders: Math.max(0, folders.length - topLevelFolders.length),
+      splitViews: splitViews.size,
+      bookmarks,
+      routingRules,
+      sourceContainerTabId,
+      targetContainerTabId,
+      containerMismatch: sourceContainerTabId !== targetContainerTabId,
+    };
+  }
+
+  #setMergeItemWorkspace(item, workspaceId) {
+    const setWorkspace = element => {
+      if (element?.hasAttribute("zen-essential")) {
+        return;
+      }
+      element?.setAttribute("zen-workspace-id", workspaceId);
+    };
+    setWorkspace(item);
+    if (gBrowser.isTab(item)) {
+      const glanceTab = item.querySelector(".tabbrowser-tab[zen-glance-tab]");
+      if (glanceTab) {
+        setWorkspace(glanceTab);
+      }
+      return;
+    }
+    for (const element of item.querySelectorAll(
+      ".tabbrowser-tab, zen-folder, tab-group"
+    )) {
+      setWorkspace(element);
+      if (gBrowser.isTab(element)) {
+        const glanceTab = element.querySelector(
+          ".tabbrowser-tab[zen-glance-tab]"
+        );
+        if (glanceTab) {
+          setWorkspace(glanceTab);
+        }
+      }
+    }
+  }
+
+  #flushMergeItemTabs(item) {
+    const tabs = gBrowser.isTab(item)
+      ? [item]
+      : [...item.querySelectorAll(".tabbrowser-tab")];
+    for (const tab of tabs) {
+      if (tab.linkedBrowser) {
+        gBrowser.TabStateFlusher.flush(tab.linkedBrowser);
+      }
+    }
+  }
+
+  #moveMergeItem(item, workspaceId, container, anchor) {
+    const move = () => {
+      this.#setMergeItemWorkspace(item, workspaceId);
+      container.insertBefore(item, anchor);
+    };
+    gBrowser.zenHandleTabMove(item, move);
+    this.#flushMergeItemTabs(item);
+    if (item.isZenFolder) {
+      item.dispatchEvent(
+        new CustomEvent("ZenFolderChangedWorkspace", { bubbles: true })
+      );
+    }
+  }
+
+  /**
+   * Moves everything from one space into another and removes the source.
+   * The target keeps its own metadata (name, icon, theme, container).
+   *
+   * @param {string} sourceUuid
+   * @param {string} targetUuid
+   * @returns {Promise<object|null>} The merge preview/report, or null if
+   *   the spaces cannot be merged.
+   */
+  async mergeSpaces(sourceUuid, targetUuid) {
+    const report = await this.previewSpaceMerge(sourceUuid, targetUuid);
+    if (!report) {
+      return null;
+    }
+    const source = this.getWorkspaceFromId(sourceUuid);
+    const target = this.getWorkspaceFromId(targetUuid);
+    const sourceElement = this.workspaceElement(sourceUuid);
+    const targetElement = this.workspaceElement(targetUuid);
+    const sourceWasActive = this.activeWorkspace === sourceUuid;
+    const sourceSelectedTab =
+      gBrowser.selectedTab?.getAttribute("zen-workspace-id") === sourceUuid
+        ? gBrowser.selectedTab
+        : this.lastSelectedWorkspaceTabs[sourceUuid];
+
+    const workspacesBefore = this.getWorkspaces();
+    const sourceIndex = workspacesBefore.findIndex(
+      ws => ws.uuid === sourceUuid
+    );
+    const previousWorkspaceUuid =
+      workspacesBefore[sourceIndex - 1]?.uuid ?? null;
+    const nextWorkspaceUuid = workspacesBefore[sourceIndex + 1]?.uuid ?? null;
+    const pinnedItems = this.#spaceMergeItems(
+      sourceElement.pinnedTabsContainer,
+      { pinned: true }
+    );
+    const normalItems = this.#spaceMergeItems(sourceElement.tabsContainer, {
+      pinned: false,
+    });
+    const sourceData = structuredClone(source);
+    const sourceLastSelected = this.lastSelectedWorkspaceTabs[sourceUuid];
+    const targetHadLastSelected = Object.prototype.hasOwnProperty.call(
+      this.lastSelectedWorkspaceTabs,
+      targetUuid
+    );
+    const targetLastSelectedBefore = this.lastSelectedWorkspaceTabs[targetUuid];
+    let bookmarksBefore = {};
+    try {
+      bookmarksBefore =
+        await ZenWorkspaceBookmarksStorage.getBookmarkGuidsByWorkspace();
+    } catch (e) {
+      console.error("gZenWorkspaces: failed to snapshot merge bookmarks", e);
+    }
+    const sourceBookmarks = bookmarksBefore[sourceUuid] || [];
+    const targetBookmarksBefore = bookmarksBefore[targetUuid] || [];
+    const routeIds = gZenSpaceRoutingManager
+      .getAllRoutes()
+      .filter(route => route.openIn === sourceUuid)
+      .map(route => route.id);
+    const defaultWasSource =
+      gZenSpaceRoutingManager.getDefaultExternalRoute() === sourceUuid;
+
+    await ZenWorkspaceBookmarksStorage.mergeWorkspaceBookmarks(
+      sourceUuid,
+      targetUuid
+    );
+    await gZenSpaceRoutingManager.retargetWorkspace(sourceUuid, targetUuid);
+
+    const pinnedAnchor =
+      targetElement.pinnedTabsContainer.querySelector(
+        ".pinned-tabs-container-separator"
+      ) || targetElement.pinnedTabsContainer.lastChild;
+    const normalAnchor =
+      targetElement.tabsContainer.querySelector(
+        "#tabbrowser-arrowscrollbox-periphery"
+      ) || targetElement.tabsContainer.lastChild;
+    if (pinnedItems.length && targetElement.collapsiblePins) {
+      targetElement.collapsiblePins.collapsed = false;
+    }
+    for (const item of pinnedItems) {
+      this.#moveMergeItem(
+        item,
+        targetUuid,
+        targetElement.pinnedTabsContainer,
+        pinnedAnchor
+      );
+    }
+    for (const item of normalItems) {
+      this.#moveMergeItem(
+        item,
+        targetUuid,
+        targetElement.tabsContainer,
+        normalAnchor
+      );
+    }
+    delete this.lastSelectedWorkspaceTabs[sourceUuid];
+    if (!this.lastSelectedWorkspaceTabs[targetUuid]) {
+      const fallback =
+        sourceSelectedTab?.isConnected &&
+        sourceSelectedTab.getAttribute("zen-workspace-id") === targetUuid
+          ? sourceSelectedTab
+          : null;
+      if (fallback) {
+        this.lastSelectedWorkspaceTabs[targetUuid] =
+          gZenGlanceManager.getTabOrGlanceParent(fallback);
+      }
+    }
+    gBrowser.tabContainer._invalidateCachedTabs();
+    if (sourceWasActive) {
+      await this.changeWorkspace(target);
+    }
+    await this.removeWorkspace(sourceUuid);
+    this.#lastMergeUndo = {
+      sourceData,
+      targetUuid,
+      previousWorkspaceUuid,
+      nextWorkspaceUuid,
+      pinnedItemIds: pinnedItems.map(item => item.id),
+      normalItemIds: normalItems.map(item => item.id),
+      sourceBookmarks,
+      targetBookmarksBefore,
+      routeIds,
+      defaultWasSource,
+      sourceWasActive,
+      sourceLastSelected,
+      targetHadLastSelected,
+      targetLastSelectedBefore,
+    };
+    return { ...report, source, target };
+  }
+
+  /**
+   * @returns {boolean} Whether the last merge in this window can be undone.
+   */
+  canUndoLastSpaceMerge() {
+    return !!this.#lastMergeUndo;
+  }
+
+  /**
+   * Restores the source space and its items after the last merge.
+   *
+   * @returns {Promise<boolean>} Whether the undo was applied.
+   */
+  async undoLastSpaceMerge() {
+    const undo = this.#lastMergeUndo;
+    if (!undo) {
+      return false;
+    }
+    this.#lastMergeUndo = null;
+    const {
+      sourceData,
+      targetUuid,
+      previousWorkspaceUuid,
+      nextWorkspaceUuid,
+      pinnedItemIds,
+      normalItemIds,
+      sourceBookmarks,
+      targetBookmarksBefore,
+      routeIds,
+      defaultWasSource,
+      sourceWasActive,
+      sourceLastSelected,
+      targetHadLastSelected,
+      targetLastSelectedBefore,
+    } = undo;
+    const sourceUuid = sourceData.uuid;
+    const target = this.getWorkspaceFromId(targetUuid);
+    if (
+      !target ||
+      this.getWorkspaceFromId(sourceUuid) ||
+      !this.workspaceElement(targetUuid)
+    ) {
+      return false;
+    }
+    const movedItems = [...pinnedItemIds, ...normalItemIds].map(id =>
+      document.getElementById(id)
+    );
+    if (
+      movedItems.some(
+        item => !item || item.getAttribute("zen-workspace-id") !== targetUuid
+      )
+    ) {
+      return false;
+    }
+
+    const saveOptions = {};
+    if (
+      previousWorkspaceUuid &&
+      this.getWorkspaceFromId(previousWorkspaceUuid)
+    ) {
+      saveOptions.insertAfterId = previousWorkspaceUuid;
+    } else if (
+      nextWorkspaceUuid &&
+      this.getWorkspaceFromId(nextWorkspaceUuid)
+    ) {
+      saveOptions.insertBeforeId = nextWorkspaceUuid;
+    }
+    this.saveWorkspace(structuredClone(sourceData), saveOptions);
+    const sourceElement = this.workspaceElement(sourceUuid);
+    if (!sourceElement) {
+      return false;
+    }
+
+    await ZenWorkspaceBookmarksStorage.restoreMergedWorkspaceBookmarks(
+      sourceUuid,
+      targetUuid,
+      sourceBookmarks,
+      targetBookmarksBefore
+    );
+    await gZenSpaceRoutingManager.undoMergeRetarget(
+      sourceUuid,
+      targetUuid,
+      routeIds,
+      defaultWasSource
+    );
+
+    const pinnedAnchor =
+      sourceElement.pinnedTabsContainer.querySelector(
+        ".pinned-tabs-container-separator"
+      ) || sourceElement.pinnedTabsContainer.lastChild;
+    const normalAnchor =
+      sourceElement.tabsContainer.querySelector(
+        "#tabbrowser-arrowscrollbox-periphery"
+      ) || sourceElement.tabsContainer.lastChild;
+    for (const id of pinnedItemIds) {
+      const item = document.getElementById(id);
+      if (item) {
+        this.#moveMergeItem(
+          item,
+          sourceUuid,
+          sourceElement.pinnedTabsContainer,
+          pinnedAnchor
+        );
+      }
+    }
+    for (const id of normalItemIds) {
+      const item = document.getElementById(id);
+      if (item) {
+        this.#moveMergeItem(
+          item,
+          sourceUuid,
+          sourceElement.tabsContainer,
+          normalAnchor
+        );
+      }
+    }
+    if (sourceLastSelected) {
+      this.lastSelectedWorkspaceTabs[sourceUuid] = sourceLastSelected;
+    } else {
+      delete this.lastSelectedWorkspaceTabs[sourceUuid];
+    }
+    if (targetHadLastSelected) {
+      this.lastSelectedWorkspaceTabs[targetUuid] = targetLastSelectedBefore;
+    } else {
+      delete this.lastSelectedWorkspaceTabs[targetUuid];
+    }
+    gBrowser.tabContainer._invalidateCachedTabs();
+    if (sourceWasActive) {
+      const sourceWorkspace = this.getWorkspaceFromId(sourceUuid);
+      if (sourceWorkspace) {
+        await this.changeWorkspace(sourceWorkspace);
+      }
+    }
     return true;
   }
 
@@ -3365,6 +3838,200 @@ class nsZenWorkspaces {
       return;
     }
     gZenShareManager.shareSpace(workspaceId);
+  }
+
+  async #showMergeConfirmDialog(preview) {
+    const [
+      title,
+      subtitle,
+      warning,
+      cancelLabel,
+      confirmLabel,
+      pinnedLabel,
+      tabsLabel,
+      foldersLabel,
+      subfoldersLabel,
+      splitsLabel,
+      bookmarksLabel,
+      routingLabel,
+    ] = await document.l10n.formatValues([
+      {
+        id: "zen-workspaces-merge-title",
+        args: { source: preview.sourceName, target: preview.targetName },
+      },
+      {
+        id: "zen-workspaces-merge-subtitle",
+        args: { source: preview.sourceName, target: preview.targetName },
+      },
+      {
+        id: "zen-workspaces-merge-container-warning",
+        args: { source: preview.sourceName, target: preview.targetName },
+      },
+      { id: "zen-workspaces-merge-cancel" },
+      { id: "zen-workspaces-merge-confirm" },
+      { id: "zen-workspaces-merge-stat-pinned" },
+      { id: "zen-workspaces-merge-stat-tabs" },
+      { id: "zen-workspaces-merge-stat-folders" },
+      { id: "zen-workspaces-merge-stat-subfolders" },
+      { id: "zen-workspaces-merge-stat-splits" },
+      { id: "zen-workspaces-merge-stat-bookmarks" },
+      { id: "zen-workspaces-merge-stat-routing" },
+    ]);
+    const dialog = document.createElementNS(
+      "http://www.w3.org/1999/xhtml",
+      "dialog"
+    );
+    dialog.className = "zen-merge-dialog";
+    dialog.setAttribute("aria-modal", "true");
+    const create = (tag, className) => {
+      const element = document.createElementNS(
+        "http://www.w3.org/1999/xhtml",
+        tag
+      );
+      if (className) {
+        element.className = className;
+      }
+      return element;
+    };
+    const content = create("div", "zen-merge-dialog-content");
+    const heading = create("div", "zen-merge-dialog-heading");
+    const titleEl = create("h2", "zen-merge-dialog-title");
+    titleEl.textContent = title;
+    const subtitleEl = create("p", "zen-merge-dialog-subtitle");
+    subtitleEl.textContent = subtitle;
+    heading.append(titleEl, subtitleEl);
+    content.appendChild(heading);
+
+    const statsEl = create("div", "zen-merge-dialog-stats");
+    const stats = [
+      [pinnedLabel, preview.pinnedTabs],
+      [tabsLabel, preview.normalTabs],
+      [foldersLabel, preview.folders],
+      [subfoldersLabel, preview.subfolders],
+      [splitsLabel, preview.splitViews],
+      [bookmarksLabel, preview.bookmarks],
+      [routingLabel, preview.routingRules],
+    ];
+    for (const [label, value] of stats) {
+      const tile = create("div", "zen-merge-dialog-stat");
+      const valueEl = create("span", "zen-merge-dialog-stat-value");
+      valueEl.textContent = String(value);
+      const labelEl = create("span", "zen-merge-dialog-stat-label");
+      labelEl.textContent = label;
+      tile.append(valueEl, labelEl);
+      statsEl.appendChild(tile);
+    }
+    content.appendChild(statsEl);
+
+    if (preview.containerMismatch) {
+      const warningEl = create("p", "zen-merge-dialog-warning");
+      warningEl.textContent = warning;
+      content.appendChild(warningEl);
+    }
+
+    const actions = create("div", "zen-merge-dialog-actions");
+    const cancelButton = create(
+      "button",
+      "zen-merge-dialog-button zen-merge-dialog-cancel"
+    );
+    cancelButton.type = "button";
+    cancelButton.textContent = cancelLabel;
+    const confirmButton = create(
+      "button",
+      "zen-merge-dialog-button zen-merge-dialog-confirm zen-merge-dialog-primary"
+    );
+    confirmButton.type = "button";
+    confirmButton.textContent = confirmLabel;
+    actions.append(cancelButton, confirmButton);
+    content.appendChild(actions);
+    dialog.appendChild(content);
+    return new Promise(resolve => {
+      let settled = false;
+      const finish = result => {
+        if (settled) {
+          return;
+        }
+        settled = true;
+        dialog.close();
+        dialog.remove();
+        resolve(result);
+      };
+      cancelButton.addEventListener("click", () => finish(false));
+      confirmButton.addEventListener("click", () => finish(true));
+      dialog.addEventListener("cancel", event => {
+        event.preventDefault();
+        finish(false);
+      });
+      dialog.addEventListener("click", event => {
+        if (event.target === dialog) {
+          finish(false);
+        }
+      });
+      document.documentElement.appendChild(dialog);
+      dialog.showModal();
+      cancelButton.focus();
+    });
+  }
+
+  /**
+   * Confirms and merges one space into another.
+   *
+   * @param {string} sourceUuid
+   * @param {string} targetUuid
+   * @returns {Promise<boolean>} Whether the merge was applied.
+   */
+  async requestSpaceMerge(sourceUuid, targetUuid) {
+    if (!sourceUuid || !targetUuid || sourceUuid === targetUuid) {
+      return false;
+    }
+    if (
+      !this.getWorkspaceFromId(sourceUuid) ||
+      !this.getWorkspaceFromId(targetUuid)
+    ) {
+      return false;
+    }
+    if (this.isSpaceLocked(sourceUuid) || this.isSpaceLocked(targetUuid)) {
+      if (!(await lazy.ZenSpaceLock.unlock(window))) {
+        return false;
+      }
+    }
+    const preview = await this.previewSpaceMerge(sourceUuid, targetUuid);
+    if (!preview) {
+      return false;
+    }
+    if (!(await this.#showMergeConfirmDialog(preview))) {
+      return false;
+    }
+    const report = await this.mergeSpaces(sourceUuid, targetUuid);
+    if (!report) {
+      return false;
+    }
+    gZenUIManager.showToast("zen-workspaces-merge-toast", {
+      l10nArgs: {
+        source: report.sourceName,
+        target: report.targetName,
+      },
+      timeout: 10000,
+      button: {
+        id: "zen-workspaces-merge-undo-button",
+        command: async () => {
+          gZenUIManager.hideToast("zen-workspaces-merge-toast");
+          if (!(await this.undoLastSpaceMerge())) {
+            gZenUIManager.showToast("zen-workspaces-merge-undo-failed");
+          }
+        },
+      },
+    });
+    const undoButton = document.getElementById(
+      "zen-workspaces-merge-undo-button"
+    );
+    if (undoButton) {
+      document.l10n.setAttributes(
+        undoButton,
+        "zen-workspaces-merge-undo-button"
+      );
+    }
+    return true;
   }
 
   async contextDeleteWorkspace() {

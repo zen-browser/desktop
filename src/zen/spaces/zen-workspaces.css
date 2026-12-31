@@ -112,6 +112,19 @@
     filter: grayscale(1) !important;
   }
 
+  &[merge-mode='true'] toolbarbutton:not([dragged='true']) {
+    opacity: var(--zen-opacity-20) !important;
+    filter: grayscale(1) !important;
+  }
+
+  & toolbarbutton[drag-merge-target='true'] {
+    opacity: 1 !important;
+    filter: grayscale(0) !important;
+    background-color: color-mix(in srgb, AccentColor 28%, transparent) !important;
+    box-shadow: 0 0 0 2px AccentColor;
+    scale: 1.12;
+  }
+
   &[icons-overflow] {
     gap: 0 !important;
     justify-content: safe center;
@@ -133,6 +146,158 @@
     &:has(toolbarbutton:hover) toolbarbutton[active='true']:not([dragged='true']) {
 %include overflow-icons.inc.css
     }
+  }
+}
+
+#zen-workspace-merge-hint {
+  position: fixed;
+  z-index: 10000;
+  pointer-events: none;
+  padding: 4px 9px;
+  border-radius: var(--zen-border-radius-8, 8px);
+  background: linear-gradient(
+    to bottom,
+    var(--zen-primary-color),
+    color-mix(in srgb, var(--zen-primary-color), #0f0f0f 20%)
+  );
+  color: #fff;
+  font-size: var(--zen-font-size-12, 12px);
+  font-weight: 500;
+  white-space: nowrap;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+  transform: translate(-50%, 0);
+
+  &.above {
+    transform: translate(-50%, -100%);
+  }
+
+  &.vertical {
+    transform: translate(0, -50%);
+  }
+}
+
+dialog.zen-merge-dialog {
+  padding: 0;
+  width: min(440px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  border: 1px solid var(--zen-dialog-border-color);
+  border-radius: var(--zen-border-radius-18, 16px);
+  background: light-dark(#fcfcfc, #282829);
+  color: light-dark(#1c1c1e, #f2f2f4);
+  box-shadow: 0 16px 48px light-dark(rgba(0, 0, 0, 0.22), rgba(0, 0, 0, 0.55));
+  overflow: hidden;
+
+  &::backdrop {
+    background: light-dark(rgba(0, 0, 0, 0.28), rgba(0, 0, 0, 0.55));
+    backdrop-filter: blur(2px);
+  }
+}
+
+.zen-merge-dialog-content {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+}
+
+.zen-merge-dialog-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.zen-merge-dialog-title {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.zen-merge-dialog-subtitle {
+  margin: 0;
+  color: light-dark(rgba(28, 28, 30, 0.65), rgba(242, 242, 244, 0.65));
+  font-size: 0.92rem;
+  line-height: 1.35;
+}
+
+.zen-merge-dialog-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.zen-merge-dialog-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: var(--zen-border-radius-10, 10px);
+  background: light-dark(rgba(0, 0, 0, 0.045), rgba(255, 255, 255, 0.06));
+}
+
+.zen-merge-dialog-stat-value {
+  font-size: 1.15rem;
+  font-weight: 650;
+  line-height: 1.1;
+}
+
+.zen-merge-dialog-stat-label {
+  color: light-dark(rgba(28, 28, 30, 0.6), rgba(242, 242, 244, 0.6));
+  font-size: 0.78rem;
+  line-height: 1.2;
+}
+
+.zen-merge-dialog-warning {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid
+    light-dark(rgba(196, 122, 0, 0.28), rgba(240, 180, 41, 0.3));
+  border-radius: var(--zen-border-radius-10, 10px);
+  background: light-dark(rgba(196, 122, 0, 0.1), rgba(240, 180, 41, 0.12));
+  color: light-dark(#6b4a00, #f5d58a);
+  font-size: 0.86rem;
+  line-height: 1.35;
+}
+
+.zen-merge-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.zen-merge-dialog-button {
+  appearance: none;
+  min-height: 32px;
+  padding: 0 14px;
+  border: none;
+  border-radius: var(--zen-border-radius-8, 8px);
+  background: light-dark(rgba(0, 0, 0, 0.07), rgba(255, 255, 255, 0.1));
+  color: inherit;
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 550;
+  cursor: pointer;
+
+  &:hover {
+    background: light-dark(rgba(0, 0, 0, 0.12), rgba(255, 255, 255, 0.16));
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--zen-primary-color);
+    outline-offset: 2px;
+  }
+}
+
+.zen-merge-dialog-primary {
+  background: linear-gradient(
+    to bottom,
+    var(--zen-primary-color),
+    color-mix(in srgb, var(--zen-primary-color), #0f0f0f 20%)
+  );
+  color: #fff;
+
+  &:hover {
+    background: color-mix(in srgb, var(--zen-primary-color), #0f0f0f 12%);
   }
 }
 

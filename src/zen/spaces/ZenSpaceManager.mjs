@@ -2066,6 +2066,8 @@ class nsZenWorkspaces {
   }
 
   finishSwitchAnimations() {
+    // Animations the switch has yet to start have to be skipped as well.
+    this.#currentSpaceSwitchContext.finished = true;
     this.#currentSpaceSwitchContext.animations.forEach(animation => {
       animation.complete();
     });
@@ -2385,6 +2387,77 @@ class nsZenWorkspaces {
     }
   }
 
+  /**
+   * Options that make Element.animate follow the spring the spaces slide with.
+   *
+   * @param {number} duration - Duration of the spring in seconds.
+   * @returns {{duration: number, easing: string}}
+   */
+  #springAnimationOptions(duration) {
+    const { ease, duration: ms } = gZenUIManager.motion.spring.applyToOptions({
+      bounce: 0,
+      duration: duration * 1000,
+    });
+    const steps = Array.from({ length: 33 }, (_, i) => ease(i / 32));
+    return { duration: ms, easing: `linear(${steps.join(", ")})` };
+  }
+
+  /**
+   * Wraps animations so that they can be awaited and completed like the ones
+   * the motion library returns.
+   *
+   * @param {Animation[]} animations
+   * @returns {{ready: Promise, complete: Function, then: Function}}
+   */
+  #groupAnimations(animations) {
+    return {
+      ready: Promise.all(animations.map(animation => animation.ready)),
+      complete: () => animations.forEach(animation => animation.finish()),
+      then: (resolve, reject) =>
+        Promise.all(animations.map(animation => animation.finished)).then(
+          resolve,
+          reject
+        ),
+    };
+  }
+
+  /**
+   * Slides an element of the workspace strip and leaves it at its target.
+   *
+   * The motion library only hands animations of HTML and SVG elements to the
+   * compositor. The strip is made of XUL elements, so it would write an inline
+   * style from the main thread for every frame, and stutter whenever selecting
+   * the tab or applying the theme of the new space keeps that thread busy.
+   *
+   * @param {Element} element - The element to slide.
+   * @param {string} from - Transform to start at.
+   * @param {string} to - Transform to end at.
+   * @param {number} duration - Duration of the spring in seconds.
+   * @returns {{ready: Promise, complete: Function, then: Function}}
+   */
+  #slideElement(element, from, to, duration) {
+    element.style.transform = to;
+    return this.#groupAnimations([
+      element.animate(
+        { transform: [from, to] },
+        this.#springAnimationOptions(duration)
+      ),
+    ]);
+  }
+
+  /**
+   * Resolves once the given animations are on screen.
+   *
+   * @param {Array<{ready: Promise}>} animations
+   */
+  async #waitForAnimationStart(animations) {
+    await Promise.race([
+      Promise.all(animations.map(animation => animation.ready)),
+      // Nothing gets painted while the window is hidden.
+      new Promise(resolve => setTimeout(resolve, 50)),
+    ]).catch(console.error);
+  }
+
   #crossfadeBackgrounds(duration) {
     const elements = [
       lazy.browserBackgroundElement,
@@ -2394,13 +2467,7 @@ class nsZenWorkspaces {
       elements[0].style.getPropertyValue("--zen-background-opacity")
     );
     const from = shown >= 1 || !shown ? 0 : 1 - shown;
-    // Same curve as the springs the tabs slide with.
-    const { ease, duration: ms } = gZenUIManager.motion.spring.applyToOptions({
-      bounce: 0,
-      duration: duration * 1000,
-    });
-    const steps = Array.from({ length: 33 }, (_, i) => ease(i / 32));
-    const options = { duration: ms, easing: `linear(${steps.join(", ")})` };
+    const options = this.#springAnimationOptions(duration);
     const grainNew =
       "var(--zen-grainy-background-opacity, 0) * var(--zen-grain-alpha)";
     const grainOld =
@@ -2422,14 +2489,7 @@ class nsZenWorkspaces {
       ]);
       fade(grain, "::before", [`calc(${grainOld} * ${1 - from})`, 0]);
     }
-    return {
-      complete: () => fades.forEach(animation => animation.finish()),
-      then: (resolve, reject) =>
-        Promise.all(fades.map(animation => animation.finished)).then(
-          resolve,
-          reject
-        ),
-    };
+    return this.#groupAnimations(fades);
   }
 
   /* eslint-disable complexity */
@@ -2441,6 +2501,7 @@ class nsZenWorkspaces {
       previousWorkspaceIndex = null,
       previousWorkspace = null,
       onInit = false,
+      applyTheme = null,
     } = {}
   ) {
     const suppressScrollbar = !!this._swipeManager?.isGestureActive;
@@ -2486,9 +2547,6 @@ class nsZenWorkspaces {
       }
     }
     this.#setAnimatingBackground(true);
-    if (shouldAnimate && previousWorkspace) {
-      animations.push(this.#crossfadeBackgrounds(kGlobalAnimationDuration));
-    }
     for (const element of document.querySelectorAll("zen-workspace")) {
       if (element.classList.contains("zen-essentials-container")) {
         continue;
@@ -2519,33 +2577,17 @@ class nsZenWorkspaces {
         if (!willBeVisible) {
           element.style.transform = newTransform;
         } else {
-          const existingPaddingTop = element.style.paddingTop;
           animations.push(
-            gZenUIManager.motion.animate(
+            this.#slideElement(
               element,
-              {
-                transform: existingTransform
-                  ? [existingTransform, newTransform]
-                  : newTransform,
-                paddingTop: existingTransform
-                  ? [existingPaddingTop, existingPaddingTop]
-                  : existingPaddingTop,
-              },
-              {
-                type: "spring",
-                bounce: 0,
-                duration: kGlobalAnimationDuration,
-              }
+              existingTransform || "translateX(0%)",
+              newTransform,
+              kGlobalAnimationDuration
             )
           );
         }
       }
       element.active = offset === 0;
-      if (offset === 0) {
-        if (tabToSelect != gBrowser.selectedTab && !onInit) {
-          gBrowser.selectedTab = tabToSelect;
-        }
-      }
     }
     if (this.shouldAnimateEssentials && previousWorkspace) {
       for (const data of essentialsAnimData) {
@@ -2585,22 +2627,35 @@ class nsZenWorkspaces {
         const newTransform = `translateX(${newOffset}%)`;
         let existingTransform = `translateX(${existingOffset}%)`;
         if (shouldAnimate) {
-          container.style.transform = existingTransform;
           animations.push(
-            gZenUIManager.motion.animate(
+            this.#slideElement(
               container,
-              {
-                transform: [existingTransform, newTransform],
-              },
-              {
-                type: "spring",
-                bounce: 0,
-                duration: kGlobalAnimationDuration,
-              }
+              existingTransform,
+              newTransform,
+              kGlobalAnimationDuration
             )
           );
         }
       }
+    }
+    const switchContext = this.#currentSpaceSwitchContext;
+    switchContext.animations = animations;
+    // There is no selected tab in the active space until this happens, so it
+    // must not wait for anything.
+    if (tabToSelect != gBrowser.selectedTab && !onInit) {
+      gBrowser.selectedTab = tabToSelect;
+    }
+    if (shouldAnimate) {
+      // Applying the theme restyles most of the window. Get the slide on screen
+      // first, so that it runs on the compositor by then instead of starting
+      // late and skipping its first frames.
+      await this.#waitForAnimationStart(animations);
+      if (previousWorkspace && !switchContext.finished) {
+        animations.push(this.#crossfadeBackgrounds(kGlobalAnimationDuration));
+      }
+    }
+    if (applyTheme) {
+      requestAnimationFrame(applyTheme);
     }
     if (shouldAnimate) {
       gZenUIManager._preventToolbarRebuild = true;
@@ -2609,14 +2664,13 @@ class nsZenWorkspaces {
     let promiseTimeout = new Promise(resolve =>
       setTimeout(resolve, kGlobalAnimationDuration * 1000 + 50)
     );
-    this.#currentSpaceSwitchContext.animations = animations;
     // See issue https://github.com/zen-browser/desktop/issues/9334, we need to add
     // some sort of timeout to the animation promise, just in case it gets stuck.
     // We are doing a race between the timeout and the animations finishing.
     await Promise.race([Promise.all(animations), promiseTimeout]).catch(
       console.error
     );
-    this.#currentSpaceSwitchContext.animations = [];
+    switchContext.animations = [];
     this.#setAnimatingBackground(false);
     if (shouldAnimate) {
       for (const data of essentialsAnimData) {
@@ -2824,10 +2878,6 @@ class nsZenWorkspaces {
     gBrowser.tabContainer.arrowScrollbox = this.activeScrollbox;
 
     // Update workspace UI
-    requestAnimationFrame(() => {
-      gZenThemePicker.onWorkspaceChange(workspace);
-    });
-
     this.workspaceIcons.activeIndex = workspace.uuid;
     await this.#animateTabs(
       workspace,
@@ -2837,6 +2887,7 @@ class nsZenWorkspaces {
         previousWorkspaceIndex,
         previousWorkspace,
         onInit,
+        applyTheme: () => gZenThemePicker.onWorkspaceChange(workspace),
       }
     );
     // A swipe that took over from this switch is dragging the strip now.

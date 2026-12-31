@@ -35,3 +35,12 @@
 - name: zen.widget.macos.override-system-swipe-gestures
   value: true
   condition: "defined(XP_MACOSX)"
+
+# The compositor stops observing vsync 80ms after the last frame at 120Hz.
+# Observing it again goes through the main thread and has to restart the display
+# link, and the first frames of an animation come late after such a pause. Keep
+# observing for 2 seconds instead.
+- name: gfx.vsync.compositor.unobserve-count
+  value: 240
+  condition: "defined(XP_MACOSX)"
+  mirror: once

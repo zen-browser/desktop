@@ -155,6 +155,26 @@ export class ZenSpacesSyncEngine extends SyncEngine {
     return ZenSpacesSyncModel.computeChangedIDs();
   }
 
+  async _syncStartup() {
+    // Losing the store file also loses the container guids. Fetch everything
+    // again to recover them, or every container re-uploads under a new guid
+    // and duplicates on the other devices (gh-17247).
+    if (
+      !ZenSpacesSyncModel.hasUploadedSnapshot() &&
+      (await this.getLastSync())
+    ) {
+      await this.resetClient();
+    }
+    await super._syncStartup();
+  }
+
+  async _processIncoming() {
+    await super._processIncoming();
+    // Pick what to upload only now. A container can take over an incoming guid
+    // while downloading, and the one it had before must never reach the server.
+    this._modified.replace(ZenSpacesSyncModel.computeChangedIDs());
+  }
+
   async _reconcile(item) {
     // Incoming records always apply, and any local divergence re-uploads afterwards
     // (see ZenSpacesSyncModel.noteApplied). The base reconciliation would

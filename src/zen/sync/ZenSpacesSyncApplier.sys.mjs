@@ -254,6 +254,11 @@ class nsZenSpacesSyncApplier {
   /* Mark: containers */
 
   #applyContainers(incoming, fail) {
+    const claimed = new Set(
+      incoming.containers.map(({ key }) =>
+        ZenSpacesSyncModel.contextIdForGuid(key)
+      )
+    );
     for (const { key: guid, data, record } of incoming.containers) {
       try {
         if (!data.name) {
@@ -272,15 +277,15 @@ class nsZenSpacesSyncApplier {
             data.color
           );
         } else {
-          const identity = lazy.ContextualIdentityService.create(
-            data.name,
-            data.icon,
-            data.color
-          );
-          ZenSpacesSyncModel.registerContainerGuid(
-            guid,
-            identity.userContextId
-          );
+          const userContextId =
+            ZenSpacesSyncModel.findUnsyncedContainer(data, claimed) ??
+            lazy.ContextualIdentityService.create(
+              data.name,
+              data.icon,
+              data.color
+            ).userContextId;
+          ZenSpacesSyncModel.registerContainerGuid(guid, userContextId);
+          claimed.add(userContextId);
         }
       } catch (e) {
         fail(record, e);

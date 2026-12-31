@@ -9,6 +9,7 @@ import {
 } from "resource://services-sync/engines.sys.mjs";
 import { CryptoWrapper } from "resource://services-sync/record.sys.mjs";
 import { SCORE_INCREMENT_XLARGE } from "resource://services-sync/constants.sys.mjs";
+import { Utils } from "resource://services-sync/util.sys.mjs";
 import {
   SIDEBAR_COLLECTED_TOPIC,
   syncLog,
@@ -149,6 +150,15 @@ export class ZenSpacesSyncEngine extends SyncEngine {
     // A record that persistently fails to upload is skipped; the snapshot
     // diff retries it on every following sync anyway.
     return true;
+  }
+
+  async _syncStartup() {
+    const lostIds = ZenSpacesSyncModel.lostIds();
+    if (lostIds.length) {
+      syncLog("not in the restored session, downloading again:", lostIds);
+      this.toFetch = Utils.setAddAll(this.toFetch, lostIds);
+    }
+    await super._syncStartup();
   }
 
   async getChangedIDs() {

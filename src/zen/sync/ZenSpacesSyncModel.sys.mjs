@@ -8,6 +8,7 @@ import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
+  RunState: "moz-src:///browser/components/sessionstore/RunState.sys.mjs",
   ZenSessionStore: "resource:///modules/zen/ZenSessionManager.sys.mjs",
   ZenLiveFoldersManager:
     "resource:///modules/zen/ZenLiveFoldersManager.sys.mjs",
@@ -54,6 +55,9 @@ export const RECORD_KINDS = Object.freeze({
 });
 
 export const LAYOUT_RECORD_ID = "layout";
+
+// Later than any real stamp, so the id stays lost until it is applied again.
+const LOST_STAMP = Number.MAX_SAFE_INTEGER;
 
 const BUILTIN_CONTAINER_MAX = 4;
 const BUILTIN_GUID_PREFIX = "builtin-";
@@ -179,6 +183,54 @@ class nsZenSpacesSyncModel {
     return stamp;
   }
 
+  /**
+   * Stamps an id whose synced state the live session now has. The next session
+   * save stores the newest stamp. A session restored after a crash, or from a
+   * backup, then never had the ids with a later stamp (gh-17672).
+   *
+   * @param {string} id
+   */
+  #stamp(id) {
+    const stamp = Math.max(Date.now(), lazy.ZenSessionStore.syncStamp + 1);
+    this.#data().stamps[id] = stamp;
+    // During shutdown the session is saved without collecting the windows.
+    if (lazy.RunState.isRunning) {
+      lazy.ZenSessionStore.syncStamp = stamp;
+    }
+  }
+
+  #isLost(id) {
+    return this.#data().stamps[id] > lazy.ZenSessionStore.syncStamp;
+  }
+
+  /**
+   * The ids the restored session never had. They have to be downloaded again,
+   * and stay out of the outgoing diff until they are applied, since it would
+   * take them for local deletions.
+   *
+   * @returns {Array<string>}
+   */
+  lostIds() {
+    if (!this.#sidebarReady()) {
+      return [];
+    }
+    const { stamps, uploaded } = this.#data();
+    const { syncStamp: saved = 0 } = lazy.ZenSessionStore.getSidebarData();
+    const lost = [];
+    for (const id of Object.keys(stamps)) {
+      if (this.#isLost(id)) {
+        stamps[id] = LOST_STAMP;
+        lost.push(id);
+      } else if (!(id in uploaded) && stamps[id] <= saved) {
+        delete stamps[id];
+      }
+    }
+    if (lost.length) {
+      this.#file.saveSoon();
+    }
+    return lost;
+  }
+
   #data() {
     if (!this.#file) {
       this.#file = new JSONFile({
@@ -188,9 +240,11 @@ class nsZenSpacesSyncModel {
             // Drop the uploaded snapshot so everything re-diffs against
             // the (also wiped) server, but keep the container identity mappings.
             data.uploaded = {};
+            data.stamps = {};
           }
           data.version = STORE_VERSION;
           data.uploaded ||= {};
+          data.stamps ||= {};
           data.containers ||= {};
           data.synthesizedContainers ||= {};
           // The container map used to be keyed by guid. It is keyed by
@@ -837,7 +891,11 @@ class nsZenSpacesSyncModel {
     const now = Date.now() / 1000;
     const changes = {};
     for (const [id, digest] of current) {
-      if (uploaded[id] !== digest && this.#appliedStamp.get(id) !== stamp) {
+      if (
+        uploaded[id] !== digest &&
+        !this.#isLost(id) &&
+        this.#appliedStamp.get(id) !== stamp
+      ) {
         changes[id] = now;
       }
     }
@@ -845,6 +903,7 @@ class nsZenSpacesSyncModel {
       if (
         !current.has(id) &&
         !pending.has(id) &&
+        !this.#isLost(id) &&
         this.#appliedStamp.get(id) !== stamp
       ) {
         changes[id] = now;
@@ -871,7 +930,11 @@ class nsZenSpacesSyncModel {
     const pending = this.#pendingIds();
     const stamp = this.#appliedStampNow();
     for (const [id, digest] of current) {
-      if (uploaded[id] !== digest && this.#appliedStamp.get(id) !== stamp) {
+      if (
+        uploaded[id] !== digest &&
+        !this.#isLost(id) &&
+        this.#appliedStamp.get(id) !== stamp
+      ) {
         return true;
       }
     }
@@ -879,6 +942,7 @@ class nsZenSpacesSyncModel {
       if (
         !current.has(id) &&
         !pending.has(id) &&
+        !this.#isLost(id) &&
         this.#appliedStamp.get(id) !== stamp
       ) {
         return true;
@@ -902,6 +966,7 @@ class nsZenSpacesSyncModel {
       } else {
         delete data.uploaded[id];
       }
+      this.#stamp(id);
     }
     if (lazy.syncDebug && ids.length) {
       syncLog(
@@ -930,6 +995,7 @@ class nsZenSpacesSyncModel {
       data.uploaded[id] = recordDigest(cleartext.kind, cleartext.data);
     }
     this.#appliedStamp.set(id, stamp);
+    this.#stamp(id);
     syncLog(
       `acknowledged incoming ${cleartext ? cleartext.kind : "tombstone"} ${id}`
     );

@@ -630,6 +630,8 @@
   min-width: 0;
   margin: 0;
   padding: 0;
+  /* A rounded input clips the caret at its ends. */
+  border-radius: 0;
   border: none;
   outline: none;
   background: none;

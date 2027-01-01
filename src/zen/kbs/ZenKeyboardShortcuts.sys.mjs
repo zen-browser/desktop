@@ -127,6 +127,8 @@ const ZEN_KEY_CATEGORIES = [
       ["zen-pinned-tab-reset-shortcut", "zen-pinned-tab-shortcut-reset"],
       ["zen-duplicate-tab", "zen-duplicate-tab-shortcut"],
       ["zen-close-all-unpinned-tabs", "zen-close-all-unpinned-tabs-shortcut"],
+      ["zen-collapse-all-folders", "zen-collapse-all-folders-shortcut"],
+      ["zen-expand-all-folders", "zen-expand-all-folders-shortcut"],
       ["zen-glance-expand", "zen-glance-expand"],
       ["zen-copy-url", "zen-text-action-copy-url-shortcut"],
       ["zen-copy-url-markdown", "zen-text-action-copy-url-markdown-shortcut"],

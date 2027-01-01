@@ -91,6 +91,59 @@ add_task(async function test_Collapse_And_Expand_All_Folders() {
   await removeFolder(sibling);
 });
 
+add_task(async function test_Collapse_And_Expand_All_Folders_Commands() {
+  const { parent, subfolder, sibling } = await createNestedFolders();
+  const folders = [parent, subfolder, sibling];
+  const collapseAll = document.getElementById("cmd_zenCollapseAllFolders");
+  const expandAll = document.getElementById("cmd_zenExpandAllFolders");
+
+  // Collapsing goes innermost first: sibling, then subfolder. A repeated press
+  // must not start on subfolder while the sibling is still animating
+  const siblingDone = BrowserTestUtils.waitForEvent(
+    sibling,
+    "TabGroupAnimationComplete",
+    false,
+    event => event.target === sibling
+  );
+  const subfolderCollapse = BrowserTestUtils.waitForEvent(
+    subfolder,
+    "TabGroupCollapse",
+    false,
+    event => event.target === subfolder
+  );
+
+  collapseAll.doCommand();
+  collapseAll.doCommand();
+  const first = await Promise.race([
+    siblingDone.then(() => "sibling"),
+    subfolderCollapse.then(() => "subfolder"),
+  ]);
+  is(first, "sibling", "A repeated press waits for the running pass");
+  await gZenFolders.collapseAllFolders();
+  ok(
+    folders.every(folder => folder.collapsed),
+    "Every folder collapses through the collapse all command"
+  );
+
+  expandAll.doCommand();
+  await gZenFolders.collapseAllFolders();
+  ok(
+    folders.every(folder => folder.collapsed),
+    "Collapsing while expanding all is queued, not dropped"
+  );
+
+  expandAll.doCommand();
+  await gZenFolders.expandAllFolders();
+  ok(
+    folders.every(folder => !folder.collapsed),
+    "Every folder expands through the expand all command"
+  );
+
+  await removeFolder(subfolder);
+  await removeFolder(parent);
+  await removeFolder(sibling);
+});
+
 add_task(async function test_Collapse_And_Expand_All_Folders_Icons() {
   for (const commandId of [COLLAPSE_ALL, EXPAND_ALL]) {
     const { icon } = findAction(commandId);

@@ -1552,9 +1552,12 @@ class nsZenWorkspaces {
     this.#propagateWorkspaceData();
   }
 
-  removeWorkspace(windowID) {
+  async removeWorkspace(windowID) {
+    if (!(await this.#deleteWorkspaceOwnedTabs(windowID))) {
+      return;
+    }
+
     let { promise, resolve } = Promise.withResolvers();
-    this.#deleteWorkspaceOwnedTabs(windowID);
 
     let workspacesData = this.getWorkspaces();
     // Remove the workspace from the cache
@@ -1570,7 +1573,7 @@ class nsZenWorkspaces {
     );
     this.#propagateWorkspaceData(workspacesData);
     gBrowser.tabContainer._invalidateCachedVisibleTabs();
-    return promise;
+    await promise;
   }
 
   isWorkspaceActive(workspace) {
@@ -1819,16 +1822,21 @@ class nsZenWorkspaces {
     return true;
   }
 
-  #deleteWorkspaceOwnedTabs(workspaceID) {
+  async #deleteWorkspaceOwnedTabs(workspaceID) {
     const tabs = this.allStoredTabs.filter(
       tab =>
         tab.getAttribute("zen-workspace-id") === workspaceID &&
         !tab.hasAttribute("zen-essential") &&
         !(tab.hasAttribute("zen-empty-tab") && !tab.group)
     );
+    if (await gBrowser.runBeforeUnloadForTabs(tabs)) {
+      return false;
+    }
     gBrowser.removeTabs(tabs, {
       closeWindowWithLastTab: false,
+      skipPermitUnload: true,
     });
+    return true;
   }
 
   async unloadWorkspace() {

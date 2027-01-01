@@ -10,6 +10,7 @@
     CustomizableUI:
       "moz-src:///browser/components/customizableui/CustomizableUI.sys.mjs",
     AddonRepository: "resource://gre/modules/addons/AddonRepository.sys.mjs",
+    Region: "resource://gre/modules/Region.sys.mjs",
     SearchService: "moz-src:///toolkit/components/search/SearchService.sys.mjs",
   });
 
@@ -36,6 +37,7 @@
     setDefaultBrowser: false,
     essentials: new Set(),
     blockAds: true,
+    searchEngineId: null,
   };
 
   let _adBlocker;
@@ -420,6 +422,8 @@
     }
 
     async #applyChoices() {
+      await applyChosenSearchEngine(gChoices.searchEngineId);
+      preserveSearchEngineAcrossRegionUpdate(gChoices.searchEngineId);
       await this.#pinEssentials();
       let tabsToGroup = [];
       if (!gBrowser.selectedTab.hasAttribute("zen-empty-tab")) {
@@ -525,6 +529,73 @@
         lazy.SearchService.CHANGE_REASON.USER
       );
     }
+  }
+
+  async function applyChosenSearchEngine(engineId) {
+    if (!engineId) {
+      return;
+    }
+    await lazy.SearchService.init();
+    const engine = lazy.SearchService.getEngineById(engineId);
+    if (!engine) {
+      return;
+    }
+    if (engine.hidden) {
+      engine.hidden = false;
+    }
+    const current = await lazy.SearchService.getDefault();
+    if (current?.id !== engine.id) {
+      await lazy.SearchService.setDefault(
+        engine,
+        lazy.SearchService.CHANGE_REASON.USER
+      );
+    }
+  }
+
+  /**
+   * When home region detection finishes after onboarding, SearchService reloads
+   * engines for the detected region. If the user's chosen engine matched the
+   * pre-region app default, SearchService cleared `defaultEngineId` and would
+   * silently switch to the new regional default. Re-apply the user's explicit
+   * welcome choice once that reload completes unless they changed it manually.
+   *
+   * @param {string|null} engineId
+   */
+  function preserveSearchEngineAcrossRegionUpdate(engineId) {
+    if (!engineId || lazy.Region.home) {
+      return;
+    }
+    let awaitingReload = false;
+    const cleanup = () => {
+      Services.obs.removeObserver(observer, lazy.Region.REGION_TOPIC);
+      Services.obs.removeObserver(observer, "browser-search-service");
+      Services.obs.removeObserver(observer, "browser-search-engine-modified");
+      window.removeEventListener("unload", cleanup);
+    };
+    const observer = {
+      observe(_subject, topic, data) {
+        if (topic === lazy.Region.REGION_TOPIC) {
+          awaitingReload = true;
+        } else if (
+          topic === "browser-search-service" &&
+          data === "engines-reloaded" &&
+          awaitingReload
+        ) {
+          cleanup();
+          applyChosenSearchEngine(engineId).catch(console.error);
+        } else if (
+          topic === "browser-search-engine-modified" &&
+          data === "engine-default" &&
+          !awaitingReload
+        ) {
+          cleanup();
+        }
+      },
+    };
+    Services.obs.addObserver(observer, lazy.Region.REGION_TOPIC);
+    Services.obs.addObserver(observer, "browser-search-service");
+    Services.obs.addObserver(observer, "browser-search-engine-modified");
+    window.addEventListener("unload", cleanup, { once: true });
   }
 
   const kNextButton = { l10n: "zen-generic-next", primary: true };
@@ -757,6 +828,7 @@
           const engineStore = new ZenSearchEngineStore();
           await engineStore.init();
           const defaultEngine = await lazy.SearchService.getDefault();
+          const selectedId = gChoices.searchEngineId ?? defaultEngine?.id;
           for (const engine of engineStore.getEngines()) {
             const iconWrapper = createIconWrapper();
             engine.originalEngine.getIconURL(96).then(url => {
@@ -764,19 +836,31 @@
                 img.src = url;
               }
             });
+            const engineId = engine.originalEngine.id;
             const option = createOption({
               id: "zen-welcome-engine-" + engine.name.replace(/\s+/g, "-"),
               group: "zen-welcome-search-engine",
               text: engine.name,
-              checked: engine.name === defaultEngine.name,
+              checked: engineId === selectedId,
               extra: iconWrapper,
             });
-            option
-              .querySelector("input")
-              .addEventListener("change", () =>
-                engineStore.setDefaultEngine(engine)
-              );
+            const input = option.querySelector("input");
+            input.dataset.engineId = engineId;
+            input.addEventListener("change", () => {
+              gChoices.searchEngineId = engineId;
+              engineStore.setDefaultEngine(engine);
+            });
             content.appendChild(option);
+          }
+        },
+        commit(content) {
+          const checked = content.querySelector(
+            "input[name='zen-welcome-search-engine']:checked"
+          );
+          const engineId = checked?.dataset.engineId;
+          if (engineId) {
+            gChoices.searchEngineId = engineId;
+            applyChosenSearchEngine(engineId).catch(console.error);
           }
         },
       },

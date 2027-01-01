@@ -2556,7 +2556,10 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
     }
     const selected_tabs = gBrowser.selectedTab.multiselected
       ? gBrowser.selectedTabs
-      : [gBrowser.selectedTab, tabs[nextTabIndex]];
+      : (this._data[this.currentView]?.tabs ?? [
+          gBrowser.selectedTab,
+          tabs[nextTabIndex],
+        ]);
 
     // Check if tabs from split view they must be from the same group
     if (this.currentView >= 0) {
@@ -3087,6 +3090,13 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
     }
     const selectedTab = gBrowser.selectedTab;
     const emptyTab = gZenWorkspaces._emptyTab;
+    // Essentials have no workspace of their own, so a tab opened next to one
+    // belongs to the active workspace.
+    const selectedWorkspace = selectedTab.getAttribute("zen-workspace-id");
+    const allowedWorkspaces = [
+      selectedWorkspace,
+      selectedWorkspace ?? gZenWorkspaces.activeWorkspace,
+    ];
     const gridType = side === "top" || side === "bottom" ? "hsep" : "vsep";
     const topOrLeft = side === "top" || side === "left";
     // A tab keeps its split node after it leaves a split, so only use the
@@ -3157,8 +3167,9 @@ class nsZenViewSplitter extends nsZenDOMOperatedFeature {
               newSelectedTab === emptyTab ||
               newSelectedTab === selectedTab ||
               newSelectedTab.splitView ||
-              selectedTab.getAttribute("zen-workspace-id") !==
+              !allowedWorkspaces.includes(
                 newSelectedTab.getAttribute("zen-workspace-id")
+              )
             ) {
               cleanup(onSwitch, groupIndex);
               return;

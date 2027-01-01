@@ -237,6 +237,7 @@ body,
 
 #nav-bar {
   border-top-color: transparent !important;
+  border-top-style: none !important;
 
   :root[zen-single-toolbar="true"] & {
     border-top: none !important;

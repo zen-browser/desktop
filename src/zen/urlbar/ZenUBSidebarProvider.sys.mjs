@@ -62,8 +62,8 @@ export class ZenUrlbarProviderSidebar extends UrlbarProvider {
 
   #addTabs(sidebar, score, queryContext, addCallback) {
     const openTabUrls = lazy.UrlbarProviderOpenTabs.getOpenTabUrls();
-    const activeSpace =
-      lazy.BrowserWindowTracker.getTopWindow().gZenWorkspaces.activeWorkspace;
+    const win = lazy.BrowserWindowTracker.getTopWindow();
+    const activeSpace = win.gZenWorkspaces.activeWorkspace;
     let resultsAdded = 0;
     for (const tabData of sidebar.tabs || []) {
       // Essentials have no space, they are part of every one of them.
@@ -72,7 +72,7 @@ export class ZenUrlbarProviderSidebar extends UrlbarProvider {
       }
       const entries = tabData.entries || [];
       const entry = entries[(tabData.index || entries.length) - 1];
-      const label = tabData.zenStaticLabel || entry?.title;
+      const label = this.#getStaticLabel(win, tabData) || entry?.title;
       if (typeof label !== "string" || !label || !score(label)) {
         continue;
       }
@@ -115,6 +115,24 @@ export class ZenUrlbarProviderSidebar extends UrlbarProvider {
         return;
       }
     }
+  }
+
+  /**
+   * Returns the custom label of a tab. The sidebar data is only collected
+   * when the session is saved, which renaming a tab doesn't trigger, so the
+   * live tab is preferred to find a renamed tab right away (gh-14011).
+   *
+   * @param {Window} win - The window to look the tab up in.
+   * @param {object} tabData - The collected sidebar data of the tab.
+   * @returns {string|undefined} The custom label, if any.
+   */
+  #getStaticLabel(win, tabData) {
+    const tab =
+      tabData.zenSyncId && win.document.getElementById(tabData.zenSyncId);
+    if (tab && win.gBrowser.isTab(tab)) {
+      return tab.zenStaticLabel;
+    }
+    return tabData.zenStaticLabel;
   }
 
   #addFolders(sidebar, score, queryContext, addCallback) {

@@ -41,6 +41,7 @@ const STRIP_EVENTS = [
   "TabGroupCreate",
   "TabGroupRemoved",
   "TabGroupMoved",
+  "ZenFolderChangedWorkspace",
 ];
 const SHOWN_ATTRIBUTES = ["label", "image", "pending", "muted", "soundplaying"];
 
@@ -103,6 +104,11 @@ export class ZenLibrarySpacesSection extends MozLitElement {
       !event.detail?.changed?.some(attr => SHOWN_ATTRIBUTES.includes(attr))
     ) {
       return;
+    }
+    if (event.type === "ZenFolderChangedWorkspace") {
+      // The folder already belongs to its new space, so its copy in the old
+      // card is left behind; that card has nothing else to rebuild.
+      this.querySelector(`#${CSS.escape(event.target.id)}-copy`)?.remove();
     }
     this.#scheduleStripsRefresh(spaceOf(event.target));
   };

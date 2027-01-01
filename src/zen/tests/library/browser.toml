@@ -17,6 +17,8 @@ prefs = [
 
 ["browser_library_download_speed.js"]
 
+["browser_library_folder_change_space.js"]
+
 ["browser_library_folder_first_expand.js"]
 
 ["browser_library_rapid_toggle.js"]

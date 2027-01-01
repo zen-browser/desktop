@@ -466,4 +466,36 @@ body,
   :root[macOSNativeFullscreen][zen-compact-mode][zen-right-side] body {
     contain: none;
   }
+
+  /* Keep the top toolbar below the title bar macOS slides down in native
+   * fullscreen, and hide the top of the page under it so the window
+   * background shows behind it as usual. See ZenUIManager's
+   * #onMacFullscreenMenubarReveal. */
+  :root[macOSNativeFullscreen] {
+    & #zen-appcontent-navbar-wrapper {
+      translate: 0 var(--zen-fullscreen-menubar-shift, 0);
+    }
+
+    /* Push panel sidebars (bookmarks, history...) down below the moved
+     * toolbar instead of cutting off their header. */
+    & #zen-appcontent-wrapper[zen-fullscreen-shifted] #sidebar-box {
+      /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- measured at runtime from the title bar */
+      margin-top: var(--zen-fullscreen-page-clip);
+    }
+
+    /* Firefox shadows its toolbox while the title bar is down, meant for a
+     * top toolbar: here it is the sidebar, and the shadow shows beside it. */
+    & #navigator-toolbox.fullscreen-floating-toolbox {
+      box-shadow: none;
+    }
+
+    /* Round the cut like the page's own corners, if it has rounded ones. */
+    & #zen-appcontent-wrapper[zen-fullscreen-shifted] .browserSidebarContainer {
+      clip-path: inset(var(--zen-fullscreen-page-clip) 0 0 0 round var(--zen-fullscreen-page-clip-radius, 0));
+    }
+
+    &:not([zen-no-padding="true"]) #zen-appcontent-wrapper[zen-fullscreen-shifted] .browserSidebarContainer {
+      --zen-fullscreen-page-clip-radius: calc(var(--zen-native-inner-radius) / var(--zen-squircle-value));
+    }
+  }
 }

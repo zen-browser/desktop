@@ -201,3 +201,47 @@ add_task(async function test_Empty_Split_Inside_Existing_Split() {
     await BrowserTestUtils.removeTab(tab);
   }
 });
+
+add_task(async function test_Split_Shortcut_Changes_Current_Layout() {
+  const neighbor = await addTabTo(gBrowser, getUrlForNthTab(3));
+  await basicSplitNTabs(async tabs => {
+    gBrowser.selectedTab = tabs[1];
+    gZenViewSplitter.toggleShortcut("hsep");
+    const split = gZenViewSplitter._data[gZenViewSplitter.currentView];
+    Assert.deepEqual(split.tabs, tabs, "The split keeps the same tabs");
+    Assert.equal(split.layoutTree.direction, "column", "The layout changed");
+    Assert.equal(gBrowser.selectedTab, tabs[1], "The focused pane is kept");
+    ok(!neighbor.splitView, "No other tab joins the split");
+  }, "vsep");
+  await BrowserTestUtils.removeTab(neighbor);
+});
+
+add_task(async function test_Empty_Split_From_Essential() {
+  const essential = await addTabTo(gBrowser, getUrlForNthTab(1));
+  gZenPinnedTabManager.addToEssentials(essential);
+  gBrowser.selectedTab = essential;
+  await stageEmptySplit();
+  await UrlbarTestUtils.promiseAutocompleteResultPopup({
+    window,
+    waitForFocus,
+    value: "https://example.com",
+  });
+  const activated = BrowserTestUtils.waitForEvent(
+    window,
+    "ZenViewSplitter:SplitViewActivated"
+  );
+  const result = await UrlbarTestUtils.getDetailsOfResultAt(window, 0);
+  EventUtils.synthesizeMouseAtCenter(result.element.row, {});
+  await activated;
+  const picked = gBrowser.selectedTab;
+  const split = gZenViewSplitter._data[gZenViewSplitter.currentView];
+  Assert.equal(split.tabs.length, 2, "The split has two panes");
+  Assert.equal(split.tabs[1], picked, "The picked tab is the focused pane");
+  ok(
+    essential.hasAttribute("zen-essential") && !essential.splitView,
+    "The Essential is copied into the split, not moved"
+  );
+  for (const tab of [...split.tabs, essential]) {
+    await BrowserTestUtils.removeTab(tab);
+  }
+});

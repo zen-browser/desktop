@@ -1044,10 +1044,26 @@ class nsZenWorkspaces {
       initialTabWasEmpty = !!initialTab._veryPossiblyEmpty;
       gBrowser.selectedTab = initialTab;
       this.moveTabToWorkspace(initialTab, this.activeWorkspace);
-      gBrowser.moveTabTo(initialTab, {
-        forceUngrouped: true,
-        tabIndex: 0,
-      });
+      if (
+        Services.prefs.getBoolPref("zen.view.show-newtab-button-top", false)
+      ) {
+        gBrowser.moveTabTo(initialTab, {
+          forceUngrouped: true,
+          tabIndex: 0,
+        });
+      } else {
+        // New tabs open at the bottom, so put this one last too.
+        const lastTab = gBrowser.visibleTabs.findLast(
+          tab =>
+            !tab.pinned &&
+            tab !== initialTab &&
+            !tab.hasAttribute("zen-empty-tab") &&
+            !tab.hasAttribute("zen-glance-tab")
+        );
+        if (lastTab) {
+          gBrowser.moveTabAfter(initialTab, lastTab);
+        }
+      }
       // A link handed to us by another application can be configured to open
       // in a particular space. The container gBrowser gave this tab was
       // resolved before the session file was necessarily readable, so this is

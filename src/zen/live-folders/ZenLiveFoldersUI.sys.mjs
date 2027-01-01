@@ -27,6 +27,8 @@ const HOUR_MS = 60 * MINUTE_MS;
  * Per-window UI for live folders.
  */
 export class ZenLiveFoldersUI extends ZenUIComponent {
+  #nonNativePopups = new Map();
+
   init() {
     this.window.gZenLiveFoldersUI = this;
     this.#optionsElement
@@ -145,6 +147,10 @@ export class ZenLiveFoldersUI extends ZenUIComponent {
       const menuItem = this.document.createXULElement("menuitem");
       this.#applyMenuItemAttributes(menuItem, option, folderId);
 
+      if (option.closeMenu) {
+        menuItem.setAttribute("closemenu", option.closeMenu);
+      }
+
       if (option.value !== undefined) {
         menuItem.setAttribute("option-value", option.value);
       }
@@ -188,7 +194,36 @@ export class ZenLiveFoldersUI extends ZenUIComponent {
     });
   }
 
+  // Native macOS menus dismiss their popup chain even for closemenu="none".
+  // Force only the ancestors of persistent menu items to use XUL popups.
+  #keepMenuItemsOpen(popup) {
+    for (const item of popup.querySelectorAll('menuitem[closemenu="none"]')) {
+      let ancestor = item.closest("menupopup");
+      while (ancestor) {
+        if (ancestor.getAttribute("nonnative") !== "true") {
+          this.#nonNativePopups.set(
+            ancestor,
+            ancestor.getAttribute("nonnative")
+          );
+          ancestor.setAttribute("nonnative", "true");
+        }
+        ancestor = ancestor.parentElement?.closest("menupopup");
+      }
+    }
+  }
+
   buildContextMenu(folder) {
+    // The root popup is shared with regular folders. Restore its original
+    // attributes before building the next folder's context menu.
+    for (const [popup, originalValue] of this.#nonNativePopups) {
+      if (originalValue === null) {
+        popup.removeAttribute("nonnative");
+      } else {
+        popup.setAttribute("nonnative", originalValue);
+      }
+    }
+    this.#nonNativePopups.clear();
+
     const optionsElement = this.#optionsElement;
 
     let hidden = true;
@@ -220,6 +255,7 @@ export class ZenLiveFoldersUI extends ZenUIComponent {
       popup.innerHTML = "";
 
       this.#appendOptions(popup, contextMenuItems, folder.id);
+      this.#keepMenuItemsOpen(popup);
       hidden = false;
     }
 

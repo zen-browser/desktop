@@ -10,6 +10,7 @@ prefs = [
   "browser.migrate.content-modal.import-all.enabled=false",
 ]
 support-files = [
+  "arc-pin.html",
   "head.js",
 ]
 

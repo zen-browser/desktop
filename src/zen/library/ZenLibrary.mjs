@@ -309,8 +309,7 @@ export class ZenLibrary extends MozLitElement {
   get #isCompactMode() {
     return (
       window.gZenCompactModeManager.preference &&
-      (Services.prefs.getBoolPref("zen.view.compact.hide-tabbar") ||
-        Services.prefs.getBoolPref("zen.view.use-single-toolbar"))
+      window.gZenCompactModeManager.canHideSidebar
     );
   }
 
@@ -595,6 +594,9 @@ export class ZenLibrary extends MozLitElement {
       lib.openProgress = target;
       lib.#springControls = null;
       lib.removeAttribute("transitioning");
+      if (target === 0) {
+        window.gZenCompactModeManager.updateForFullscreen();
+      }
     };
 
     lib.setAttribute("transitioning", "true");

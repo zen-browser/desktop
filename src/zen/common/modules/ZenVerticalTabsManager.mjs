@@ -593,9 +593,10 @@ window.gZenVerticalTabsManager = {
         topButtons.prepend(windowButtons);
       }
 
-      const canHideTabBarPref = Services.prefs.getBoolPref(
-        "zen.view.compact.hide-tabbar"
-      );
+      const canHideTabBarPref =
+        document.documentElement.hasAttribute(
+          "zen-fullscreen-hides-toolbars"
+        ) || Services.prefs.getBoolPref("zen.view.compact.hide-tabbar");
       const captionsShouldStayOnSidebar =
         !canHideTabBarPref &&
         ((!this.isWindowsStyledButtons && !isRightSide) ||

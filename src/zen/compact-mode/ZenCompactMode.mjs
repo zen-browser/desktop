@@ -100,6 +100,13 @@ window.gZenCompactModeManager = {
       "zen-mouse-tracker:exited"
     );
 
+    const fullscreenObserver = this.updateForFullscreen.bind(this);
+    window.addEventListener("fullscreen", fullscreenObserver);
+    Services.prefs.addObserver(
+      "browser.fullscreen.autohide",
+      fullscreenObserver
+    );
+
     window.addEventListener(
       "unload",
       () => {
@@ -111,6 +118,10 @@ window.gZenCompactModeManager = {
         Services.prefs.removeObserver(
           "zen.tabs.vertical.right-side",
           tabIsRightObserver
+        );
+        Services.prefs.removeObserver(
+          "browser.fullscreen.autohide",
+          fullscreenObserver
         );
       },
       { once: true }
@@ -139,7 +150,56 @@ window.gZenCompactModeManager = {
 
     SessionStore.promiseAllWindowsRestored.then(() => {
       this.preference = this._wasInCompactMode;
+      this.updateForFullscreen();
     });
+  },
+
+  updateForFullscreen() {
+    if (
+      typeof this._wasInCompactMode !== "undefined" ||
+      customElements.get("zen-library")?.isLibrarySlightlyOpen
+    ) {
+      return;
+    }
+    const hideToolbars =
+      window.fullScreen &&
+      Services.prefs.getBoolPref("browser.fullscreen.autohide");
+    if (hideToolbars === this._hidingForFullscreen) {
+      return;
+    }
+    this._hidingForFullscreen = hideToolbars;
+    this._setFullscreenHidesToolbars(
+      hideToolbars && !document.fullscreenElement
+    );
+    if (hideToolbars) {
+      if (!document.fullscreenElement && !this.preference) {
+        this._enabledForFullscreen = true;
+        this._preventAnimateCollapse = true;
+        this.preference = true;
+      }
+    } else if (this._enabledForFullscreen) {
+      this._preventAnimateCollapse = this.preference;
+      this.preference = false;
+      delete this._enabledForFullscreen;
+    }
+  },
+
+  get _fullscreenHidesToolbars() {
+    return document.documentElement.hasAttribute(
+      "zen-fullscreen-hides-toolbars"
+    );
+  },
+
+  _setFullscreenHidesToolbars(value) {
+    if (this._fullscreenHidesToolbars === value) {
+      return;
+    }
+    document.documentElement.toggleAttribute(
+      "zen-fullscreen-hides-toolbars",
+      value
+    );
+    this._dispatchLayoutUpdate();
+    this.updateContextMenu();
   },
 
   log(...args) {
@@ -270,7 +330,10 @@ window.gZenCompactModeManager = {
 
     for (let menuitem of fragment.querySelectorAll("menuitem")) {
       if (menuitem.id in idToAction) {
-        menuitem.addEventListener("command", idToAction[menuitem.id]);
+        menuitem.addEventListener("command", () => {
+          idToAction[menuitem.id]();
+          this._setFullscreenHidesToolbars(false);
+        });
       }
     }
 
@@ -367,12 +430,13 @@ window.gZenCompactModeManager = {
 
   async _updateEvent() {
     const value = !this.preference;
+    const persist = !this._enabledForFullscreen;
     const setAttrs = () => {
       // We use this element in order to make it persis across restarts, by using the XULStore.
       // main-window can't store attributes other than window sizes, so we use this instead
       lazy.mainAppWrapper.setAttribute("zen-compact-mode", value);
       document.documentElement.setAttribute("zen-compact-mode", value);
-      if (typeof this._wasInCompactMode === "undefined") {
+      if (typeof this._wasInCompactMode === "undefined" && persist) {
         Services.prefs.setBoolPref("zen.view.compact.enable-at-startup", value);
       }
     };
@@ -406,6 +470,7 @@ window.gZenCompactModeManager = {
 
   get canHideSidebar() {
     return (
+      this._fullscreenHidesToolbars ||
       Services.prefs.getBoolPref("zen.view.compact.hide-tabbar") ||
       gZenVerticalTabsManager._hasSetSingleToolbar
     );
@@ -413,7 +478,8 @@ window.gZenCompactModeManager = {
 
   get canHideToolbar() {
     return (
-      Services.prefs.getBoolPref("zen.view.compact.hide-toolbar") &&
+      (this._fullscreenHidesToolbars ||
+        Services.prefs.getBoolPref("zen.view.compact.hide-toolbar")) &&
       !gZenVerticalTabsManager._hasSetSingleToolbar
     );
   },
@@ -693,9 +759,7 @@ window.gZenCompactModeManager = {
         ((gZenVerticalTabsManager._hasSetSingleToolbar &&
           (element.hasAttribute("should-hide") ||
             document.documentElement.hasAttribute("zen-has-bookmarks"))) ||
-          (this.preference &&
-            Services.prefs.getBoolPref("zen.view.compact.hide-toolbar") &&
-            !gZenVerticalTabsManager._hasSetSingleToolbar))
+          (this.preference && this.canHideToolbar))
       ) {
         gBrowser.tabpanels.setAttribute("has-toolbar-hovered", "true");
       }

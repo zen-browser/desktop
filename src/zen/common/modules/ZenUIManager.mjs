@@ -461,8 +461,7 @@ class nsZenUIManager {
       );
     const urlbarHidden =
       gZenCompactModeManager.preference &&
-      (isSingleToolbar ||
-        Services.prefs.getBoolPref("zen.view.compact.hide-toolbar", false));
+      (isSingleToolbar || gZenCompactModeManager.canHideToolbar);
     const showToast = zoomButtonHidden || urlbarHidden;
     const isBlankPage =
       browser.currentURI.spec === "about:blank" &&

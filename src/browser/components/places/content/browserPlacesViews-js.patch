@@ -1,8 +1,31 @@
 diff --git a/browser/components/places/content/browserPlacesViews.js b/browser/components/places/content/browserPlacesViews.js
-index 6bdcf60fbae2b8bb40ef1222ee816e455f407503..4f873351ebf3385d7d5c1f7cc95867765c727c56 100644
+index a5b736251603d4a44cc56718ea5b2d975db86d9c..0d1a9fd7cda2246381ced9ad3c022350fa27c4a8 100644
 --- a/browser/components/places/content/browserPlacesViews.js
 +++ b/browser/components/places/content/browserPlacesViews.js
-@@ -357,15 +357,23 @@ class PlacesViewBase {
+@@ -351,6 +351,22 @@ class PlacesViewBase {
+     }
+   }
+
++  _getWorkspaceChildren(resultNode, limit) {
++    let children = [];
++    for (let i = 0; i < resultNode.childCount && children.length < limit; ++i) {
++      let child = resultNode.getChild(i);
++      if (
++        (PlacesUtils.nodeIsURI(child) ||
++          PlacesUtils.containerTypes.includes(child.type)) &&
++        window.gZenWorkspaces?.isBookmarkInAnotherWorkspace(child)
++      ) {
++        continue;
++      }
++      children.push(child);
++    }
++    return children;
++  }
++
+   _rebuildPopup(aPopup, maxResults = 0) {
+     let resultNode = aPopup._placesNode;
+     if (!resultNode.containerOpen) {
+@@ -359,15 +375,15 @@ class PlacesViewBase {
  
      this._cleanPopup(aPopup);
  
@@ -11,18 +34,10 @@ index 6bdcf60fbae2b8bb40ef1222ee816e455f407503..4f873351ebf3385d7d5c1f7cc9586776
 -        ? Math.min(resultNode.childCount, maxResults)
 -        : resultNode.childCount;
 -    if (cc > 0) {
-+    let limit = maxResults > 0 ? maxResults : Infinity;
-+    let children = [];
-+    for (let i = 0; i < resultNode.childCount && children.length < limit; ++i) {
-+      let child = resultNode.getChild(i);
-+      // Skip nodes that don't belong in current workspace
-+      if (PlacesUtils.nodeIsURI(child) || PlacesUtils.containerTypes.includes(child.type)) {
-+        if (typeof gZenWorkspaces !== 'undefined' && gZenWorkspaces.isBookmarkInAnotherWorkspace(child)) {
-+          continue;
-+        }
-+      }
-+      children.push(child);
-+    }
++    let children = this._getWorkspaceChildren(
++      resultNode,
++      maxResults > 0 ? maxResults : Infinity
++    );
 +
 +    if (children.length > 0) {
        this._setEmptyPopupStatus(aPopup, false);
@@ -33,7 +48,7 @@ index 6bdcf60fbae2b8bb40ef1222ee816e455f407503..4f873351ebf3385d7d5c1f7cc9586776
          this._insertNewItemToPopup(child, fragment);
        }
        aPopup.insertBefore(fragment, aPopup._endMarker);
-@@ -423,6 +431,7 @@ class PlacesViewBase {
+@@ -425,6 +441,7 @@ class PlacesViewBase {
            "scheme",
            PlacesUIUtils.guessUrlSchemeForUI(aPlacesNode.uri)
          );
@@ -41,7 +56,37 @@ index 6bdcf60fbae2b8bb40ef1222ee816e455f407503..4f873351ebf3385d7d5c1f7cc9586776
        } else if (PlacesUtils.containerTypes.includes(type)) {
          element = document.createXULElement("menu");
          element.setAttribute("container", "true");
-@@ -1094,25 +1103,33 @@ class PlacesToolbar extends PlacesViewBase {
+@@ -649,16 +666,19 @@ class PlacesViewBase {
+
+     let parentElt = this._getDOMNodeForPlacesNode(aNewParentPlacesNode);
+     if (parentElt?._built) {
+-      // Move the node.
+-      parentElt.removeChild(elt);
+-      let index =
+-        Array.prototype.indexOf.call(
+-          parentElt.children,
+-          parentElt._startMarker
+-        ) +
+-        aNewIndex +
+-        1;
+-      parentElt.insertBefore(elt, parentElt.children[index]);
++      // Places counts bookmarks hidden in this Space. Anchor the move to the
++      // next rendered sibling, or to the end of the popup's bookmark section.
++      let before = parentElt._endMarker;
++      for (let i = aNewIndex + 1; i < aNewParentPlacesNode.childCount; i++) {
++        let next = this._getDOMNodeForPlacesNode(
++          aNewParentPlacesNode.getChild(i)
++        );
++        if (next) {
++          before = next.localName == "menupopup" ? next.parentNode : next;
++          break;
++        }
++      }
++      parentElt.insertBefore(elt, before);
+     }
+   }
+
+@@ -1107,25 +1127,33 @@ class PlacesToolbar extends PlacesViewBase {
        this._rootElt.firstChild.remove();
      }
  
@@ -86,7 +131,7 @@ index 6bdcf60fbae2b8bb40ef1222ee816e455f407503..4f873351ebf3385d7d5c1f7cc9586776
            );
            ++startIndex;
            if (elt.localName != "toolbarseparator") {
-@@ -1120,15 +1137,12 @@ class PlacesToolbar extends PlacesViewBase {
+@@ -1133,15 +1161,12 @@ class PlacesToolbar extends PlacesViewBase {
            }
          }
          if (!elt) {
@@ -105,7 +150,7 @@ index 6bdcf60fbae2b8bb40ef1222ee816e455f407503..4f873351ebf3385d7d5c1f7cc9586776
          });
        });
  
-@@ -1138,7 +1152,7 @@ class PlacesToolbar extends PlacesViewBase {
+@@ -1151,7 +1176,7 @@ class PlacesToolbar extends PlacesViewBase {
  
        let fragment = document.createDocumentFragment();
        for (let i = startIndex; i < limit; ++i) {
@@ -114,7 +159,7 @@ index 6bdcf60fbae2b8bb40ef1222ee816e455f407503..4f873351ebf3385d7d5c1f7cc9586776
        }
        await new Promise(resolve => window.requestAnimationFrame(resolve));
        if (!this._isAlive) {
-@@ -1202,6 +1216,8 @@ class PlacesToolbar extends PlacesViewBase {
+@@ -1215,6 +1240,8 @@ class PlacesToolbar extends PlacesViewBase {
            "scheme",
            PlacesUIUtils.guessUrlSchemeForUI(aChild.uri)
          );
@@ -123,7 +168,76 @@ index 6bdcf60fbae2b8bb40ef1222ee816e455f407503..4f873351ebf3385d7d5c1f7cc9586776
        }
      }
  
-@@ -2610,7 +2626,7 @@ this.PlacesPanelview = class PlacesPanelview extends PlacesViewBase {
+@@ -1562,13 +1589,25 @@ class PlacesToolbar extends PlacesViewBase {
+     }
+     if (parentElt == this._rootElt) {
+       // Node is on the toolbar.
+-      // Do nothing if the node will never be visible.
+-      let lastBuiltIndex = this._rootElt.children.length - 1;
+-      if (aOldIndex > lastBuiltIndex && aNewIndex > lastBuiltIndex + 1) {
+-        return;
+-      }
+-
+       let elt = this._getDOMNodeForPlacesNode(aPlacesNode);
++      const count = this._rootElt.children.length;
++      let replacement;
++      if (this._resultNode.childCount != count) {
++        // Only the first part of a large toolbar is built. Match the move
++        // against that prefix after filtering out other Spaces' bookmarks.
++        // An unbuilt item can also be appended, even to an empty toolbar.
++        const visible = this._getWorkspaceChildren(
++          this._resultNode,
++          elt ? count : count + 1
++        );
++        aNewIndex = visible.indexOf(aPlacesNode);
++        if (aNewIndex == -1) {
++          if (!elt) {
++            return;
++          }
++          replacement = visible[count - 1];
++        }
++      }
+       if (elt) {
+         // Here we need the <menu>.
+         if (elt.localName == "menupopup") {
+@@ -1577,18 +1616,12 @@ class PlacesToolbar extends PlacesViewBase {
+         this._removeChild(elt);
+       }
+
+-      if (aNewIndex > lastBuiltIndex + 1) {
+-        if (elt) {
+-          this._forgetDOMNodes(elt);
+-        }
+-        if (this._resultNode.childCount > this._rootElt.children.length) {
+-          // If the element was built and becomes non built, another node should
+-          // be built to keep a coherent number of children.
+-          this._insertNewItem(
+-            this._resultNode.getChild(this._rootElt.children.length),
+-            this._rootElt
+-          );
++      if (aNewIndex == -1) {
++        this._forgetDOMNodes(elt);
++        if (replacement) {
++          this._insertNewItem(replacement, this._rootElt);
+         }
++        this.updateNodesVisibility();
+         return;
+       }
+
+@@ -1833,6 +1866,12 @@ class PlacesToolbar extends PlacesViewBase {
+       }
+     }
+
++    // Keep the indicator in toolbar coordinates, but save the drop at the
++    // corresponding position in the unfiltered Places folder.
++    const before = this._rootElt.children[dropPoint.beforeIndex];
++    if (before && !dropPoint.folderElt) {
++      dropPoint.ip.index = this._resultNode.getChildIndex(before._placesNode);
++    }
+     return dropPoint;
+   }
+
+@@ -2624,7 +2663,7 @@ this.PlacesPanelview = class PlacesPanelview extends PlacesViewBase {
          PlacesUIUtils.guessUrlSchemeForUI(placesNode.uri)
        );
        element.setAttribute("label", PlacesUIUtils.getBestTitle(placesNode));

@@ -113,6 +113,102 @@ add_setup(async function () {
   });
 });
 
+add_task(async function test_move_after_hidden_bookmark() {
+  await gZenWorkspaces.promiseInitialized;
+  const bookmarks = PlacesUtils.bookmarks;
+  const other = await gZenWorkspaces.createAndSaveWorkspace(
+    "Other Space",
+    undefined,
+    true
+  );
+  const state = new PlacesUIUtils.BookmarkState({ info: {} });
+  const insert = (parentGuid, title) =>
+    bookmarks.insert({ parentGuid, title, url: TEST_URI });
+  const order = element =>
+    Array.from(
+      element.children,
+      child => child._placesNode?.bookmarkGuid
+    ).filter(Boolean);
+  const toolbar = document.getElementById("PlacesToolbarItems");
+  const placesToolbar = document.getElementById("PlacesToolbar");
+  await TestUtils.waitForCondition(() => placesToolbar._placesView);
+  const view = placesToolbar._placesView;
+  let popup;
+  try {
+    const folder = await bookmarks.insert({
+      parentGuid: bookmarks.toolbarGuid,
+      type: bookmarks.TYPE_FOLDER,
+      title: "Move test",
+    });
+    for (const parentGuid of [bookmarks.toolbarGuid, folder.guid]) {
+      const hidden = await insert(parentGuid, "Other Space only");
+      const target = await insert(parentGuid, "Target");
+      const moved = await insert(parentGuid, "Moved");
+      await state.updateBookmarkWorkspaces(hidden.guid, [other.uuid]);
+      await TestUtils.waitForCondition(() =>
+        gZenWorkspaces.isBookmarkInAnotherWorkspace({
+          bookmarkGuid: hidden.guid,
+        })
+      );
+      await view.promiseRebuilt();
+
+      let container = toolbar;
+      if (parentGuid == folder.guid) {
+        const button = getToolbarNodeForItemGuid(folder.title);
+        popup = button.menupopup;
+        const shown = BrowserTestUtils.waitForEvent(popup, "popupshown");
+        button.open = true;
+        await shown;
+        container = popup;
+      } else {
+        const item = getToolbarNodeForItemGuid(target.title);
+        const rect = item.getBoundingClientRect();
+        const drop = view._getDropPoint({
+          target: item,
+          clientX: view.isRTL ? rect.right - 1 : rect.left + 1,
+        });
+        is(
+          await drop.ip.getIndex(),
+          target.index,
+          "Drop uses the Places index"
+        );
+      }
+      const initial = order(container);
+      ok(
+        !initial.includes(hidden.guid),
+        "The other Space's bookmark is hidden"
+      );
+      Assert.deepEqual(
+        initial.slice(-2),
+        [target.guid, moved.guid],
+        "The target precedes the bookmark to move"
+      );
+      await bookmarks.update({
+        guid: moved.guid,
+        parentGuid,
+        index: target.index,
+      });
+      Assert.deepEqual(
+        order(container).slice(-2),
+        [moved.guid, target.guid],
+        "Move precedes the target"
+      );
+      if (container == toolbar) {
+        const before = order(toolbar);
+        await bookmarks.update({ guid: hidden.guid, parentGuid, index: 0 });
+        Assert.deepEqual(
+          order(toolbar),
+          before,
+          "Moving a hidden bookmark to the front keeps it hidden"
+        );
+      }
+    }
+  } finally {
+    popup?.hidePopup();
+    await gZenWorkspaces.removeWorkspace(other.uuid);
+  }
+});
+
 add_task(async function test_workspace_bookmark() {
   ok(true, "todo");
   /* eslint-disable no-unreachable */

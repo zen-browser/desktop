@@ -1,0 +1,20 @@
+diff --git a/toolkit/components/extensions/NativeManifests.sys.mjs b/toolkit/components/extensions/NativeManifests.sys.mjs
+index 48d7d50cdec31d680ed0f8c9d89bee8a63aa6cdb..2ebdd85a743ef261190855c71484a5cbc0a213d3 100644
+--- a/toolkit/components/extensions/NativeManifests.sys.mjs
++++ b/toolkit/components/extensions/NativeManifests.sys.mjs
+@@ -38,6 +38,15 @@ export var NativeManifests = {
+           Services.dirsvc.get("XREUserNativeManifests", Ci.nsIFile).path,
+           Services.dirsvc.get("XRESysNativeManifests", Ci.nsIFile).path,
+         ];
++        if (platform == "linux") {
++          // Distributions install system manifests in either of these, and a
++          // build only knows the one it was configured with.
++          for (const dir of ["/usr/lib/mozilla", "/usr/lib64/mozilla"]) {
++            if (!dirs.includes(dir)) {
++              dirs.push(dir);
++            }
++          }
++        }
+         this._lookup = (type, name, context) =>
+           this._tryPaths(type, name, dirs, context);
+       } else {

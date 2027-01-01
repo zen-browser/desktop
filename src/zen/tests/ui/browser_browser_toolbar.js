@@ -183,6 +183,47 @@ add_task(async function test_toolbar_commands() {
   });
 });
 
+add_task(async function test_developer_toolbar_in_responsive_mode() {
+  const { require } = ChromeUtils.importESModule(
+    "resource://devtools/shared/loader/Loader.sys.mjs"
+  );
+  const manager = require("resource://devtools/client/responsive/manager.js");
+  await BrowserTestUtils.withNewTab(localURL, async browser => {
+    const tab = gBrowser.getTabForBrowser(browser);
+    const stack = browser.closest(".browserStack");
+    const toolbar = toolbarFor(browser);
+    try {
+      const ui = await manager.openIfNeeded(window, tab);
+      const controls = ui.rdmFrame.getBoundingClientRect();
+      const before = toolbar.getBoundingClientRect();
+      is(before.left, controls.left, "The toolbars line up");
+      is(before.width, controls.width, "Both toolbars span the pane");
+      Assert.lessOrEqual(
+        Math.abs(before.bottom - controls.top),
+        0.5,
+        "The developer toolbar sits directly above the device controls"
+      );
+
+      await ui.setViewportSize({
+        width: stack.clientWidth + 200,
+        height: stack.clientHeight + 200,
+      });
+      stack.scrollTo({
+        left: stack.scrollLeftMax || stack.scrollLeftMin,
+        top: 100,
+        behavior: "instant",
+      });
+      ok(stack.scrollLeft && stack.scrollTop, "The page scrolls on both axes");
+      const bar = toolbar.getBoundingClientRect();
+      is(bar.width, before.width, "A wide page does not widen the toolbar");
+      is(bar.top, before.top, "The toolbar stays at the top when scrolling");
+      is(bar.left, before.left, "The toolbar stays in view horizontally");
+    } finally {
+      await manager.closeIfNeeded(window, tab);
+    }
+  });
+});
+
 add_task(async function test_developer_toolbar_wears_the_accent() {
   await BrowserTestUtils.withNewTab(localURL, async browser => {
     const toolbar = toolbarFor(browser);

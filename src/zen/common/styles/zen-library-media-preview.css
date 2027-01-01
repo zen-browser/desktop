@@ -9,11 +9,13 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  border-radius: inherit;
 }
 
 .zen-library-media-preview-backdrop {
   position: absolute;
   inset: 0;
+  border-radius: inherit;
   background: var(--zen-library-media-preview-backdrop-background);
 }
 

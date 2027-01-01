@@ -33,6 +33,7 @@
 .radio-check,
 #zen-loading-progress-bar,
 #urlbar-search-mode-indicator,
-#statuspanel-label {
+#statuspanel-label,
+:root > body {
   corner-shape: round;
 }

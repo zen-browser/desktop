@@ -146,6 +146,13 @@
     }
   }
 
+  .unified-extensions-item-action-button {
+    --toolbarbutton-padding-inner: var(--zen-space-5);
+    --toolbarbutton-border-radius: var(--urlbar-icon-border-radius);
+    --toolbarbutton-background-color-hover: var(--urlbar-box-background-color-hover);
+    --toolbarbutton-background-color-active: var(--urlbar-box-background-color-active);
+  }
+
   .identity-box-button,
   .urlbar-page-action,
   .unified-extensions-item {

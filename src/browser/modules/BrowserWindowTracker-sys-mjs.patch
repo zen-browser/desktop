@@ -1,16 +1,17 @@
 diff --git a/browser/modules/BrowserWindowTracker.sys.mjs b/browser/modules/BrowserWindowTracker.sys.mjs
-index d90f63e373a7cdc7caee4ff5b9d94a5a57febece..5a07fd282ffd0c2bd416d44ff4850ca61b885101 100644
+index d90f63e373a7cdc7caee4ff5b9d94a5a57febece..aa93e1ec441079cd0ee1fc648d69baa08567882e 100644
 --- a/browser/modules/BrowserWindowTracker.sys.mjs
 +++ b/browser/modules/BrowserWindowTracker.sys.mjs
-@@ -211,6 +211,7 @@ export const BrowserWindowTracker = {
+@@ -211,6 +211,8 @@ export const BrowserWindowTracker = {
        if (
          !win.closed &&
          !win.document.documentElement.hasAttribute("mini-window") &&
-+        !win.document.documentElement.hasAttribute("zen-little-window") &&
++        (options.zenAllowLittleWindows ||
++          !win.document.documentElement.hasAttribute("zen-little-window")) &&
          (options.allowPopups || win.toolbar.visible) &&
          (options.allowTaskbarTabs ||
            !win.document.documentElement.hasAttribute("taskbartab")) &&
-@@ -343,6 +344,7 @@ export const BrowserWindowTracker = {
+@@ -343,6 +345,7 @@ export const BrowserWindowTracker = {
        args = null,
        remote = undefined,
        fission = undefined,
@@ -18,7 +19,7 @@ index d90f63e373a7cdc7caee4ff5b9d94a5a57febece..5a07fd282ffd0c2bd416d44ff4850ca6
      } = options;
  
      args = lazy.AIWindow.handleAIWindowOptions(options);
-@@ -399,6 +401,12 @@ export const BrowserWindowTracker = {
+@@ -399,6 +402,12 @@ export const BrowserWindowTracker = {
        windowFeatures,
        args
      );

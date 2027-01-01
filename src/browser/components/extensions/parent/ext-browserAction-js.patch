@@ -1,5 +1,5 @@
 diff --git a/browser/components/extensions/parent/ext-browserAction.js b/browser/components/extensions/parent/ext-browserAction.js
-index 9f3d60ce2f1cf74ff1a232dda880ac6a751f524c..0748238cc3e869ea6c4df3c3ebbc1c0d5d8dbaf3 100644
+index 9f3d60ce2f1cf74ff1a232dda880ac6a751f524c..b0cc6678d43e87f4495ac40a82866d8451127440 100644
 --- a/browser/components/extensions/parent/ext-browserAction.js
 +++ b/browser/components/extensions/parent/ext-browserAction.js
 @@ -515,7 +515,7 @@ this.browserAction = class extends ExtensionAPIPersistent {
@@ -11,3 +11,14 @@ index 9f3d60ce2f1cf74ff1a232dda880ac6a751f524c..0748238cc3e869ea6c4df3c3ebbc1c0d
        await window.gUnifiedExtensions.openPanel(
          null,
          "extension_browser_action_popup"
+@@ -1101,7 +1101,9 @@ this.browserAction = class extends ExtensionAPIPersistent {
+           const window =
+             typeof options?.windowId === "number"
+               ? windowTracker.getWindow(options.windowId, context)
+-              : windowTracker.getTopNormalWindow(context);
++              : windowTracker.getTopNormalWindow(context, {
++                  allowLittleWindows: true,
++                });
+ 
+           if (
+             // Ideally this should match the windows.Window.focused definition,

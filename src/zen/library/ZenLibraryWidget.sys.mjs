@@ -26,6 +26,9 @@ ChromeUtils.defineESModuleGetters(lazy, {
 
 const ENTRIES = 4;
 const CLOSE_DELAY_MS = 200;
+// Gecko can decode an animated frame at its full size even for a small badge.
+const MAX_BADGE_FRAME_PIXELS = 4 * 1024 * 1024;
+const BADGE_FRAME_SIZE = 40;
 const FILE_MIME = "application/x-moz-file";
 const BADGE_MARKUP = `
   <span class="zen-library-download-badge no-squircles">
@@ -57,6 +60,7 @@ function isFromLittleWindow(download) {
 class ZenLibraryDownloadStack {
   #button;
   #badge;
+  #previewDownload = null;
   #list;
   #library = null;
   #entries = [];
@@ -114,6 +118,7 @@ class ZenLibraryDownloadStack {
   }
 
   destroy() {
+    this.#previewDownload = null;
     this.#window.removeEventListener("unload", this);
     this.#data.removeView(this);
     this.#window.clearTimeout(this.#closeTimer);
@@ -455,10 +460,11 @@ class ZenLibraryDownloadStack {
       badge.parentElement.toggleAttribute("downloading", pending);
     }
     if (download) {
-      const preview = this.#previewUrl(download);
+      const preview = badge === this.#badge ? null : this.#previewUrl(download);
+      const icon = `url(${JSON.stringify(this.#iconUrl(download))})`;
       badge.style.setProperty(
         "--download-image",
-        `${preview ? `url('${preview}'), ` : ""}url('${this.#iconUrl(download)}')`
+        preview ? `url("${preview}"), ${icon}` : icon
       );
     } else {
       badge.style.removeProperty("--download-image");
@@ -478,10 +484,75 @@ class ZenLibraryDownloadStack {
   }
 
   #updateBadgeShowing() {
+    const download = this.#badgeDownload;
     this.#footButtons.toggleAttribute(
       "zen-library-badge",
-      this.#isPending(this.#badgeDownload) || this.#recentNewDownload
+      this.#isPending(download) || this.#recentNewDownload
     );
+    const preview =
+      this.#recentNewDownload && this.#hasFile(download)
+        ? this.#previewUrl(download)
+        : null;
+    const current = preview ? download : null;
+    if (this.#previewDownload === current) {
+      return;
+    }
+    this.#previewDownload = current;
+    this.#badge.toggleAttribute("preview", !!preview);
+    this.#badge.style.removeProperty("--badge-frame");
+    if (preview) {
+      this.#showBadgeFrame(download, preview);
+    }
+  }
+
+  // Wait for image metadata before deciding whether the file can be shown
+  // directly. Only the hover preview should keep an animation playing.
+  #showBadgeFrame(download, url) {
+    const win = this.#window;
+    const image = new win.Image();
+    image.onload = async () => {
+      try {
+        if (this.#previewDownload !== download) {
+          return;
+        }
+        const request = image.getRequest(image.CURRENT_REQUEST);
+        const background =
+          request.imageStatus & Ci.imgIRequest.STATUS_IS_ANIMATED
+            ? await this.#stillFrame(image)
+            : `url("${url}"), var(--download-image)`;
+        if (background && this.#previewDownload === download) {
+          this.#badge.style.setProperty("--badge-frame", background);
+        }
+      } catch {
+        // Keep the picture icon if the frame can't be decoded.
+      } finally {
+        image.removeAttribute("src");
+      }
+    };
+    image.src = url;
+  }
+
+  async #stillFrame(image) {
+    const { naturalWidth: width, naturalHeight: height } = image;
+    if (width * height > MAX_BADGE_FRAME_PIXELS) {
+      return null;
+    }
+    // Match the stack's background-size: cover at its default position.
+    const side = Math.min(width, height);
+    const size = BADGE_FRAME_SIZE;
+    const win = this.#window;
+    const frame = await win.createImageBitmap(image, 0, 0, side, side, {
+      resizeWidth: size,
+      resizeHeight: size,
+    });
+    try {
+      const canvas = win.document.createElement("canvas");
+      canvas.width = canvas.height = size;
+      canvas.getContext("2d").drawImage(frame, 0, 0);
+      return `url("${canvas.toDataURL()}")`;
+    } finally {
+      frame.close();
+    }
   }
 
   // DownloadList view

@@ -15,6 +15,10 @@
     }
   }
 
+  &:where([zen-fullscreen-hides-toolbars]) #titlebar {
+    margin-top: var(--zen-element-separation) !important;
+  }
+
   &[zen-right-side='true'][zen-window-buttons-reversed='true'] #titlebar,
   &:not([zen-right-side='true']):not([zen-window-buttons-reversed='true']) #titlebar {
     /* The same as the expression above */

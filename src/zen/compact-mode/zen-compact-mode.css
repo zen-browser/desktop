@@ -54,4 +54,9 @@
   @media -moz-pref('zen.view.compact.hide-toolbar') {
 %include toolbar.inc.css
   }
+
+  &:where([zen-fullscreen-hides-toolbars]) {
+%include sidebar.inc.css
+%include toolbar.inc.css
+  }
 }

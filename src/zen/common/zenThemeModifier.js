@@ -179,10 +179,18 @@
         "--zen-element-separation",
         separation + "px"
       );
+      const hadNoPadding =
+        document.documentElement.hasAttribute("zen-no-padding");
       if (separation == kMinElementSeparation) {
         document.documentElement.setAttribute("zen-no-padding", true);
       } else {
         document.documentElement.removeAttribute("zen-no-padding");
+      }
+      if (hadNoPadding !== (separation == kMinElementSeparation)) {
+        document
+          .getElementById("zen-appcontent-navbar-wrapper")
+          ?.getAnimations()
+          .forEach(animation => animation.finish());
       }
       if (domFullscreen) {
         const selectedBrowser = gBrowser.selectedBrowser;

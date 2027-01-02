@@ -97,6 +97,9 @@
         @media -moz-pref('zen.view.compact.hide-toolbar') {
           height: calc(100% - var(--zen-compact-top-toolbar-hidden-fix, 0px));
         }
+        :where([zen-fullscreen-hides-toolbars]) & {
+          height: calc(100% - var(--zen-compact-top-toolbar-hidden-fix, 0px));
+        }
       }
       & #zen-sidebar-top-buttons {
         margin: 0 0 calc(var(--zen-toolbox-padding) / 2) 0;
@@ -116,7 +119,7 @@
    * we need to adjust the top-padding of the toolbox to account for the
    * extra toolbar height. */
   @media not -moz-pref('zen.view.compact.hide-toolbar') {
-    &:not([zen-single-toolbar='true']) {
+    &:not([zen-single-toolbar='true']):not(:where([zen-fullscreen-hides-toolbars])) {
       #navigator-toolbox:not([animate='true']) {
         margin-top: var(--zen-toolbar-height-with-bookmarks) !important;
       }

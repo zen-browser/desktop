@@ -1539,7 +1539,10 @@
       const dt = event.dataTransfer;
       const draggedTab = dt.mozGetDataAt(TAB_DROP_TYPE, 0);
       let ownerGlobal = draggedTab?.documentGlobal;
-      draggedTab.style.visibility = "";
+      const hiddenOnDragStart = isTabGroupLabel(draggedTab)
+        ? draggedTab.group
+        : draggedTab;
+      hiddenOnDragStart.style.visibility = "";
       let thisFromGlobal = ownerGlobal?.gBrowser.tabContainer.tabDragAndDrop;
       for (const element of thisFromGlobal._landingElements ?? []) {
         element.style.visibility = "";

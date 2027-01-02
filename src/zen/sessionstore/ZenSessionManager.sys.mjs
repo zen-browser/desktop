@@ -947,8 +947,9 @@ export class nsZenSessionManager {
         windows.push(winData);
       }
     }
-    let windowToClone = windows[0] || {};
-    let newWindow = Cu.cloneInto(windowToClone, {});
+    // Tabs come from all synced windows below. Don't clone the first
+    // window's entire tab history just to discard it.
+    const newWindow = Cu.cloneInto({ ...windows[0], tabs: null }, {});
     newWindow.tabs = this.#collectUsedTabsFromWindows(windows);
     let shouldRestoreOnlyPinned =
       !lazy.gWindowSyncEnabled || lazy.gSyncOnlyPinnedTabs;

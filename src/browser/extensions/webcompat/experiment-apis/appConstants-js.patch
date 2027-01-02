@@ -1,0 +1,17 @@
+diff --git a/browser/extensions/webcompat/experiment-apis/appConstants.js b/browser/extensions/webcompat/experiment-apis/appConstants.js
+index 578430caac12516d4ff7ac35db9858c736597931..77e0d5c8a8dde32a2b7fa9ce6db52975fd608cdd 100644
+--- a/browser/extensions/webcompat/experiment-apis/appConstants.js
++++ b/browser/extensions/webcompat/experiment-apis/appConstants.js
+@@ -34,10 +34,10 @@ this.appConstants = class extends ExtensionAPI {
+           return Services.env.get("MOZ_ANDROID_PACKAGE_NAME");
+         },
+         getAppVersion: () => {
+-          return Services.appinfo.version;
++          return AppConstants.ZEN_FIREFOX_VERSION;
+         },
+         getEffectiveUpdateChannel: () => {
+-          const ver = AppConstants.MOZ_APP_VERSION_DISPLAY;
++          const ver = AppConstants.ZEN_FIREFOX_VERSION;
+           if (ver.includes("a")) {
+             return "nightly";
+           } else if (ver.includes("b")) {

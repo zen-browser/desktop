@@ -17,7 +17,13 @@ export function isWebUrl(url) {
 export function parseEvents(payload) {
   const items = [];
   for (const event of payload?.items || []) {
-    if (event.status === "cancelled") {
+    const response = event.attendees?.find(attendee => attendee.self)
+      ?.responseStatus;
+    if (
+      event.status === "cancelled" ||
+      response === "declined" ||
+      response === "needsAction"
+    ) {
       continue;
     }
     const title = (event.summary || "").replace(/\s+/g, " ").trim();

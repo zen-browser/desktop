@@ -167,11 +167,6 @@ jobs:
             reason='its title does not begin with `gh-<number>:`'
           fi
 
-          if [ -n "$linked" ]; then
-            echo "The title names nothing, but the PR already links: $linked"
-            exit 0
-          fi
-
           comment=$(mktemp)
           {
             echo "Thanks for the pull request, and sorry for the automated close: $reason."

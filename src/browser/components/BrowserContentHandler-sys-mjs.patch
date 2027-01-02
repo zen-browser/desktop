@@ -1,5 +1,5 @@
 diff --git a/browser/components/BrowserContentHandler.sys.mjs b/browser/components/BrowserContentHandler.sys.mjs
-index 17f9d8e8905bc2c71150af26c19da4f118c6d8b5..a0299e823362c553990df2be3577b192fea44e28 100644
+index 3c71921c795a1787879eee2d5b54b2bb28e869dd..dce9e1306431409ec07427d4d7530613c28009e1 100644
 --- a/browser/components/BrowserContentHandler.sys.mjs
 +++ b/browser/components/BrowserContentHandler.sys.mjs
 @@ -27,6 +27,8 @@ ChromeUtils.defineESModuleGetters(lazy, {
@@ -11,7 +11,7 @@ index 17f9d8e8905bc2c71150af26c19da4f118c6d8b5..a0299e823362c553990df2be3577b192
  });
  
  /**
-@@ -672,6 +674,61 @@ nsBrowserContentHandler.prototype = {
+@@ -682,6 +684,61 @@ nsBrowserContentHandler.prototype = {
        }
      }
  
@@ -73,7 +73,7 @@ index 17f9d8e8905bc2c71150af26c19da4f118c6d8b5..a0299e823362c553990df2be3577b192
      var searchParam = cmdLine.handleFlagWithParam("search", false);
      if (searchParam) {
        doSearch(searchParam, cmdLine);
-@@ -743,6 +800,8 @@ nsBrowserContentHandler.prototype = {
+@@ -753,6 +810,8 @@ nsBrowserContentHandler.prototype = {
        "  --url-background <url> Open <url> in a background tab.\n" +
        "  --data <data-URL>  Open a data: URL.\n" +
        "  --private-window [<url>] Open <url> in a new private window.\n";
@@ -82,7 +82,7 @@ index 17f9d8e8905bc2c71150af26c19da4f118c6d8b5..a0299e823362c553990df2be3577b192
      if (AppConstants.platform == "win") {
        info += "  --preferences      Open Options dialog.\n";
      } else {
-@@ -1329,15 +1388,43 @@ function handURIToExistingBrowser(
+@@ -1341,15 +1400,44 @@ function handURIToExistingBrowser(
    let navWin = lazy.BrowserWindowTracker.getTopWindow({
      private: allowPrivate,
    });
@@ -112,22 +112,23 @@ index 17f9d8e8905bc2c71150af26c19da4f118c6d8b5..a0299e823362c553990df2be3577b192
      private: allowPrivate,
    });
 +  if (
-+    !forcePrivate &&
++    !allowPrivate &&
 +    !forceAllowDataURI &&
 +    lazy.gZenSpaceRoutingManager.takesExternalUrisWithoutWindow
 +  ) {
-+    if (!pending) {
-+      openBrowserWindow(cmdLine, lazy.gSystemPrincipal);
-+    }
-+    lazy.gZenSpaceRoutingManager.openExternalUrisAfterStartup([
-+      { uri, principal: triggeringPrincipal },
-+    ]);
++    lazy.gZenSpaceRoutingManager.openExternalUrisAfterStartup(
++      [{ uri, principal: triggeringPrincipal }],
++      {
++        openRegularWindow: () =>
++          openBrowserWindow(cmdLine, lazy.gSystemPrincipal),
++      }
++    );
 +    return;
 +  }
    if (pending) {
      // Note that we cannot make this function async as some callers rely on
      // catching exceptions it can throw in some cases and some of those callers
-@@ -1828,6 +1915,7 @@ nsDefaultCommandLineHandler.prototype = {
+@@ -1810,6 +1898,7 @@ nsDefaultCommandLineHandler.prototype = {
            ({ where }) => where == Ci.nsIBrowserDOMWindow.OPEN_DEFAULTWINDOW
          ).length <= 1;
        let windowURLs = [];
@@ -135,30 +136,31 @@ index 17f9d8e8905bc2c71150af26c19da4f118c6d8b5..a0299e823362c553990df2be3577b192
        for (let { uri, principal, where } of urls) {
          if (
            shouldOpenInExistingWindow ||
-@@ -1843,6 +1931,10 @@ nsDefaultCommandLineHandler.prototype = {
+@@ -1825,6 +1914,13 @@ nsDefaultCommandLineHandler.prototype = {
              }
            }
          }
-+        if (lazy.gZenSpaceRoutingManager.takesExternalUrisWithoutWindow) {
++        if (
++          !lazy.PrivateBrowsingUtils.permanentPrivateBrowsing &&
++          lazy.gZenSpaceRoutingManager.takesExternalUrisWithoutWindow
++        ) {
 +          zenExternalURIs.push({ uri, principal });
 +          continue;
 +        }
          windowURLs.push(uri.spec);
        }
  
-@@ -1850,6 +1942,17 @@ nsDefaultCommandLineHandler.prototype = {
+@@ -1832,6 +1928,15 @@ nsDefaultCommandLineHandler.prototype = {
        if (windowURLs.length) {
          openBrowserWindow(cmdLine, lazy.gSystemPrincipal, windowURLs);
        }
 +      if (zenExternalURIs.length) {
-+        if (
-+          !lazy.BrowserWindowTracker.getTopWindow() &&
-+          !lazy.BrowserWindowTracker.getPendingWindow()
-+        ) {
-+          openBrowserWindow(cmdLine, lazy.gSystemPrincipal);
-+        }
 +        lazy.gZenSpaceRoutingManager.openExternalUrisAfterStartup(
-+          zenExternalURIs
++          zenExternalURIs,
++          {
++            openRegularWindow: () =>
++              openBrowserWindow(cmdLine, lazy.gSystemPrincipal),
++          }
 +        );
 +      }
      } else if (!cmdLine.preventDefault) {

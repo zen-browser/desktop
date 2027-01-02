@@ -3,6 +3,12 @@
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 [
   {
+    // Bug 2065822: remove both patches when updating to Firefox 164.
+    "type": "phabricator",
+    "ids": ["D338450", "D341707"],
+    "name": "HEVC seeking on macOS"
+  },
+  {
     // From D299584.
     "type": "local",
     "path": "firefox/native_macos_popovers_fix.patch"

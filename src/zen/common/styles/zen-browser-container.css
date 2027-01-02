@@ -4,6 +4,14 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 :root:not([inDOMFullscreen="true"]):not([popup-window]) {
+  /* Rounding both the window and the page breaks WebRender's picture caching,
+     so leave it to the page unless something else fills the window. See gh-17773. */
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/no-has-selector */
+  &[customtitlebar]:not([zen-no-padding="true"], [zen-welcome-stage], [customizing])
+    > body:not(:has(> #zen-main-app-wrapper > #zen-update-animation)) {
+    border-radius: 0;
+  }
+
   & #tabbrowser-tabbox #tabbrowser-tabpanels .browserSidebarContainer {
     --zen-transparent-browser-background: light-dark(rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0.1));
     overflow: clip;

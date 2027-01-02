@@ -1,0 +1,512 @@
+diff --git a/dom/media/gtest/TestMP4Demuxer.cpp b/dom/media/gtest/TestMP4Demuxer.cpp
+--- a/dom/media/gtest/TestMP4Demuxer.cpp
++++ b/dom/media/gtest/TestMP4Demuxer.cpp
+@@ -700,21 +700,17 @@
+ // Generated with open GOP so non-first keyframes are CRA_NUT, not IDR:
+ //   ffmpeg -f lavfi -i testsrc=duration=4:size=128x96:rate=30
+ //     -c:v libx265 -x265-params keyint=30:min-keyint=30:open-gop=1:info=0
+ //     -an test_hevc_open_gop.mp4
+ // Sample 1 is IDR_N_LP; samples 28, 60, 88 are CRA_NUT.
+-// H265::IsKeyFrame() returns true only for IDR_W_RADL/IDR_N_LP, not CRA.
+ TEST(MP4Demuxer, SeekHEVC)
+ {
+   RefPtr<MP4DemuxerBinding> binding =
+       new MP4DemuxerBinding("test_hevc_open_gop.mp4");
+ 
+-  // Seek past the first GOP. The nearest stss sync sample is a CRA_NUT.
+-  // VideoToolbox can return a bad data error when a CRA is the first sample
+-  // fed to a fresh decode session, analogous to non-IDR I-frames for H.264.
+-  // The demuxer must only mark IDR frames as keyframes on macOS.
+-  // On other platforms the seek should resolve to a CRA_NUT sample.
++  // Seek past the first GOP. The nearest stss sync sample is a CRA_NUT, which
++  // is a valid random access point.
+   const TimeUnit seekTime = TimeUnit::FromSeconds(2.0);
+ 
+   binding->RunTestAndWait([binding, seekTime]() {
+     binding->mVideoTrack =
+         binding->mDemuxer->GetTrackDemuxer(TrackInfo::kVideoTrack, 0);
+@@ -722,29 +718,21 @@
+         binding->mTaskQueue, __func__,
+         [binding, seekTime](TimeUnit aActualTime) {
+           EXPECT_LE(aActualTime, seekTime);
+           binding->mVideoTrack->GetSamples()->Then(
+               binding->mTaskQueue, __func__,
+-              [binding,
++              [binding, seekTime,
+                aActualTime](RefPtr<MediaTrackDemuxer::SamplesHolder> aSamples) {
+                 EXPECT_GT(aSamples->GetSamples().Length(), 0u);
+                 RefPtr<MediaRawData> first = aSamples->GetSamples()[0];
+                 EXPECT_TRUE(first->mKeyframe);
+                 EXPECT_EQ(first->mTime, aActualTime);
+-
++                EXPECT_EQ(aActualTime, seekTime);
+                 auto isIDR = H265::IsKeyFrame(first);
+-                EXPECT_TRUE(isIDR.isOk());
+-#ifdef MOZ_APPLEMEDIA
+-                // CRA keyframe flags are stripped on Apple platforms, so the
+-                // seek falls back to the preceding IDR.
+-                EXPECT_TRUE(isIDR.unwrap());
+-#else
+-                // On other platforms it should not resolve to the first IDR.
+-                EXPECT_FALSE(isIDR.unwrap());
++                EXPECT_TRUE(isIDR.isOk() && !isIDR.unwrap());
+                 auto isRAP = H265::IsRandomAccessPoint(first);
+                 EXPECT_TRUE(isRAP.isOk() && isRAP.unwrap());
+-#endif
+                 binding->mTaskQueue->BeginShutdown();
+               },
+               [binding](const MediaResult&) {
+                 EXPECT_TRUE(false) << "GetSamples failed after seek";
+                 binding->mTaskQueue->BeginShutdown();
+diff --git a/dom/media/mp4/MP4Demuxer.cpp b/dom/media/mp4/MP4Demuxer.cpp
+--- a/dom/media/mp4/MP4Demuxer.cpp
++++ b/dom/media/mp4/MP4Demuxer.cpp
+@@ -547,19 +547,11 @@
+             // handle the error later.
+             // TODO: make demuxer errors non-fatal.
+             break;
+         }
+       } else if (mType == kHEVC && !sample->mCrypto.IsEncrypted()) {
+-#ifdef MOZ_APPLEMEDIA
+-        // VideoToolbox can return a bad data error if a CRA frame is the first
+-        // sample after a seek. Only IDR_W_RADL/IDR_N_LP are safe starting
+-        // points.
+-        auto isKeyframe = H265::IsKeyFrame(sample);
+-#else
+-        // On non-Apple platforms, the other RAP types are acceptable.
+         auto isKeyframe = H265::IsRandomAccessPoint(sample);
+-#endif
+         bool keyframe = isKeyframe.isOk() && isKeyframe.unwrap();
+         if (sample->mKeyframe != keyframe) {
+           NS_WARNING(nsPrintfCString(
+                          "HEVC frame incorrectly marked as %skeyframe "
+                          "@ pts:%" PRId64 " dur:%" PRId64 " dts:%" PRId64,
+diff --git a/dom/media/platforms/agnostic/bytestreams/H265.h b/dom/media/platforms/agnostic/bytestreams/H265.h
+--- a/dom/media/platforms/agnostic/bytestreams/H265.h
++++ b/dom/media/platforms/agnostic/bytestreams/H265.h
+@@ -118,10 +118,27 @@
+   bool IsIRAP() const {
+     return mNalUnitType >= NAL_TYPES::BLA_W_LP &&
+            mNalUnitType <= NAL_TYPES::CRA_NUT;
+   }
+ 
++  bool IsVCL() const { return mNalUnitType <= NAL_TYPES::RSV_VCL31; }
++
++  bool IsBLA() const {
++    return mNalUnitType >= NAL_TYPES::BLA_W_LP &&
++           mNalUnitType <= NAL_TYPES::BLA_N_LP;
++  }
++
++  bool IsRASL() const {
++    return mNalUnitType == NAL_TYPES::RASL_N ||
++           mNalUnitType == NAL_TYPES::RASL_R;
++  }
++
++  bool IsEndOfSequence() const {
++    return mNalUnitType == NAL_TYPES::EOS_NUT ||
++           mNalUnitType == NAL_TYPES::EOB_NUT;
++  }
++
+   bool IsSPS() const { return mNalUnitType == NAL_TYPES::SPS_NUT; }
+   bool IsVPS() const { return mNalUnitType == NAL_TYPES::VPS_NUT; }
+   bool IsPPS() const { return mNalUnitType == NAL_TYPES::PPS_NUT; }
+   bool IsSEI() const {
+     return mNalUnitType == NAL_TYPES::PREFIX_SEI_NUT ||
+@@ -493,8 +510,29 @@
+       int aMaxNumSubLayersMinus1);
+   static Result<Ok, nsresult> ParseAndIgnoreSubLayerHrdParameters(
+       BitReader& aReader, int aCpbCnt, bool aSubPicHrdParamsPresentFlag);
+ };
+ 
++// Tells which RASL pictures are not output and may not be decodable (spec
++// 8.1.3): those that follow an IRAP picture the decoding started from, or a
++// BLA picture.
++class H265RaslSkipper final {
++ public:
++  // Must be called once per sample, in decoding order. The parameter sets of a
++  // skipped sample are kept, as later pictures may refer to them.
++  bool ShouldSkip(const mozilla::MediaRawData* aSample);
++
++  // Prepends the parameter sets kept from skipped samples to aSample.
++  [[nodiscard]] bool PrependKeptParameterSets(mozilla::MediaRawData* aSample);
++
++  // Must be called when decoding restarts, for example after a flush.
++  void Reset();
++
++ private:
++  bool mStartsDecoding = true;
++  bool mNoRaslOutput = false;
++  nsTArray<uint8_t> mKeptParameterSets;
++};
++
+ }  // namespace mozilla
+ 
+ #endif  // DOM_MEDIA_PLATFORMS_AGNOSTIC_BYTESTREAMS_H265_H_
+diff --git a/dom/media/platforms/agnostic/bytestreams/H265.cpp b/dom/media/platforms/agnostic/bytestreams/H265.cpp
+--- a/dom/media/platforms/agnostic/bytestreams/H265.cpp
++++ b/dom/media/platforms/agnostic/bytestreams/H265.cpp
+@@ -1964,9 +1964,91 @@
+     const mozilla::MediaRawData* aSample) {
+   return SampleContainsNalu(
+       aSample, [](const H265NALU& aNalu) { return aNalu.IsIRAP(); });
+ }
+ 
++bool H265RaslSkipper::ShouldSkip(const mozilla::MediaRawData* aSample) {
++  enum class PictureKind { None, BLA, OtherIRAP, RASL, Other };
++  PictureKind kind = PictureKind::None;
++  bool endOfSequence = false;
++  AutoTArray<H265NALU, 3> parameterSets;
++  auto result = SampleContainsNalu(aSample, [&](const H265NALU& aNalu) {
++    // All the VCL NALUs of a picture have the same type (spec 7.4.2.2).
++    if (kind == PictureKind::None && aNalu.IsVCL()) {
++      kind = aNalu.IsBLA()    ? PictureKind::BLA
++             : aNalu.IsIRAP() ? PictureKind::OtherIRAP
++             : aNalu.IsRASL() ? PictureKind::RASL
++                              : PictureKind::Other;
++    }
++    endOfSequence |= aNalu.IsEndOfSequence();
++    if (aNalu.IsVPS() || aNalu.IsSPS() || aNalu.IsPPS()) {
++      parameterSets.AppendElement(aNalu);
++    }
++    return false;
++  });
++  if (result.isErr()) {
++    return false;
++  }
++
++  bool skip = false;
++  switch (kind) {
++    case PictureKind::BLA:
++    case PictureKind::OtherIRAP:
++      mNoRaslOutput = mStartsDecoding || kind == PictureKind::BLA;
++      LOG("{} picture, startsDecoding={}, noRaslOutput={}",
++          kind == PictureKind::BLA ? "BLA" : "IRAP", mStartsDecoding,
++          mNoRaslOutput);
++      mStartsDecoding = false;
++      break;
++    case PictureKind::RASL:
++      skip = mNoRaslOutput;
++      break;
++    case PictureKind::None:
++    case PictureKind::Other:
++      break;
++  }
++  if (endOfSequence) {
++    LOG("End of sequence, decoding starts again from the next IRAP picture");
++    mStartsDecoding = true;
++  }
++  if (skip && !parameterSets.IsEmpty()) {
++    const auto nalLenSize = HVCCConfig::Parse(aSample).unwrap().NALUSize();
++    for (const auto& nalu : parameterSets) {
++      LOG("Keeping parameter set NALU type={} of skipped RASL picture",
++          nalu.mNalUnitType);
++      for (int shift = 8 * (nalLenSize - 1); shift >= 0; shift -= 8) {
++        mKeptParameterSets.AppendElement(
++            static_cast<uint8_t>(nalu.mNALU.Length() >> shift));
++      }
++      mKeptParameterSets.AppendElements(nalu.mNALU);
++    }
++  }
++  return skip;
++}
++
++void H265RaslSkipper::Reset() {
++  LOG("Reset, dropping {} bytes of kept parameter sets",
++      mKeptParameterSets.Length());
++  mStartsDecoding = true;
++  mNoRaslOutput = false;
++  mKeptParameterSets.Clear();
++}
++
++bool H265RaslSkipper::PrependKeptParameterSets(mozilla::MediaRawData* aSample) {
++  if (mKeptParameterSets.IsEmpty()) {
++    return true;
++  }
++  if (!aSample->CreateWriter()->Prepend(mKeptParameterSets.Elements(),
++                                        mKeptParameterSets.Length())) {
++    return false;
++  }
++  LOG("Prepended {} bytes of kept parameter sets to sample pts {}, clearing "
++      "them",
++      mKeptParameterSets.Length(), aSample->mTime.ToMicroseconds());
++  mKeptParameterSets.Clear();
++  return true;
++}
++
+ #undef LOG
+ #undef LOGV
+ 
+ }  // namespace mozilla
+diff --git a/dom/media/platforms/agnostic/bytestreams/gtest/TestByteStreams.cpp b/dom/media/platforms/agnostic/bytestreams/gtest/TestByteStreams.cpp
+--- a/dom/media/platforms/agnostic/bytestreams/gtest/TestByteStreams.cpp
++++ b/dom/media/platforms/agnostic/bytestreams/gtest/TestByteStreams.cpp
+@@ -2221,6 +2221,136 @@
+   EXPECT_EQ(config2.unwrap().NumSPS(), 0u);
+ 
+   EXPECT_TRUE(H265::CompareExtraData(extraData1, extraData2));
+ }
+ 
++static already_AddRefed<MediaRawData> GetHVCCSampleWithNALUTypes(
++    std::initializer_list<uint8_t> aTypes) {
++  nsTArray<nsTArray<uint8_t>> naluData;
++  for (uint8_t type : aTypes) {
++    naluData.AppendElement(
++        nsTArray<uint8_t>{static_cast<uint8_t>(type << 1), 0x01, 0x00, 0x00});
++  }
++  nsTArray<Span<const uint8_t>> nalus;
++  for (const auto& data : naluData) {
++    nalus.AppendElement(Span<const uint8_t>{data.Elements(), data.Length()});
++  }
++  return GetHVCCSamples(nalus);
++}
++
++static bool ShouldSkip(H265RaslSkipper& aSkipper,
++                       std::initializer_list<uint8_t> aTypes) {
++  RefPtr<MediaRawData> sample = GetHVCCSampleWithNALUTypes(aTypes);
++  return aSkipper.ShouldSkip(sample);
++}
++
++TEST(H265, RaslSkipperDropsRaslWhenDecodingStartsOnCRA)
++{
++  H265RaslSkipper skipper;
++  EXPECT_FALSE(ShouldSkip(skipper, {H265NALU::CRA_NUT}));
++  EXPECT_TRUE(ShouldSkip(skipper, {H265NALU::RASL_N}));
++  EXPECT_TRUE(ShouldSkip(skipper, {H265NALU::RASL_R}));
++  EXPECT_FALSE(ShouldSkip(skipper, {H265NALU::RADL_R}));
++  EXPECT_FALSE(ShouldSkip(skipper, {H265NALU::TRAIL_R}));
++}
++
++TEST(H265, RaslSkipperKeepsRaslOfMidStreamCRA)
++{
++  H265RaslSkipper skipper;
++  EXPECT_FALSE(ShouldSkip(skipper, {H265NALU::IDR_W_RADL}));
++  EXPECT_FALSE(ShouldSkip(skipper, {H265NALU::TRAIL_R}));
++  EXPECT_FALSE(ShouldSkip(skipper, {H265NALU::CRA_NUT}));
++  EXPECT_FALSE(ShouldSkip(skipper, {H265NALU::RASL_N}));
++  EXPECT_FALSE(ShouldSkip(skipper, {H265NALU::RASL_R}));
++}
++
++TEST(H265, RaslSkipperRestartsAfterReset)
++{
++  H265RaslSkipper skipper;
++  EXPECT_FALSE(ShouldSkip(skipper, {H265NALU::IDR_N_LP}));
++  EXPECT_FALSE(ShouldSkip(skipper, {H265NALU::CRA_NUT}));
++  EXPECT_FALSE(ShouldSkip(skipper, {H265NALU::RASL_R}));
++  skipper.Reset();
++  EXPECT_FALSE(ShouldSkip(skipper, {H265NALU::CRA_NUT}));
++  EXPECT_TRUE(ShouldSkip(skipper, {H265NALU::RASL_R}));
++}
++
++TEST(H265, RaslSkipperDropsRaslOfBLA)
++{
++  H265RaslSkipper skipper;
++  EXPECT_FALSE(ShouldSkip(skipper, {H265NALU::IDR_W_RADL}));
++  EXPECT_FALSE(ShouldSkip(skipper, {H265NALU::BLA_W_LP}));
++  EXPECT_TRUE(ShouldSkip(skipper, {H265NALU::RASL_N}));
++  EXPECT_FALSE(ShouldSkip(skipper, {H265NALU::TRAIL_R}));
++}
++
++TEST(H265, RaslSkipperStartsAgainAfterEndOfSequence)
++{
++  H265RaslSkipper skipper;
++  EXPECT_FALSE(ShouldSkip(skipper, {H265NALU::IDR_N_LP}));
++  EXPECT_FALSE(ShouldSkip(skipper, {H265NALU::TRAIL_R, H265NALU::EOS_NUT}));
++  EXPECT_FALSE(ShouldSkip(skipper, {H265NALU::CRA_NUT}));
++  EXPECT_TRUE(ShouldSkip(skipper, {H265NALU::RASL_N}));
++}
++
++TEST(H265, RaslSkipperIgnoresNALUsAroundThePicture)
++{
++  H265RaslSkipper skipper;
++  EXPECT_FALSE(ShouldSkip(
++      skipper, {H265NALU::VPS_NUT, H265NALU::SPS_NUT, H265NALU::PPS_NUT,
++                H265NALU::PREFIX_SEI_NUT, H265NALU::CRA_NUT}));
++  EXPECT_TRUE(
++      ShouldSkip(skipper, {H265NALU::PREFIX_SEI_NUT, H265NALU::RASL_R}));
++}
++
++TEST(H265, RaslSkipperWaitsForAnIRAPPictureWhenStarting)
++{
++  H265RaslSkipper skipper;
++  // Samples without a picture, or that can't be read, must not use up the
++  // start of decoding.
++  EXPECT_FALSE(ShouldSkip(skipper, {H265NALU::VPS_NUT, H265NALU::SPS_NUT}));
++  RefPtr<MediaRawData> encrypted =
++      GetHVCCSampleWithNALUTypes({H265NALU::CRA_NUT});
++  encrypted->CreateWriter()->mCrypto.mCryptoScheme = CryptoScheme::Cenc;
++  EXPECT_FALSE(skipper.ShouldSkip(encrypted));
++  EXPECT_FALSE(ShouldSkip(skipper, {H265NALU::CRA_NUT}));
++  EXPECT_TRUE(ShouldSkip(skipper, {H265NALU::RASL_N}));
++}
++
++static void ExpectSameData(const MediaRawData* aSample,
++                           std::initializer_list<uint8_t> aTypes) {
++  RefPtr<MediaRawData> expected = GetHVCCSampleWithNALUTypes(aTypes);
++  ASSERT_EQ(aSample->Size(), expected->Size());
++  EXPECT_EQ(memcmp(aSample->Data(), expected->Data(), aSample->Size()), 0);
++}
++
++TEST(H265, RaslSkipperKeepsParameterSetsOfSkippedPictures)
++{
++  H265RaslSkipper skipper;
++  EXPECT_FALSE(ShouldSkip(skipper, {H265NALU::CRA_NUT}));
++  EXPECT_TRUE(ShouldSkip(skipper, {H265NALU::PPS_NUT, H265NALU::RASL_N}));
++  EXPECT_TRUE(ShouldSkip(skipper, {H265NALU::SPS_NUT, H265NALU::RASL_N}));
++  RefPtr<MediaRawData> trail = GetHVCCSampleWithNALUTypes({H265NALU::TRAIL_R});
++  EXPECT_FALSE(skipper.ShouldSkip(trail));
++  EXPECT_TRUE(skipper.PrependKeptParameterSets(trail));
++  ExpectSameData(trail,
++                 {H265NALU::PPS_NUT, H265NALU::SPS_NUT, H265NALU::TRAIL_R});
++
++  RefPtr<MediaRawData> next = GetHVCCSampleWithNALUTypes({H265NALU::TRAIL_R});
++  EXPECT_FALSE(skipper.ShouldSkip(next));
++  EXPECT_TRUE(skipper.PrependKeptParameterSets(next));
++  ExpectSameData(next, {H265NALU::TRAIL_R});
++}
++
++TEST(H265, RaslSkipperDropsKeptParameterSetsOnReset)
++{
++  H265RaslSkipper skipper;
++  EXPECT_FALSE(ShouldSkip(skipper, {H265NALU::CRA_NUT}));
++  EXPECT_TRUE(ShouldSkip(skipper, {H265NALU::PPS_NUT, H265NALU::RASL_N}));
++  skipper.Reset();
++  RefPtr<MediaRawData> idr = GetHVCCSampleWithNALUTypes({H265NALU::IDR_N_LP});
++  EXPECT_FALSE(skipper.ShouldSkip(idr));
++  EXPECT_TRUE(skipper.PrependKeptParameterSets(idr));
++  ExpectSameData(idr, {H265NALU::IDR_N_LP});
++}
++
+ }  // namespace mozilla
+diff --git a/dom/media/platforms/apple/AppleVTDecoder.h b/dom/media/platforms/apple/AppleVTDecoder.h
+--- a/dom/media/platforms/apple/AppleVTDecoder.h
++++ b/dom/media/platforms/apple/AppleVTDecoder.h
+@@ -7,18 +7,22 @@
+ 
+ #include <CoreFoundation/CFDictionary.h>  // For CFDictionaryRef
+ #include <CoreMedia/CoreMedia.h>          // For CMVideoFormatDescriptionRef
+ #include <VideoToolbox/VideoToolbox.h>    // For VTDecompressionSessionRef
+ 
++#include <memory>
++
+ #include "AppleDecoderModule.h"
++#include "H265.h"
+ #include "PerformanceRecorder.h"
+ #include "PlatformDecoderModule.h"
+ #include "ReorderQueue.h"
+ #include "TimeUnits.h"
+ #include "apple/AppleUtils.h"
+ #include "mozilla/Atomics.h"
+ #include "mozilla/DefineEnum.h"
++#include "mozilla/EventTargetCapability.h"
+ #include "mozilla/ProfilerUtils.h"
+ #include "mozilla/gfx/Types.h"
+ 
+ namespace mozilla {
+ 
+@@ -105,11 +109,13 @@
+   void ProcessDecode(MediaRawData* aSample);
+   void MaybeResolveBufferedFrames() MOZ_REQUIRES(mMonitor);
+ 
+   void MaybeRegisterCallbackThread();
+ 
+-  void AssertOnTaskQueue() { MOZ_ASSERT(mTaskQueue->IsCurrentThreadIn()); }
++  void AssertOnTaskQueue() const MOZ_ASSERT_CAPABILITY(mTaskQueueCapability) {
++    mTaskQueueCapability.AssertOnCurrentThread();
++  }
+ 
+   AppleFrameRef* CreateAppleFrameRef(const MediaRawData* aSample);
+   CFDictionaryRef CreateOutputConfiguration();
+ 
+   const RefPtr<MediaByteBuffer> mExtraData;
+@@ -137,19 +143,23 @@
+   StreamType GetStreamType(const nsCString& aMimeType) const;
+   uint32_t GetMaxRefFrames(bool aIsLowLatency) const;
+ 
+   const StreamType mStreamType;
+   const RefPtr<TaskQueue> mTaskQueue;
++  EventTargetCapability<TaskQueue> mTaskQueueCapability;
+   const uint32_t mMaxRefFrames;
+   const RefPtr<layers::ImageContainer> mImageContainer;
+   const RefPtr<layers::KnowsCompositor> mKnowsCompositor;
+   const bool mUseSoftwareImages;
+   const Maybe<TrackingId> mTrackingId;
+ 
+   // Set on reader/decode thread calling Flush() to indicate that output is
+   // not required and so input samples on mTaskQueue need not be processed.
+   Atomic<bool> mIsFlushing;
++  // Only created for HEVC.
++  const std::unique_ptr<H265RaslSkipper> mRaslSkipper
++      MOZ_PT_GUARDED_BY(mTaskQueueCapability);
+   std::atomic<ProfilerThreadId> mCallbackThreadId;
+   Monitor mMonitor;
+   ReorderQueue mReorderQueue MOZ_GUARDED_BY(mMonitor);
+   MozMonitoredPromiseHolder<DecodePromise> mPromise MOZ_GUARDED_BY(mMonitor);
+ 
+diff --git a/dom/media/platforms/apple/AppleVTDecoder.cpp b/dom/media/platforms/apple/AppleVTDecoder.cpp
+--- a/dom/media/platforms/apple/AppleVTDecoder.cpp
++++ b/dom/media/platforms/apple/AppleVTDecoder.cpp
+@@ -57,10 +57,11 @@
+       mHDRMetadata(aConfig.mHDRMetadata),
+       mStreamType(AppleVTDecoder::GetStreamType(aConfig.mMimeType)),
+       mTaskQueue(TaskQueue::Create(
+           GetMediaThreadPool(MediaThreadType::PLATFORM_DECODER),
+           "AppleVTDecoder")),
++      mTaskQueueCapability(mTaskQueue),
+       mMaxRefFrames(GetMaxRefFrames(
+           aOptions.contains(CreateDecoderParams::Option::LowLatency))),
+       mImageContainer(aImageContainer),
+       mKnowsCompositor(aKnowsCompositor)
+ #ifdef MOZ_WIDGET_UIKIT
+@@ -73,10 +74,13 @@
+                              layers::WebRenderCompositor::SOFTWARE)
+ #endif
+       ,
+       mTrackingId(aTrackingId),
+       mIsFlushing(false),
++      mRaslSkipper(mStreamType == StreamType::HEVC
++                       ? std::make_unique<H265RaslSkipper>()
++                       : nullptr),
+       mCallbackThreadId(),
+       mMonitor("AppleVTDecoder"),
+       mPromise(&mMonitor),  // To ensure our PromiseHolder is only ever accessed
+                             // with the monitor held.
+       mFormat(nullptr),
+@@ -197,10 +201,23 @@
+     MonitorAutoLock mon(mMonitor);
+     mPromise.RejectIfExists(NS_ERROR_DOM_MEDIA_CANCELED, __func__);
+     return;
+   }
+ 
++  if (mRaslSkipper && mRaslSkipper->ShouldSkip(aSample)) {
++    LOG("skipping undecodable RASL frame");
++    MonitorAutoLock mon(mMonitor);
++    MaybeResolveBufferedFrames();
++    return;
++  }
++  if (mRaslSkipper && !mRaslSkipper->PrependKeptParameterSets(aSample)) {
++    MonitorAutoLock mon(mMonitor);
++    mPromise.RejectIfExists(MediaResult(NS_ERROR_OUT_OF_MEMORY, __func__),
++                            __func__);
++    return;
++  }
++
+   mTrackingId.apply([&](const auto& aId) {
+     MediaInfoFlag flag = MediaInfoFlag::None;
+     flag |= (aSample->mKeyframe ? MediaInfoFlag::KeyFrame
+                                 : MediaInfoFlag::NonKeyFrame);
+     flag |= (mIsHardwareAccelerated ? MediaInfoFlag::HardwareDecoding
+@@ -331,10 +348,13 @@
+ 
+   while (!mReorderQueue.IsEmpty()) {
+     mReorderQueue.Pop();
+   }
+   mPerformanceRecorder.Record(std::numeric_limits<int64_t>::max());
++  if (mRaslSkipper) {
++    mRaslSkipper->Reset();
++  }
+   mIsFlushing = false;
+   return FlushPromise::CreateAndResolve(true, __func__);
+ }
+ 
+ RefPtr<MediaDataDecoder::DecodePromise> AppleVTDecoder::ProcessDrain() {
+
